@@ -9,8 +9,20 @@ from __future__ import annotations
 from lineagepilot_core.readers.airflow.reader import AirflowReader
 from lineagepilot_core.readers.contract import Reader
 from lineagepilot_core.readers.dagster.reader import DagsterReader
+from lineagepilot_core.readers.lightdash.reader import LightdashReader
+from lineagepilot_core.readers.looker.reader import LookerReader
+from lineagepilot_core.readers.powerbi.reader import PowerBIReader
 
-READERS: dict[str, Reader] = {reader.tool: reader for reader in (AirflowReader(), DagsterReader())}
+READERS: dict[str, Reader] = {
+    reader.tool: reader
+    for reader in (
+        AirflowReader(),
+        DagsterReader(),
+        LookerReader(),
+        LightdashReader(),
+        PowerBIReader(),
+    )
+}
 
 
 def reader(tool: str) -> Reader:

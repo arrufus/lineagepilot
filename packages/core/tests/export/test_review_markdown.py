@@ -13,16 +13,13 @@ from pathlib import Path
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from support import apply_rename, copy_impact_shop
+from support import apply_rename, copy_impact_shop, link_readers
 
 from lineagepilot_core.analysis.review import BaseRef, ChangedFile, FileStatus, review_changes
 from lineagepilot_core.export.review_markdown import MAX_CHARS, render_markdown
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.project import read_project
-from lineagepilot_core.readers.airflow.link import link_airflow
-from lineagepilot_core.readers.airflow.scan import scan_airflow
-from lineagepilot_core.readers.dagster.link import link_dagster
-from lineagepilot_core.readers.dagster.scan import scan_dagster
+from lineagepilot_core.readers.tools import BOUNDARIES
 
 GOLDEN = Path(__file__).parents[1] / "fixtures" / "review" / "rename-order-total.md"
 BASE = BaseRef("origin/main", "0123456789abcdef0123456789abcdef01234567")
@@ -37,15 +34,14 @@ FILES = [
 
 @pytest.fixture
 def root(tmp_path):
-    root = copy_impact_shop(tmp_path / "impact_shop", dagster=True)
+    root = copy_impact_shop(tmp_path / "impact_shop", dagster=True, bi=True)
     apply_rename(root)
     return root
 
 
 def render(root, files=FILES, **kwargs):
     graph = index_project(root).graph
-    link_airflow(graph, scan_airflow(root, root))
-    link_dagster(graph, scan_dagster(root, root, ["."]))
+    link_readers(graph, root)
     return review_changes(graph, files, read_project(root), base=BASE, outside_project=2, **kwargs)[
         "markdown"
     ]
@@ -65,18 +61,15 @@ def test_the_order_of_the_input_does_not_matter(root):
 _RENDER_SCRIPT = """
 import sys
 from pathlib import Path
-from lineagepilot_core.readers.airflow.link import link_airflow
-from lineagepilot_core.readers.airflow.scan import scan_airflow
-from lineagepilot_core.readers.dagster.link import link_dagster
-from lineagepilot_core.readers.dagster.scan import scan_dagster
+from lineagepilot_core.readers.registry import READERS
 from lineagepilot_core.analysis.review import BaseRef, ChangedFile, FileStatus, review_changes
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.project import read_project
 root = Path(sys.argv[1])
 files = [ChangedFile(p, FileStatus.MODIFIED) for p in sys.argv[2:]]
 graph = index_project(root).graph
-link_airflow(graph, scan_airflow(root, root))
-link_dagster(graph, scan_dagster(root, root, ["."]))
+for reader in READERS.values():
+    reader.link(graph, reader.read(root, root, list(reader.default_paths), None))
 sys.stdout.buffer.write(review_changes(graph, files, read_project(root))["markdown"].encode())
 """
 
@@ -114,6 +107,7 @@ def reader(tool="airflow", **fields):
         "links": 0,
         "unknowns": 0,
         "opaqueTasks": 0,
+        "unlinked": 0,
         "problems": [],
         **fields,
     }
@@ -550,6 +544,35 @@ def test_every_section_in_the_design_s_order():
     )
 
 
+@pytest.mark.parametrize(
+    ("unlinked", "said"),
+    [
+        (1, "1 consumer reads only tables outside this dbt project, so it is not listed."),
+        (3, "3 consumers read only tables outside this dbt project, so they are not listed."),
+    ],
+)
+def test_consumers_of_other_tables_are_counted(unlinked, said):
+    """A reader's consumers that read nothing of this dbt project (task 9.3), whether or not any of
+    its consumers is impacted."""
+    review = minimal(consumers=[reader("looker", files=4, unlinked=unlinked)])
+    assert (
+        "#### Looker\n\nNo consumer in the 4 files read uses a changed or downstream node.\n\n"
+        f"{said}\n"
+    ) in render_markdown(review)
+    review = every_section()
+    review["consumers"][1]["unlinked"] = unlinked
+    boundary = BOUNDARIES["looker"]
+    assert f"| `bi` |\n\n{boundary}\n\n{said}\n\n#### Power BI" in render_markdown(review)
+
+
+def test_a_tools_boundary_is_said_whenever_it_has_rows():
+    """Looker's (task 9.4): what lives only in the instance cannot be listed."""
+    boundary = BOUNDARIES["looker"]
+    assert boundary in render_markdown(every_section())
+    review = minimal(consumers=[reader("looker", files=4)])
+    assert boundary not in render_markdown(review)
+
+
 def test_one_tool_s_long_list_is_cut_and_every_other_section_stays_whole():
     review = every_section()
     looker = next(n for n in review["impacted"] if n.get("tool") == "looker")
@@ -687,3 +710,33 @@ def test_a_path_with_a_colon_is_dbt_s_unknown_and_an_unnamed_tool_is_its_own():
     assert "#### dbt (2)" in markdown and "#### acme\\_bi (1)" in markdown
     # A tool this version does not name is shown as it is written, its consumers and unknowns too
     assert "### Consumers\n\n#### acme\\_bi (1)\n\n| Name |" in markdown
+
+
+def test_an_exposure_and_the_dashboard_it_names_say_so():
+    """Task 9.8: a row names its other self, an exposure on a dashboard's row, and a dashboard on
+    an exposure's row when the change does not reach the dashboard."""
+    exposure = {"id": "exposure.shop.sales", "name": "sales", "kind": "exposure", "tool": None}
+    board = {
+        "id": "lightdash:dashboard.sales",
+        "name": "Sales",
+        "kind": "consumer",
+        "tool": "lightdash",
+        "subkind": "dashboard",
+    }
+    review = minimal(
+        impacted=[
+            hit(
+                "lightdash:dashboard.sales",
+                "consumer",
+                "Sales",
+                "lightdash",
+                "dashboard",
+                sameAs=[{**exposure, "subkind": None}],
+            ),
+            hit("exposure.shop.old", "exposure", "old", sameAs=[board]),
+        ],
+        consumers=[reader("lightdash", files=2, consumers=1)],
+    )
+    markdown = render_markdown(review)
+    assert "| `Sales` (dashboard; the dbt exposure `sales`) |" in markdown
+    assert "| `old` (the Lightdash dashboard `Sales`) |" in markdown

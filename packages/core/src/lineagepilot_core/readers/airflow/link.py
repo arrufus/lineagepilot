@@ -43,8 +43,9 @@ from lineagepilot_core.readers.common.declared import link_declared, unlink_decl
 from lineagepilot_core.readers.common.references import References
 
 AIRFLOW_ORIGINS = frozenset({Origin.DAG_STATIC, Origin.ANNOTATION})
-# The node IDs of readers that link their own tasks from the annotation file
-OTHER_READERS = ("dagster:",)
+# The node IDs of readers that link what the annotation file declares for them: their tasks, or
+# their consumers (tasks 8.8 and 9.4)
+OTHER_READERS = ("dagster:", "looker:", "lightdash:")
 _NOTES_KEPT = 8
 # A longer ID would not fit the protocol, and nobody names a DAG or task like this but on purpose
 MAX_NAME = 1000

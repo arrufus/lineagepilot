@@ -49,6 +49,13 @@ export function readerOf(status: Status | undefined, tool = 'airflow'): ReaderSt
   return status?.readers?.find((reader) => reader.tool === tool);
 }
 
+/** A reader is done and its result is in the graph the status describes. While the server replaces
+ * its graph there is none, and a status sent then has the reader done but nothing read. */
+export function readDone(status: Status | undefined, tool = 'airflow'): boolean {
+  const reader = readerOf(status, tool);
+  return reader?.stage === 'done' && reader.summary.analysed;
+}
+
 /** Every reader has finished, done or failed: they read in parallel and end in any order (task 8.2). */
 export function readersSettled(status: Status | undefined): boolean {
   return (status?.readers ?? []).every((reader) => reader.stage === 'done' || reader.stage === 'failed');

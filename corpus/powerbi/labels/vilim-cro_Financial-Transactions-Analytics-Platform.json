@@ -1,0 +1,1348 @@
+{
+ "repo": "vilim-cro/Financial-Transactions-Analytics-Platform",
+ "url": "https://github.com/vilim-cro/Financial-Transactions-Analytics-Platform",
+ "sha": "8328dbeedab9b91a7fe7f9be04f6ec4bad2b4d55",
+ "license": "Apache-2.0",
+ "scan": {
+  "paths": [
+   "bi_reports"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.2.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "analytics"
+ ],
+ "powerbi_projects": [
+  "bi_reports"
+ ],
+ "out_of_scope": [
+  {
+   "file": "bi_reports/report.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "bi_reports/report.SemanticModel/.pbi/cache.abf",
+   "what": "a committed binary data cache: not read"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:report/dim_date",
+   "unit": "table",
+   "name": "dim_date",
+   "file": "bi_reports/report.SemanticModel/definition/tables/dim_date.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_key": [
+     {
+      "node": "dim_date",
+      "column": "date_key"
+     }
+    ],
+    "date_day": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "year_number": [
+     {
+      "node": "dim_date",
+      "column": "year_number"
+     }
+    ],
+    "quarter_number": [
+     {
+      "node": "dim_date",
+      "column": "quarter_number"
+     }
+    ],
+    "month_number": [
+     {
+      "node": "dim_date",
+      "column": "month_number"
+     }
+    ],
+    "month_name": [
+     {
+      "node": "dim_date",
+      "column": "month_name"
+     }
+    ],
+    "iso_week_number": [
+     {
+      "node": "dim_date",
+      "column": "iso_week_number"
+     }
+    ],
+    "day_of_month": [
+     {
+      "node": "dim_date",
+      "column": "day_of_month"
+     }
+    ],
+    "day_of_week": [
+     {
+      "node": "dim_date",
+      "column": "day_of_week"
+     }
+    ],
+    "day_name": [
+     {
+      "node": "dim_date",
+      "column": "day_name"
+     }
+    ],
+    "iso_year_number": [
+     {
+      "node": "dim_date",
+      "column": "iso_year_number"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"dim_date\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. dim_date is model dim_date. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/dim_merchants",
+   "unit": "table",
+   "name": "dim_merchants",
+   "file": "bi_reports/report.SemanticModel/definition/tables/dim_merchants.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_merchants"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "merchant_name": [
+     {
+      "node": "dim_merchants",
+      "column": "merchant_name"
+     }
+    ],
+    "merchant_latitude": [
+     {
+      "node": "dim_merchants",
+      "column": "merchant_latitude"
+     }
+    ],
+    "merchant_longitude": [
+     {
+      "node": "dim_merchants",
+      "column": "merchant_longitude"
+     }
+    ],
+    "merchant_zipcode": [
+     {
+      "node": "dim_merchants",
+      "column": "merchant_zipcode"
+     }
+    ],
+    "raw_loaded_at": [
+     {
+      "node": "dim_merchants",
+      "column": "raw_loaded_at"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"dim_merchants\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. dim_merchants is model dim_merchants. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/dim_time",
+   "unit": "table",
+   "name": "dim_time",
+   "file": "bi_reports/report.SemanticModel/definition/tables/dim_time.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_time"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "time_key": [
+     {
+      "node": "dim_time",
+      "column": "time_key"
+     }
+    ],
+    "time_of_day": [
+     {
+      "node": "dim_time",
+      "column": "time_of_day"
+     }
+    ],
+    "hour_24": [
+     {
+      "node": "dim_time",
+      "column": "hour_24"
+     }
+    ],
+    "minute_number": [
+     {
+      "node": "dim_time",
+      "column": "minute_number"
+     }
+    ],
+    "second_number": [
+     {
+      "node": "dim_time",
+      "column": "second_number"
+     }
+    ],
+    "hour_bucket": [
+     {
+      "node": "dim_time",
+      "column": "hour_bucket"
+     }
+    ],
+    "part_of_day": [
+     {
+      "node": "dim_time",
+      "column": "part_of_day"
+     }
+    ],
+    "is_business_hours": [
+     {
+      "node": "dim_time",
+      "column": "is_business_hours"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"dim_time\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. dim_time is model dim_time. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/dim_users_current",
+   "unit": "table",
+   "name": "dim_users_current",
+   "file": "bi_reports/report.SemanticModel/definition/tables/dim_users_current.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_users_current"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "user_version_id": [
+     {
+      "node": "dim_users_current",
+      "column": "user_version_id"
+     }
+    ],
+    "user_id": [
+     {
+      "node": "dim_users_current",
+      "column": "user_id"
+     }
+    ],
+    "first_name": [
+     {
+      "node": "dim_users_current",
+      "column": "first_name"
+     }
+    ],
+    "last_name": [
+     {
+      "node": "dim_users_current",
+      "column": "last_name"
+     }
+    ],
+    "gender": [
+     {
+      "node": "dim_users_current",
+      "column": "gender"
+     }
+    ],
+    "address": [
+     {
+      "node": "dim_users_current",
+      "column": "address"
+     }
+    ],
+    "city_name": [
+     {
+      "node": "dim_users_current",
+      "column": "city_name"
+     }
+    ],
+    "zip_code": [
+     {
+      "node": "dim_users_current",
+      "column": "zip_code"
+     }
+    ],
+    "latitude": [
+     {
+      "node": "dim_users_current",
+      "column": "latitude"
+     }
+    ],
+    "longitude": [
+     {
+      "node": "dim_users_current",
+      "column": "longitude"
+     }
+    ],
+    "date_of_birth": [
+     {
+      "node": "dim_users_current",
+      "column": "date_of_birth"
+     }
+    ],
+    "job": [
+     {
+      "node": "dim_users_current",
+      "column": "job"
+     }
+    ],
+    "updated_at": [
+     {
+      "node": "dim_users_current",
+      "column": "updated_at"
+     }
+    ],
+    "raw_loaded_at": [
+     {
+      "node": "dim_users_current",
+      "column": "raw_loaded_at"
+     }
+    ],
+    "dbt_valid_from": [
+     {
+      "node": "dim_users_current",
+      "column": "dbt_valid_from"
+     }
+    ],
+    "full_name": [
+     {
+      "node": "dim_users_current",
+      "column": "full_name"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"dim_users_current\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. dim_users_current is model dim_users_current. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/dim_users_history",
+   "unit": "table",
+   "name": "dim_users_history",
+   "file": "bi_reports/report.SemanticModel/definition/tables/dim_users_history.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_users_history"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "user_version_id": [
+     {
+      "node": "dim_users_history",
+      "column": "user_version_id"
+     }
+    ],
+    "user_id": [
+     {
+      "node": "dim_users_history",
+      "column": "user_id"
+     }
+    ],
+    "first_name": [
+     {
+      "node": "dim_users_history",
+      "column": "first_name"
+     }
+    ],
+    "last_name": [
+     {
+      "node": "dim_users_history",
+      "column": "last_name"
+     }
+    ],
+    "gender": [
+     {
+      "node": "dim_users_history",
+      "column": "gender"
+     }
+    ],
+    "address": [
+     {
+      "node": "dim_users_history",
+      "column": "address"
+     }
+    ],
+    "city_name": [
+     {
+      "node": "dim_users_history",
+      "column": "city_name"
+     }
+    ],
+    "zip_code": [
+     {
+      "node": "dim_users_history",
+      "column": "zip_code"
+     }
+    ],
+    "latitude": [
+     {
+      "node": "dim_users_history",
+      "column": "latitude"
+     }
+    ],
+    "longitude": [
+     {
+      "node": "dim_users_history",
+      "column": "longitude"
+     }
+    ],
+    "date_of_birth": [
+     {
+      "node": "dim_users_history",
+      "column": "date_of_birth"
+     }
+    ],
+    "job": [
+     {
+      "node": "dim_users_history",
+      "column": "job"
+     }
+    ],
+    "updated_at": [
+     {
+      "node": "dim_users_history",
+      "column": "updated_at"
+     }
+    ],
+    "raw_loaded_at": [
+     {
+      "node": "dim_users_history",
+      "column": "raw_loaded_at"
+     }
+    ],
+    "dbt_valid_from": [
+     {
+      "node": "dim_users_history",
+      "column": "dbt_valid_from"
+     }
+    ],
+    "dbt_valid_to": [
+     {
+      "node": "dim_users_history",
+      "column": "dbt_valid_to"
+     }
+    ],
+    "full_name": [
+     {
+      "node": "dim_users_history",
+      "column": "full_name"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"dim_users_history\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. dim_users_history is model dim_users_history. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/fct_transactions",
+   "unit": "table",
+   "name": "fct_transactions",
+   "file": "bi_reports/report.SemanticModel/definition/tables/fct_transactions.tmdl",
+   "line": 1,
+   "nodes": [
+    "fct_transactions"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "transaction_id": [
+     {
+      "node": "fct_transactions",
+      "column": "transaction_id"
+     }
+    ],
+    "user_id": [
+     {
+      "node": "fct_transactions",
+      "column": "user_id"
+     }
+    ],
+    "user_version_id": [
+     {
+      "node": "fct_transactions",
+      "column": "user_version_id"
+     }
+    ],
+    "merchant_name": [
+     {
+      "node": "fct_transactions",
+      "column": "merchant_name"
+     }
+    ],
+    "date_key": [
+     {
+      "node": "fct_transactions",
+      "column": "date_key"
+     }
+    ],
+    "time_key": [
+     {
+      "node": "fct_transactions",
+      "column": "time_key"
+     }
+    ],
+    "transaction_datetime_UTC": [
+     {
+      "node": "fct_transactions",
+      "column": "transaction_datetime_UTC"
+     }
+    ],
+    "unix_time_seconds": [
+     {
+      "node": "fct_transactions",
+      "column": "unix_time_seconds"
+     }
+    ],
+    "currency": [
+     {
+      "node": "fct_transactions",
+      "column": "currency"
+     }
+    ],
+    "original_amount": [
+     {
+      "node": "fct_transactions",
+      "column": "original_amount"
+     }
+    ],
+    "fx_rate_to_currency": [
+     {
+      "node": "fct_transactions",
+      "column": "fx_rate_to_currency"
+     }
+    ],
+    "fx_rate_timestamp_UTC": [
+     {
+      "node": "fct_transactions",
+      "column": "fx_rate_timestamp_UTC"
+     }
+    ],
+    "amount_usd": [
+     {
+      "node": "fct_transactions",
+      "column": "amount_usd"
+     }
+    ],
+    "is_fraud": [
+     {
+      "node": "fct_transactions",
+      "column": "is_fraud"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"fct_transactions\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. fct_transactions is model fct_transactions. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/int_transactions_fx_enriched",
+   "unit": "table",
+   "name": "int_transactions_fx_enriched",
+   "file": "bi_reports/report.SemanticModel/definition/tables/int_transactions_fx_enriched.tmdl",
+   "line": 1,
+   "nodes": [
+    "int_transactions_fx_enriched"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "user_id": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "user_id"
+     }
+    ],
+    "transaction_id": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "transaction_id"
+     }
+    ],
+    "transaction_datetime_UTC": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "transaction_datetime_UTC"
+     }
+    ],
+    "merchant_name": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "merchant_name"
+     }
+    ],
+    "unix_time_seconds": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "unix_time_seconds"
+     }
+    ],
+    "original_amount": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "original_amount"
+     }
+    ],
+    "currency": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "currency"
+     }
+    ],
+    "is_fraud": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "is_fraud"
+     }
+    ],
+    "category": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "category"
+     }
+    ],
+    "fx_rate_to_currency": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "fx_rate_to_currency"
+     }
+    ],
+    "fx_rate_timestamp_UTC": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "fx_rate_timestamp_UTC"
+     }
+    ],
+    "amount_usd": [
+     {
+      "node": "int_transactions_fx_enriched",
+      "column": "amount_usd"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"int_transactions_fx_enriched\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/intermediate has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. int_transactions_fx_enriched is model int_transactions_fx_enriched. No M renames: each sourceColumn is the model's column. The model selects tx.* (stg_transactions through the CTE tx) plus fx_rate_to_currency, fx_rate_timestamp_UTC and amount_usd, so user_id, transaction_datetime_UTC, merchant_name, unix_time_seconds, original_amount, currency and is_fraud are written as stg_transactions' SQL writes them; category comes through its * except (...) from source raw_clean.transactions."
+  },
+  {
+   "id": "table:report/mart_kpi_currency_daily",
+   "unit": "table",
+   "name": "mart_kpi_currency_daily",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_currency_daily.tmdl",
+   "line": 1,
+   "nodes": [
+    "mart_kpi_currency_daily"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_key": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "date_key"
+     }
+    ],
+    "currency": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "currency"
+     }
+    ],
+    "date_currency_key": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "date_currency_key"
+     }
+    ],
+    "txn_count": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "txn_count"
+     }
+    ],
+    "fraud_txn_count": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "fraud_txn_count"
+     }
+    ],
+    "fraud_rate": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "fraud_rate"
+     }
+    ],
+    "amount_usd_total": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "amount_usd_total"
+     }
+    ],
+    "amount_usd_avg": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "amount_usd_avg"
+     }
+    ],
+    "amount_usd_fraud_total": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "amount_usd_fraud_total"
+     }
+    ],
+    "distinct_users": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "distinct_users"
+     }
+    ],
+    "distinct_merchants": [
+     {
+      "node": "mart_kpi_currency_daily",
+      "column": "distinct_merchants"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"mart_kpi_currency_daily\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. mart_kpi_currency_daily is model mart_kpi_currency_daily. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/mart_kpi_daily",
+   "unit": "table",
+   "name": "mart_kpi_daily",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_daily.tmdl",
+   "line": 1,
+   "nodes": [
+    "mart_kpi_daily"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_key": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "date_key"
+     }
+    ],
+    "txn_count": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "txn_count"
+     }
+    ],
+    "fraud_txn_count": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "fraud_txn_count"
+     }
+    ],
+    "fraud_rate": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "fraud_rate"
+     }
+    ],
+    "amount_usd_total": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "amount_usd_total"
+     }
+    ],
+    "amount_usd_avg": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "amount_usd_avg"
+     }
+    ],
+    "amount_usd_fraud_total": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "amount_usd_fraud_total"
+     }
+    ],
+    "distinct_users": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "distinct_users"
+     }
+    ],
+    "distinct_merchants": [
+     {
+      "node": "mart_kpi_daily",
+      "column": "distinct_merchants"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"mart_kpi_daily\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. mart_kpi_daily is model mart_kpi_daily. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/mart_kpi_hourly",
+   "unit": "table",
+   "name": "mart_kpi_hourly",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_hourly.tmdl",
+   "line": 1,
+   "nodes": [
+    "mart_kpi_hourly"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_key": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "date_key"
+     }
+    ],
+    "txn_count": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "txn_count"
+     }
+    ],
+    "fraud_txn_count": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "fraud_txn_count"
+     }
+    ],
+    "fraud_rate": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "fraud_rate"
+     }
+    ],
+    "amount_usd_total": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "amount_usd_total"
+     }
+    ],
+    "amount_usd_avg": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "amount_usd_avg"
+     }
+    ],
+    "amount_usd_fraud_total": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "amount_usd_fraud_total"
+     }
+    ],
+    "distinct_users": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "distinct_users"
+     }
+    ],
+    "distinct_merchants": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "distinct_merchants"
+     }
+    ],
+    "time_key": [
+     {
+      "node": "mart_kpi_hourly",
+      "column": "time_key"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"mart_kpi_hourly\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. mart_kpi_hourly is model mart_kpi_hourly. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/mart_kpi_merchant_daily",
+   "unit": "table",
+   "name": "mart_kpi_merchant_daily",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_merchant_daily.tmdl",
+   "line": 1,
+   "nodes": [
+    "mart_kpi_merchant_daily"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_key": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "date_key"
+     }
+    ],
+    "merchant_name": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "merchant_name"
+     }
+    ],
+    "date_merchant_key": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "date_merchant_key"
+     }
+    ],
+    "txn_count": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "txn_count"
+     }
+    ],
+    "fraud_txn_count": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "fraud_txn_count"
+     }
+    ],
+    "fraud_rate": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "fraud_rate"
+     }
+    ],
+    "amount_usd_total": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "amount_usd_total"
+     }
+    ],
+    "amount_usd_avg": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "amount_usd_avg"
+     }
+    ],
+    "amount_usd_fraud_total": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "amount_usd_fraud_total"
+     }
+    ],
+    "distinct_users": [
+     {
+      "node": "mart_kpi_merchant_daily",
+      "column": "distinct_users"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"mart_kpi_merchant_daily\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. mart_kpi_merchant_daily is model mart_kpi_merchant_daily. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/mart_kpi_merchant_overall",
+   "unit": "table",
+   "name": "mart_kpi_merchant_overall",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_merchant_overall.tmdl",
+   "line": 1,
+   "nodes": [
+    "mart_kpi_merchant_overall"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "merchant_name": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "merchant_name"
+     }
+    ],
+    "txn_count": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "txn_count"
+     }
+    ],
+    "fraud_txn_count": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "fraud_txn_count"
+     }
+    ],
+    "fraud_rate": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "fraud_rate"
+     }
+    ],
+    "amount_usd_total": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "amount_usd_total"
+     }
+    ],
+    "amount_usd_avg": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "amount_usd_avg"
+     }
+    ],
+    "amount_usd_fraud_total": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "amount_usd_fraud_total"
+     }
+    ],
+    "distinct_users": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "distinct_users"
+     }
+    ],
+    "first_date_key": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "first_date_key"
+     }
+    ],
+    "last_date_key": [
+     {
+      "node": "mart_kpi_merchant_overall",
+      "column": "last_date_key"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"mart_kpi_merchant_overall\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. mart_kpi_merchant_overall is model mart_kpi_merchant_overall. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:report/mart_kpi_user_daily",
+   "unit": "table",
+   "name": "mart_kpi_user_daily",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_user_daily.tmdl",
+   "line": 1,
+   "nodes": [
+    "mart_kpi_user_daily"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_key": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "date_key"
+     }
+    ],
+    "user_id": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "user_id"
+     }
+    ],
+    "date_user_key": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "date_user_key"
+     }
+    ],
+    "txn_count": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "txn_count"
+     }
+    ],
+    "fraud_txn_count": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "fraud_txn_count"
+     }
+    ],
+    "fraud_rate": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "fraud_rate"
+     }
+    ],
+    "amount_usd_total": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "amount_usd_total"
+     }
+    ],
+    "amount_usd_avg": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "amount_usd_avg"
+     }
+    ],
+    "amount_usd_fraud_total": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "amount_usd_fraud_total"
+     }
+    ],
+    "distinct_merchants": [
+     {
+      "node": "mart_kpi_user_daily",
+      "column": "distinct_merchants"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "DirectQuery partition: GoogleBigQuery.Database() then {[Name=\"crypto-minutia-490711-g8\"]}, {[Name=\"analytics\",Kind=\"Schema\"]}, {[Name=\"mart_kpi_user_daily\",Kind=\"Table\"]}. In analytics/dbt_project.yml models/marts has +schema: analytics and analytics/macros/generate_schema_name.sql returns the custom schema alone, so the dataset is analytics; the project comes from env_var('DBT_GCP_PROJECT') in analytics/profiles/profiles.yml and is not checked. mart_kpi_user_daily is model mart_kpi_user_daily. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "measure:report/Fraud Rate",
+   "unit": "measure",
+   "name": "Fraud Rate",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_daily.tmdl",
+   "line": 4,
+   "nodes": [
+    "mart_kpi_daily"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'mart_kpi_daily'[amount_usd_fraud_total]",
+    "'mart_kpi_daily'[amount_usd_total]"
+   ],
+   "columns": [
+    {
+     "node": "mart_kpi_daily",
+     "column": "amount_usd_fraud_total"
+    },
+    {
+     "node": "mart_kpi_daily",
+     "column": "amount_usd_total"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) mart_kpi_daily, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:report/Fraud Rate by Merchant",
+   "unit": "measure",
+   "name": "Fraud Rate by Merchant",
+   "file": "bi_reports/report.SemanticModel/definition/tables/mart_kpi_merchant_overall.tmdl",
+   "line": 4,
+   "nodes": [
+    "mart_kpi_merchant_overall"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'mart_kpi_merchant_overall'[amount_usd_fraud_total]",
+    "'mart_kpi_merchant_overall'[amount_usd_total]"
+   ],
+   "columns": [
+    {
+     "node": "mart_kpi_merchant_overall",
+     "column": "amount_usd_fraud_total"
+    },
+    {
+     "node": "mart_kpi_merchant_overall",
+     "column": "amount_usd_total"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) mart_kpi_merchant_overall, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:report/Page 1",
+   "unit": "page",
+   "name": "Page 1",
+   "file": "bi_reports/report.Report/definition/pages/897f109c958cbc83da36/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_date",
+    "dim_merchants",
+    "dim_time",
+    "mart_kpi_currency_daily",
+    "mart_kpi_daily",
+    "mart_kpi_hourly",
+    "mart_kpi_merchant_overall"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "29594fd43af13e079e04": [
+     "mart_kpi_currency_daily.amount_usd_fraud_total",
+     "mart_kpi_currency_daily.amount_usd_total",
+     "mart_kpi_currency_daily.currency",
+     "mart_kpi_currency_daily.fraud_rate"
+    ],
+    "488d5388edc10e2d692c": [
+     "dim_merchants.merchant_latitude",
+     "dim_merchants.merchant_longitude",
+     "mart_kpi_merchant_overall.amount_usd_total"
+    ],
+    "496afc3f2a6ec6e111d2": [
+     "dim_time.hour_24",
+     "mart_kpi_hourly.amount_usd_fraud_total",
+     "mart_kpi_hourly.amount_usd_total"
+    ],
+    "6c4e19e0eb7ff1e30139": [
+     "dim_time.part_of_day",
+     "mart_kpi_hourly.amount_usd_fraud_total"
+    ],
+    "8d3e0cb2ce6efda0f9d2": [
+     "mart_kpi_daily.Fraud Rate"
+    ],
+    "a70186df834b207ed632": [
+     "mart_kpi_currency_daily.currency",
+     "mart_kpi_currency_daily.distinct_merchants",
+     "mart_kpi_currency_daily.distinct_users"
+    ],
+    "ca5f449698d159e22399": [
+     "dim_date.date_day",
+     "mart_kpi_currency_daily.amount_usd_total",
+     "mart_kpi_currency_daily.currency"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_merchants",
+     "column": "merchant_latitude"
+    },
+    {
+     "node": "dim_merchants",
+     "column": "merchant_longitude"
+    },
+    {
+     "node": "dim_time",
+     "column": "hour_24"
+    },
+    {
+     "node": "dim_time",
+     "column": "part_of_day"
+    },
+    {
+     "node": "mart_kpi_currency_daily",
+     "column": "amount_usd_fraud_total"
+    },
+    {
+     "node": "mart_kpi_currency_daily",
+     "column": "amount_usd_total"
+    },
+    {
+     "node": "mart_kpi_currency_daily",
+     "column": "currency"
+    },
+    {
+     "node": "mart_kpi_currency_daily",
+     "column": "distinct_merchants"
+    },
+    {
+     "node": "mart_kpi_currency_daily",
+     "column": "distinct_users"
+    },
+    {
+     "node": "mart_kpi_currency_daily",
+     "column": "fraud_rate"
+    },
+    {
+     "node": "mart_kpi_daily",
+     "column": "amount_usd_fraud_total"
+    },
+    {
+     "node": "mart_kpi_daily",
+     "column": "amount_usd_total"
+    },
+    {
+     "node": "mart_kpi_hourly",
+     "column": "amount_usd_fraud_total"
+    },
+    {
+     "node": "mart_kpi_hourly",
+     "column": "amount_usd_total"
+    },
+    {
+     "node": "mart_kpi_merchant_overall",
+     "column": "amount_usd_total"
+    }
+   ],
+   "report": "bi_reports/report.Report",
+   "semantic_model": "bi_reports/report.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_date, dim_merchants, dim_time, mart_kpi_currency_daily, mart_kpi_daily, mart_kpi_hourly, mart_kpi_merchant_overall and their dbt nodes."
+  }
+ ]
+}

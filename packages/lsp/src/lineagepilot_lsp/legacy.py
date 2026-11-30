@@ -4,7 +4,7 @@ The server builds every answer in protocol 2. For a protocol 1 client, ``answer`
 protocol 1 does not have, so a client built against ``protocol/v1/`` never meets a key or a
 value its validators would refuse:
 
-- a node's ``tool`` and ``subkind``, and a review row's ``pipeline`` and ``exports``;
+- a node's ``tool`` and ``subkind``, and a review row's ``pipeline``, ``exports`` and ``sameAs``;
 - an Airflow DAG's and task's kind, which protocol 1 wrote ``airflow_dag`` and ``airflow_task``;
 - a pipeline, task or consumer of any other tool, and an edge of a kind protocol 1 did not have
   (``loads``, ``consumes`` and ``part_of``), which it cannot represent, so they are left out;
@@ -38,7 +38,7 @@ V1_EDGE_KINDS = frozenset(
     {"depends_on", "derives", "materialises", "orchestrates", "task_depends_on"}
 )
 # Keys protocol 2 added to a node or a review row
-_NEW_KEYS = ("tool", "subkind", "pipeline", "exports")
+_NEW_KEYS = ("tool", "subkind", "pipeline", "exports", "sameAs")
 
 
 class Unrepresentable(LookupError):

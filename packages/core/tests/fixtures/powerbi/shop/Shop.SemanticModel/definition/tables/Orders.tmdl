@@ -1,0 +1,89 @@
+table Orders
+	lineageTag: cdca6cf9-8b0d-44f4-90b8-41dafa3167c1
+
+	measure 'Total Sales' = SUM(Orders[Amount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 5aa6ef80-2b36-4d40-8217-c08c7ff00f9f
+
+	/// Total sales as a share of the regional target
+	measure 'Sales vs Target' =
+			VAR Target = SUM('Sales Targets'[Target Amount])
+			// ignores 'Orders'[STATUS] for now
+			RETURN
+			    DIVIDE([Total Sales], Target)
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 2c8ef26f-69fe-4016-a742-690f443b0d3f
+
+	column 'Order ID'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0cf3e58e-8fa3-4902-9103-093138f4ba05
+		summarizeBy: none
+		sourceColumn: Order ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Customer ID'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6dbfc03a-8068-4522-9c62-8c9dbafac691
+		summarizeBy: none
+		sourceColumn: Customer ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Order Date'
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 1b01a810-67ff-48ac-9a6c-75aed8eec62b
+		summarizeBy: none
+		sourceColumn: Order Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Amount
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 1a9ccf43-d1de-43b0-aa29-169c229da4e4
+		summarizeBy: sum
+		sourceColumn: Amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column STATUS
+		dataType: string
+		lineageTag: aa87e9c4-c62e-439a-96a6-07080645d7ea
+		summarizeBy: none
+		sourceColumn: STATUS
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Amount Band' = IF('Orders'[Amount] >= 1000, "Large", "Small")
+		dataType: string
+		lineageTag: 5758c63d-b895-4cb0-8ab2-6d1c9c5a9641
+		summarizeBy: none
+		isDataTypeInferred
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Source = Snowflake.Databases("xy12345.eu-west-1.snowflakecomputing.com", "COMPUTE_WH", [Implementation="2.0"]),
+				    SHOP_DB_Database = Source{[Name="SHOP_DB",Kind="Database"]}[Data],
+				    MARTS_Schema = SHOP_DB_Database{[Name="MARTS",Kind="Schema"]}[Data],
+				    FCT_ORDERS_Table = MARTS_Schema{[Name="FCT_ORDERS",Kind="Table"]}[Data],
+				    #"Renamed Columns" = Table.RenameColumns(FCT_ORDERS_Table,{{"ORDER_ID", "Order ID"}, {"CUSTOMER_ID", "Customer ID"}, {"ORDER_DATE", "Order Date"}, {"AMOUNT", "Amount"}}),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Renamed Columns",{{"Order Date", type date}, {"Amount", Currency.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

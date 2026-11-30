@@ -75,7 +75,10 @@ async def ready(start, root, versions: list[int] | None = None):
 
 
 async def reviewed(client, params) -> dict:
-    result = await client.request("lineage/reviewChanges", params)
+    """The review once no reader is still being read. These tests start in protocol 1, whose
+    status lists no reader after Airflow, so ``ready`` waits for the DAG scan alone, and the
+    Dagster and Looker readers may still be reading (LP-xg5, as LP-am9 was for the CodeLens)."""
+    result = await review_when_read(client, params)
     protocol.validate("ReviewResult", result)
     return result
 

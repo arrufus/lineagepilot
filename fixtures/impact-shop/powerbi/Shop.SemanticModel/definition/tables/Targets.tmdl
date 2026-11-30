@@ -1,0 +1,20 @@
+table Targets
+	lineageTag: 7a6e5f4b-9c8d-4e0f-9a2b-4c5d6e7f8091
+
+	column Target
+		dataType: decimal
+		lineageTag: 8b7f6a5c-0d9e-4f1a-8b3c-5d6e7f809102
+		summarizeBy: sum
+		sourceColumn: target
+
+	partition Targets = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("warehouse", "impact_shop"),
+				    // The table is chosen by the region, when the query runs: an unknown
+				    Targets = Source{[Schema="main",Item="targets_" & Text.Lower(Region)]}[Data]
+				in
+				    Targets
+
+	annotation PBI_ResultType = Table

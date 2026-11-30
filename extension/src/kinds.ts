@@ -38,6 +38,19 @@ const TOOL_LABELS: ReadonlyMap<string, string> = new Map([
   ['tableau', 'Tableau'],
 ]);
 
+// What a tool's files cannot show, said in its part of the review whenever it has rows. As
+// BOUNDARIES in the core's readers/tools.py
+const BOUNDARIES: ReadonlyMap<string, string> = new Map([
+  ['looker', 'Looks and dashboards saved in the Looker instance are not in the files, so they are not listed.'],
+  ['lightdash', 'Charts and dashboards not downloaded with lightdash download are not in the files, so they are not listed.'],
+  ['powerbi', 'Reports in the Power BI service, and models published from .pbix files, are not in the files, so they are not listed.'],
+]);
+
+/** What a tool's files cannot show, for its part of the review; undefined for most tools. */
+export function boundaryOf(tool: string | null | undefined): string | undefined {
+  return BOUNDARIES.get(tool ?? '');
+}
+
 // What a tool calls its pipelines, where that is not "pipeline": [one, many]
 const PIPELINE_WORDS: ReadonlyMap<string, readonly [string, string]> = new Map([['airflow', ['DAG', 'DAGs']]]);
 

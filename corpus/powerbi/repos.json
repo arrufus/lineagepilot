@@ -1,0 +1,1586 @@
+{
+  "selected_on": "2026-11-26",
+  "planned_before_running": "Six searches were written down before any was run, to be run in this order with --limit 100, hits taken in the order returned, each stopping at its third repository taken (or running dry at its last hit): 1 Snowflake.Databases in .tmdl files; 2 GoogleBigQuery.Database in .tmdl files; 3 Databricks.Catalogs in .tmdl files; 4 Value.NativeQuery in .tmdl files; 5 datasetReference in files named definition.pbir; 6 Snowflake.Databases in files named model.bim (TMSL). Further searches were to be written down only if these gave fewer than 10 repositories; they gave 11, so none was added.",
+  "queries": [
+    {
+      "number": 1,
+      "search": "Snowflake.Databases in TMDL files",
+      "command": "gh search code 'Snowflake.Databases' --extension tmdl --limit 100 --json repository,path,url",
+      "hits_returned": 100,
+      "hits_examined": 18,
+      "distinct_repositories_examined": 8,
+      "taken": {
+        "10": "Boaxes/Pets-Central",
+        "16": "garcialuis23/2024_medalists_all",
+        "18": "AyanMulaskar223/olist-modern-analytics-platform"
+      },
+      "passed_over": {},
+      "rejected_hits": {
+        "1": "databricks-solutions/powerbi-on-databricks-migration-accelerator",
+        "3": "jonaolden/yaml2pbip",
+        "7": "khanbelievable/Libra",
+        "8": "Mbean21/MDM",
+        "17": "Manichandana-7/PBI_CRB_Trends"
+      },
+      "same_repository_hits": 10,
+      "stopped_after": "hit 18, the third repository taken; hits 19-100 were not evaluated"
+    },
+    {
+      "number": 2,
+      "search": "GoogleBigQuery.Database in TMDL files",
+      "command": "gh search code 'GoogleBigQuery.Database' --extension tmdl --limit 100 --json repository,path,url",
+      "hits_returned": 100,
+      "hits_examined": 9,
+      "distinct_repositories_examined": 7,
+      "taken": {
+        "4": "nick-st-coder/olist-intelligence",
+        "5": "vilim-cro/Financial-Transactions-Analytics-Platform",
+        "9": "eric-data-ai/amazon-voc-pipeline"
+      },
+      "passed_over": {},
+      "rejected_hits": {
+        "1": "GoogleCloudPlatform/BigQuery-Agent-Analytics-SDK",
+        "2": "Adrian-LCardoso/Analise-Cancelamentos",
+        "3": "Emmanuelson-11/Data-Rounds-Hospital-Analytics",
+        "8": "speterseng-hub/gcp-cost-intelligence-github"
+      },
+      "same_repository_hits": 2,
+      "stopped_after": "hit 9, the third repository taken; hits 10-100 were not evaluated"
+    },
+    {
+      "number": 3,
+      "search": "Databricks.Catalogs in TMDL files",
+      "command": "gh search code 'Databricks.Catalogs' --extension tmdl --limit 100 --json repository,path,url",
+      "hits_returned": 100,
+      "hits_examined": 100,
+      "distinct_repositories_examined": 9,
+      "taken": {},
+      "passed_over": {
+        "13": "databricks-solutions/powerbi-on-databricks-migration-accelerator (already turned down under query 1, hit 1)"
+      },
+      "rejected_hits": {
+        "1": "MrPerfectH/Semantic-Model-Viewer",
+        "31": "rbutinar/ade-catalog",
+        "41": "hquantran/soccer-analytics",
+        "84": "onerkm-in/DwD_for_BI",
+        "89": "BDhabekar/olist-azure-lakehouse",
+        "96": "CauchyIO/PowerBI_to_AIBIDashboard_migrations",
+        "97": "fgarofalo56/nasa-api-first-poc",
+        "99": "Mitchell-MC/AML-Alert-Priorization-Risk-Signal"
+      },
+      "same_repository_hits": 91,
+      "stopped_after": "ran dry: all 100 hits examined, 0 repositories taken"
+    },
+    {
+      "number": 4,
+      "search": "Value.NativeQuery in TMDL files",
+      "command": "gh search code 'Value.NativeQuery' --extension tmdl --limit 100 --json repository,path,url",
+      "hits_returned": 100,
+      "hits_examined": 40,
+      "distinct_repositories_examined": 17,
+      "taken": {
+        "5": "Artem-ne-Artem/pp_flights",
+        "15": "joeip0411/job_listing",
+        "40": "dhruvpuri-goswami/LineageLens"
+      },
+      "passed_over": {
+        "1": "GoogleCloudPlatform/BigQuery-Agent-Analytics-SDK (already turned down under query 2, hit 1)",
+        "2": "databricks-solutions/powerbi-on-databricks-migration-accelerator (already turned down under query 1, hit 1)"
+      },
+      "rejected_hits": {
+        "6": "lukasz-k-swiniarski/weather-project",
+        "9": "gethynellis/PL-300-PowerBI-Data-Analysis-Course-Demos",
+        "10": "wajahatzeeshan/fabric-repo",
+        "11": "EtienneSIG/AMA_Project",
+        "12": "KonstantinData/SQL-Data-Warehouse",
+        "18": "simon-jd/SponsorAtlas",
+        "19": "darhr/ram-market-etl",
+        "24": "acs-buy/fabric-opci-ec",
+        "26": "joaofirme/atlas",
+        "28": "FernandoValencia-DS/nba-analytics-pipeline",
+        "31": "rafaelm79dev/portfolio-pbi",
+        "33": "magnos-bi/versionado-pbi"
+      },
+      "same_repository_hits": 23,
+      "stopped_after": "hit 40, the third repository taken; hits 41-100 were not evaluated"
+    },
+    {
+      "number": 5,
+      "search": "datasetReference in files named definition.pbir",
+      "command": "gh search code 'datasetReference' --filename definition.pbir --limit 100 --json repository,path,url",
+      "hits_returned": 100,
+      "hits_examined": 100,
+      "distinct_repositories_examined": 85,
+      "taken": {
+        "14": "sonbaoharryson/Data_Engineer_JobPulse_Project"
+      },
+      "passed_over": {
+        "1": "microsoft/powerbi-desktop-samples (microsoft organisation)",
+        "2": "microsoft/fabric-cicd (microsoft organisation)",
+        "4": "microsoft/PowerBI-LogAnalytics-Template-Reports (microsoft organisation)",
+        "9": "microsoft/fabric-task-flows (microsoft organisation)",
+        "28": "databricks-solutions/powerbi-on-databricks-migration-accelerator (already turned down under query 1, hit 1)"
+      },
+      "rejected_hits": {
+        "5": "alisonpezzott/pbi-docs",
+        "6": "ProdataSQL/FinancialModelling",
+        "7": "RuiRomano/fabric-cli-powerbi-cicd-sample",
+        "10": "JonathanJihwanKim/pbip-documenter",
+        "11": "Open-Education-AI/OEAI",
+        "12": "djouallah/aemo_fabric",
+        "13": "omarrim/aurum-jet",
+        "15": "RuiRomano/powerbi-agentic-mcp-cloud-agent",
+        "16": "RDNelson00/Strava-Stream-",
+        "17": "daxlib/dev-daxlib-svg",
+        "18": "kelven-cardoso/BI_Pokemon",
+        "19": "jurgenfolz/WorldDataReport",
+        "20": "alisonpezzott/pbi-ci-cd-isv-multi-tenant",
+        "21": "EvaluationContext/daxlib.svg",
+        "22": "alisonpezzott/pyfabricops-examples",
+        "23": "inerthel-agi/copbi-dops",
+        "25": "kevchant/AzureDevOps-fabric-cicd-sample",
+        "26": "jurgenfolz/PowerBI-SVG",
+        "27": "omarrim/atelier-nord",
+        "29": "andressammendes/historico_vendas_medicamentos_controlados",
+        "30": "kerski/fabric-cli-github-actions-sample",
+        "31": "clientfirsttech/github-agentic-workflow-power-bi-mcp-example",
+        "32": "alisonpezzott/DataAIVIX2025",
+        "33": "jurgenfolz/CountryFlagsDAX",
+        "34": "bgarcevic/ripbi",
+        "35": "jurgenfolz/Stock-Intelligence",
+        "38": "DataChant/Trello-Power-BI",
+        "41": "CSalcedoDataBI/powerbi-pbip-tools",
+        "42": "InsightfulAnalytics/calendar-heatmap",
+        "43": "Ronghammer/Customer-Performance-Dashboard",
+        "44": "alisonpezzott/fabric-medallion-cotacoes-bcb",
+        "45": "bjit-maruf/powerbi-lab",
+        "46": "Data4all-AI/hero",
+        "47": "jeremypj/Power-BI-for-BigTime",
+        "48": "Mofaji/warehouse-occupancy-3d",
+        "49": "alisonpezzott/power_bi_projects_workflow",
+        "50": "ahmedgego/supply-chain-powerbi-dashboard",
+        "51": "MoraQs/powerbi-fabric-cicd-pipeline",
+        "52": "FabricDevCamp/fabric-devops",
+        "53": "alisonpezzott/valor-proximo-dia-util",
+        "54": "bcgov/moh-APO-Reporting",
+        "55": "FHaurum/FHSQLMonitor",
+        "56": "kfprugger/FabricDicomCohortingToolkit",
+        "58": "vlpatkosdani/powerbi-cicd-with-githubactions-demos",
+        "59": "MentorAPM/MentorReports",
+        "60": "omerizm47/data-agent-quality-lab",
+        "61": "Guilherme-Henrique0505/bi-carteira-ativos",
+        "62": "RuiRomano/pbi-dev-factory",
+        "64": "InsightfulAnalytics/timTable",
+        "66": "navidata-io/fabric-devops-demo",
+        "67": "stardust0123/customer-data-analytics-platform",
+        "68": "VivekTaware0505/Power-BI-Demo-Project",
+        "69": "ESTHER-AKINTUNDE/Capstone-Project-2",
+        "70": "PrathamUK/Data-Analytics--Dive-into-the-world-of-Real-Estate-and-Property-management.",
+        "71": "ESTHER-AKINTUNDE/Capstone-project-3",
+        "72": "Sudhanshukale20/Financial-Complaints-Overview-Tableau-Dashboard",
+        "73": "ESTHER-AKINTUNDE/WHATSAPP-GROUP-ENGAGEMENT",
+        "74": "metharunvenkat-ctrl/End-to-End-Supply-Chain-Analytics-Predictive-Fulfillment-Platform",
+        "75": "ramor01/PowerBI",
+        "76": "SLAFAHadjira/Project_Bike_Share",
+        "77": "ESTHER-AKINTUNDE/Capstone-project",
+        "78": "saiseetharam23/Pbip-project-1",
+        "79": "aaraszewska/E-commerce",
+        "80": "2024152084/project",
+        "81": "miguelASL/Eurocopa_Espana",
+        "82": "CruGlobal/dea-pbip-poc",
+        "83": "clientfirsttech/github-agentic-workflow-pbir-analysis-and-fixes-example",
+        "84": "CSalcedoDataBI/dax-for-agents",
+        "85": "sherwinzxw/power-bi-shape-maps",
+        "88": "goreckir/model_alchemist",
+        "89": "rfernandes01/demo_git_fabric",
+        "90": "matheusbertoti/demo_git_fabric",
+        "91": "opusvix/demo_git_fabric",
+        "92": "alisonpezzott/reactor-pbi-maio-25",
+        "93": "PabloArrHdez/Power_BI",
+        "94": "bgbailey/fabric-iq-app-identity-rls",
+        "95": "claudiomirti/AppBrew",
+        "97": "Rede-DSBR/DocPBI2",
+        "98": "steam-bell-92/e-shopp-dashboard"
+      },
+      "same_repository_hits": 15,
+      "stopped_after": "ran dry: all 100 hits examined, 1 repository taken"
+    },
+    {
+      "number": 6,
+      "search": "Snowflake.Databases in files named model.bim (TMSL)",
+      "command": "gh search code 'Snowflake.Databases' --filename model.bim --limit 100 --json repository,path,url",
+      "hits_returned": 17,
+      "hits_examined": 17,
+      "distinct_repositories_examined": 8,
+      "taken": {
+        "14": "exploreomni/Data-Model-Accelerator"
+      },
+      "passed_over": {
+        "16": "MrPerfectH/Semantic-Model-Viewer (already turned down under query 3, hit 1)"
+      },
+      "rejected_hits": {
+        "1": "sigmacomputing/sigma-migration-skills",
+        "8": "dlomartra1/powerbi-git-example",
+        "11": "b-rico/property-listing-dashboard",
+        "12": "CNHubData/Firm-Reporting",
+        "13": "Rajesh6174/PowerBISync",
+        "17": "woundtech/PowerBI"
+      },
+      "same_repository_hits": 9,
+      "stopped_after": "ran dry: all 17 hits examined, 1 repository taken"
+    }
+  ],
+  "excluded": [
+    "Repositories in the microsoft, MicrosoftDocs, PowerBI and pbi-tools organisations and in dbt-labs: passed over, not counted as rejections (four microsoft repositories were hits, all in search 5; no dbt-labs repository was a hit).",
+    "Forks (none of the candidates checked was a fork by GitHub's record).",
+    "Unchanged copies of a Microsoft or dbt Labs sample or tutorial (none of the candidates that also held a dbt project was one).",
+    "Repositories without both a Power BI Project (.pbip, *.SemanticModel or *.Report folder) and a dbt project in the same repository, or where no table's partition reads a relation built by, or declared as a source in, the repository's own dbt project (with Power Query parameters resolved at their literal values).",
+    "Repositories holding only .pbix files (binary): none was a hit, since the searches match text files of a Power BI Project.",
+    "Repositories whose files at the HEAD commit total over 200 MB (sum of blob sizes in the tree, from the GitHub API), as in the Airflow and Dagster corpora."
+  ],
+  "repos": [
+    {
+      "repo": "Boaxes/Pets-Central",
+      "url": "https://github.com/Boaxes/Pets-Central",
+      "sha": "79f57afe01dbad49d1ffdb8e442f858ea4b983d9",
+      "license": "none found (read as data only)",
+      "query": 1,
+      "hit": 10,
+      "size_mb": 34.0,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json"
+        ]
+      },
+      "links": 69,
+      "by_unit": {
+        "measure": 54,
+        "page": 6,
+        "table": 9
+      },
+      "resolved": 67,
+      "none": 2,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "garcialuis23/2024_medalists_all",
+      "url": "https://github.com/garcialuis23/2024_medalists_all",
+      "sha": "2505b736f985aeb2a6a718b04a44344c80a735f2",
+      "license": "MIT",
+      "query": 1,
+      "hit": 16,
+      "size_mb": 7.3,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json"
+        ]
+      },
+      "links": 24,
+      "by_unit": {
+        "measure": 13,
+        "page": 3,
+        "table": 8
+      },
+      "resolved": 23,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "AyanMulaskar223/olist-modern-analytics-platform",
+      "url": "https://github.com/AyanMulaskar223/olist-modern-analytics-platform",
+      "sha": "4276b35c0c4233326a429f567db602ef798beee3",
+      "license": "MIT",
+      "query": 1,
+      "hit": 18,
+      "size_mb": 13.0,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.2.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+        ]
+      },
+      "links": 53,
+      "by_unit": {
+        "measure": 33,
+        "page": 8,
+        "table": 12
+      },
+      "resolved": 47,
+      "none": 6,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "nick-st-coder/olist-intelligence",
+      "url": "https://github.com/nick-st-coder/olist-intelligence",
+      "sha": "23a088463e5e3a51476145db75b134999339e5ee",
+      "license": "none found (read as data only)",
+      "query": 2,
+      "hit": 4,
+      "size_mb": 3.4,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json"
+        ]
+      },
+      "links": 38,
+      "by_unit": {
+        "measure": 29,
+        "page": 3,
+        "table": 6
+      },
+      "resolved": 38,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "vilim-cro/Financial-Transactions-Analytics-Platform",
+      "url": "https://github.com/vilim-cro/Financial-Transactions-Analytics-Platform",
+      "sha": "8328dbeedab9b91a7fe7f9be04f6ec4bad2b4d55",
+      "license": "Apache-2.0",
+      "query": 2,
+      "hit": 5,
+      "size_mb": 1.9,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.2.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json"
+        ]
+      },
+      "links": 16,
+      "by_unit": {
+        "measure": 2,
+        "page": 1,
+        "table": 13
+      },
+      "resolved": 16,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "eric-data-ai/amazon-voc-pipeline",
+      "url": "https://github.com/eric-data-ai/amazon-voc-pipeline",
+      "sha": "065e9b09692ee7ed36511ce8c534d6a03d1f2cdb",
+      "license": "MIT",
+      "query": 2,
+      "hit": 9,
+      "size_mb": 1.1,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+        ]
+      },
+      "links": 91,
+      "by_unit": {
+        "measure": 73,
+        "page": 6,
+        "table": 12
+      },
+      "resolved": 46,
+      "none": 45,
+      "unknown": 0,
+      "unsure": 1
+    },
+    {
+      "repo": "Artem-ne-Artem/pp_flights",
+      "url": "https://github.com/Artem-ne-Artem/pp_flights",
+      "sha": "d4b231bc8d18cef48bb83454cb15e70d6306289c",
+      "license": "MIT",
+      "query": 4,
+      "hit": 5,
+      "size_mb": 0.8,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/1.4.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+        ]
+      },
+      "links": 52,
+      "by_unit": {
+        "measure": 35,
+        "page": 3,
+        "table": 14
+      },
+      "resolved": 48,
+      "none": 4,
+      "unknown": 0,
+      "unsure": 48
+    },
+    {
+      "repo": "joeip0411/job_listing",
+      "url": "https://github.com/joeip0411/job_listing",
+      "sha": "053983bc1cb8831a42c7926a02e35440b311f625",
+      "license": "MIT",
+      "query": 4,
+      "hit": 15,
+      "size_mb": 3.3,
+      "formats": {
+        "model": "tmdl",
+        "report": "report.json",
+        "pbir_version": "4.0",
+        "pbism_version": "4.0",
+        "schemas": []
+      },
+      "links": 79,
+      "by_unit": {
+        "measure": 22,
+        "page": 2,
+        "table": 55
+      },
+      "resolved": 72,
+      "none": 7,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "dhruvpuri-goswami/LineageLens",
+      "url": "https://github.com/dhruvpuri-goswami/LineageLens",
+      "sha": "8859a6646cc9619634f894a1f2db61c9fae5cc50",
+      "license": "MIT",
+      "query": 4,
+      "hit": 40,
+      "size_mb": 4.7,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir + report.json",
+        "pbir_version": "1.0 + 4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/reportExtension/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json"
+        ]
+      },
+      "links": 191,
+      "by_unit": {
+        "measure": 126,
+        "page": 27,
+        "table": 38
+      },
+      "resolved": 187,
+      "none": 3,
+      "unknown": 1,
+      "unsure": 37
+    },
+    {
+      "repo": "sonbaoharryson/Data_Engineer_JobPulse_Project",
+      "url": "https://github.com/sonbaoharryson/Data_Engineer_JobPulse_Project",
+      "sha": "13c3fa529c8dc81e51cb8b92d6307121e79f57e0",
+      "license": "MIT",
+      "query": 5,
+      "hit": 14,
+      "size_mb": 6.6,
+      "formats": {
+        "model": "tmdl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "4.2",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+        ]
+      },
+      "links": 20,
+      "by_unit": {
+        "measure": 2,
+        "page": 2,
+        "table": 16
+      },
+      "resolved": 18,
+      "none": 2,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "exploreomni/Data-Model-Accelerator",
+      "url": "https://github.com/exploreomni/Data-Model-Accelerator",
+      "sha": "e8cdd85ea5166a2215d5aa3920baae465567a1d9",
+      "license": "MIT",
+      "query": 6,
+      "hit": 14,
+      "size_mb": 16.1,
+      "formats": {
+        "model": "tmsl",
+        "report": "pbir",
+        "pbir_version": "4.0",
+        "pbism_version": "1.0",
+        "schemas": [
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+          "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+        ]
+      },
+      "links": 13,
+      "by_unit": {
+        "measure": 9,
+        "page": 1,
+        "table": 3
+      },
+      "resolved": 12,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    }
+  ],
+  "totals": {
+    "repositories": 11,
+    "links": 646,
+    "by_unit": {
+      "measure": 398,
+      "page": 62,
+      "table": 186
+    },
+    "by_unit_and_expect": {
+      "measure/none": 45,
+      "measure/resolved": 353,
+      "page/none": 3,
+      "page/resolved": 58,
+      "page/unknown": 1,
+      "table/none": 23,
+      "table/resolved": 163
+    },
+    "resolved": 574,
+    "none": 71,
+    "unknown": 1,
+    "unsure": 86,
+    "candidates_turned_down": 114,
+    "passed_over_microsoft_or_dbt_labs": 4,
+    "repositories_examined": 129,
+    "examined_with_pbix_files": 10,
+    "pbix_only_seen": 0
+  },
+  "rejected": [
+    {
+      "repo": "databricks-solutions/powerbi-on-databricks-migration-accelerator",
+      "query": 1,
+      "hit": 1,
+      "fork": false,
+      "size_mb": 24.6,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); its Power BI Projects are samples for a Databricks migration accelerator"
+    },
+    {
+      "repo": "jonaolden/yaml2pbip",
+      "query": 1,
+      "hit": 3,
+      "fork": false,
+      "size_mb": 0.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "khanbelievable/Libra",
+      "query": 1,
+      "hit": 7,
+      "fork": false,
+      "size_mb": 1.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Mbean21/MDM",
+      "query": 1,
+      "hit": 8,
+      "fork": false,
+      "size_mb": 17.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Manichandana-7/PBI_CRB_Trends",
+      "query": 1,
+      "hit": 17,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "GoogleCloudPlatform/BigQuery-Agent-Analytics-SDK",
+      "query": 2,
+      "hit": 1,
+      "fork": false,
+      "size_mb": 60.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Adrian-LCardoso/Analise-Cancelamentos",
+      "query": 2,
+      "hit": 2,
+      "fork": false,
+      "size_mb": 0.6,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Emmanuelson-11/Data-Rounds-Hospital-Analytics",
+      "query": 2,
+      "hit": 3,
+      "fork": false,
+      "size_mb": 0.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "speterseng-hub/gcp-cost-intelligence-github",
+      "query": 2,
+      "hit": 8,
+      "fork": false,
+      "size_mb": 1.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "MrPerfectH/Semantic-Model-Viewer",
+      "query": 3,
+      "hit": 1,
+      "fork": false,
+      "size_mb": 325.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 325 MB, over the 200 MB limit"
+    },
+    {
+      "repo": "rbutinar/ade-catalog",
+      "query": 3,
+      "hit": 31,
+      "fork": false,
+      "size_mb": 1.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "hquantran/soccer-analytics",
+      "query": 3,
+      "hit": 41,
+      "fork": false,
+      "size_mb": 2.3,
+      "reason": "holds a dbt project but no Power BI Project: a loose powerbi/semantic-model.tmdl and powerbi/measures.dax, with no .pbip, *.SemanticModel or *.Report folder"
+    },
+    {
+      "repo": "onerkm-in/DwD_for_BI",
+      "query": 3,
+      "hit": 84,
+      "fork": false,
+      "size_mb": 9.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "BDhabekar/olist-azure-lakehouse",
+      "query": 3,
+      "hit": 89,
+      "fork": false,
+      "size_mb": 2.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "CauchyIO/PowerBI_to_AIBIDashboard_migrations",
+      "query": 3,
+      "hit": 96,
+      "fork": false,
+      "size_mb": 10.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "fgarofalo56/nasa-api-first-poc",
+      "query": 3,
+      "hit": 97,
+      "fork": false,
+      "size_mb": 8.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Mitchell-MC/AML-Alert-Priorization-Risk-Signal",
+      "query": 3,
+      "hit": 99,
+      "fork": false,
+      "size_mb": 0.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "lukasz-k-swiniarski/weather-project",
+      "query": 4,
+      "hit": 6,
+      "fork": false,
+      "size_mb": 0.6,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "gethynellis/PL-300-PowerBI-Data-Analysis-Course-Demos",
+      "query": 4,
+      "hit": 9,
+      "fork": false,
+      "size_mb": 5.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 2 .pbix file(s)"
+    },
+    {
+      "repo": "wajahatzeeshan/fabric-repo",
+      "query": 4,
+      "hit": 10,
+      "fork": false,
+      "size_mb": 1.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "EtienneSIG/AMA_Project",
+      "query": 4,
+      "hit": 11,
+      "fork": false,
+      "size_mb": 126.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); its TMDL sits in work/fabric/semanticmodel, not a *.SemanticModel folder"
+    },
+    {
+      "repo": "KonstantinData/SQL-Data-Warehouse",
+      "query": 4,
+      "hit": 12,
+      "fork": false,
+      "size_mb": 8.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "simon-jd/SponsorAtlas",
+      "query": 4,
+      "hit": 18,
+      "fork": false,
+      "size_mb": 25.9,
+      "reason": "holds a Power BI Project and a dbt project, but no table's partition reads a dbt relation at the project's literal parameter values: the three data tables (lca, postings, wages) read the queries Public_lca, Public_postings and Public_wages, which pick a branch by the parameter SourceMode, whose literal value is \"Parquet\"; that branch reads local Parquet snapshot files under SnapshotDirectory. Only the other branch (SourceMode = \"Snowflake\") runs native SQL over the dbt marts (ANALYTICS.MARTS.fact_lca_case and others). The labels resolve a parameter at its literal value, so by the same rule the repository does not meet the bar. It was labelled first and turned down on this rule before any label was kept; search 4 then continued to its next qualifying hit"
+    },
+    {
+      "repo": "darhr/ram-market-etl",
+      "query": 4,
+      "hit": 19,
+      "fork": false,
+      "size_mb": 2.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "acs-buy/fabric-opci-ec",
+      "query": 4,
+      "hit": 24,
+      "fork": false,
+      "size_mb": 71.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "joaofirme/atlas",
+      "query": 4,
+      "hit": 26,
+      "fork": false,
+      "size_mb": 3.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "FernandoValencia-DS/nba-analytics-pipeline",
+      "query": 4,
+      "hit": 28,
+      "fork": false,
+      "size_mb": 14.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "rafaelm79dev/portfolio-pbi",
+      "query": 4,
+      "hit": 31,
+      "fork": false,
+      "size_mb": 6.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "magnos-bi/versionado-pbi",
+      "query": 4,
+      "hit": 33,
+      "fork": false,
+      "size_mb": 5.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/pbi-docs",
+      "query": 5,
+      "hit": 5,
+      "fork": false,
+      "size_mb": 1.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "ProdataSQL/FinancialModelling",
+      "query": 5,
+      "hit": 6,
+      "fork": false,
+      "size_mb": 251.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 252 MB, over the 200 MB limit; it also holds 10 .pbix file(s)"
+    },
+    {
+      "repo": "RuiRomano/fabric-cli-powerbi-cicd-sample",
+      "query": 5,
+      "hit": 7,
+      "fork": false,
+      "size_mb": 0.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "JonathanJihwanKim/pbip-documenter",
+      "query": 5,
+      "hit": 10,
+      "fork": false,
+      "size_mb": 2.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Open-Education-AI/OEAI",
+      "query": 5,
+      "hit": 11,
+      "fork": false,
+      "size_mb": 67.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "djouallah/aemo_fabric",
+      "query": 5,
+      "hit": 12,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "omarrim/aurum-jet",
+      "query": 5,
+      "hit": 13,
+      "fork": false,
+      "size_mb": 3.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "RuiRomano/powerbi-agentic-mcp-cloud-agent",
+      "query": 5,
+      "hit": 15,
+      "fork": false,
+      "size_mb": 0.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "RDNelson00/Strava-Stream-",
+      "query": 5,
+      "hit": 16,
+      "fork": false,
+      "size_mb": 1.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "daxlib/dev-daxlib-svg",
+      "query": 5,
+      "hit": 17,
+      "fork": false,
+      "size_mb": 1.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "kelven-cardoso/BI_Pokemon",
+      "query": 5,
+      "hit": 18,
+      "fork": false,
+      "size_mb": 0.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "jurgenfolz/WorldDataReport",
+      "query": 5,
+      "hit": 19,
+      "fork": false,
+      "size_mb": 12.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/pbi-ci-cd-isv-multi-tenant",
+      "query": 5,
+      "hit": 20,
+      "fork": false,
+      "size_mb": 0.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "EvaluationContext/daxlib.svg",
+      "query": 5,
+      "hit": 21,
+      "fork": false,
+      "size_mb": 3.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/pyfabricops-examples",
+      "query": 5,
+      "hit": 22,
+      "fork": false,
+      "size_mb": 0.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "inerthel-agi/copbi-dops",
+      "query": 5,
+      "hit": 23,
+      "fork": false,
+      "size_mb": 2.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "kevchant/AzureDevOps-fabric-cicd-sample",
+      "query": 5,
+      "hit": 25,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "jurgenfolz/PowerBI-SVG",
+      "query": 5,
+      "hit": 26,
+      "fork": false,
+      "size_mb": 7.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "omarrim/atelier-nord",
+      "query": 5,
+      "hit": 27,
+      "fork": false,
+      "size_mb": 3.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "andressammendes/historico_vendas_medicamentos_controlados",
+      "query": 5,
+      "hit": 29,
+      "fork": false,
+      "size_mb": 1.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "kerski/fabric-cli-github-actions-sample",
+      "query": 5,
+      "hit": 30,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "clientfirsttech/github-agentic-workflow-power-bi-mcp-example",
+      "query": 5,
+      "hit": 31,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/DataAIVIX2025",
+      "query": 5,
+      "hit": 32,
+      "fork": false,
+      "size_mb": 12.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "jurgenfolz/CountryFlagsDAX",
+      "query": 5,
+      "hit": 33,
+      "fork": false,
+      "size_mb": 7.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "bgarcevic/ripbi",
+      "query": 5,
+      "hit": 34,
+      "fork": false,
+      "size_mb": 14.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 5 .pbix file(s)"
+    },
+    {
+      "repo": "jurgenfolz/Stock-Intelligence",
+      "query": 5,
+      "hit": 35,
+      "fork": false,
+      "size_mb": 4.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "DataChant/Trello-Power-BI",
+      "query": 5,
+      "hit": 38,
+      "fork": false,
+      "size_mb": 0.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "CSalcedoDataBI/powerbi-pbip-tools",
+      "query": 5,
+      "hit": 41,
+      "fork": false,
+      "size_mb": 1.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "InsightfulAnalytics/calendar-heatmap",
+      "query": 5,
+      "hit": 42,
+      "fork": false,
+      "size_mb": 10.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Ronghammer/Customer-Performance-Dashboard",
+      "query": 5,
+      "hit": 43,
+      "fork": false,
+      "size_mb": 0.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/fabric-medallion-cotacoes-bcb",
+      "query": 5,
+      "hit": 44,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "bjit-maruf/powerbi-lab",
+      "query": 5,
+      "hit": 45,
+      "fork": false,
+      "size_mb": 0.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Data4all-AI/hero",
+      "query": 5,
+      "hit": 46,
+      "fork": false,
+      "size_mb": 3.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "jeremypj/Power-BI-for-BigTime",
+      "query": 5,
+      "hit": 47,
+      "fork": false,
+      "size_mb": 1.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Mofaji/warehouse-occupancy-3d",
+      "query": 5,
+      "hit": 48,
+      "fork": false,
+      "size_mb": 2.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/power_bi_projects_workflow",
+      "query": 5,
+      "hit": 49,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "ahmedgego/supply-chain-powerbi-dashboard",
+      "query": 5,
+      "hit": 50,
+      "fork": false,
+      "size_mb": 7.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "MoraQs/powerbi-fabric-cicd-pipeline",
+      "query": 5,
+      "hit": 51,
+      "fork": false,
+      "size_mb": 0.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "FabricDevCamp/fabric-devops",
+      "query": 5,
+      "hit": 52,
+      "fork": false,
+      "size_mb": 3.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/valor-proximo-dia-util",
+      "query": 5,
+      "hit": 53,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "bcgov/moh-APO-Reporting",
+      "query": 5,
+      "hit": 54,
+      "fork": false,
+      "size_mb": 18.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "FHaurum/FHSQLMonitor",
+      "query": 5,
+      "hit": 55,
+      "fork": false,
+      "size_mb": 19.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 1 .pbix file(s)"
+    },
+    {
+      "repo": "kfprugger/FabricDicomCohortingToolkit",
+      "query": 5,
+      "hit": 56,
+      "fork": false,
+      "size_mb": 14.6,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "vlpatkosdani/powerbi-cicd-with-githubactions-demos",
+      "query": 5,
+      "hit": 58,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "MentorAPM/MentorReports",
+      "query": 5,
+      "hit": 59,
+      "fork": false,
+      "size_mb": 11.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "omerizm47/data-agent-quality-lab",
+      "query": 5,
+      "hit": 60,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Guilherme-Henrique0505/bi-carteira-ativos",
+      "query": 5,
+      "hit": 61,
+      "fork": false,
+      "size_mb": 0.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "RuiRomano/pbi-dev-factory",
+      "query": 5,
+      "hit": 62,
+      "fork": false,
+      "size_mb": 57.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "InsightfulAnalytics/timTable",
+      "query": 5,
+      "hit": 64,
+      "fork": false,
+      "size_mb": 3.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "navidata-io/fabric-devops-demo",
+      "query": 5,
+      "hit": 66,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "stardust0123/customer-data-analytics-platform",
+      "query": 5,
+      "hit": 67,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "VivekTaware0505/Power-BI-Demo-Project",
+      "query": 5,
+      "hit": 68,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "ESTHER-AKINTUNDE/Capstone-Project-2",
+      "query": 5,
+      "hit": 69,
+      "fork": false,
+      "size_mb": 1.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "PrathamUK/Data-Analytics--Dive-into-the-world-of-Real-Estate-and-Property-management.",
+      "query": 5,
+      "hit": 70,
+      "fork": false,
+      "size_mb": 0.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 1 .pbix file(s)"
+    },
+    {
+      "repo": "ESTHER-AKINTUNDE/Capstone-project-3",
+      "query": 5,
+      "hit": 71,
+      "fork": false,
+      "size_mb": 0.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Sudhanshukale20/Financial-Complaints-Overview-Tableau-Dashboard",
+      "query": 5,
+      "hit": 72,
+      "fork": false,
+      "size_mb": 4.6,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 1 .pbix file(s)"
+    },
+    {
+      "repo": "ESTHER-AKINTUNDE/WHATSAPP-GROUP-ENGAGEMENT",
+      "query": 5,
+      "hit": 73,
+      "fork": false,
+      "size_mb": 0.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "metharunvenkat-ctrl/End-to-End-Supply-Chain-Analytics-Predictive-Fulfillment-Platform",
+      "query": 5,
+      "hit": 74,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "ramor01/PowerBI",
+      "query": 5,
+      "hit": 75,
+      "fork": false,
+      "size_mb": 1.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "SLAFAHadjira/Project_Bike_Share",
+      "query": 5,
+      "hit": 76,
+      "fork": false,
+      "size_mb": 0.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "ESTHER-AKINTUNDE/Capstone-project",
+      "query": 5,
+      "hit": 77,
+      "fork": false,
+      "size_mb": 1.3,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "saiseetharam23/Pbip-project-1",
+      "query": 5,
+      "hit": 78,
+      "fork": false,
+      "size_mb": 4.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "aaraszewska/E-commerce",
+      "query": 5,
+      "hit": 79,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "2024152084/project",
+      "query": 5,
+      "hit": 80,
+      "fork": false,
+      "size_mb": 0.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "miguelASL/Eurocopa_Espana",
+      "query": 5,
+      "hit": 81,
+      "fork": false,
+      "size_mb": 183.4,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 1 .pbix file(s)"
+    },
+    {
+      "repo": "CruGlobal/dea-pbip-poc",
+      "query": 5,
+      "hit": 82,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "clientfirsttech/github-agentic-workflow-pbir-analysis-and-fixes-example",
+      "query": 5,
+      "hit": 83,
+      "fork": false,
+      "size_mb": 0.5,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "CSalcedoDataBI/dax-for-agents",
+      "query": 5,
+      "hit": 84,
+      "fork": false,
+      "size_mb": 5.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "sherwinzxw/power-bi-shape-maps",
+      "query": 5,
+      "hit": 85,
+      "fork": false,
+      "size_mb": 12.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "goreckir/model_alchemist",
+      "query": 5,
+      "hit": 88,
+      "fork": false,
+      "size_mb": 23.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "rfernandes01/demo_git_fabric",
+      "query": 5,
+      "hit": 89,
+      "fork": false,
+      "size_mb": 0.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "matheusbertoti/demo_git_fabric",
+      "query": 5,
+      "hit": 90,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "opusvix/demo_git_fabric",
+      "query": 5,
+      "hit": 91,
+      "fork": false,
+      "size_mb": 0.1,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "alisonpezzott/reactor-pbi-maio-25",
+      "query": 5,
+      "hit": 92,
+      "fork": false,
+      "size_mb": 11.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "PabloArrHdez/Power_BI",
+      "query": 5,
+      "hit": 93,
+      "fork": false,
+      "size_mb": 41.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 6 .pbix file(s)"
+    },
+    {
+      "repo": "bgbailey/fabric-iq-app-identity-rls",
+      "query": 5,
+      "hit": 94,
+      "fork": false,
+      "size_mb": 2.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "claudiomirti/AppBrew",
+      "query": 5,
+      "hit": 95,
+      "fork": false,
+      "size_mb": 1.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "Rede-DSBR/DocPBI2",
+      "query": 5,
+      "hit": 97,
+      "fork": false,
+      "size_mb": 28.7,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "steam-bell-92/e-shopp-dashboard",
+      "query": 5,
+      "hit": 98,
+      "fork": false,
+      "size_mb": 0.8,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "sigmacomputing/sigma-migration-skills",
+      "query": 6,
+      "hit": 1,
+      "fork": false,
+      "size_mb": 64.0,
+      "reason": "no Power BI Project: its model.bim and definition.pbir files are a migration tool's fixtures and outputs in folders without the .SemanticModel or .Report suffix, and they read SAMPLE_DB tables; its only dbt project (plugins/lightdash-to-sigma/skills/lightdash-to-sigma/fixtures/jaffle-orders/dbt) is a Lightdash fixture that no Power BI model reads"
+    },
+    {
+      "repo": "dlomartra1/powerbi-git-example",
+      "query": 6,
+      "hit": 8,
+      "fork": false,
+      "size_mb": 0.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); a lone model.bim, not in a Power BI Project folder"
+    },
+    {
+      "repo": "b-rico/property-listing-dashboard",
+      "query": 6,
+      "hit": 11,
+      "fork": false,
+      "size_mb": 1.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 1 .pbix file(s)"
+    },
+    {
+      "repo": "CNHubData/Firm-Reporting",
+      "query": 6,
+      "hit": 12,
+      "fork": false,
+      "size_mb": 36.0,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); it also holds 1 .pbix file(s)"
+    },
+    {
+      "repo": "Rajesh6174/PowerBISync",
+      "query": 6,
+      "hit": 13,
+      "fork": false,
+      "size_mb": 0.9,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    },
+    {
+      "repo": "woundtech/PowerBI",
+      "query": 6,
+      "hit": 17,
+      "fork": false,
+      "size_mb": 2.2,
+      "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+    }
+  ],
+  "pbix": "10 of the repositories examined also hold .pbix files (CNHubData/Firm-Reporting, FHaurum/FHSQLMonitor, PabloArrHdez/Power_BI, PrathamUK/Data-Analytics--Dive-into-the-world-of-Real-Estate-and-Property-management., ProdataSQL/FinancialModelling, Sudhanshukale20/Financial-Complaints-Overview-Tableau-Dashboard, b-rico/property-listing-dashboard, bgarcevic/ripbi, gethynellis/PL-300-PowerBI-Data-Analysis-Course-Demos, miguelASL/Eurocopa_Espana); none of them holds a dbt project. No repository holding only .pbix files was seen: code search matches text, so such a repository cannot be a hit. None was turned down for being .pbix-only.",
+  "shortfalls": "None against the aim of 10: 11 repositories. Search 3 (Databricks.Catalogs) ran dry with none taken from 100 hits (9 repositories, none with a dbt project and a Power BI Project); search 5 (definition.pbir) ran dry with one taken from 100 hits (85 repositories, four of them Microsoft's); search 6 (model.bim) ran dry with one taken from its 17 hits. So the mix leans to Snowflake and BigQuery: Snowflake 5 repositories, BigQuery 3, PostgreSQL 1, Athena 1, Trino 1 (by the connector of the tables that read dbt). Formats: one semantic model of 14 is TMSL (model.bim), the rest TMDL; one report of 19 is a legacy report.json bound to a local model and one is a legacy report.json on a live connection, the rest PBIR. Only one link expects unknown (the live-connected page), so the corpus says little about rightly unknown links. The links are uneven: dhruvpuri-goswami/LineageLens holds 191 of the 646 links (it is a lineage tool's synthetic samples: four semantic models and nine reports), and Artem-ne-Artem/pp_flights 52, of which 48 are UNSURE: through one doubtful schema match; pooled results should also be read per repository. Two repositories are tool examples with synthetic projects (exploreomni/Data-Model-Accelerator, dhruvpuri-goswami/LineageLens); they meet the bar and were taken in order. 86 links are marked UNSURE:.",
+  "selection_notes": "Searches run on 2026-11-26 with gh search code, in the order 1 to 6, each with --limit 100, results saved and hits examined in the order returned; none was skipped for being easy or hard. Each candidate repository was checked with gh api (repos/O/R for fork, default branch and license; commits/<default branch> for the HEAD SHA; git/trees/<sha>?recursive=1 for dbt_project.yml files, .pbip files, *.SemanticModel and *.Report folders, model.bim, .pbix files, and the sum of blob sizes). Candidates with both a dbt project and a Power BI Project were fetched as data (git init, remote add, GIT_LFS_SKIP_SMUDGE=1 git fetch --depth 1 origin <sha>, checkout of FETCH_HEAD, no submodules, core.hooksPath set to an empty folder) into a scratch folder outside the repository, and their partitions read to see whether a table reads a dbt relation. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was checked. Stopping points: query 1 after hit 18, query 2 after hit 9, query 3 ran dry at hit 100, query 4 after hit 40 (simon-jd/SponsorAtlas at hit 18 was turned down on the literal-parameter rule, so the search continued), query 5 ran dry at hit 100, query 6 ran dry at hit 17. Nothing from a repository was imported, executed or installed; the files were read as text by the labeller's own scripts and by eye. Candidates were looked up through the API in batches, so a few repositories just past a stopping point were also looked up (search 2 hit 10; search 4 hits 41 to 49); they were not evaluated as candidates and are not in this record.",
+  "formats_read_from": [
+    "https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-overview (the .pbip file points to a report folder; the *.SemanticModel and *.Report item folders)",
+    "https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-dataset (definition.pbism version 1.0: TMSL in model.bim only; 4.0 or above: model.bim or the TMDL definition/ folder)",
+    "https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report (definition.pbir datasetReference byPath or byConnection; version 1.0: PBIR-Legacy report.json only; 4.0 or higher: report.json or the PBIR definition/ folder; PBIR files pages/<page>/page.json, visuals/<visual>/visual.json, reportExtensions.json for report-level measures)",
+    "https://learn.microsoft.com/en-us/analysis-services/tmdl/tmdl-overview (object declarations, quoting, default properties after '=', expressions, ref ordering, indentation)",
+    "https://github.com/microsoft/json-schemas/tree/main/fabric (definitionProperties 1.0.0 and 2.0.0 for definition.pbir; semanticModel/definitionProperties 1.0.0; report/definition/* schemas; visualContainer up to 2.13.0 and page up to 2.1.0 were published when the labels were made)"
+  ],
+  "conventions": [
+    "Units: a table is each table of each semantic model in the scan paths, including calculated tables, field parameters, calculation groups, measures-only tables and Power BI's auto date tables (LocalDateTable_*, DateTableTemplate_*). A measure is each DAX measure of a semantic model, and each report-level measure in a PBIR report's definition/reportExtensions.json. A page is each report page: a PBIR definition/pages/<page>/page.json, or a sections[] entry of a legacy report.json. Relationships, roles, perspectives, cultures, shared expressions and parameters, bookmarks, DAX query and TMDL script tabs, and report-level settings are out_of_scope.",
+    "id is <unit>:<item>/<name>: for tables and model measures <item> is the semantic model folder's name without .SemanticModel; for report-level measures and pages it is the report folder's name without .Report. name is what Power BI shows: the table or measure name, or the page's displayName. If two pages of a report shared a displayName the id would add the page's folder name; none do.",
+    "file and line: TMDL, the .tmdl file and the 1-based line of the 'table X' or 'measure X' declaration (after any /// description lines). TMSL, model.bim and the line of the table's or measure's JSON object opening brace. A PBIR page, its page.json and line 1. A legacy page, report.json and the line of the sections[] entry's opening brace. A report-level measure, reportExtensions.json and the line of the measure object's opening brace. Paths are relative to the repository root.",
+    "formats: model is tmdl when the *.SemanticModel folder has a definition/ folder and tmsl when it has model.bim; report is pbir when the *.Report folder has a definition/ folder and report.json otherwise; pbir_version is definition.pbir's version; pbism_version (an added key) is definition.pbism's version; schemas lists every distinct $schema URL in the projects' JSON files (definition.pbir, definition.pbism, .pbip, the PBIR definition files and reportExtensions.json), leaving out StaticResources and .pbi. When a repository mixes forms or versions they are joined with ' + '. Schema versions are recorded as written, including one (visualContainer 2.14.0) not published in microsoft/json-schemas when the labels were made.",
+    "A page's semantic_model is the folder its report's definition.pbir datasetReference.byPath points to. A report bound byConnection (a live connection) has semantic_model null and its pages expect unknown.",
+    "Reading M: navigation steps {[Name=..., Kind=\"Database\"|\"Schema\"|\"Table\"|\"View\"]} (Snowflake, BigQuery, Athena), PostgreSQL's {[Schema=..., Item=...]}, Trino's navigation records with Catalog, Schema and Table; a shared expression a partition names is followed; a reference to another table's query (Source = fData, a join to bAsinReview) is followed to that table's partition; for Value.NativeQuery the relations in the SQL's FROM and JOIN clauses are read, including ones used only in a join. A Power Query parameter with a literal value is resolved to that value (a partition built from a parameter-chosen branch reads the branch the literal value picks).",
+    "Matching a relation to dbt: the relation's database, schema and identifier are compared with what dbt builds from the project's files: dbt_project.yml +database, +schema and +alias, config() blocks, a generate_schema_name macro the project overrides (otherwise dbt's default, <target schema>_<custom schema>), a committed profiles.yml or other committed configuration naming the target (a Cosmos ProfileConfig, a terraform variable), and a committed target/manifest.json, whose database, schema and alias are taken as the built relation names when present. A source matches on its sources: entry's database, schema and identifier (or name). Identifiers are compared case-insensitively. A part of the name that comes only from an environment variable or an uncommitted profile is not checked, and the reason says so; the table name must still match exactly one dbt node.",
+    "When the files' rules give a different schema from the one the M reads but the identifier matches exactly one dbt model (Artem-ne-Artem/pp_flights: M reads dbt_rep.<model>, the committed profile gives bookings_rep), the table is labelled resolved and its reason starts UNSURE:.",
+    "A partition that reads a database view deployed outside dbt (not a model, not a declared source) whose DDL is committed in the repository is labelled with the dbt nodes that DDL selects from, followed through the view's SELECT list, and its reason starts UNSURE: (dhruvpuri-goswami/LineageLens). A view whose DDL reads no dbt relation reads no dbt node.",
+    "Nodes: a model by its name; a source as source:<source name>.<table name> (dbt's names, not the identifier); seeds and snapshots would go in other_nodes as seed.<name> and snapshot.<name> (no Power BI table reads one here). Where a repository holds several dbt projects with nodes of the same name, the node is written by name and the reason names the project it belongs to.",
+    "Columns are written as the dbt project writes them: the model's final SELECT output names (following select * into a CTE, and through an upstream model's select list for alias.* or * except), else YAML-declared names, else a source's YAML columns. Power BI source columns are matched to them case-insensitively.",
+    "A table's fields has one entry per Power BI column, data or calculated. A data column maps through its sourceColumn and back through M renames (Table.RenameColumns, Table.TransformColumnNames with Text.Lower or Text.Proper) to the dbt column. A column added in M (Table.AddColumn) maps to the dbt columns its M expression reads. A native-query output column maps to the dbt columns its SQL expression reads. A column whose values come from a literal #table, DATATABLE, a generated calendar or another non-dbt input maps to []. A calculated column maps to the union of what the columns its DAX references map to; table references in its DAX add no columns. A column naming a column the dbt model does not select maps to []. Join keys and filter-only columns are not listed. A table's columns key is left [] (the dbt columns are in fields).",
+    "A table's nodes: the dbt nodes its partition reads. A calculated table (calculated partition, field parameter, auto date table) takes the nodes its partition's DAX reaches: a column reference reaches its column's nodes, a bare table reference reaches all of that table's nodes. An auto date table therefore reads the node of the date column it is built on, and its own columns map to []. CALENDARAUTO() is labelled with the nodes of the model's date columns that come from dbt, UNSURE:. Calculation groups, measures-only tables, literal tables and constant date templates read no dbt node.",
+    "A field parameter (ParameterMetadata): its nodes come from its NAMEOF() references; its fields column (Value2) maps to the dbt columns those fields reach; its display column (Value1, literal names) and order column (Value3) map to []. A PBIR visual bound to a field parameter also projects the field itself, so the page reaches it either way.",
+    "A measure's model_fields are its direct DAX references, in order of first appearance: 'Table'[Column] for a column, [Measure] for a measure (qualified or not), 'Table' for a bare table reference (COUNTROWS(T), FILTER(T, ...), ALL(T), REMOVEFILTERS(T), SELECTCOLUMNS(T, ...), SUMMARIZE(T, ...)). References in strings and comments are ignored. An unqualified [X] is a measure when the model has one of that name, else a column of the measure's own table. References that name no model object (extension columns of ADDCOLUMNS or SUMMARIZE, variables, a column the table lacks) are left out and noted in reason. Its nodes and columns are the transitive closure: measures are followed, a column reaches what its fields entry lists, a bare table reaches all its nodes but no column.",
+    "A page's fields: for each visual (by its name), every model field referenced anywhere in its visual.json (query projections, sort, visual filters, formatting selectors and conditional-format expressions), written Table.Field from the Entity and Property, with a hierarchy level resolved to its column and an auto date hierarchy (PropertyVariationSource) to the base column; page-level filters in page.json are listed under the key page.json. For a legacy report.json, each visualContainers[] entry's config, filters, query and dataTransforms, under the config's name, and section filters under 'page filters'. Report-level measures from reportExtensions.json are followed like model measures. Visuals with no field reference are not listed; references to tables or fields not in the semantic model are left out and noted in reason. The page's nodes and columns are the closure over all its fields.",
+    "expect: resolved when the unit reaches at least one dbt node; none when it reaches none (including a table reading a non-dbt source, and a measure or page whose fields read no dbt column or node); unknown when the files cannot tell, with unknown_reason (only the live-connected page here). A measure or page reaching a table labelled unknown would be unknown; none does.",
+    "UNSURE: a table's reason starts UNSURE: when its match is in doubt. A calculated table, measure or page whose dbt nodes come through an UNSURE table inherits UNSURE:, and its reason names the table. Only tables that contribute nodes pass it on.",
+    "dbt_projects lists every folder holding a dbt_project.yml in the repository, except vendored packages (dbt_packages, dbt_internal_packages). powerbi_projects lists the folders holding the .pbip files and item folders; scan.paths the same folders.",
+    "The labels were built with the labeller's own scripts: a text reader of TMDL, TMSL, PBIR and report.json; a reader of dbt project text (dbt_project.yml, SQL select lists, YAML, macros); a DAX reference tokenizer; and a builder that follows measures and page fields through a hand-written statement, for each table, of the dbt nodes and columns its partition reads, worked out by eye from the M and SQL. Every set the scripts gave was checked by eye. The scripts are not the reader, and nothing from the repositories was imported, executed or installed."
+  ]
+}

@@ -105,9 +105,14 @@ def describe(result: IndexResult) -> dict[str, Any]:
 
 
 def _write_scan(request: dict[str, Any]) -> None:
-    scan = reader(request["tool"]).read(
-        request["projectDir"], request["workspace"], request["paths"], request.get("manifest")
-    )
+    chosen = reader(request["tool"])
+    arguments = (request["projectDir"], request["workspace"], request["paths"])
+    settings = request.get("settings")
+    # Only a reader that declares settings takes them (readers.contract)
+    if getattr(chosen, "settings", ()) and isinstance(settings, dict):
+        scan = chosen.read(*arguments, request.get("manifest"), settings=settings)
+    else:
+        scan = chosen.read(*arguments, request.get("manifest"))
     output = Path(request["output"])
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix(".tmp")
@@ -119,7 +124,7 @@ def main(request: dict[str, Any], out: TextIO | None = None) -> int:
     """Index one project. ``request`` keys: projectDir, cacheDir, manifest, catalog,
     columnLineage, maxArtifactBytes. Or, with ``task`` "baseline", read a baseline manifest:
     manifest, nodes, files, maxArtifactBytes. Or, with ``task`` "read", run a reader: tool,
-    projectDir, workspace, paths, manifest, output."""
+    projectDir, workspace, paths, manifest, output, and settings if the reader takes any."""
     out = out or sys.stdout
     logging.basicConfig(
         stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"

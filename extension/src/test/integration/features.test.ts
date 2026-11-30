@@ -6,7 +6,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { GroupItem, NodeItem } from '../../views/lineageTree';
-import { api, codeOf, J, position, readyServer, root, until, uri } from './helpers';
+import { api, codeOf, J, position, readDone, readyServer, root, until, uri } from './helpers';
 
 /**
  * Show a file in the views as a user does: open it, and no file closes every editor. The extension
@@ -40,7 +40,7 @@ suite('LineagePilot features', () => {
   test('the Pipelines view, by tool, says a DAG file was read and that no task in it runs dbt', async () => {
     const { pipelinesTree } = await api();
     const server = await readyServer();
-    await until('the DAG files to be read', 100_000, () => server.status.readers?.find((r) => r.tool === 'airflow')?.stage === 'done');
+    await until('the DAG files to be read', 100_000, () => readDone(server.status));
     const firstChild = () => {
       const [airflow] = pipelinesTree.items;
       return airflow?.type === 'tool' ? pipelinesTree.getTreeItem(pipelinesTree.getChildren(airflow)[0]).label : undefined;

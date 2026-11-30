@@ -8,7 +8,10 @@ A reader reads one tool's files as data and links what it finds to the dbt graph
   When nothing is found, the reader's summary says where it looked.
 - **Reading**: ``read`` runs in a child process with a time limit and a memory limit, through
   ``readers.common.safe_io``. It reads only regular files inside the workspace, never runs
-  anything, and so works in Restricted Mode. What it returns is plain JSON.
+  anything, and so works in Restricted Mode. What it returns is plain JSON. A reader that takes
+  other settings than its paths names them in ``settings``, a tuple of the client's option names
+  (``lookerSqlDialect``, task 9.3); ``read`` is then given them as ``settings``, a mapping of
+  those the client sent.
 - **Linking**: ``link`` puts what was read into a graph, against that graph's manifest, and
   ``unlink`` takes it out again, leaving the dbt graph as it was indexed.
 - **Output**: nodes of its ``kinds``, edges with evidence, and named unknowns at the line that

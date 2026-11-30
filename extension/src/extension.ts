@@ -16,6 +16,7 @@ import type { ExportFormat, GraphNode } from './protocol';
 import { ReviewPanel } from './reviewPanel';
 import { applySampleChange, type ApplyOutcome, copySample, isSample } from './sample';
 import type { ProjectServer } from './server';
+import { restartsServers } from './settings';
 import { readersKey, statusBar } from './status';
 import { ConsumersTree } from './views/consumersTree';
 import { LineageTree, NodeItem } from './views/lineageTree';
@@ -349,8 +350,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
       void manager.rediscover();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration('lineagePilot.python') || event.affectsConfiguration('lineagePilot.index')
-          || event.affectsConfiguration('lineagePilot.airflow')) {
+      if (restartsServers((section) => event.affectsConfiguration(section))) {
         void manager.restartAll();
       }
     }),

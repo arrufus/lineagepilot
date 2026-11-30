@@ -14,4 +14,4 @@ The review compares what the compiled SQL selects, so run `dbt compile` after an
 
 1. Open **Source Control**, choose **Initialize Repository**, and commit everything. The sample's `.gitignore` keeps `target/` out.
 2. **Apply the Sample Change** renames `order_total` to `total_usd` in `models/marts/orders.sql` and puts the manifest `dbt compile` would write in `target/`.
-3. **Review Changes**. The rename reaches four models, the dashboard, the metrics and the saved query of the dbt semantic layer, and four Airflow tasks, with their owners. The unparseable model and the DAG that builds tasks in a loop are under Unknowns.
+3. **Review Changes**. The rename reaches four models, the dashboard, the metrics and the saved query of the dbt semantic layer, the Airflow tasks and the Dagster assets, jobs and schedules that run them, and the Looker, Lightdash and Power BI fields that read the renamed column, field by field, with their owners. The unparseable model, the DAG that builds tasks in a loop, the Dagster asset that runs dbt from Python, a Liquid-templated Looker view and a Power BI query whose table is chosen at run time are under Unknowns.

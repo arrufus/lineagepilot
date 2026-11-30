@@ -1,0 +1,4779 @@
+{
+ "repo": "luutuankiet/ticktick-py-dbt",
+ "url": "https://github.com/luutuankiet/ticktick-py-dbt",
+ "sha": "80bd1d6dc6b93c1b9b8220ae0986a8d8bbbbb9ce",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "."
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "."
+ ],
+ "lightdash_content": [
+  "ld_dashboards/charts",
+  "ld_dashboards/dashboards",
+  "ld_dashboards/lightdash/charts",
+  "ld_dashboards/lightdash/dashboards"
+ ],
+ "out_of_scope": [
+  {
+   "file": "models/exposures.yml",
+   "what": "dbt exposures; not units"
+  },
+  {
+   "file": "packages.yml",
+   "what": "installed packages (dbt_project_evaluator and others) are not committed; dbt_project_evaluator's models would become tables but are not in the repository"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:int_add_bucket",
+   "unit": "table",
+   "name": "int_add_bucket",
+   "file": "models/intermediate/int_add_bucket.yaml",
+   "line": 2,
+   "nodes": [
+    "int_add_bucket"
+   ],
+   "columns": [
+    "todo_done_habit_bucket_id",
+    "todo_wontdo_habit_bucket_id",
+    "todo_id",
+    "todo_title",
+    "todo_projectid",
+    "todo_repeatflag",
+    "todo_repeattaskid",
+    "todo_status",
+    "todo_derived__is_repeat",
+    "todo_completedtime",
+    "todo_duedate"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/int_add_bucket.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_add_streak",
+   "unit": "table",
+   "name": "int_add_streak",
+   "file": "models/intermediate/int_add_streak.yml",
+   "line": 2,
+   "nodes": [
+    "int_add_streak"
+   ],
+   "columns": [
+    "todo_done_streak",
+    "todo_done_habit_bucket_id",
+    "todo_wontdo_habit_bucket_id",
+    "todo_id",
+    "todo_title",
+    "todo_projectid",
+    "todo_repeatflag",
+    "todo_repeattaskid",
+    "todo_status",
+    "todo_derived__is_repeat",
+    "todo_completedtime",
+    "todo_duedate",
+    "todo_done_max_streak",
+    "todo_done_total_attempts",
+    "todo_wontdo_streak",
+    "todo_wontdo_bad_habit_flag",
+    "todo_current_done_bucket",
+    "todo_current_wontdo_bucket",
+    "todo_deleted",
+    "todo_habit_is_active"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/int_add_streak.sql, enabled and not ephemeral, with 20 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:int_add_streak.met_todo_done_streak",
+   "unit": "metric",
+   "name": "met_todo_done_streak",
+   "file": "models/intermediate/int_add_streak.yml",
+   "line": 26,
+   "nodes": [
+    "int_add_streak"
+   ],
+   "columns": [
+    {
+     "node": "int_add_streak",
+     "column": "todo_done_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_done_streak, no sql, so it aggregates the column's dimension sql; reads int_add_streak.todo_done_streak"
+  },
+  {
+   "id": "metric:int_add_streak.met_todo_done_max_streak",
+   "unit": "metric",
+   "name": "met_todo_done_max_streak",
+   "file": "models/intermediate/int_add_streak.yml",
+   "line": 101,
+   "nodes": [
+    "int_add_streak"
+   ],
+   "columns": [
+    {
+     "node": "int_add_streak",
+     "column": "todo_done_max_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_done_max_streak, no sql, so it aggregates the column's dimension sql; reads int_add_streak.todo_done_max_streak"
+  },
+  {
+   "id": "metric:int_add_streak.met_todo_done_total_attempts",
+   "unit": "metric",
+   "name": "met_todo_done_total_attempts",
+   "file": "models/intermediate/int_add_streak.yml",
+   "line": 117,
+   "nodes": [
+    "int_add_streak"
+   ],
+   "columns": [
+    {
+     "node": "int_add_streak",
+     "column": "todo_done_total_attempts"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_done_total_attempts, no sql, so it aggregates the column's dimension sql; reads int_add_streak.todo_done_total_attempts"
+  },
+  {
+   "id": "metric:int_add_streak.met_todo_wontdo_streak",
+   "unit": "metric",
+   "name": "met_todo_wontdo_streak",
+   "file": "models/intermediate/int_add_streak.yml",
+   "line": 126,
+   "nodes": [
+    "int_add_streak"
+   ],
+   "columns": [
+    {
+     "node": "int_add_streak",
+     "column": "todo_wontdo_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_wontdo_streak, no sql, so it aggregates the column's dimension sql; reads int_add_streak.todo_wontdo_streak"
+  },
+  {
+   "id": "table:int_identify_recurr",
+   "unit": "table",
+   "name": "int_identify_recurr",
+   "file": "models/intermediate/int_identify_recurr.yaml",
+   "line": 2,
+   "nodes": [
+    "int_identify_recurr"
+   ],
+   "columns": [
+    "todo_id",
+    "todo_title",
+    "todo_projectid",
+    "todo_repeatflag",
+    "todo_repeattaskid",
+    "todo_status",
+    "todo_derived__is_repeat",
+    "todo_completedtime"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/int_identify_recurr.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_streak_rollup",
+   "unit": "table",
+   "name": "int_streak_rollup",
+   "file": "models/intermediate/int_streak_rollup.yml",
+   "line": 2,
+   "nodes": [
+    "int_streak_rollup"
+   ],
+   "columns": [
+    "todo_title",
+    "todo_projectid",
+    "todo_done_max_streak",
+    "todo_done_total_attempts",
+    "todo_wontdo_bad_habit_flag",
+    "todo_habit_is_active",
+    "todo_current_done_bucket",
+    "todo_current_wontdo_bucket",
+    "todo_done_streak",
+    "todo_wontdo_streak",
+    "todo_done_habit_bucket_id",
+    "todo_wontdo_habit_bucket_id",
+    "todo_id",
+    "todo_repeatflag",
+    "todo_repeattaskid",
+    "todo_status",
+    "todo_derived__is_repeat",
+    "todo_completedtime",
+    "todo_duedate",
+    "todo_deleted"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/int_streak_rollup.sql, enabled and not ephemeral, with 20 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_dates",
+   "unit": "table",
+   "name": "dim_dates",
+   "file": "models/marts/core/dim_dates.yml",
+   "line": 3,
+   "nodes": [
+    "dim_dates"
+   ],
+   "columns": [
+    "date_key",
+    "date_id",
+    "day_of_year",
+    "week_key",
+    "week_of_year",
+    "day_of_week",
+    "iso_day_of_week",
+    "day_name",
+    "first_day_of_week",
+    "last_day_of_week",
+    "month_key",
+    "month_of_year",
+    "day_of_month",
+    "month_name_short",
+    "month_name",
+    "first_day_of_month",
+    "last_day_of_month",
+    "quarter_key",
+    "quarter_of_year",
+    "day_of_quarter",
+    "quarter_desc_short",
+    "quarter_desc",
+    "first_day_of_quarter",
+    "last_day_of_quarter",
+    "year_key",
+    "first_day_of_year",
+    "last_day_of_year",
+    "ordinal_weekday_of_month"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_dates.sql, enabled and not ephemeral, with 28 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_dates_lookahead",
+   "unit": "table",
+   "name": "dim_dates_lookahead",
+   "file": "models/marts/core/dim_dates_lookahead.yml",
+   "line": 3,
+   "nodes": [
+    "dim_dates_lookahead"
+   ],
+   "columns": [
+    "date_key",
+    "date_id",
+    "day_of_year",
+    "week_key",
+    "week_of_year",
+    "day_of_week",
+    "iso_day_of_week",
+    "day_name",
+    "first_day_of_week",
+    "last_day_of_week",
+    "month_key",
+    "month_of_year",
+    "day_of_month",
+    "month_name_short",
+    "month_name",
+    "first_day_of_month",
+    "last_day_of_month",
+    "quarter_key",
+    "quarter_of_year",
+    "day_of_quarter",
+    "quarter_desc_short",
+    "quarter_desc",
+    "first_day_of_quarter",
+    "last_day_of_quarter",
+    "year_key",
+    "first_day_of_year",
+    "last_day_of_year",
+    "ordinal_weekday_of_month"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_dates_lookahead.sql, enabled and not ephemeral, with 28 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_folders",
+   "unit": "table",
+   "name": "dim_folders",
+   "file": "models/marts/core/dim_folders.yml",
+   "line": 3,
+   "nodes": [
+    "dim_folders"
+   ],
+   "columns": [
+    "folder_key",
+    "folder_id",
+    "folder_etag",
+    "folder_name",
+    "folder_showall",
+    "folder_sortorder",
+    "folder_viewmode",
+    "folder_deleted",
+    "folder_userid",
+    "folder_sorttype",
+    "folder_sortoption",
+    "folder_teamid",
+    "folder_timeline"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_folders.sql, enabled and not ephemeral, with 13 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_lists",
+   "unit": "table",
+   "name": "dim_lists",
+   "file": "models/marts/core/dim_lists.yml",
+   "line": 3,
+   "nodes": [
+    "dim_lists"
+   ],
+   "columns": [
+    "list_key",
+    "list_id",
+    "list_name",
+    "list_isowner",
+    "list_color",
+    "list_inall",
+    "list_sortorder",
+    "list_sortoption",
+    "list_sorttype",
+    "list_usercount",
+    "list_etag",
+    "list_modifiedtime",
+    "list_closed",
+    "list_muted",
+    "list_transferred",
+    "list_groupid",
+    "list_viewmode",
+    "list_notificationoptions",
+    "list_teamid",
+    "list_permission",
+    "list_kind",
+    "list_timeline",
+    "list_needaudit",
+    "list_barcodeneedaudit",
+    "list_opentoteam",
+    "list_teammemberpermission",
+    "list_source",
+    "list_created_time",
+    "list_isactive"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_lists.sql, enabled and not ephemeral, with 29 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_statuses",
+   "unit": "table",
+   "name": "dim_statuses",
+   "file": "models/marts/core/dim_statuses.yml",
+   "line": 3,
+   "nodes": [
+    "dim_statuses"
+   ],
+   "columns": [
+    "status_key",
+    "status_id",
+    "status_desc",
+    "status_comments"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_statuses.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:obt",
+   "unit": "table",
+   "name": "obt",
+   "file": "models/marts/core/obt.yml",
+   "line": 4,
+   "nodes": [
+    "obt"
+   ],
+   "columns": [
+    "todo_done_max_streak",
+    "todo_done_total_attempts",
+    "todo_wontdo_bad_habit_flag",
+    "todo_habit_is_active",
+    "todo_current_done_bucket",
+    "todo_current_wontdo_bucket",
+    "todo_done_streak",
+    "todo_wontdo_streak",
+    "todo_done_habit_bucket_id",
+    "todo_wontdo_habit_bucket_id",
+    "todo_derived__is_repeat",
+    "date_modified_key",
+    "todo_id",
+    "todo_completedtime",
+    "todo_startdate",
+    "todo_duedate",
+    "todo_modifiedtime",
+    "todo_createdtime",
+    "todo_repeatfirstdate",
+    "todo_projectid",
+    "todo_sortorder",
+    "todo_title",
+    "todo_content",
+    "todo_desc",
+    "todo_timezone",
+    "todo_isfloating",
+    "todo_isallday",
+    "todo_reminder",
+    "reminders",
+    "todo_exdate",
+    "todo_priority",
+    "todo_status",
+    "todo_items",
+    "todo_progress",
+    "todo_etag",
+    "todo_deleted",
+    "todo_creator",
+    "todo_focussummaries",
+    "todo_columnid",
+    "todo_kind",
+    "todo_imgmode",
+    "todo_tags",
+    "todo_repeatfrom",
+    "todo_attachments",
+    "todo_repeattaskid",
+    "todo_commentcount",
+    "todo_completeduserid",
+    "todo_repeatflag",
+    "todo_pinnedtime",
+    "childids",
+    "todo_deletedtime",
+    "todo_pomodorosummaries",
+    "todo_parentid",
+    "todo_annoyingalert",
+    "todo_modifiedtime_humanize",
+    "todo_duedate_humanize",
+    "rn",
+    "todo_createdtime_derived_date",
+    "todo_completedtime_derived_date",
+    "todo_startdate_derived_date",
+    "todo_duedate_derived_date",
+    "todo_modifiedtime_derived_date",
+    "todo_list_name",
+    "todo_folder_name",
+    "_modified_time",
+    "date_due_lookahead_key",
+    "todo_lookahead_skey",
+    "lookahead_flag",
+    "list_id",
+    "list_name",
+    "list_isowner",
+    "list_color",
+    "list_inall",
+    "list_sortorder",
+    "list_sortoption",
+    "list_sorttype",
+    "list_usercount",
+    "list_etag",
+    "list_modifiedtime",
+    "list_closed",
+    "list_muted",
+    "list_transferred",
+    "list_groupid",
+    "list_viewmode",
+    "list_notificationoptions",
+    "list_teamid",
+    "list_permission",
+    "list_kind",
+    "list_timeline",
+    "list_needaudit",
+    "list_barcodeneedaudit",
+    "list_opentoteam",
+    "list_teammemberpermission",
+    "list_source",
+    "list_created_time",
+    "list_isactive",
+    "folder_id",
+    "folder_etag",
+    "folder_name",
+    "folder_showall",
+    "folder_sortorder",
+    "folder_viewmode",
+    "folder_deleted",
+    "folder_userid",
+    "folder_sorttype",
+    "folder_sortoption",
+    "folder_teamid",
+    "folder_timeline",
+    "status_id",
+    "status_desc",
+    "status_comments",
+    "start_date_id",
+    "start_day_of_year",
+    "start_week_key",
+    "start_week_of_year",
+    "start_day_of_week",
+    "start_iso_day_of_week",
+    "start_day_name",
+    "start_first_day_of_week",
+    "start_last_day_of_week",
+    "start_month_key",
+    "start_month_of_year",
+    "start_day_of_month",
+    "start_month_name_short",
+    "start_month_name",
+    "start_first_day_of_month",
+    "start_last_day_of_month",
+    "start_quarter_key",
+    "start_quarter_of_year",
+    "start_day_of_quarter",
+    "start_quarter_desc_short",
+    "start_quarter_desc",
+    "start_first_day_of_quarter",
+    "start_last_day_of_quarter",
+    "start_year_key",
+    "start_first_day_of_year",
+    "start_last_day_of_year",
+    "start_ordinal_weekday_of_month",
+    "due_date_id",
+    "due_day_of_year",
+    "due_week_key",
+    "due_week_of_year",
+    "due_day_of_week",
+    "due_iso_day_of_week",
+    "due_day_name",
+    "due_first_day_of_week",
+    "due_last_day_of_week",
+    "due_month_key",
+    "due_month_of_year",
+    "due_day_of_month",
+    "due_month_name_short",
+    "due_month_name",
+    "due_first_day_of_month",
+    "due_last_day_of_month",
+    "due_quarter_key",
+    "due_quarter_of_year",
+    "due_day_of_quarter",
+    "due_quarter_desc_short",
+    "due_quarter_desc",
+    "due_first_day_of_quarter",
+    "due_last_day_of_quarter",
+    "due_year_key",
+    "due_first_day_of_year",
+    "due_last_day_of_year",
+    "due_ordinal_weekday_of_month",
+    "completed_date_id",
+    "completed_day_of_year",
+    "completed_week_key",
+    "completed_week_of_year",
+    "completed_day_of_week",
+    "completed_iso_day_of_week",
+    "completed_day_name",
+    "completed_first_day_of_week",
+    "completed_last_day_of_week",
+    "completed_month_key",
+    "completed_month_of_year",
+    "completed_day_of_month",
+    "completed_month_name_short",
+    "completed_month_name",
+    "completed_first_day_of_month",
+    "completed_last_day_of_month",
+    "completed_quarter_key",
+    "completed_quarter_of_year",
+    "completed_day_of_quarter",
+    "completed_quarter_desc_short",
+    "completed_quarter_desc",
+    "completed_first_day_of_quarter",
+    "completed_last_day_of_quarter",
+    "completed_year_key",
+    "completed_first_day_of_year",
+    "completed_last_day_of_year",
+    "completed_ordinal_weekday_of_month",
+    "created_date_id",
+    "created_day_of_year",
+    "created_week_key",
+    "created_week_of_year",
+    "created_day_of_week",
+    "created_iso_day_of_week",
+    "created_day_name",
+    "created_first_day_of_week",
+    "created_last_day_of_week",
+    "created_month_key",
+    "created_month_of_year",
+    "created_day_of_month",
+    "created_month_name_short",
+    "created_month_name",
+    "created_first_day_of_month",
+    "created_last_day_of_month",
+    "created_quarter_key",
+    "created_quarter_of_year",
+    "created_day_of_quarter",
+    "created_quarter_desc_short",
+    "created_quarter_desc",
+    "created_first_day_of_quarter",
+    "created_last_day_of_quarter",
+    "created_year_key",
+    "created_first_day_of_year",
+    "created_last_day_of_year",
+    "created_ordinal_weekday_of_month"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/obt.sql, enabled and not ephemeral, with 219 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:fact_todos",
+   "unit": "table",
+   "name": "fact_todos",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 3,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    "date_start_key",
+    "date_due_key",
+    "date_completed_key",
+    "date_created_key",
+    "date_modified_key",
+    "todo_key",
+    "todo_lookahead_skey",
+    "list_key",
+    "folder_key",
+    "status_key",
+    "todo_id",
+    "todo_done_max_streak",
+    "todo_done_total_attempts",
+    "todo_wontdo_bad_habit_flag",
+    "todo_habit_is_active",
+    "todo_current_done_bucket",
+    "todo_current_wontdo_bucket",
+    "todo_done_streak",
+    "todo_wontdo_streak",
+    "todo_done_habit_bucket_id",
+    "todo_wontdo_habit_bucket_id",
+    "todo_createdtime",
+    "todo_completedtime",
+    "todo_startdate",
+    "todo_duedate",
+    "todo_projectid",
+    "todo_sortorder",
+    "todo_title",
+    "todo_content",
+    "todo_desc",
+    "todo_timezone",
+    "todo_isfloating",
+    "todo_isallday",
+    "todo_reminder",
+    "reminders",
+    "todo_exdate",
+    "todo_priority",
+    "todo_status",
+    "todo_items",
+    "todo_progress",
+    "todo_modifiedtime",
+    "todo_modifiedtime_humanize",
+    "todo_duedate_humanize",
+    "todo_etag",
+    "todo_deleted",
+    "todo_creator",
+    "todo_focussummaries",
+    "todo_columnid",
+    "todo_kind",
+    "todo_imgmode",
+    "todo_tags",
+    "todo_repeatfrom",
+    "todo_attachments",
+    "todo_repeattaskid",
+    "todo_commentcount",
+    "todo_completeduserid",
+    "todo_repeatflag",
+    "todo_pinnedtime",
+    "childids",
+    "todo_deletedtime",
+    "todo_repeatfirstdate",
+    "todo_pomodorosummaries",
+    "todo_parentid",
+    "todo_annoyingalert",
+    "todo_createdtime_derived_date",
+    "todo_completedtime_derived_date",
+    "todo_startdate_derived_date",
+    "todo_duedate_derived_date",
+    "list_id",
+    "folder_id",
+    "status_id",
+    "date_due_lookahead_key",
+    "lookahead_flag",
+    "rn",
+    "todo_modifiedtime_derived_date",
+    "todo_derived__is_repeat"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/fact_todos.sql, enabled and not ephemeral, with 76 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__tags",
+   "unit": "dimension",
+   "name": "todo_derived__tags",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 146,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads fact_todos.todo_tags"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__tag_semantic",
+   "unit": "dimension",
+   "name": "todo_derived__tag_semantic",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 154,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads fact_todos.todo_tags"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__is_task",
+   "unit": "dimension",
+   "name": "todo_derived__is_task",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 179,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads fact_todos.todo_kind, fact_todos.todo_tags"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__is_active",
+   "unit": "dimension",
+   "name": "todo_derived__is_active",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 188,
+   "nodes": [
+    "dim_folders",
+    "dim_lists",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads dim_folders.folder_name, dim_lists.list_name"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__unplanned",
+   "unit": "dimension",
+   "name": "todo_derived__unplanned",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 206,
+   "nodes": [
+    "dim_dates",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads dim_dates.date_id, dim_statuses.status_desc"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__overdue",
+   "unit": "dimension",
+   "name": "todo_derived__overdue",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 231,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads dim_dates.date_id"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__repeat_semantic",
+   "unit": "dimension",
+   "name": "todo_derived__repeat_semantic",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 241,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads fact_todos.todo_derived__is_repeat"
+  },
+  {
+   "id": "dimension:fact_todos.dummy",
+   "unit": "dimension",
+   "name": "dummy",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 252,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads no column; its sql is a constant, so it reads no column; it is listed under its model"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__habit_repeat_freq",
+   "unit": "dimension",
+   "name": "todo_derived__habit_repeat_freq",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 258,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_repeatflag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads fact_todos.todo_repeatflag"
+  },
+  {
+   "id": "dimension:fact_todos.habit_date",
+   "unit": "dimension",
+   "name": "habit_date",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 271,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads dim_dates.date_id"
+  },
+  {
+   "id": "dimension:fact_todos.habit_week",
+   "unit": "dimension",
+   "name": "habit_week",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 279,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "week_of_year"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads dim_dates.week_of_year"
+  },
+  {
+   "id": "dimension:fact_todos.habit_day",
+   "unit": "dimension",
+   "name": "habit_day",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 285,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "day_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads dim_dates.day_name"
+  },
+  {
+   "id": "dimension:fact_todos.todo_is_time_sensitive",
+   "unit": "dimension",
+   "name": "todo_is_time_sensitive",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 291,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_duedate"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column todo_id; its sql reads fact_todos.todo_duedate; fact_todos.todo_duedate written as plain SQL, which Lightdash passes through"
+  },
+  {
+   "id": "dimension:fact_todos.todo_derived__is_repeat",
+   "unit": "dimension",
+   "name": "todo_derived__is_repeat",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 845,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.dimension.sql on column todo_derived__is_repeat; its sql reads fact_todos.todo_derived__is_repeat"
+  },
+  {
+   "id": "metric:fact_todos.lookahead_norepeat_count",
+   "unit": "metric",
+   "name": "lookahead_norepeat_count",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 301,
+   "nodes": [
+    "dim_dates",
+    "dim_dates_lookahead",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "year_key"
+    },
+    {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_dates.year_key, dim_dates_lookahead.date_id, dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.lookahead_flag, fact_todos.todo_derived__is_repeat, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.lookahead_repeat_count",
+   "unit": "metric",
+   "name": "lookahead_repeat_count",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 318,
+   "nodes": [
+    "dim_dates",
+    "dim_dates_lookahead",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "year_key"
+    },
+    {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_duedate"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_dates.year_key, dim_dates_lookahead.date_id, dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.lookahead_flag, fact_todos.todo_derived__is_repeat, fact_todos.todo_duedate, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns; fact_todos.todo_duedate written as plain SQL, which Lightdash passes through"
+  },
+  {
+   "id": "metric:fact_todos.clarified_cnt_today",
+   "unit": "metric",
+   "name": "clarified_cnt_today",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 336,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_dates.date_id, dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.done_cnt_today",
+   "unit": "metric",
+   "name": "done_cnt_today",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 347,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_dates.date_id, dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.all_time_inbox",
+   "unit": "metric",
+   "name": "all_time_inbox",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 362,
+   "nodes": [
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.overdue_count_today",
+   "unit": "metric",
+   "name": "overdue_count_today",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 372,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_dates.date_id, dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.clarifytoday_count",
+   "unit": "metric",
+   "name": "clarifytoday_count",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 386,
+   "nodes": [
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    },
+    {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_title"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_folders.folder_name, dim_lists.list_isactive, dim_lists.list_name, dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags, fact_todos.todo_title; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.open_loops_count",
+   "unit": "metric",
+   "name": "open_loops_count",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 397,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_content"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column todo_id; reads fact_todos.todo_content, fact_todos.todo_id; its filters read their dimensions' columns; fact_todos.todo_content written as plain SQL, which Lightdash passes through"
+  },
+  {
+   "id": "metric:fact_todos.done_count__semantic_clarification",
+   "unit": "metric",
+   "name": "done_count__semantic_clarification",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 405,
+   "nodes": [
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.done_count__semantic_deep_work",
+   "unit": "metric",
+   "name": "done_count__semantic_deep_work",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 418,
+   "nodes": [
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_kind"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_id, no sql, so it aggregates the column's dimension sql; reads dim_statuses.status_desc, fact_todos.todo_id, fact_todos.todo_kind, fact_todos.todo_tags; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_todos.habit_pivot_wrapper",
+   "unit": "metric",
+   "name": "habit_pivot_wrapper",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 431,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_done_streak"
+    },
+    {
+     "node": "fact_todos",
+     "column": "todo_wontdo_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (string) on column todo_id; reads fact_todos.todo_done_streak, fact_todos.todo_wontdo_streak"
+  },
+  {
+   "id": "metric:fact_todos.met_todo_done_max_streak",
+   "unit": "metric",
+   "name": "met_todo_done_max_streak",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 448,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_done_max_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_done_max_streak, no sql, so it aggregates the column's dimension sql; reads fact_todos.todo_done_max_streak"
+  },
+  {
+   "id": "metric:fact_todos.met_todo_done_total_attempts",
+   "unit": "metric",
+   "name": "met_todo_done_total_attempts",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 457,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_done_total_attempts"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_done_total_attempts, no sql, so it aggregates the column's dimension sql; reads fact_todos.todo_done_total_attempts"
+  },
+  {
+   "id": "metric:fact_todos.met_todo_done_streak",
+   "unit": "metric",
+   "name": "met_todo_done_streak",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 483,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_done_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_done_streak, no sql, so it aggregates the column's dimension sql; reads fact_todos.todo_done_streak"
+  },
+  {
+   "id": "metric:fact_todos.met_todo_wontdo_streak",
+   "unit": "metric",
+   "name": "met_todo_wontdo_streak",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 493,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_wontdo_streak"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column todo_wontdo_streak, no sql, so it aggregates the column's dimension sql; reads fact_todos.todo_wontdo_streak"
+  },
+  {
+   "id": "metric:fact_todos.tags_count",
+   "unit": "metric",
+   "name": "tags_count",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 692,
+   "nodes": [
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column todo_tags, no sql, so it aggregates the column's dimension sql; reads fact_todos.todo_tags"
+  },
+  {
+   "id": "join:fact_todos.dim_lists",
+   "unit": "join",
+   "name": "dim_lists",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 9,
+   "nodes": [
+    "dim_lists",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_lists",
+     "column": "list_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "list_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_lists; sql_on reads dim_lists.list_key, fact_todos.list_key"
+  },
+  {
+   "id": "join:fact_todos.dim_folders",
+   "unit": "join",
+   "name": "dim_folders",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 12,
+   "nodes": [
+    "dim_folders",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "folder_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_folders; sql_on reads dim_folders.folder_key, fact_todos.folder_key"
+  },
+  {
+   "id": "join:fact_todos.dim_statuses",
+   "unit": "join",
+   "name": "dim_statuses",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 15,
+   "nodes": [
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_statuses",
+     "column": "status_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "status_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_statuses; sql_on reads dim_statuses.status_key, fact_todos.status_key"
+  },
+  {
+   "id": "join:fact_todos.start_date",
+   "unit": "join",
+   "name": "start_date",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 18,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "date_start_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_dates as start_date; sql_on reads dim_dates.date_key, fact_todos.date_start_key"
+  },
+  {
+   "id": "join:fact_todos.due_date",
+   "unit": "join",
+   "name": "due_date",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 22,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "date_due_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_dates as due_date; sql_on reads dim_dates.date_key, fact_todos.date_due_key"
+  },
+  {
+   "id": "join:fact_todos.completed_date",
+   "unit": "join",
+   "name": "completed_date",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 26,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "date_completed_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_dates as completed_date; sql_on reads dim_dates.date_key, fact_todos.date_completed_key"
+  },
+  {
+   "id": "join:fact_todos.created_date",
+   "unit": "join",
+   "name": "created_date",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 30,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "date_created_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_dates as created_date; sql_on reads dim_dates.date_key, fact_todos.date_created_key"
+  },
+  {
+   "id": "join:fact_todos.modified_date",
+   "unit": "join",
+   "name": "modified_date",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 34,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "date_modified_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_dates as modified_date; sql_on reads dim_dates.date_key, fact_todos.date_modified_key"
+  },
+  {
+   "id": "join:fact_todos.dim_dates_lookahead",
+   "unit": "join",
+   "name": "dim_dates_lookahead",
+   "file": "models/marts/metrics/fact_todos.yml",
+   "line": 38,
+   "nodes": [
+    "dim_dates_lookahead",
+    "fact_todos"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates_lookahead",
+     "column": "date_key"
+    },
+    {
+     "node": "fact_todos",
+     "column": "date_due_lookahead_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_todos: joins dim_dates_lookahead; sql_on reads dim_dates_lookahead.date_key, fact_todos.date_due_lookahead_key"
+  },
+  {
+   "id": "table:rolling_counter",
+   "unit": "table",
+   "name": "rolling_counter",
+   "file": "models/marts/metrics/rolling_counter.yml",
+   "line": 3,
+   "nodes": [
+    "rolling_counter"
+   ],
+   "columns": [
+    "todo_id",
+    "todo_title",
+    "status_key",
+    "rolling_date",
+    "rolling_date_key"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/metrics/rolling_counter.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension; dbt_project.yml disables models/marts/metrics (enabled: False), but its YAML properties set config enabled: true, which takes precedence"
+  },
+  {
+   "id": "join:rolling_counter.dim_statuses",
+   "unit": "join",
+   "name": "dim_statuses",
+   "file": "models/marts/metrics/rolling_counter.yml",
+   "line": 8,
+   "nodes": [
+    "dim_statuses",
+    "rolling_counter"
+   ],
+   "columns": [
+    {
+     "node": "dim_statuses",
+     "column": "status_key"
+    },
+    {
+     "node": "rolling_counter",
+     "column": "status_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on rolling_counter: joins dim_statuses; sql_on reads dim_statuses.status_key, rolling_counter.status_key"
+  },
+  {
+   "id": "join:rolling_counter.dim_dates",
+   "unit": "join",
+   "name": "dim_dates",
+   "file": "models/marts/metrics/rolling_counter.yml",
+   "line": 11,
+   "nodes": [
+    "dim_dates",
+    "rolling_counter"
+   ],
+   "columns": [
+    {
+     "node": "dim_dates",
+     "column": "date_key"
+    },
+    {
+     "node": "rolling_counter",
+     "column": "rolling_date_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on rolling_counter: joins dim_dates; sql_on reads dim_dates.date_key, rolling_counter.rolling_date_key"
+  },
+  {
+   "id": "table:stg_todos_join_lookahead",
+   "unit": "table",
+   "name": "stg_todos_join_lookahead",
+   "file": "models/staging/_staging.yml",
+   "line": 3,
+   "nodes": [
+    "stg_todos_join_lookahead"
+   ],
+   "columns": [
+    "todo_id",
+    "todo_lookahead_skey"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_todos_join_lookahead.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:base_folders",
+   "unit": "table",
+   "name": "base_folders",
+   "file": "models/staging/base/base_folders.yml",
+   "line": 3,
+   "nodes": [
+    "base_folders"
+   ],
+   "columns": [
+    "folder_id",
+    "folder_etag",
+    "folder_name",
+    "folder_showall",
+    "folder_sortorder",
+    "folder_viewmode",
+    "folder_deleted",
+    "folder_userid",
+    "folder_sorttype",
+    "folder_sortoption",
+    "folder_teamid",
+    "folder_timeline"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/base/base_folders.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:base_lists",
+   "unit": "table",
+   "name": "base_lists",
+   "file": "models/staging/base/base_lists.yml",
+   "line": 3,
+   "nodes": [
+    "base_lists"
+   ],
+   "columns": [
+    "list_id",
+    "list_name",
+    "list_isowner",
+    "list_color",
+    "list_inall",
+    "list_sortorder",
+    "list_sortoption",
+    "list_sorttype",
+    "list_usercount",
+    "list_etag",
+    "list_modifiedtime",
+    "list_closed",
+    "list_muted",
+    "list_transferred",
+    "list_groupid",
+    "list_viewmode",
+    "list_notificationoptions",
+    "list_teamid",
+    "list_permission",
+    "list_kind",
+    "list_timeline",
+    "list_needaudit",
+    "list_barcodeneedaudit",
+    "list_opentoteam",
+    "list_teammemberpermission",
+    "list_source"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/base/base_lists.sql, enabled and not ephemeral, with 26 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:base_lvl3",
+   "unit": "table",
+   "name": "base_lvl3",
+   "file": "models/staging/base/base_lvl3.yml",
+   "line": 3,
+   "nodes": [
+    "base_lvl3"
+   ],
+   "columns": [
+    "goal",
+    "goal_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/base/base_lvl3.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:base_todos",
+   "unit": "table",
+   "name": "base_todos",
+   "file": "models/staging/base/base_todos.yml",
+   "line": 3,
+   "nodes": [
+    "base_todos"
+   ],
+   "columns": [
+    "todo_id",
+    "todo_repeattaskid",
+    "todo_createdtime",
+    "todo_completedtime",
+    "todo_startdate",
+    "todo_duedate",
+    "todo_projectid",
+    "todo_sortorder",
+    "todo_title",
+    "todo_content",
+    "todo_desc",
+    "todo_timezone",
+    "todo_isfloating",
+    "todo_isallday",
+    "todo_reminder",
+    "reminders",
+    "todo_exdate",
+    "todo_priority",
+    "todo_status",
+    "todo_items",
+    "todo_progress",
+    "todo_modifiedtime",
+    "todo_etag",
+    "todo_deleted",
+    "todo_creator",
+    "todo_focussummaries",
+    "todo_columnid",
+    "todo_kind",
+    "todo_imgmode",
+    "todo_tags",
+    "todo_repeatfrom",
+    "todo_attachments",
+    "todo_commentcount",
+    "todo_completeduserid",
+    "todo_repeatflag",
+    "todo_pinnedtime",
+    "childids",
+    "todo_deletedtime",
+    "todo_repeatfirstdate",
+    "todo_pomodorosummaries",
+    "todo_parentid",
+    "todo_annoyingalert",
+    "todo_createdtime_derived_date",
+    "todo_completedtime_derived_date",
+    "todo_startdate_derived_date",
+    "todo_duedate_derived_date",
+    "todo_modifiedtime_humanize",
+    "todo_duedate_humanize",
+    "rn",
+    "todo_modifiedtime_derived_date"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/base/base_todos.sql, enabled and not ephemeral, with 50 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_dates",
+   "unit": "table",
+   "name": "stg_dates",
+   "file": "models/staging/stg_dates.yml",
+   "line": 3,
+   "nodes": [
+    "stg_dates"
+   ],
+   "columns": [
+    "date_key",
+    "date_id",
+    "day_of_year",
+    "week_key",
+    "week_of_year",
+    "day_of_week",
+    "iso_day_of_week",
+    "day_name",
+    "first_day_of_week",
+    "last_day_of_week",
+    "month_key",
+    "month_of_year",
+    "day_of_month",
+    "month_name_short",
+    "month_name",
+    "first_day_of_month",
+    "last_day_of_month",
+    "quarter_key",
+    "quarter_of_year",
+    "day_of_quarter",
+    "quarter_desc_short",
+    "quarter_desc",
+    "first_day_of_quarter",
+    "last_day_of_quarter",
+    "year_key",
+    "first_day_of_year",
+    "last_day_of_year",
+    "ordinal_weekday_of_month"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_dates.sql, enabled and not ephemeral, with 28 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_dates_lookahead",
+   "unit": "table",
+   "name": "stg_dates_lookahead",
+   "file": "models/staging/stg_dates_lookahead.yml",
+   "line": 3,
+   "nodes": [
+    "stg_dates_lookahead"
+   ],
+   "columns": [
+    "date_key",
+    "date_id",
+    "day_of_year",
+    "week_key",
+    "week_of_year",
+    "day_of_week",
+    "iso_day_of_week",
+    "day_name",
+    "first_day_of_week",
+    "last_day_of_week",
+    "month_key",
+    "month_of_year",
+    "day_of_month",
+    "month_name_short",
+    "month_name",
+    "first_day_of_month",
+    "last_day_of_month",
+    "quarter_key",
+    "quarter_of_year",
+    "day_of_quarter",
+    "quarter_desc_short",
+    "quarter_desc",
+    "first_day_of_quarter",
+    "last_day_of_quarter",
+    "year_key",
+    "first_day_of_year",
+    "last_day_of_year",
+    "ordinal_weekday_of_month"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_dates_lookahead.sql, enabled and not ephemeral, with 28 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_folders",
+   "unit": "table",
+   "name": "stg_folders",
+   "file": "models/staging/stg_folders.yml",
+   "line": 3,
+   "nodes": [
+    "stg_folders"
+   ],
+   "columns": [
+    "folder_key",
+    "folder_id",
+    "folder_etag",
+    "folder_name",
+    "folder_showall",
+    "folder_sortorder",
+    "folder_viewmode",
+    "folder_deleted",
+    "folder_userid",
+    "folder_sorttype",
+    "folder_sortoption",
+    "folder_teamid",
+    "folder_timeline"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_folders.sql, enabled and not ephemeral, with 13 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_lists",
+   "unit": "table",
+   "name": "stg_lists",
+   "file": "models/staging/stg_lists.yml",
+   "line": 3,
+   "nodes": [
+    "stg_lists"
+   ],
+   "columns": [
+    "list_key",
+    "list_id",
+    "list_name",
+    "list_isowner",
+    "list_color",
+    "list_inall",
+    "list_sortorder",
+    "list_sortoption",
+    "list_sorttype",
+    "list_usercount",
+    "list_etag",
+    "list_modifiedtime",
+    "list_closed",
+    "list_muted",
+    "list_transferred",
+    "list_groupid",
+    "list_viewmode",
+    "list_notificationoptions",
+    "list_teamid",
+    "list_permission",
+    "list_kind",
+    "list_timeline",
+    "list_needaudit",
+    "list_barcodeneedaudit",
+    "list_opentoteam",
+    "list_teammemberpermission",
+    "list_source",
+    "list_created_time",
+    "list_isactive"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_lists.sql, enabled and not ephemeral, with 29 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_statuses",
+   "unit": "table",
+   "name": "stg_statuses",
+   "file": "models/staging/stg_statuses.yml",
+   "line": 3,
+   "nodes": [
+    "stg_statuses"
+   ],
+   "columns": [
+    "status_key",
+    "status_id",
+    "status_desc",
+    "status_comments"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_statuses.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_todos",
+   "unit": "table",
+   "name": "stg_todos",
+   "file": "models/staging/stg_todos.yml",
+   "line": 4,
+   "nodes": [
+    "stg_todos"
+   ],
+   "columns": [
+    "todo_key",
+    "date_start_key",
+    "date_due_key",
+    "date_completed_key",
+    "date_created_key",
+    "date_modified_key",
+    "list_key",
+    "folder_key",
+    "status_key",
+    "todo_id",
+    "todo_completedtime",
+    "todo_startdate",
+    "todo_duedate",
+    "todo_modifiedtime",
+    "todo_createdtime",
+    "todo_repeatfirstdate",
+    "todo_projectid",
+    "todo_sortorder",
+    "todo_title",
+    "todo_content",
+    "todo_desc",
+    "todo_timezone",
+    "todo_isfloating",
+    "todo_isallday",
+    "todo_reminder",
+    "reminders",
+    "todo_exdate",
+    "todo_priority",
+    "todo_status",
+    "todo_items",
+    "todo_progress",
+    "todo_etag",
+    "todo_deleted",
+    "todo_creator",
+    "todo_focussummaries",
+    "todo_columnid",
+    "todo_kind",
+    "todo_imgmode",
+    "todo_tags",
+    "todo_repeatfrom",
+    "todo_attachments",
+    "todo_repeattaskid",
+    "todo_commentcount",
+    "todo_completeduserid",
+    "todo_repeatflag",
+    "todo_pinnedtime",
+    "childids",
+    "todo_deletedtime",
+    "todo_pomodorosummaries",
+    "todo_parentid",
+    "todo_annoyingalert",
+    "todo_modifiedtime_humanize",
+    "todo_duedate_humanize",
+    "rn",
+    "todo_createdtime_derived_date",
+    "todo_completedtime_derived_date",
+    "todo_startdate_derived_date",
+    "todo_duedate_derived_date",
+    "todo_modifiedtime_derived_date",
+    "todo_list_name",
+    "todo_folder_name",
+    "list_id",
+    "folder_id",
+    "status_id",
+    "_modified_time"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_todos.sql, enabled and not ephemeral, with 65 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "chart:bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action@ld_dashboards/charts/bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action.yml",
+   "unit": "chart",
+   "name": "bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action",
+   "file": "ld_dashboards/charts/bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_todo_derived__tag_semantic": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "semantic_category": [
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_clarified_cnt_today": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_all_time_inbox": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_done_cnt_today": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ]
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 6 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dummy', 'merged_count'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; semantic_category is a custom SQL dimension"
+  },
+  {
+   "id": "chart:big-number-all-time-count-by-active-list-with-clarifyme@ld_dashboards/charts/big-number-all-time-count-by-active-list-with-clarifyme.yml",
+   "unit": "chart",
+   "name": "big-number-all-time-count-by-active-list-with-clarifyme",
+   "file": "ld_dashboards/charts/big-number-all-time-count-by-active-list-with-clarifyme.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_todo_derived__tag_semantic": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_all_time_inbox": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "dim_lists_list_name_count_distinct_of_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "dim_folders_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_lists_list_isactive": {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 6 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dummy', 'lists_to_go_1'] are not dbt fields and are left out); uses joined tables ['dim_folders', 'dim_lists', 'dim_statuses']; dim_lists_list_name_count_distinct_of_list_name is a custom metric (count_distinct) on dim_lists"
+  },
+  {
+   "id": "chart:big-number-count-tasks-by-date-overdue@ld_dashboards/charts/big-number-count-tasks-by-date-overdue.yml",
+   "unit": "chart",
+   "name": "big-number-count-tasks-by-date-overdue",
+   "file": "ld_dashboards/charts/big-number-count-tasks-by-date-overdue.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_open_loops_count": [
+     {
+      "node": "fact_todos",
+      "column": "todo_content"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     }
+    ],
+    "fact_todos_clarifytoday_count": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_title"
+     }
+    ],
+    "fact_todos_overdue_count_today": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ]
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 3 field IDs from its dimensions, metrics, filters and sorts (table calculations ['total'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; fact_todos.todo_content written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:copy-of-count-of-tasks-by-status-today-1728086854360@ld_dashboards/charts/copy-of-count-of-tasks-by-status-today-1728086854360.yml",
+   "unit": "chart",
+   "name": "copy-of-count-of-tasks-by-status-today-1728086854360",
+   "file": "ld_dashboards/charts/copy-of-count-of-tasks-by-status-today-1728086854360.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_todo_derived__unplanned": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     }
+    ],
+    "repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "fact_todos_todo_derived__repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "dim_statuses_status_desc_count_of_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 7 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dumm'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; repeat_semantic is a custom SQL dimension; dim_statuses_status_desc_count_of_status_desc is a custom metric (count) on dim_statuses"
+  },
+  {
+   "id": "chart:copy-of-habit-main-1746836482635@ld_dashboards/charts/copy-of-habit-main-1746836482635.yml",
+   "unit": "chart",
+   "name": "copy-of-habit-main-1746836482635",
+   "file": "ld_dashboards/charts/copy-of-habit-main-1746836482635.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "todo": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_todo_done_total_attempts": {
+     "node": "fact_todos",
+     "column": "todo_done_total_attempts"
+    },
+    "fact_todos_todo_done_max_streak": {
+     "node": "fact_todos",
+     "column": "todo_done_max_streak"
+    },
+    "fact_todos_todo_wontdo_bad_habit_flag": {
+     "node": "fact_todos",
+     "column": "todo_wontdo_bad_habit_flag"
+    },
+    "fact_todos_habit_date_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_habit_week": {
+     "node": "dim_dates",
+     "column": "week_of_year"
+    },
+    "fact_todos_habit_day": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "fact_todos_habit_pivot_wrapper": [
+     {
+      "node": "fact_todos",
+      "column": "todo_done_streak"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_wontdo_streak"
+     }
+    ],
+    "fact_todos_todo_habit_is_active": {
+     "node": "fact_todos",
+     "column": "todo_habit_is_active"
+    },
+    "fact_todos_habit_date": {
+     "node": "dim_dates",
+     "column": "date_id"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'due_date', 'modified_date', 'start_date']; todo is a custom SQL dimension"
+  },
+  {
+   "id": "chart:copy-of-today-count-of-list-1728086866743@ld_dashboards/charts/copy-of-today-count-of-list-1728086866743.yml",
+   "unit": "chart",
+   "name": "copy-of-today-count-of-list-1728086866743",
+   "file": "ld_dashboards/charts/copy-of-today-count-of-list-1728086866743.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name_count_distinct_of_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; dim_lists_list_name_count_distinct_of_list_name is a custom metric (count_distinct) on dim_lists"
+  },
+  {
+   "id": "chart:count-of-tasks-by-status-today@ld_dashboards/charts/count-of-tasks-by-status-today.yml",
+   "unit": "chart",
+   "name": "count-of-tasks-by-status-today",
+   "file": "ld_dashboards/charts/count-of-tasks-by-status-today.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_todo_derived__unplanned": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     }
+    ],
+    "repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "fact_todos_todo_derived__repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "dim_statuses_status_desc_count_of_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 7 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dumm'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; repeat_semantic is a custom SQL dimension; dim_statuses_status_desc_count_of_status_desc is a custom metric (count) on dim_statuses"
+  },
+  {
+   "id": "chart:habit-main@ld_dashboards/charts/habit-main.yml",
+   "unit": "chart",
+   "name": "habit-main",
+   "file": "ld_dashboards/charts/habit-main.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "todo": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_todo_done_total_attempts": {
+     "node": "fact_todos",
+     "column": "todo_done_total_attempts"
+    },
+    "fact_todos_todo_done_max_streak": {
+     "node": "fact_todos",
+     "column": "todo_done_max_streak"
+    },
+    "fact_todos_todo_wontdo_bad_habit_flag": {
+     "node": "fact_todos",
+     "column": "todo_wontdo_bad_habit_flag"
+    },
+    "fact_todos_habit_date_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_habit_week": {
+     "node": "dim_dates",
+     "column": "week_of_year"
+    },
+    "fact_todos_habit_day": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "fact_todos_habit_pivot_wrapper": [
+     {
+      "node": "fact_todos",
+      "column": "todo_done_streak"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_wontdo_streak"
+     }
+    ],
+    "fact_todos_todo_habit_is_active": {
+     "node": "fact_todos",
+     "column": "todo_habit_is_active"
+    },
+    "fact_todos_habit_date": {
+     "node": "dim_dates",
+     "column": "date_id"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'due_date', 'modified_date', 'start_date']; todo is a custom SQL dimension"
+  },
+  {
+   "id": "chart:last-modified-tasks@ld_dashboards/charts/last-modified-tasks.yml",
+   "unit": "chart",
+   "name": "last-modified-tasks",
+   "file": "ld_dashboards/charts/last-modified-tasks.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_todo_title": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_todo_modifiedtime_raw": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime"
+    },
+    "fact_todos_todo_modifiedtime_humanize": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime_humanize"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_id": {
+     "node": "dim_lists",
+     "column": "list_id"
+    },
+    "fact_todos_todo_id": {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "modified_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']"
+  },
+  {
+   "id": "chart:mixed-count-tasks-by-non-recurring-and-week-number@ld_dashboards/charts/mixed-count-tasks-by-non-recurring-and-week-number.yml",
+   "unit": "chart",
+   "name": "mixed-count-tasks-by-non-recurring-and-week-number",
+   "file": "ld_dashboards/charts/mixed-count-tasks-by-non-recurring-and-week-number.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_dates_lookahead",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_dates_lookahead_date_id_month": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_date_id_day": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_week_of_year": {
+     "node": "dim_dates_lookahead",
+     "column": "week_of_year"
+    },
+    "dim_dates_lookahead_day_name": {
+     "node": "dim_dates_lookahead",
+     "column": "day_name"
+    },
+    "fact_todos_lookahead_norepeat_count": [
+     {
+      "node": "dim_dates",
+      "column": "year_key"
+     },
+     {
+      "node": "dim_dates_lookahead",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "lookahead_flag"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_derived__is_repeat"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_lookahead_repeat_count": [
+     {
+      "node": "dim_dates",
+      "column": "year_key"
+     },
+     {
+      "node": "dim_dates_lookahead",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "lookahead_flag"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_derived__is_repeat"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_duedate"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "dim_dates_lookahead_date_id_year": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_date_id": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_date_id_week": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "fact_todos_todo_derived__tags": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts (table calculations ['helper_count_1', 'sum', 'weekly_avg_1'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_dates_lookahead', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; fact_todos.todo_duedate written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:recurring-habits-time-sensitive@ld_dashboards/charts/recurring-habits-time-sensitive.yml",
+   "unit": "chart",
+   "name": "recurring-habits-time-sensitive",
+   "file": "ld_dashboards/charts/recurring-habits-time-sensitive.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_todo_title": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_todo_modifiedtime_raw": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_id": {
+     "node": "dim_lists",
+     "column": "list_id"
+    },
+    "fact_todos_todo_id": {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    "fact_todos_todo_duedate_humanize": {
+     "node": "fact_todos",
+     "column": "todo_duedate_humanize"
+    },
+    "fact_todos_todo_duedate_raw": {
+     "node": "fact_todos",
+     "column": "todo_duedate"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    },
+    "fact_todos_todo_derived__is_repeat": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "fact_todos_todo_is_time_sensitive": {
+     "node": "fact_todos",
+     "column": "todo_duedate"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 12 field IDs from its dimensions, metrics, filters and sorts (table calculations ['rn'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; fact_todos.todo_duedate written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:tmp-rolling-date-1736659094993@ld_dashboards/charts/tmp-rolling-date-1736659094993.yml",
+   "unit": "chart",
+   "name": "tmp-rolling-date-1736659094993",
+   "file": "ld_dashboards/charts/tmp-rolling-date-1736659094993.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_statuses",
+    "rolling_counter"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "rolling_counter_rolling_date_day": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    },
+    "dim_dates_day_name": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "rolling_counter_todo_id_count": {
+     "node": "rolling_counter",
+     "column": "todo_id"
+    },
+    "rolling_counter_rolling_date": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    }
+   },
+   "explore": "rolling_counter",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore rolling_counter; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_dates', 'dim_statuses']; rolling_counter_todo_id_count is a custom metric (count) on rolling_counter"
+  },
+  {
+   "id": "chart:tmp-rolling-slice-by-month@ld_dashboards/charts/tmp-rolling-slice-by-month.yml",
+   "unit": "chart",
+   "name": "tmp-rolling-slice-by-month",
+   "file": "ld_dashboards/charts/tmp-rolling-slice-by-month.yml",
+   "line": 1,
+   "nodes": [
+    "dim_statuses",
+    "rolling_counter"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "rolling_counter_rolling_date_week": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    },
+    "rolling_counter_todo_id_count": {
+     "node": "rolling_counter",
+     "column": "todo_id"
+    },
+    "rolling_counter_rolling_date": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    }
+   },
+   "explore": "rolling_counter",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore rolling_counter; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_statuses']; rolling_counter_todo_id_count is a custom metric (count) on rolling_counter"
+  },
+  {
+   "id": "chart:today-count-of-list@ld_dashboards/charts/today-count-of-list.yml",
+   "unit": "chart",
+   "name": "today-count-of-list",
+   "file": "ld_dashboards/charts/today-count-of-list.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name_count_distinct_of_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; dim_lists_list_name_count_distinct_of_list_name is a custom metric (count_distinct) on dim_lists"
+  },
+  {
+   "id": "chart:what-have-you-done-1736659094992@ld_dashboards/charts/what-have-you-done-1736659094992.yml",
+   "unit": "chart",
+   "name": "what-have-you-done-1736659094992",
+   "file": "ld_dashboards/charts/what-have-you-done-1736659094992.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "list": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "completed_date_day_name": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "status": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "completed_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "_1_title": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_done_count__semantic_clarification": [
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_done_count__semantic_deep_work": [
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_todo_modifiedtime_raw_max_of_todo_modifiedtime_raw": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime"
+    },
+    "dim_folders_folder_name_max_of_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "fact_todos_todo_derived__tag_semantic": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 11 field IDs from its dimensions, metrics, filters and sorts (table calculations ['deep_work_1'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; list is a custom SQL dimension; status is a custom SQL dimension; _1_title is a custom SQL dimension; fact_todos_todo_modifiedtime_raw_max_of_todo_modifiedtime_raw is a custom metric (max) on fact_todos; dim_folders_folder_name_max_of_folder_name is a custom metric (max) on dim_folders"
+  },
+  {
+   "id": "chart:bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action@ld_dashboards/lightdash/charts/bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action.yml",
+   "unit": "chart",
+   "name": "bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action",
+   "file": "ld_dashboards/lightdash/charts/bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_todo_derived__tag_semantic": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "semantic_category": [
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_clarified_cnt_today": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_all_time_inbox": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_done_cnt_today": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ]
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 6 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dummy', 'merged_count'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; semantic_category is a custom SQL dimension"
+  },
+  {
+   "id": "chart:big-number-all-time-count-by-active-list-with-clarifyme@ld_dashboards/lightdash/charts/big-number-all-time-count-by-active-list-with-clarifyme.yml",
+   "unit": "chart",
+   "name": "big-number-all-time-count-by-active-list-with-clarifyme",
+   "file": "ld_dashboards/lightdash/charts/big-number-all-time-count-by-active-list-with-clarifyme.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_todo_derived__tag_semantic": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_all_time_inbox": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "dim_lists_list_name_count_distinct_of_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "dim_folders_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_lists_list_isactive": {
+     "node": "dim_lists",
+     "column": "list_isactive"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 6 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dummy', 'lists_to_go_1'] are not dbt fields and are left out); uses joined tables ['dim_folders', 'dim_lists', 'dim_statuses']; dim_lists_list_name_count_distinct_of_list_name is a custom metric (count_distinct) on dim_lists"
+  },
+  {
+   "id": "chart:big-number-count-tasks-by-date-overdue@ld_dashboards/lightdash/charts/big-number-count-tasks-by-date-overdue.yml",
+   "unit": "chart",
+   "name": "big-number-count-tasks-by-date-overdue",
+   "file": "ld_dashboards/lightdash/charts/big-number-count-tasks-by-date-overdue.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_open_loops_count": [
+     {
+      "node": "fact_todos",
+      "column": "todo_content"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     }
+    ],
+    "fact_todos_clarifytoday_count": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_title"
+     }
+    ],
+    "fact_todos_overdue_count_today": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ]
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 3 field IDs from its dimensions, metrics, filters and sorts (table calculations ['total'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; fact_todos.todo_content written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:copy-of-count-of-tasks-by-status-today-1728086854360@ld_dashboards/lightdash/charts/copy-of-count-of-tasks-by-status-today-1728086854360.yml",
+   "unit": "chart",
+   "name": "copy-of-count-of-tasks-by-status-today-1728086854360",
+   "file": "ld_dashboards/lightdash/charts/copy-of-count-of-tasks-by-status-today-1728086854360.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_todo_derived__unplanned": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     }
+    ],
+    "repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "fact_todos_todo_derived__repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "dim_statuses_status_desc_count_of_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 7 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dumm'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; repeat_semantic is a custom SQL dimension; dim_statuses_status_desc_count_of_status_desc is a custom metric (count) on dim_statuses"
+  },
+  {
+   "id": "chart:copy-of-habit-main-1746836482635@ld_dashboards/lightdash/charts/copy-of-habit-main-1746836482635.yml",
+   "unit": "chart",
+   "name": "copy-of-habit-main-1746836482635",
+   "file": "ld_dashboards/lightdash/charts/copy-of-habit-main-1746836482635.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "todo": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_todo_done_total_attempts": {
+     "node": "fact_todos",
+     "column": "todo_done_total_attempts"
+    },
+    "fact_todos_todo_done_max_streak": {
+     "node": "fact_todos",
+     "column": "todo_done_max_streak"
+    },
+    "fact_todos_todo_wontdo_bad_habit_flag": {
+     "node": "fact_todos",
+     "column": "todo_wontdo_bad_habit_flag"
+    },
+    "fact_todos_habit_date_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_habit_week": {
+     "node": "dim_dates",
+     "column": "week_of_year"
+    },
+    "fact_todos_habit_day": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "fact_todos_habit_pivot_wrapper": [
+     {
+      "node": "fact_todos",
+      "column": "todo_done_streak"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_wontdo_streak"
+     }
+    ],
+    "fact_todos_todo_habit_is_active": {
+     "node": "fact_todos",
+     "column": "todo_habit_is_active"
+    },
+    "fact_todos_habit_date": {
+     "node": "dim_dates",
+     "column": "date_id"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'due_date', 'modified_date', 'start_date']; todo is a custom SQL dimension"
+  },
+  {
+   "id": "chart:copy-of-today-count-of-list-1728086866743@ld_dashboards/lightdash/charts/copy-of-today-count-of-list-1728086866743.yml",
+   "unit": "chart",
+   "name": "copy-of-today-count-of-list-1728086866743",
+   "file": "ld_dashboards/lightdash/charts/copy-of-today-count-of-list-1728086866743.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name_count_distinct_of_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; dim_lists_list_name_count_distinct_of_list_name is a custom metric (count_distinct) on dim_lists"
+  },
+  {
+   "id": "chart:count-of-tasks-by-status-today@ld_dashboards/lightdash/charts/count-of-tasks-by-status-today.yml",
+   "unit": "chart",
+   "name": "count-of-tasks-by-status-today",
+   "file": "ld_dashboards/lightdash/charts/count-of-tasks-by-status-today.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_todo_derived__unplanned": [
+     {
+      "node": "dim_dates",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     }
+    ],
+    "repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "fact_todos_todo_derived__repeat_semantic": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "dim_statuses_status_desc_count_of_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 7 field IDs from its dimensions, metrics, filters and sorts (table calculations ['dumm'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; repeat_semantic is a custom SQL dimension; dim_statuses_status_desc_count_of_status_desc is a custom metric (count) on dim_statuses"
+  },
+  {
+   "id": "chart:habit-main@ld_dashboards/lightdash/charts/habit-main.yml",
+   "unit": "chart",
+   "name": "habit-main",
+   "file": "ld_dashboards/lightdash/charts/habit-main.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "todo": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_todo_done_total_attempts": {
+     "node": "fact_todos",
+     "column": "todo_done_total_attempts"
+    },
+    "fact_todos_todo_done_max_streak": {
+     "node": "fact_todos",
+     "column": "todo_done_max_streak"
+    },
+    "fact_todos_todo_wontdo_bad_habit_flag": {
+     "node": "fact_todos",
+     "column": "todo_wontdo_bad_habit_flag"
+    },
+    "fact_todos_habit_date_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_habit_week": {
+     "node": "dim_dates",
+     "column": "week_of_year"
+    },
+    "fact_todos_habit_day": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "fact_todos_habit_pivot_wrapper": [
+     {
+      "node": "fact_todos",
+      "column": "todo_done_streak"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_wontdo_streak"
+     }
+    ],
+    "fact_todos_todo_habit_is_active": {
+     "node": "fact_todos",
+     "column": "todo_habit_is_active"
+    },
+    "fact_todos_habit_date": {
+     "node": "dim_dates",
+     "column": "date_id"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'due_date', 'modified_date', 'start_date']; todo is a custom SQL dimension"
+  },
+  {
+   "id": "chart:last-modified-tasks@ld_dashboards/lightdash/charts/last-modified-tasks.yml",
+   "unit": "chart",
+   "name": "last-modified-tasks",
+   "file": "ld_dashboards/lightdash/charts/last-modified-tasks.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_todo_title": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_todo_modifiedtime_raw": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime"
+    },
+    "fact_todos_todo_modifiedtime_humanize": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime_humanize"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_id": {
+     "node": "dim_lists",
+     "column": "list_id"
+    },
+    "fact_todos_todo_id": {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "modified_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']"
+  },
+  {
+   "id": "chart:mixed-count-tasks-by-non-recurring-and-week-number@ld_dashboards/lightdash/charts/mixed-count-tasks-by-non-recurring-and-week-number.yml",
+   "unit": "chart",
+   "name": "mixed-count-tasks-by-non-recurring-and-week-number",
+   "file": "ld_dashboards/lightdash/charts/mixed-count-tasks-by-non-recurring-and-week-number.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_dates_lookahead",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_dates_lookahead_date_id_month": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_date_id_day": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_week_of_year": {
+     "node": "dim_dates_lookahead",
+     "column": "week_of_year"
+    },
+    "dim_dates_lookahead_day_name": {
+     "node": "dim_dates_lookahead",
+     "column": "day_name"
+    },
+    "fact_todos_lookahead_norepeat_count": [
+     {
+      "node": "dim_dates",
+      "column": "year_key"
+     },
+     {
+      "node": "dim_dates_lookahead",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "lookahead_flag"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_derived__is_repeat"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_lookahead_repeat_count": [
+     {
+      "node": "dim_dates",
+      "column": "year_key"
+     },
+     {
+      "node": "dim_dates_lookahead",
+      "column": "date_id"
+     },
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_isactive"
+     },
+     {
+      "node": "dim_lists",
+      "column": "list_name"
+     },
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "lookahead_flag"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_derived__is_repeat"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_duedate"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "dim_dates_lookahead_date_id_year": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_date_id": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "dim_dates_lookahead_date_id_week": {
+     "node": "dim_dates_lookahead",
+     "column": "date_id"
+    },
+    "fact_todos_todo_derived__tags": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 10 field IDs from its dimensions, metrics, filters and sorts (table calculations ['helper_count_1', 'sum', 'weekly_avg_1'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_dates_lookahead', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; fact_todos.todo_duedate written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:recurring-habits-time-sensitive@ld_dashboards/lightdash/charts/recurring-habits-time-sensitive.yml",
+   "unit": "chart",
+   "name": "recurring-habits-time-sensitive",
+   "file": "ld_dashboards/lightdash/charts/recurring-habits-time-sensitive.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "fact_todos_todo_title": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "dim_lists_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_todo_modifiedtime_raw": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_id": {
+     "node": "dim_lists",
+     "column": "list_id"
+    },
+    "fact_todos_todo_id": {
+     "node": "fact_todos",
+     "column": "todo_id"
+    },
+    "fact_todos_todo_duedate_humanize": {
+     "node": "fact_todos",
+     "column": "todo_duedate_humanize"
+    },
+    "fact_todos_todo_duedate_raw": {
+     "node": "fact_todos",
+     "column": "todo_duedate"
+    },
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    },
+    "fact_todos_todo_derived__is_repeat": {
+     "node": "fact_todos",
+     "column": "todo_derived__is_repeat"
+    },
+    "fact_todos_todo_is_time_sensitive": {
+     "node": "fact_todos",
+     "column": "todo_duedate"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 12 field IDs from its dimensions, metrics, filters and sorts (table calculations ['rn'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; fact_todos.todo_duedate written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:tmp-rolling-date-1736659094993@ld_dashboards/lightdash/charts/tmp-rolling-date-1736659094993.yml",
+   "unit": "chart",
+   "name": "tmp-rolling-date-1736659094993",
+   "file": "ld_dashboards/lightdash/charts/tmp-rolling-date-1736659094993.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_statuses",
+    "rolling_counter"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "rolling_counter_rolling_date_day": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    },
+    "dim_dates_day_name": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "rolling_counter_todo_id_count": {
+     "node": "rolling_counter",
+     "column": "todo_id"
+    },
+    "rolling_counter_rolling_date": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    }
+   },
+   "explore": "rolling_counter",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore rolling_counter; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_dates', 'dim_statuses']; rolling_counter_todo_id_count is a custom metric (count) on rolling_counter"
+  },
+  {
+   "id": "chart:tmp-rolling-slice-by-month@ld_dashboards/lightdash/charts/tmp-rolling-slice-by-month.yml",
+   "unit": "chart",
+   "name": "tmp-rolling-slice-by-month",
+   "file": "ld_dashboards/lightdash/charts/tmp-rolling-slice-by-month.yml",
+   "line": 1,
+   "nodes": [
+    "dim_statuses",
+    "rolling_counter"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "rolling_counter_rolling_date_week": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    },
+    "rolling_counter_todo_id_count": {
+     "node": "rolling_counter",
+     "column": "todo_id"
+    },
+    "rolling_counter_rolling_date": {
+     "node": "rolling_counter",
+     "column": "rolling_date"
+    }
+   },
+   "explore": "rolling_counter",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore rolling_counter; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_statuses']; rolling_counter_todo_id_count is a custom metric (count) on rolling_counter"
+  },
+  {
+   "id": "chart:today-count-of-list@ld_dashboards/lightdash/charts/today-count-of-list.yml",
+   "unit": "chart",
+   "name": "today-count-of-list",
+   "file": "ld_dashboards/lightdash/charts/today-count-of-list.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "due_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "dim_lists_list_name_count_distinct_of_list_name": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "fact_todos_lookahead_flag": {
+     "node": "fact_todos",
+     "column": "lookahead_flag"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['completed_date', 'created_date', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; dim_lists_list_name_count_distinct_of_list_name is a custom metric (count_distinct) on dim_lists"
+  },
+  {
+   "id": "chart:what-have-you-done-1736659094992@ld_dashboards/lightdash/charts/what-have-you-done-1736659094992.yml",
+   "unit": "chart",
+   "name": "what-have-you-done-1736659094992",
+   "file": "ld_dashboards/lightdash/charts/what-have-you-done-1736659094992.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {
+    "list": {
+     "node": "dim_lists",
+     "column": "list_name"
+    },
+    "completed_date_day_name": {
+     "node": "dim_dates",
+     "column": "day_name"
+    },
+    "status": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "completed_date_date_id_day": {
+     "node": "dim_dates",
+     "column": "date_id"
+    },
+    "_1_title": {
+     "node": "fact_todos",
+     "column": "todo_title"
+    },
+    "fact_todos_done_count__semantic_clarification": [
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_done_count__semantic_deep_work": [
+     {
+      "node": "dim_statuses",
+      "column": "status_desc"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_id"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_kind"
+     },
+     {
+      "node": "fact_todos",
+      "column": "todo_tags"
+     }
+    ],
+    "fact_todos_todo_modifiedtime_raw_max_of_todo_modifiedtime_raw": {
+     "node": "fact_todos",
+     "column": "todo_modifiedtime"
+    },
+    "dim_folders_folder_name_max_of_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_statuses_status_desc": {
+     "node": "dim_statuses",
+     "column": "status_desc"
+    },
+    "fact_todos_todo_derived__tag_semantic": {
+     "node": "fact_todos",
+     "column": "todo_tags"
+    }
+   },
+   "explore": "fact_todos",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fact_todos; 11 field IDs from its dimensions, metrics, filters and sorts (table calculations ['deep_work_1'] are not dbt fields and are left out); uses joined tables ['completed_date', 'created_date', 'dim_folders', 'dim_lists', 'dim_statuses', 'due_date', 'modified_date', 'start_date']; list is a custom SQL dimension; status is a custom SQL dimension; _1_title is a custom SQL dimension; fact_todos_todo_modifiedtime_raw_max_of_todo_modifiedtime_raw is a custom metric (max) on fact_todos; dim_folders_folder_name_max_of_folder_name is a custom metric (max) on dim_folders"
+  },
+  {
+   "id": "dashboard:gtd-dash-0-3@ld_dashboards/dashboards/gtd-dash-0-3.yml",
+   "unit": "dashboard",
+   "name": "gtd-dash-0-3",
+   "file": "ld_dashboards/dashboards/gtd-dash-0-3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_dates_lookahead",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos",
+    "rolling_counter"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "count-of-tasks-by-status-today",
+    "mixed-count-tasks-by-non-recurring-and-week-number",
+    "tmp-rolling-slice-by-month",
+    "big-number-all-time-count-by-active-list-with-clarifyme",
+    "big-number-count-tasks-by-date-overdue",
+    "tmp-rolling-date-1736659094993",
+    "today-count-of-list",
+    "copy-of-today-count-of-list-1728086866743",
+    "what-have-you-done-1736659094992",
+    "bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action",
+    "copy-of-count-of-tasks-by-status-today-1728086854360",
+    "habit-main",
+    "last-modified-tasks",
+    "copy-of-habit-main-1746836482635"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "14 chart tiles; nodes are the models its charts reach and its filters' tables ['dim_folders', 'fact_todos', 'dim_dates_lookahead']"
+  },
+  {
+   "id": "dashboard:habit-tracker@ld_dashboards/dashboards/habit-tracker.yml",
+   "unit": "dashboard",
+   "name": "habit-tracker",
+   "file": "ld_dashboards/dashboards/habit-tracker.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "recurring-habits-time-sensitive",
+    "habit-main"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "2 chart tiles; nodes are the models its charts reach and its filters' tables ['fact_todos']"
+  },
+  {
+   "id": "dashboard:gtd-dash-0-3@ld_dashboards/lightdash/dashboards/gtd-dash-0-3.yml",
+   "unit": "dashboard",
+   "name": "gtd-dash-0-3",
+   "file": "ld_dashboards/lightdash/dashboards/gtd-dash-0-3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_dates_lookahead",
+    "dim_folders",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos",
+    "rolling_counter"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "count-of-tasks-by-status-today",
+    "mixed-count-tasks-by-non-recurring-and-week-number",
+    "tmp-rolling-slice-by-month",
+    "big-number-all-time-count-by-active-list-with-clarifyme",
+    "big-number-count-tasks-by-date-overdue",
+    "tmp-rolling-date-1736659094993",
+    "today-count-of-list",
+    "copy-of-today-count-of-list-1728086866743",
+    "what-have-you-done-1736659094992",
+    "bar-today-count-of-tasks-by-all-time-inbox-and-modified-today-as-next-action",
+    "copy-of-count-of-tasks-by-status-today-1728086854360",
+    "habit-main",
+    "last-modified-tasks",
+    "copy-of-habit-main-1746836482635"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "14 chart tiles; nodes are the models its charts reach and its filters' tables ['dim_folders', 'fact_todos', 'dim_dates_lookahead']"
+  },
+  {
+   "id": "dashboard:habit-tracker@ld_dashboards/lightdash/dashboards/habit-tracker.yml",
+   "unit": "dashboard",
+   "name": "habit-tracker",
+   "file": "ld_dashboards/lightdash/dashboards/habit-tracker.yml",
+   "line": 1,
+   "nodes": [
+    "dim_dates",
+    "dim_lists",
+    "dim_statuses",
+    "fact_todos"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "recurring-habits-time-sensitive",
+    "habit-main"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "2 chart tiles; nodes are the models its charts reach and its filters' tables ['fact_todos']"
+  }
+ ]
+}

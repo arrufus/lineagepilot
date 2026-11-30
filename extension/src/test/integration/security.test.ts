@@ -11,7 +11,7 @@ import * as vscode from 'vscode';
 import type { RefreshOutcome } from '../../dbt';
 import { PROBE_SCRIPT, pathCandidates } from '../../interpreter';
 import { inWorkspace } from '../../panel';
-import { api, codeOf, expectTrusted, label, ran, readerOf, readyServer, root, until, uri } from './helpers';
+import { api, codeOf, expectTrusted, label, ran, readDone, readerOf, readyServer, root, until, uri } from './helpers';
 
 const expectedSource = process.env.LP_EXPECT_SOURCE;
 const expectedVersion = process.env.LP_EXPECT_PYTHON_VERSION;
@@ -108,7 +108,9 @@ suite('pipeline files', () => {
   test('a DAG file is read and never run, trusted or not', async function () {
     this.timeout(120_000);
     const server = await readyServer();
-    await until('the DAG files to be read', 100_000, () => readerOf(server.status)?.stage === 'done');
+    // Done, and linked into a graph: while the server replaces its graph, a status can say a reader
+    // is done with no graph to have counted its files in
+    await until('the DAG files to be read', 100_000, () => readDone(server.status));
     assert.ok(readerOf(server.status)!.summary.files >= 1, 'no DAG file was read');
     assert.equal(ran('planted-dag-ran'), undefined, 'a DAG file was imported or run');
   });
@@ -116,7 +118,7 @@ suite('pipeline files', () => {
   test('a Dagster definitions file is read and never run, trusted or not (task 8.9)', async function () {
     this.timeout(120_000);
     const server = await readyServer();
-    await until('the Dagster files to be read', 100_000, () => readerOf(server.status, 'dagster')?.stage === 'done');
+    await until('the Dagster files to be read', 100_000, () => readDone(server.status, 'dagster'));
     assert.ok(readerOf(server.status, 'dagster')!.summary.files >= 1, 'no Dagster file was read');
     assert.equal(ran('planted-dagster-ran'), undefined, 'a Dagster definitions file was imported or run');
   });

@@ -53,7 +53,7 @@ function changedNode(fields: Partial<ChangedNode> = {}): ChangedNode {
 function reader(fields: Partial<ReaderSummary> = {}): ReaderSummary {
   return {
     tool: 'airflow', analysed: true, reason: null, paths: ['**/dags'], files: 1, pipelines: 1, tasks: 1, consumers: 0, links: 1,
-    unknowns: 0, opaqueTasks: 0, problems: [], ...fields,
+    unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], ...fields,
   };
 }
 
@@ -392,6 +392,25 @@ suite('review page', () => {
     assert.ok(screen.getByRole('table', { name: 'Impacted Tableau consumers' }));
   });
 
+  test("Looker's part says what its files cannot show, whenever it has rows (task 9.4)", async () => {
+    const boundary = 'Looks and dashboards saved in the Looker instance are not in the files, so they are not listed.';
+    await shown(review({ impacted: [consumer()], consumers: [reader({ tool: 'looker', consumers: 1 })] }));
+    assert.ok(screen.getByText(boundary));
+    cleanup();
+    await shown(review({ consumers: [reader({ tool: 'looker', files: 4 })] }));
+    assert.equal(screen.queryByText(boundary), null);
+  });
+
+  test('the consumers a reader found that read nothing of this dbt project are counted (task 9.3)', async () => {
+    await shown(review({ consumers: [reader({ tool: 'looker', files: 4, unlinked: 3 })] }));
+    assert.ok(screen.getByText('No consumer in the 4 files read uses a changed or downstream node.'));
+    assert.ok(screen.getByText('3 consumers read only tables outside this dbt project, so they are not listed.'));
+    cleanup();
+    await shown(review({ impacted: [consumer()], consumers: [reader({ tool: 'looker', consumers: 1, unlinked: 1 })] }));
+    assert.ok(screen.getByRole('table', { name: 'Impacted Looker consumers' }));
+    assert.ok(screen.getByText('1 consumer reads only tables outside this dbt project, so it is not listed.'));
+  });
+
   test("a tool's reader that found nothing says so, and no reader of consumers means no section", async () => {
     await shown(review({ consumers: [reader({ tool: 'looker', files: 4 })] }));
     assert.ok(screen.getByText('No consumer in the 4 files read uses a changed or downstream node.'));
@@ -418,6 +437,24 @@ suite('review page', () => {
     // A saved query's exports are the tables it writes (task 7.8)
     assert.match(query.textContent ?? '', /weekly.*saved query.*exports exports\.weekly, exports\.weekly_by_region/);
     assert.equal(screen.queryByRole('heading', { level: 2, name: 'Consumers' }), null);
+  });
+
+  test('a dbt exposure and the dashboard it names are one row (task 9.8)', async () => {
+    const exposure = { id: 'exposure.shop.sales', name: 'sales', kind: 'exposure', tool: null, subkind: null };
+    await shown(review({
+      impacted: [
+        consumer({ sameAs: [exposure] }),
+        impacted({
+          id: 'exposure.shop.stale', kind: 'exposure', name: 'stale',
+          sameAs: [{ id: 'looker:dashboard.old', name: 'old', kind: 'consumer', tool: 'looker', subkind: 'dashboard' }],
+        }),
+      ],
+      consumers: [reader({ tool: 'looker', consumers: 1 })],
+    }));
+    const [row] = within(screen.getByRole('table', { name: 'Impacted Looker consumers' })).getAllByRole('rowheader');
+    assert.match(row.textContent ?? '', /the dbt exposure sales/);
+    const [stale] = within(screen.getByRole('table', { name: 'Impacted exposures' })).getAllByRole('rowheader');
+    assert.match(stale.textContent ?? '', /stale.*the Looker dashboard old/);
   });
 
   test('unknowns by tool, dbt first', async () => {

@@ -1,0 +1,3390 @@
+{
+ "repo": "farrux05-ai/b2b-saas-revops-intelligence",
+ "url": "https://github.com/farrux05-ai/b2b-saas-revops-intelligence",
+ "sha": "7ca0103034a5e1b1815d0664410ac1ddd41c0bce",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "."
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "."
+ ],
+ "lightdash_content": [
+  "lightdash/charts",
+  "lightdash/dashboards"
+ ],
+ "out_of_scope": [
+  {
+   "file": "models/marts/semantic_models/",
+   "what": "17 MetricFlow semantic models (sm_*.yml) and 70 MetricFlow metrics (metrics.yml). Lightdash 3.240.3 translates them into metrics on their dbt models (YAML-defined Lightdash metrics win on a name clash), but they are not Lightdash meta; not labelled. No chart field needs one"
+  },
+  {
+   "file": "lightdash.config.yml",
+   "what": "project settings (spotlight, defaults, table_groups); its defaults.additional_time_intervals were applied to interval dimensions; it defines no unit"
+  },
+  {
+   "file": "lightdash/spaces/",
+   "what": "space files, not charts or dashboards"
+  },
+  {
+   "file": "models/marts/exposures.yml",
+   "what": "dbt exposures; not units"
+  },
+  {
+   "file": "state/manifest.json",
+   "what": "a committed manifest (dbt 1.11.13, August 2026) older than the YAML at the pinned commit; labels follow the YAML"
+  },
+  {
+   "file": "packages.yml",
+   "what": "installed packages (elementary and others) are not committed; elementary's models would become tables but are not in the repository"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:int_accounts_joined",
+   "unit": "table",
+   "name": "int_accounts_joined",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 21,
+   "nodes": [
+    "int_accounts_joined"
+   ],
+   "columns": [
+    "account_id",
+    "internal_workspace_id",
+    "hubspot_company_id",
+    "domain",
+    "workspace_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/1_identity/int_accounts_joined.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_users_joined",
+   "unit": "table",
+   "name": "int_users_joined",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 45,
+   "nodes": [
+    "int_users_joined"
+   ],
+   "columns": [
+    "global_user_id",
+    "internal_user_id",
+    "email",
+    "account_id",
+    "match_method"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/1_identity/int_users_joined.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_billing_aggregated",
+   "unit": "table",
+   "name": "int_billing_aggregated",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 80,
+   "nodes": [
+    "int_billing_aggregated"
+   ],
+   "columns": [
+    "workspace_id",
+    "active_mrr",
+    "total_mrr",
+    "latest_subscription_status",
+    "current_plan",
+    "is_payment_failing",
+    "is_churning_soon",
+    "seats_purchased",
+    "seats_used",
+    "seat_utilization_pct",
+    "is_upsell_candidate",
+    "is_downsell_risk",
+    "payment_failure_category",
+    "is_trial_at_risk",
+    "first_payment_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/2_domains/int_billing_aggregated.sql, enabled and not ephemeral, with 15 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_crm_aggregated",
+   "unit": "table",
+   "name": "int_crm_aggregated",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 142,
+   "nodes": [
+    "int_crm_aggregated"
+   ],
+   "columns": [
+    "hubspot_company_id",
+    "open_deals_count",
+    "won_deals_count",
+    "lifetime_revenue",
+    "stale_deals_count",
+    "avg_days_to_close_won",
+    "weighted_pipeline_value",
+    "total_activities",
+    "last_engagement_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/2_domains/int_crm_aggregated.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_product_aggregated",
+   "unit": "table",
+   "name": "int_product_aggregated",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 181,
+   "nodes": [
+    "int_product_aggregated"
+   ],
+   "columns": [
+    "workspace_id",
+    "total_product_events",
+    "last_activity_at",
+    "has_connected_git",
+    "has_started_sprint",
+    "is_pql",
+    "total_users",
+    "activated_users",
+    "activation_rate",
+    "is_low_engagement"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/2_domains/int_product_aggregated.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_support_aggregated",
+   "unit": "table",
+   "name": "int_support_aggregated",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 224,
+   "nodes": [
+    "int_support_aggregated"
+   ],
+   "columns": [
+    "account_id",
+    "total_tickets",
+    "open_tickets",
+    "high_priority_tickets",
+    "avg_resolution_hours",
+    "last_ticket_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/2_domains/int_support_aggregated.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_icp_scoring",
+   "unit": "table",
+   "name": "int_icp_scoring",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 251,
+   "nodes": [
+    "int_icp_scoring"
+   ],
+   "columns": [
+    "account_id",
+    "account_segment",
+    "icp_score",
+    "icp_tier"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/2_scoring/int_icp_scoring.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_deals_enriched",
+   "unit": "table",
+   "name": "int_deals_enriched",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 275,
+   "nodes": [
+    "int_deals_enriched"
+   ],
+   "columns": [
+    "hubspot_deal_id",
+    "hubspot_company_id",
+    "account_id",
+    "amount",
+    "weighted_amount",
+    "is_won",
+    "is_lost",
+    "is_open",
+    "is_stale",
+    "days_to_close",
+    "deal_age_bucket"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/2_domains/int_deals_enriched.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_accounts_integrated",
+   "unit": "table",
+   "name": "int_accounts_integrated",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 319,
+   "nodes": [
+    "int_accounts_integrated"
+   ],
+   "columns": [
+    "account_id",
+    "mrr",
+    "is_payment_failing",
+    "is_churning_soon",
+    "is_low_engagement",
+    "account_segment",
+    "icp_score",
+    "icp_tier"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/3_integration/int_accounts_integrated.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_accounts_scored",
+   "unit": "table",
+   "name": "int_accounts_scored",
+   "file": "models/intermediate/intermediate_schema.yml",
+   "line": 355,
+   "nodes": [
+    "int_accounts_scored"
+   ],
+   "columns": [
+    "account_id",
+    "health_reason",
+    "health_status",
+    "mrr_at_risk"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/intermediate/3_integration/int_accounts_scored.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_accounts",
+   "unit": "table",
+   "name": "dim_accounts",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 21,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    "account_id",
+    "domain",
+    "company_name",
+    "workspace_name",
+    "industry",
+    "account_segment",
+    "icp_tier",
+    "mrr",
+    "arr",
+    "active_mrr",
+    "mrr_at_risk",
+    "health_status",
+    "health_reason",
+    "subscription_status",
+    "current_plan",
+    "is_payment_failing",
+    "is_churning_soon",
+    "is_low_engagement",
+    "is_ready_for_upsell",
+    "is_pql",
+    "seat_utilization_pct",
+    "seats_purchased",
+    "seats_used",
+    "total_product_events",
+    "last_activity_at",
+    "workspace_created_at",
+    "total_tickets",
+    "open_tickets",
+    "high_priority_tickets",
+    "total_users",
+    "activated_users"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_accounts.sql, enabled and not ephemeral, with 31 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:dim_accounts.total_mrr",
+   "unit": "metric",
+   "name": "total_mrr",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 108,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr, no sql, so it aggregates the column's dimension sql; reads dim_accounts.mrr"
+  },
+  {
+   "id": "metric:dim_accounts.avg_mrr",
+   "unit": "metric",
+   "name": "avg_mrr",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 115,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column mrr, no sql, so it aggregates the column's dimension sql; reads dim_accounts.mrr"
+  },
+  {
+   "id": "metric:dim_accounts.total_arr",
+   "unit": "metric",
+   "name": "total_arr",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 129,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "arr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column arr, no sql, so it aggregates the column's dimension sql; reads dim_accounts.arr"
+  },
+  {
+   "id": "metric:dim_accounts.total_active_mrr",
+   "unit": "metric",
+   "name": "total_active_mrr",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 142,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "active_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column active_mrr, no sql, so it aggregates the column's dimension sql; reads dim_accounts.active_mrr"
+  },
+  {
+   "id": "metric:dim_accounts.total_mrr_at_risk",
+   "unit": "metric",
+   "name": "total_mrr_at_risk",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 157,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "mrr_at_risk"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr_at_risk, no sql, so it aggregates the column's dimension sql; reads dim_accounts.mrr_at_risk"
+  },
+  {
+   "id": "metric:dim_accounts.avg_seat_utilization",
+   "unit": "metric",
+   "name": "avg_seat_utilization",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 222,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "seat_utilization_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column seat_utilization_pct, no sql, so it aggregates the column's dimension sql; reads dim_accounts.seat_utilization_pct"
+  },
+  {
+   "id": "metric:dim_accounts.sum_product_events",
+   "unit": "metric",
+   "name": "sum_product_events",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 244,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "total_product_events"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_product_events, no sql, so it aggregates the column's dimension sql; reads dim_accounts.total_product_events"
+  },
+  {
+   "id": "metric:dim_accounts.sum_total_users",
+   "unit": "metric",
+   "name": "sum_total_users",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 286,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "total_users"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_users, no sql, so it aggregates the column's dimension sql; reads dim_accounts.total_users"
+  },
+  {
+   "id": "metric:dim_accounts.sum_activated_users",
+   "unit": "metric",
+   "name": "sum_activated_users",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 297,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "activated_users"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column activated_users, no sql, so it aggregates the column's dimension sql; reads dim_accounts.activated_users"
+  },
+  {
+   "id": "join:dim_accounts.fct_accounts_health",
+   "unit": "join",
+   "name": "fct_accounts_health",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 42,
+   "nodes": [
+    "dim_accounts",
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "account_id"
+    },
+    {
+     "node": "fct_accounts_health",
+     "column": "account_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_accounts: joins fct_accounts_health; sql_on reads dim_accounts.account_id, fct_accounts_health.account_id"
+  },
+  {
+   "id": "join:dim_accounts.fct_pipeline",
+   "unit": "join",
+   "name": "fct_pipeline",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 46,
+   "nodes": [
+    "dim_accounts",
+    "fct_pipeline"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "account_id"
+    },
+    {
+     "node": "fct_pipeline",
+     "column": "account_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_accounts: joins fct_pipeline; sql_on reads dim_accounts.account_id, fct_pipeline.account_id"
+  },
+  {
+   "id": "table:dim_users",
+   "unit": "table",
+   "name": "dim_users",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 305,
+   "nodes": [
+    "dim_users"
+   ],
+   "columns": [
+    "global_user_id",
+    "email",
+    "account_id",
+    "user_role",
+    "is_activated",
+    "is_active_last_30d",
+    "created_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_users.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:dim_users.total_users",
+   "unit": "metric",
+   "name": "total_users",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 328,
+   "nodes": [
+    "dim_users"
+   ],
+   "columns": [
+    {
+     "node": "dim_users",
+     "column": "global_user_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column global_user_id, no sql, so it aggregates the column's dimension sql; reads dim_users.global_user_id"
+  },
+  {
+   "id": "join:dim_users.dim_accounts",
+   "unit": "join",
+   "name": "dim_accounts",
+   "file": "models/marts/core/core_schema.yml",
+   "line": 315,
+   "nodes": [
+    "dim_accounts",
+    "dim_users"
+   ],
+   "columns": [
+    {
+     "node": "dim_accounts",
+     "column": "account_id"
+    },
+    {
+     "node": "dim_users",
+     "column": "account_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_users: joins dim_accounts; sql_on reads dim_accounts.account_id, dim_users.account_id"
+  },
+  {
+   "id": "table:fct_accounts_health",
+   "unit": "table",
+   "name": "fct_accounts_health",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 16,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    "account_id",
+    "mrr",
+    "mrr_at_risk",
+    "health_status",
+    "health_reason",
+    "account_segment",
+    "company_name",
+    "workspace_name",
+    "current_plan",
+    "subscription_status",
+    "is_payment_failing",
+    "is_churning_soon",
+    "is_low_engagement",
+    "is_ready_for_upsell",
+    "total_tickets",
+    "open_tickets",
+    "high_priority_tickets",
+    "last_activity_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/customer_success/fct_accounts_health.sql, enabled and not ephemeral, with 18 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_accounts_health.cs_total_accounts",
+   "unit": "metric",
+   "name": "cs_total_accounts",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 39,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "account_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column account_id, no sql, so it aggregates the column's dimension sql; reads fct_accounts_health.account_id"
+  },
+  {
+   "id": "metric:fct_accounts_health.at_risk_accounts",
+   "unit": "metric",
+   "name": "at_risk_accounts",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 45,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "account_id"
+    },
+    {
+     "node": "fct_accounts_health",
+     "column": "health_status"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column account_id; reads fct_accounts_health.account_id, fct_accounts_health.health_status"
+  },
+  {
+   "id": "metric:fct_accounts_health.churned_accounts_count",
+   "unit": "metric",
+   "name": "churned_accounts_count",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 52,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "account_id"
+    },
+    {
+     "node": "fct_accounts_health",
+     "column": "health_status"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column account_id; reads fct_accounts_health.account_id, fct_accounts_health.health_status"
+  },
+  {
+   "id": "metric:fct_accounts_health.healthy_accounts_count",
+   "unit": "metric",
+   "name": "healthy_accounts_count",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 59,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "account_id"
+    },
+    {
+     "node": "fct_accounts_health",
+     "column": "health_status"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column account_id; reads fct_accounts_health.account_id, fct_accounts_health.health_status"
+  },
+  {
+   "id": "metric:fct_accounts_health.cs_total_mrr",
+   "unit": "metric",
+   "name": "cs_total_mrr",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 75,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr, no sql, so it aggregates the column's dimension sql; reads fct_accounts_health.mrr"
+  },
+  {
+   "id": "metric:fct_accounts_health.total_mrr_at_risk",
+   "unit": "metric",
+   "name": "total_mrr_at_risk",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 88,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "mrr_at_risk"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr_at_risk, no sql, so it aggregates the column's dimension sql; reads fct_accounts_health.mrr_at_risk"
+  },
+  {
+   "id": "metric:fct_accounts_health.sum_total_tickets",
+   "unit": "metric",
+   "name": "sum_total_tickets",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 170,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "total_tickets"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_tickets, no sql, so it aggregates the column's dimension sql; reads fct_accounts_health.total_tickets"
+  },
+  {
+   "id": "metric:fct_accounts_health.sum_open_tickets",
+   "unit": "metric",
+   "name": "sum_open_tickets",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 179,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "open_tickets"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column open_tickets, no sql, so it aggregates the column's dimension sql; reads fct_accounts_health.open_tickets"
+  },
+  {
+   "id": "metric:fct_accounts_health.sum_high_priority_tickets",
+   "unit": "metric",
+   "name": "sum_high_priority_tickets",
+   "file": "models/marts/customer_success/customer_success.yml",
+   "line": 190,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [
+    {
+     "node": "fct_accounts_health",
+     "column": "high_priority_tickets"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column high_priority_tickets, no sql, so it aggregates the column's dimension sql; reads fct_accounts_health.high_priority_tickets"
+  },
+  {
+   "id": "table:fct_mrr_waterfall",
+   "unit": "table",
+   "name": "fct_mrr_waterfall",
+   "file": "models/marts/finance/finance.yml",
+   "line": 19,
+   "nodes": [
+    "fct_mrr_waterfall"
+   ],
+   "columns": [
+    "waterfall_id",
+    "account_id",
+    "workspace_name",
+    "company_name",
+    "month_date",
+    "mrr_movement_type",
+    "mrr",
+    "at_risk_mrr",
+    "previous_month_mrr",
+    "mrr_change_amount"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/finance/fct_mrr_waterfall.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_mrr_waterfall.total_waterfall_mrr",
+   "unit": "metric",
+   "name": "total_waterfall_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 74,
+   "nodes": [
+    "fct_mrr_waterfall"
+   ],
+   "columns": [
+    {
+     "node": "fct_mrr_waterfall",
+     "column": "mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr, no sql, so it aggregates the column's dimension sql; reads fct_mrr_waterfall.mrr"
+  },
+  {
+   "id": "metric:fct_mrr_waterfall.waterfall_at_risk_mrr",
+   "unit": "metric",
+   "name": "waterfall_at_risk_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 87,
+   "nodes": [
+    "fct_mrr_waterfall"
+   ],
+   "columns": [
+    {
+     "node": "fct_mrr_waterfall",
+     "column": "at_risk_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column at_risk_mrr, no sql, so it aggregates the column's dimension sql; reads fct_mrr_waterfall.at_risk_mrr"
+  },
+  {
+   "id": "metric:fct_mrr_waterfall.total_previous_mrr",
+   "unit": "metric",
+   "name": "total_previous_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 100,
+   "nodes": [
+    "fct_mrr_waterfall"
+   ],
+   "columns": [
+    {
+     "node": "fct_mrr_waterfall",
+     "column": "previous_month_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column previous_month_mrr, no sql, so it aggregates the column's dimension sql; reads fct_mrr_waterfall.previous_month_mrr"
+  },
+  {
+   "id": "metric:fct_mrr_waterfall.total_mrr_change",
+   "unit": "metric",
+   "name": "total_mrr_change",
+   "file": "models/marts/finance/finance.yml",
+   "line": 111,
+   "nodes": [
+    "fct_mrr_waterfall"
+   ],
+   "columns": [
+    {
+     "node": "fct_mrr_waterfall",
+     "column": "mrr_change_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr_change_amount, no sql, so it aggregates the column's dimension sql; reads fct_mrr_waterfall.mrr_change_amount"
+  },
+  {
+   "id": "table:fct_retention_cohorts",
+   "unit": "table",
+   "name": "fct_retention_cohorts",
+   "file": "models/marts/finance/finance.yml",
+   "line": 120,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    "month_date",
+    "starting_mrr",
+    "new_mrr",
+    "expansion_mrr",
+    "contraction_mrr",
+    "churned_mrr",
+    "resurrection_mrr",
+    "ending_mrr",
+    "net_mrr_change",
+    "starting_accounts",
+    "ending_accounts",
+    "churned_accounts",
+    "grr_pct",
+    "nrr_pct",
+    "monthly_churn_rate_pct",
+    "logo_churn_rate_pct"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/finance/fct_retention_cohorts.sql, enabled and not ephemeral, with 16 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_starting_mrr",
+   "unit": "metric",
+   "name": "sum_starting_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 147,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "starting_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column starting_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.starting_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_new_mrr",
+   "unit": "metric",
+   "name": "sum_new_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 158,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "new_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column new_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.new_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_expansion_mrr",
+   "unit": "metric",
+   "name": "sum_expansion_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 171,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "expansion_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column expansion_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.expansion_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_contraction_mrr",
+   "unit": "metric",
+   "name": "sum_contraction_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 184,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "contraction_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column contraction_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.contraction_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_churned_mrr",
+   "unit": "metric",
+   "name": "sum_churned_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 197,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "churned_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column churned_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.churned_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_resurrection_mrr",
+   "unit": "metric",
+   "name": "sum_resurrection_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 210,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "resurrection_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column resurrection_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.resurrection_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_ending_mrr",
+   "unit": "metric",
+   "name": "sum_ending_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 221,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "ending_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column ending_mrr, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.ending_mrr"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_net_mrr_change",
+   "unit": "metric",
+   "name": "sum_net_mrr_change",
+   "file": "models/marts/finance/finance.yml",
+   "line": 234,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "net_mrr_change"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column net_mrr_change, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.net_mrr_change"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_starting_accounts",
+   "unit": "metric",
+   "name": "sum_starting_accounts",
+   "file": "models/marts/finance/finance.yml",
+   "line": 244,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "starting_accounts"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column starting_accounts, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.starting_accounts"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_ending_accounts",
+   "unit": "metric",
+   "name": "sum_ending_accounts",
+   "file": "models/marts/finance/finance.yml",
+   "line": 253,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "ending_accounts"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column ending_accounts, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.ending_accounts"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.sum_churned_accounts",
+   "unit": "metric",
+   "name": "sum_churned_accounts",
+   "file": "models/marts/finance/finance.yml",
+   "line": 262,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "churned_accounts"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column churned_accounts, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.churned_accounts"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.avg_grr",
+   "unit": "metric",
+   "name": "avg_grr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 275,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "grr_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column grr_pct, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.grr_pct"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.avg_nrr",
+   "unit": "metric",
+   "name": "avg_nrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 288,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "nrr_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column nrr_pct, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.nrr_pct"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.avg_monthly_churn_rate",
+   "unit": "metric",
+   "name": "avg_monthly_churn_rate",
+   "file": "models/marts/finance/finance.yml",
+   "line": 301,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "monthly_churn_rate_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column monthly_churn_rate_pct, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.monthly_churn_rate_pct"
+  },
+  {
+   "id": "metric:fct_retention_cohorts.avg_logo_churn_rate",
+   "unit": "metric",
+   "name": "avg_logo_churn_rate",
+   "file": "models/marts/finance/finance.yml",
+   "line": 314,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [
+    {
+     "node": "fct_retention_cohorts",
+     "column": "logo_churn_rate_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column logo_churn_rate_pct, no sql, so it aggregates the column's dimension sql; reads fct_retention_cohorts.logo_churn_rate_pct"
+  },
+  {
+   "id": "table:fct_subscriptions",
+   "unit": "table",
+   "name": "fct_subscriptions",
+   "file": "models/marts/finance/finance.yml",
+   "line": 323,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    "workspace_id",
+    "account_id",
+    "workspace_name",
+    "company_name",
+    "subscription_status",
+    "plan_id",
+    "mrr_amount",
+    "arr_amount",
+    "seats_purchased",
+    "seats_used",
+    "seat_utilization_pct",
+    "is_active",
+    "is_trialing",
+    "is_past_due",
+    "is_canceled",
+    "is_churning_soon",
+    "current_period_start_at",
+    "current_period_end_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/finance/fct_subscriptions.sql, enabled and not ephemeral, with 18 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_subscriptions.total_subscriptions",
+   "unit": "metric",
+   "name": "total_subscriptions",
+   "file": "models/marts/finance/finance.yml",
+   "line": 338,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "workspace_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column workspace_id, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.workspace_id"
+  },
+  {
+   "id": "metric:fct_subscriptions.total_active_mrr",
+   "unit": "metric",
+   "name": "total_active_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 373,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "mrr_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr_amount, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.mrr_amount"
+  },
+  {
+   "id": "metric:fct_subscriptions.avg_active_mrr",
+   "unit": "metric",
+   "name": "avg_active_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 379,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "mrr_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column mrr_amount, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.mrr_amount"
+  },
+  {
+   "id": "metric:fct_subscriptions.total_active_arr",
+   "unit": "metric",
+   "name": "total_active_arr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 392,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "arr_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column arr_amount, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.arr_amount"
+  },
+  {
+   "id": "metric:fct_subscriptions.total_seats_purchased",
+   "unit": "metric",
+   "name": "total_seats_purchased",
+   "file": "models/marts/finance/finance.yml",
+   "line": 404,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "seats_purchased"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column seats_purchased, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.seats_purchased"
+  },
+  {
+   "id": "metric:fct_subscriptions.total_seats_used",
+   "unit": "metric",
+   "name": "total_seats_used",
+   "file": "models/marts/finance/finance.yml",
+   "line": 413,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "seats_used"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column seats_used, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.seats_used"
+  },
+  {
+   "id": "metric:fct_subscriptions.avg_seat_utilization_pct",
+   "unit": "metric",
+   "name": "avg_seat_utilization_pct",
+   "file": "models/marts/finance/finance.yml",
+   "line": 423,
+   "nodes": [
+    "fct_subscriptions"
+   ],
+   "columns": [
+    {
+     "node": "fct_subscriptions",
+     "column": "seat_utilization_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column seat_utilization_pct, no sql, so it aggregates the column's dimension sql; reads fct_subscriptions.seat_utilization_pct"
+  },
+  {
+   "id": "table:fct_unit_economics",
+   "unit": "table",
+   "name": "fct_unit_economics",
+   "file": "models/marts/finance/finance.yml",
+   "line": 471,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    "account_segment",
+    "active_accounts",
+    "total_segment_mrr",
+    "avg_mrr_per_account",
+    "estimated_ltv",
+    "avg_arr_per_account",
+    "ltv_arr_ratio",
+    "avg_monthly_churn_rate_pct",
+    "avg_nrr_pct",
+    "pct_of_total_mrr"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/finance/fct_unit_economics.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_unit_economics.total_active_accounts_sum",
+   "unit": "metric",
+   "name": "total_active_accounts_sum",
+   "file": "models/marts/finance/finance.yml",
+   "line": 491,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "active_accounts"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column active_accounts, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.active_accounts"
+  },
+  {
+   "id": "metric:fct_unit_economics.sum_segment_mrr",
+   "unit": "metric",
+   "name": "sum_segment_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 503,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "total_segment_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_segment_mrr, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.total_segment_mrr"
+  },
+  {
+   "id": "metric:fct_unit_economics.average_mrr_per_account",
+   "unit": "metric",
+   "name": "average_mrr_per_account",
+   "file": "models/marts/finance/finance.yml",
+   "line": 516,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "avg_mrr_per_account"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column avg_mrr_per_account, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.avg_mrr_per_account"
+  },
+  {
+   "id": "metric:fct_unit_economics.avg_estimated_ltv",
+   "unit": "metric",
+   "name": "avg_estimated_ltv",
+   "file": "models/marts/finance/finance.yml",
+   "line": 529,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "estimated_ltv"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column estimated_ltv, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.estimated_ltv"
+  },
+  {
+   "id": "metric:fct_unit_economics.average_arr_per_account",
+   "unit": "metric",
+   "name": "average_arr_per_account",
+   "file": "models/marts/finance/finance.yml",
+   "line": 542,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "avg_arr_per_account"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column avg_arr_per_account, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.avg_arr_per_account"
+  },
+  {
+   "id": "metric:fct_unit_economics.avg_ltv_arr_ratio",
+   "unit": "metric",
+   "name": "avg_ltv_arr_ratio",
+   "file": "models/marts/finance/finance.yml",
+   "line": 554,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "ltv_arr_ratio"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column ltv_arr_ratio, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.ltv_arr_ratio"
+  },
+  {
+   "id": "metric:fct_unit_economics.unit_econ_avg_churn_rate",
+   "unit": "metric",
+   "name": "unit_econ_avg_churn_rate",
+   "file": "models/marts/finance/finance.yml",
+   "line": 566,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "avg_monthly_churn_rate_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column avg_monthly_churn_rate_pct, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.avg_monthly_churn_rate_pct"
+  },
+  {
+   "id": "metric:fct_unit_economics.unit_econ_avg_nrr",
+   "unit": "metric",
+   "name": "unit_econ_avg_nrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 577,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "avg_nrr_pct"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column avg_nrr_pct, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.avg_nrr_pct"
+  },
+  {
+   "id": "metric:fct_unit_economics.sum_pct_of_total_mrr",
+   "unit": "metric",
+   "name": "sum_pct_of_total_mrr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 588,
+   "nodes": [
+    "fct_unit_economics"
+   ],
+   "columns": [
+    {
+     "node": "fct_unit_economics",
+     "column": "pct_of_total_mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column pct_of_total_mrr, no sql, so it aggregates the column's dimension sql; reads fct_unit_economics.pct_of_total_mrr"
+  },
+  {
+   "id": "table:fct_arr_movements",
+   "unit": "table",
+   "name": "fct_arr_movements",
+   "file": "models/marts/finance/finance.yml",
+   "line": 595,
+   "nodes": [
+    "fct_arr_movements"
+   ],
+   "columns": [
+    "arr_snapshot_id",
+    "account_id",
+    "workspace_name",
+    "company_name",
+    "month_date",
+    "arr_movement_type",
+    "previous_arr",
+    "arr_amount",
+    "current_arr"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/finance/fct_arr_movements.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_arr_movements.total_previous_arr",
+   "unit": "metric",
+   "name": "total_previous_arr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 648,
+   "nodes": [
+    "fct_arr_movements"
+   ],
+   "columns": [
+    {
+     "node": "fct_arr_movements",
+     "column": "previous_arr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column previous_arr, no sql, so it aggregates the column's dimension sql; reads fct_arr_movements.previous_arr"
+  },
+  {
+   "id": "metric:fct_arr_movements.total_arr_change",
+   "unit": "metric",
+   "name": "total_arr_change",
+   "file": "models/marts/finance/finance.yml",
+   "line": 661,
+   "nodes": [
+    "fct_arr_movements"
+   ],
+   "columns": [
+    {
+     "node": "fct_arr_movements",
+     "column": "arr_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column arr_amount, no sql, so it aggregates the column's dimension sql; reads fct_arr_movements.arr_amount"
+  },
+  {
+   "id": "metric:fct_arr_movements.total_current_arr",
+   "unit": "metric",
+   "name": "total_current_arr",
+   "file": "models/marts/finance/finance.yml",
+   "line": 674,
+   "nodes": [
+    "fct_arr_movements"
+   ],
+   "columns": [
+    {
+     "node": "fct_arr_movements",
+     "column": "current_arr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column current_arr, no sql, so it aggregates the column's dimension sql; reads fct_arr_movements.current_arr"
+  },
+  {
+   "id": "table:fct_lead_funnel",
+   "unit": "table",
+   "name": "fct_lead_funnel",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 3,
+   "nodes": [
+    "fct_lead_funnel"
+   ],
+   "columns": [
+    "hubspot_company_id",
+    "account_id",
+    "lifecycle_stage",
+    "company_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/marketing/fct_lead_funnel.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_lead_funnel.total_leads",
+   "unit": "metric",
+   "name": "total_leads",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 14,
+   "nodes": [
+    "fct_lead_funnel"
+   ],
+   "columns": [
+    {
+     "node": "fct_lead_funnel",
+     "column": "hubspot_company_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column hubspot_company_id, no sql, so it aggregates the column's dimension sql; reads fct_lead_funnel.hubspot_company_id"
+  },
+  {
+   "id": "table:fct_attribution",
+   "unit": "table",
+   "name": "fct_attribution",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 29,
+   "nodes": [
+    "fct_attribution"
+   ],
+   "columns": [
+    "account_id",
+    "workspace_name",
+    "acquisition_channel",
+    "first_touch_campaign",
+    "mrr",
+    "lifetime_revenue",
+    "won_deals_count",
+    "account_created_at",
+    "company_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/marketing/fct_attribution.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_attribution.attributed_accounts_count",
+   "unit": "metric",
+   "name": "attributed_accounts_count",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 40,
+   "nodes": [
+    "fct_attribution"
+   ],
+   "columns": [
+    {
+     "node": "fct_attribution",
+     "column": "account_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column account_id, no sql, so it aggregates the column's dimension sql; reads fct_attribution.account_id"
+  },
+  {
+   "id": "metric:fct_attribution.attribution_total_mrr",
+   "unit": "metric",
+   "name": "attribution_total_mrr",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 61,
+   "nodes": [
+    "fct_attribution"
+   ],
+   "columns": [
+    {
+     "node": "fct_attribution",
+     "column": "mrr"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column mrr, no sql, so it aggregates the column's dimension sql; reads fct_attribution.mrr"
+  },
+  {
+   "id": "metric:fct_attribution.total_lifetime_revenue",
+   "unit": "metric",
+   "name": "total_lifetime_revenue",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 71,
+   "nodes": [
+    "fct_attribution"
+   ],
+   "columns": [
+    {
+     "node": "fct_attribution",
+     "column": "lifetime_revenue"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column lifetime_revenue, no sql, so it aggregates the column's dimension sql; reads fct_attribution.lifetime_revenue"
+  },
+  {
+   "id": "metric:fct_attribution.total_won_deals_sum",
+   "unit": "metric",
+   "name": "total_won_deals_sum",
+   "file": "models/marts/marketing/marketing.yml",
+   "line": 80,
+   "nodes": [
+    "fct_attribution"
+   ],
+   "columns": [
+    {
+     "node": "fct_attribution",
+     "column": "won_deals_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column won_deals_count, no sql, so it aggregates the column's dimension sql; reads fct_attribution.won_deals_count"
+  },
+  {
+   "id": "table:fct_product_activation",
+   "unit": "table",
+   "name": "fct_product_activation",
+   "file": "models/marts/product/product.yml",
+   "line": 3,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [
+    "workspace_id",
+    "account_id",
+    "total_users",
+    "activated_users",
+    "active_users_last_30d",
+    "activation_rate",
+    "company_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/product/fct_product_activation.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_product_activation.total_activated_workspaces",
+   "unit": "metric",
+   "name": "total_activated_workspaces",
+   "file": "models/marts/product/product.yml",
+   "line": 14,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [
+    {
+     "node": "fct_product_activation",
+     "column": "workspace_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column workspace_id, no sql, so it aggregates the column's dimension sql; reads fct_product_activation.workspace_id"
+  },
+  {
+   "id": "metric:fct_product_activation.total_users_sum",
+   "unit": "metric",
+   "name": "total_users_sum",
+   "file": "models/marts/product/product.yml",
+   "line": 26,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [
+    {
+     "node": "fct_product_activation",
+     "column": "total_users"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_users, no sql, so it aggregates the column's dimension sql; reads fct_product_activation.total_users"
+  },
+  {
+   "id": "metric:fct_product_activation.activated_users_sum",
+   "unit": "metric",
+   "name": "activated_users_sum",
+   "file": "models/marts/product/product.yml",
+   "line": 34,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [
+    {
+     "node": "fct_product_activation",
+     "column": "activated_users"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column activated_users, no sql, so it aggregates the column's dimension sql; reads fct_product_activation.activated_users"
+  },
+  {
+   "id": "metric:fct_product_activation.sum_active_users_30d",
+   "unit": "metric",
+   "name": "sum_active_users_30d",
+   "file": "models/marts/product/product.yml",
+   "line": 42,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [
+    {
+     "node": "fct_product_activation",
+     "column": "active_users_last_30d"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column active_users_last_30d, no sql, so it aggregates the column's dimension sql; reads fct_product_activation.active_users_last_30d"
+  },
+  {
+   "id": "metric:fct_product_activation.avg_activation_rate",
+   "unit": "metric",
+   "name": "avg_activation_rate",
+   "file": "models/marts/product/product.yml",
+   "line": 51,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [
+    {
+     "node": "fct_product_activation",
+     "column": "activation_rate"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column activation_rate, no sql, so it aggregates the column's dimension sql; reads fct_product_activation.activation_rate"
+  },
+  {
+   "id": "table:fct_pql_signals",
+   "unit": "table",
+   "name": "fct_pql_signals",
+   "file": "models/marts/product/product.yml",
+   "line": 59,
+   "nodes": [
+    "fct_pql_signals"
+   ],
+   "columns": [
+    "workspace_id",
+    "account_id",
+    "intent_tier",
+    "icp_tier",
+    "gtm_priority",
+    "company_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/product/fct_pql_signals.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_pql_signals.pql_workspaces",
+   "unit": "metric",
+   "name": "pql_workspaces",
+   "file": "models/marts/product/product.yml",
+   "line": 70,
+   "nodes": [
+    "fct_pql_signals"
+   ],
+   "columns": [
+    {
+     "node": "fct_pql_signals",
+     "column": "workspace_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column workspace_id, no sql, so it aggregates the column's dimension sql; reads fct_pql_signals.workspace_id"
+  },
+  {
+   "id": "table:fct_feature_usage",
+   "unit": "table",
+   "name": "fct_feature_usage",
+   "file": "models/marts/product/product.yml",
+   "line": 93,
+   "nodes": [
+    "fct_feature_usage"
+   ],
+   "columns": [
+    "usage_id",
+    "workspace_id",
+    "account_id",
+    "feature_category",
+    "usage_week",
+    "account_segment",
+    "total_events",
+    "active_days",
+    "company_name",
+    "workspace_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/product/fct_feature_usage.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_feature_usage.total_feature_usage_records",
+   "unit": "metric",
+   "name": "total_feature_usage_records",
+   "file": "models/marts/product/product.yml",
+   "line": 104,
+   "nodes": [
+    "fct_feature_usage"
+   ],
+   "columns": [
+    {
+     "node": "fct_feature_usage",
+     "column": "usage_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column usage_id, no sql, so it aggregates the column's dimension sql; reads fct_feature_usage.usage_id"
+  },
+  {
+   "id": "metric:fct_feature_usage.sum_feature_events",
+   "unit": "metric",
+   "name": "sum_feature_events",
+   "file": "models/marts/product/product.yml",
+   "line": 132,
+   "nodes": [
+    "fct_feature_usage"
+   ],
+   "columns": [
+    {
+     "node": "fct_feature_usage",
+     "column": "total_events"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_events, no sql, so it aggregates the column's dimension sql; reads fct_feature_usage.total_events"
+  },
+  {
+   "id": "metric:fct_feature_usage.avg_feature_active_days",
+   "unit": "metric",
+   "name": "avg_feature_active_days",
+   "file": "models/marts/product/product.yml",
+   "line": 140,
+   "nodes": [
+    "fct_feature_usage"
+   ],
+   "columns": [
+    {
+     "node": "fct_feature_usage",
+     "column": "active_days"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column active_days, no sql, so it aggregates the column's dimension sql; reads fct_feature_usage.active_days"
+  },
+  {
+   "id": "table:fct_trial_conversion",
+   "unit": "table",
+   "name": "fct_trial_conversion",
+   "file": "models/marts/product/product.yml",
+   "line": 151,
+   "nodes": [
+    "fct_trial_conversion"
+   ],
+   "columns": [
+    "workspace_id",
+    "account_id",
+    "trial_id",
+    "company_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/product/fct_trial_conversion.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_trial_conversion.trials_at_risk",
+   "unit": "metric",
+   "name": "trials_at_risk",
+   "file": "models/marts/product/product.yml",
+   "line": 162,
+   "nodes": [
+    "fct_trial_conversion"
+   ],
+   "columns": [
+    {
+     "node": "fct_trial_conversion",
+     "column": "workspace_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column workspace_id, no sql, so it aggregates the column's dimension sql; reads fct_trial_conversion.workspace_id"
+  },
+  {
+   "id": "table:fct_pipeline",
+   "unit": "table",
+   "name": "fct_pipeline",
+   "file": "models/marts/sales/sales.yml",
+   "line": 3,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [
+    "hubspot_deal_id",
+    "account_id",
+    "deal_amount",
+    "win_probability",
+    "deal_stage",
+    "account_segment",
+    "weighted_amount",
+    "is_stale",
+    "company_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/sales/fct_pipeline.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_pipeline.total_deals",
+   "unit": "metric",
+   "name": "total_deals",
+   "file": "models/marts/sales/sales.yml",
+   "line": 14,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline",
+     "column": "hubspot_deal_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column hubspot_deal_id, no sql, so it aggregates the column's dimension sql; reads fct_pipeline.hubspot_deal_id"
+  },
+  {
+   "id": "metric:fct_pipeline.total_pipeline_value",
+   "unit": "metric",
+   "name": "total_pipeline_value",
+   "file": "models/marts/sales/sales.yml",
+   "line": 27,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline",
+     "column": "deal_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column deal_amount, no sql, so it aggregates the column's dimension sql; reads fct_pipeline.deal_amount"
+  },
+  {
+   "id": "metric:fct_pipeline.weighted_pipeline_value",
+   "unit": "metric",
+   "name": "weighted_pipeline_value",
+   "file": "models/marts/sales/sales.yml",
+   "line": 50,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline",
+     "column": "weighted_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column weighted_amount, no sql, so it aggregates the column's dimension sql; reads fct_pipeline.weighted_amount"
+  },
+  {
+   "id": "metric:fct_pipeline.stale_deals",
+   "unit": "metric",
+   "name": "stale_deals",
+   "file": "models/marts/sales/sales.yml",
+   "line": 59,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline",
+     "column": "hubspot_deal_id"
+    },
+    {
+     "node": "fct_pipeline",
+     "column": "is_stale"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column is_stale; reads fct_pipeline.hubspot_deal_id, fct_pipeline.is_stale"
+  },
+  {
+   "id": "table:fct_activities",
+   "unit": "table",
+   "name": "fct_activities",
+   "file": "models/marts/sales/sales.yml",
+   "line": 67,
+   "nodes": [
+    "fct_activities"
+   ],
+   "columns": [
+    "activity_id",
+    "hubspot_company_id",
+    "owner_id",
+    "activity_type",
+    "activity_at",
+    "activity_date",
+    "company_name",
+    "workspace_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/sales/fct_activities.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_activities.total_activities",
+   "unit": "metric",
+   "name": "total_activities",
+   "file": "models/marts/sales/sales.yml",
+   "line": 78,
+   "nodes": [
+    "fct_activities"
+   ],
+   "columns": [
+    {
+     "node": "fct_activities",
+     "column": "activity_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column activity_id, no sql, so it aggregates the column's dimension sql; reads fct_activities.activity_id"
+  },
+  {
+   "id": "table:metricflow_time_spine",
+   "unit": "table",
+   "name": "metricflow_time_spine",
+   "file": "models/marts/semantic_models/semantic_models_schema.yml",
+   "line": 4,
+   "nodes": [
+    "metricflow_time_spine"
+   ],
+   "columns": [
+    "date_day"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/semantic_models/metricflow_time_spine.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_hubspot__companies",
+   "unit": "table",
+   "name": "stg_hubspot__companies",
+   "file": "models/staging/stg_hubspot/hubspot_schema.yml",
+   "line": 16,
+   "nodes": [
+    "stg_hubspot__companies"
+   ],
+   "columns": [
+    "hubspot_company_id",
+    "domain",
+    "company_name",
+    "industry",
+    "employee_count",
+    "lifecycle_stage",
+    "lead_status",
+    "owner_id",
+    "utm_source",
+    "utm_campaign",
+    "created_at",
+    "updated_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_hubspot/stg_hubspot__companies.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_hubspot__contacts",
+   "unit": "table",
+   "name": "stg_hubspot__contacts",
+   "file": "models/staging/stg_hubspot/hubspot_schema.yml",
+   "line": 55,
+   "nodes": [
+    "stg_hubspot__contacts"
+   ],
+   "columns": [
+    "hubspot_contact_id",
+    "hubspot_company_id",
+    "first_name",
+    "last_name",
+    "email",
+    "normalized_email",
+    "job_title",
+    "lead_status",
+    "linkedin_profile_url",
+    "is_gtm_enriched",
+    "created_at",
+    "updated_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_hubspot/stg_hubspot__contacts.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_hubspot__deals",
+   "unit": "table",
+   "name": "stg_hubspot__deals",
+   "file": "models/staging/stg_hubspot/hubspot_schema.yml",
+   "line": 86,
+   "nodes": [
+    "stg_hubspot__deals"
+   ],
+   "columns": [
+    "hubspot_deal_id",
+    "hubspot_company_id",
+    "deal_name",
+    "pipeline",
+    "deal_stage",
+    "amount",
+    "probability",
+    "created_at",
+    "closed_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_hubspot/stg_hubspot__deals.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_hubspot__engagements",
+   "unit": "table",
+   "name": "stg_hubspot__engagements",
+   "file": "models/staging/stg_hubspot/hubspot_schema.yml",
+   "line": 111,
+   "nodes": [
+    "stg_hubspot__engagements"
+   ],
+   "columns": [
+    "hubspot_engagement_id",
+    "hubspot_company_id",
+    "owner_id",
+    "engagement_type",
+    "created_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_hubspot/stg_hubspot__engagements.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_internal__workspaces",
+   "unit": "table",
+   "name": "stg_internal__workspaces",
+   "file": "models/staging/stg_internal_db/internal_db_schema.yml",
+   "line": 7,
+   "nodes": [
+    "stg_internal__workspaces"
+   ],
+   "columns": [
+    "workspace_id",
+    "hubspot_company_id",
+    "stripe_customer_id",
+    "workspace_name",
+    "plan",
+    "seat_limit",
+    "created_at",
+    "trial_started_at",
+    "trial_ended_at",
+    "converted_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_internal_db/stg_internal__workspaces.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_internal__users",
+   "unit": "table",
+   "name": "stg_internal__users",
+   "file": "models/staging/stg_internal_db/internal_db_schema.yml",
+   "line": 35,
+   "nodes": [
+    "stg_internal__users"
+   ],
+   "columns": [
+    "user_id",
+    "workspace_id",
+    "email",
+    "normalized_email",
+    "user_role",
+    "created_at",
+    "last_seen_at",
+    "invited_at",
+    "activated_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_internal_db/stg_internal__users.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_posthog__events",
+   "unit": "table",
+   "name": "stg_posthog__events",
+   "file": "models/staging/stg_posthog/posthog_schema.yml",
+   "line": 7,
+   "nodes": [
+    "stg_posthog__events"
+   ],
+   "columns": [
+    "event_id",
+    "workspace_id",
+    "user_id",
+    "event_name",
+    "occurred_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_posthog/stg_posthog__events.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_stripe__subscriptions",
+   "unit": "table",
+   "name": "stg_stripe__subscriptions",
+   "file": "models/staging/stg_stripe/stripe_schema.yml",
+   "line": 17,
+   "nodes": [
+    "stg_stripe__subscriptions"
+   ],
+   "columns": [
+    "subscription_id",
+    "customer_id",
+    "workspace_id",
+    "subscription_status",
+    "unit_amount",
+    "seats_purchased",
+    "is_cancel_at_period_end",
+    "created_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_stripe/stg_stripe__subscriptions.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_stripe__invoices",
+   "unit": "table",
+   "name": "stg_stripe__invoices",
+   "file": "models/staging/stg_stripe/stripe_schema.yml",
+   "line": 73,
+   "nodes": [
+    "stg_stripe__invoices"
+   ],
+   "columns": [
+    "invoice_id",
+    "customer_id",
+    "invoice_status",
+    "amount_due",
+    "amount_paid",
+    "amount_remaining",
+    "created_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_stripe/stg_stripe__invoices.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_stripe__payments",
+   "unit": "table",
+   "name": "stg_stripe__payments",
+   "file": "models/staging/stg_stripe/stripe_schema.yml",
+   "line": 115,
+   "nodes": [
+    "stg_stripe__payments"
+   ],
+   "columns": [
+    "payment_id",
+    "customer_id",
+    "payment_status",
+    "amount",
+    "created_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_stripe/stg_stripe__payments.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_zendesk__tickets",
+   "unit": "table",
+   "name": "stg_zendesk__tickets",
+   "file": "models/staging/stg_zendesk/zendesk_schema.yml",
+   "line": 7,
+   "nodes": [
+    "stg_zendesk__tickets"
+   ],
+   "columns": [
+    "ticket_id",
+    "requester_email",
+    "ticket_status",
+    "priority"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/stg_zendesk/stg_zendesk__tickets.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "chart:account-health-distribution",
+   "unit": "chart",
+   "name": "account-health-distribution",
+   "file": "lightdash/charts/account-health-distribution.yml",
+   "line": 1,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_accounts_health_health_status": {
+     "node": "fct_accounts_health",
+     "column": "health_status"
+    },
+    "fct_accounts_health_at_risk_accounts": [
+     {
+      "node": "fct_accounts_health",
+      "column": "account_id"
+     },
+     {
+      "node": "fct_accounts_health",
+      "column": "health_status"
+     }
+    ]
+   },
+   "explore": "fct_accounts_health",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_accounts_health; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:cs-at-risk-accounts-table",
+   "unit": "chart",
+   "name": "cs-at-risk-accounts-table",
+   "file": "lightdash/charts/cs-at-risk-accounts-table.yml",
+   "line": 1,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_accounts_health_account_id": {
+     "node": "fct_accounts_health",
+     "column": "account_id"
+    },
+    "fct_accounts_health_health_status": {
+     "node": "fct_accounts_health",
+     "column": "health_status"
+    },
+    "fct_accounts_health_health_reason": {
+     "node": "fct_accounts_health",
+     "column": "health_reason"
+    },
+    "fct_accounts_health_company_name": {
+     "node": "fct_accounts_health",
+     "column": "company_name"
+    },
+    "fct_accounts_health_cs_total_mrr": {
+     "node": "fct_accounts_health",
+     "column": "mrr"
+    },
+    "fct_accounts_health_total_mrr_at_risk": {
+     "node": "fct_accounts_health",
+     "column": "mrr_at_risk"
+    }
+   },
+   "explore": "fct_accounts_health",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_accounts_health; 6 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:cs-churn-risk-reasons",
+   "unit": "chart",
+   "name": "cs-churn-risk-reasons",
+   "file": "lightdash/charts/cs-churn-risk-reasons.yml",
+   "line": 1,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_accounts_health_health_reason": {
+     "node": "fct_accounts_health",
+     "column": "health_reason"
+    },
+    "fct_accounts_health_at_risk_accounts": [
+     {
+      "node": "fct_accounts_health",
+      "column": "account_id"
+     },
+     {
+      "node": "fct_accounts_health",
+      "column": "health_status"
+     }
+    ]
+   },
+   "explore": "fct_accounts_health",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_accounts_health; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:cs-mrr-at-risk",
+   "unit": "chart",
+   "name": "cs-mrr-at-risk",
+   "file": "lightdash/charts/cs-mrr-at-risk.yml",
+   "line": 1,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_accounts_health_total_mrr_at_risk": {
+     "node": "fct_accounts_health",
+     "column": "mrr_at_risk"
+    }
+   },
+   "explore": "fct_accounts_health",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_accounts_health; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:mrr-by-segment",
+   "unit": "chart",
+   "name": "mrr-by-segment",
+   "file": "lightdash/charts/mrr-by-segment.yml",
+   "line": 1,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_accounts_account_segment": {
+     "node": "dim_accounts",
+     "column": "account_segment"
+    },
+    "dim_accounts_total_mrr": {
+     "node": "dim_accounts",
+     "column": "mrr"
+    }
+   },
+   "explore": "dim_accounts",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_accounts; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:mrr-waterfall-by-month",
+   "unit": "chart",
+   "name": "mrr-waterfall-by-month",
+   "file": "lightdash/charts/mrr-waterfall-by-month.yml",
+   "line": 1,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_retention_cohorts_month_date": {
+     "node": "fct_retention_cohorts",
+     "column": "month_date"
+    },
+    "fct_retention_cohorts_sum_new_mrr": {
+     "node": "fct_retention_cohorts",
+     "column": "new_mrr"
+    },
+    "fct_retention_cohorts_sum_expansion_mrr": {
+     "node": "fct_retention_cohorts",
+     "column": "expansion_mrr"
+    },
+    "fct_retention_cohorts_sum_contraction_mrr": {
+     "node": "fct_retention_cohorts",
+     "column": "contraction_mrr"
+    },
+    "fct_retention_cohorts_sum_churned_mrr": {
+     "node": "fct_retention_cohorts",
+     "column": "churned_mrr"
+    }
+   },
+   "explore": "fct_retention_cohorts",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_retention_cohorts; 5 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:nrr-grr-trend",
+   "unit": "chart",
+   "name": "nrr-grr-trend",
+   "file": "lightdash/charts/nrr-grr-trend.yml",
+   "line": 1,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_retention_cohorts_month_date": {
+     "node": "fct_retention_cohorts",
+     "column": "month_date"
+    },
+    "fct_retention_cohorts_avg_nrr": {
+     "node": "fct_retention_cohorts",
+     "column": "nrr_pct"
+    },
+    "fct_retention_cohorts_avg_grr": {
+     "node": "fct_retention_cohorts",
+     "column": "grr_pct"
+    }
+   },
+   "explore": "fct_retention_cohorts",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_retention_cohorts; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:product-activation-funnel",
+   "unit": "chart",
+   "name": "product-activation-funnel",
+   "file": "lightdash/charts/product-activation-funnel.yml",
+   "line": 1,
+   "nodes": [
+    "fct_product_activation"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_product_activation_total_users_sum": {
+     "node": "fct_product_activation",
+     "column": "total_users"
+    },
+    "fct_product_activation_activated_users_sum": {
+     "node": "fct_product_activation",
+     "column": "activated_users"
+    }
+   },
+   "explore": "fct_product_activation",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_product_activation; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:product-pql-priority-matrix",
+   "unit": "chart",
+   "name": "product-pql-priority-matrix",
+   "file": "lightdash/charts/product-pql-priority-matrix.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pql_signals"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_pql_signals_intent_tier": {
+     "node": "fct_pql_signals",
+     "column": "intent_tier"
+    },
+    "fct_pql_signals_pql_workspaces": {
+     "node": "fct_pql_signals",
+     "column": "workspace_id"
+    }
+   },
+   "explore": "fct_pql_signals",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_pql_signals; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:product-trial-at-risk",
+   "unit": "chart",
+   "name": "product-trial-at-risk",
+   "file": "lightdash/charts/product-trial-at-risk.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trial_conversion"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trial_conversion_workspace_id": {
+     "node": "fct_trial_conversion",
+     "column": "workspace_id"
+    },
+    "fct_trial_conversion_company_name": {
+     "node": "fct_trial_conversion",
+     "column": "company_name"
+    },
+    "fct_trial_conversion_trials_at_risk": {
+     "node": "fct_trial_conversion",
+     "column": "workspace_id"
+    }
+   },
+   "explore": "fct_trial_conversion",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trial_conversion; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:sales-pipeline-by-stage",
+   "unit": "chart",
+   "name": "sales-pipeline-by-stage",
+   "file": "lightdash/charts/sales-pipeline-by-stage.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_pipeline_deal_stage": {
+     "node": "fct_pipeline",
+     "column": "deal_stage"
+    },
+    "fct_pipeline_weighted_pipeline_value": {
+     "node": "fct_pipeline",
+     "column": "weighted_amount"
+    }
+   },
+   "explore": "fct_pipeline",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_pipeline; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:sales-stale-deals",
+   "unit": "chart",
+   "name": "sales-stale-deals",
+   "file": "lightdash/charts/sales-stale-deals.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_pipeline_hubspot_deal_id": {
+     "node": "fct_pipeline",
+     "column": "hubspot_deal_id"
+    },
+    "fct_pipeline_deal_stage": {
+     "node": "fct_pipeline",
+     "column": "deal_stage"
+    },
+    "fct_pipeline_stale_deals": [
+     {
+      "node": "fct_pipeline",
+      "column": "hubspot_deal_id"
+     },
+     {
+      "node": "fct_pipeline",
+      "column": "is_stale"
+     }
+    ]
+   },
+   "explore": "fct_pipeline",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_pipeline; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:sales-win-rate-by-segment",
+   "unit": "chart",
+   "name": "sales-win-rate-by-segment",
+   "file": "lightdash/charts/sales-win-rate-by-segment.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_pipeline_account_segment": {
+     "node": "fct_pipeline",
+     "column": "account_segment"
+    },
+    "fct_pipeline_total_pipeline_value": {
+     "node": "fct_pipeline",
+     "column": "deal_amount"
+    },
+    "fct_pipeline_weighted_pipeline_value": {
+     "node": "fct_pipeline",
+     "column": "weighted_amount"
+    }
+   },
+   "explore": "fct_pipeline",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_pipeline; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:total-mrr",
+   "unit": "chart",
+   "name": "total-mrr",
+   "file": "lightdash/charts/total-mrr.yml",
+   "line": 1,
+   "nodes": [
+    "dim_accounts"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_accounts_total_mrr": {
+     "node": "dim_accounts",
+     "column": "mrr"
+    }
+   },
+   "explore": "dim_accounts",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_accounts; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "dashboard:cs-account-health",
+   "unit": "dashboard",
+   "name": "cs-account-health",
+   "file": "lightdash/dashboards/cs-account-health.yml",
+   "line": 1,
+   "nodes": [
+    "fct_accounts_health"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "cs-mrr-at-risk",
+    "cs-churn-risk-reasons",
+    "cs-at-risk-accounts-table"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "3 chart tiles; nodes are the models its charts reach"
+  },
+  {
+   "id": "dashboard:executive-overview",
+   "unit": "dashboard",
+   "name": "executive-overview",
+   "file": "lightdash/dashboards/executive-overview.yml",
+   "line": 1,
+   "nodes": [
+    "dim_accounts",
+    "fct_accounts_health"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "total-mrr",
+    "cs-mrr-at-risk",
+    "mrr-by-segment",
+    "account-health-distribution"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "4 chart tiles; nodes are the models its charts reach"
+  },
+  {
+   "id": "dashboard:finance-revenue-analytics",
+   "unit": "dashboard",
+   "name": "finance-revenue-analytics",
+   "file": "lightdash/dashboards/finance-revenue-analytics.yml",
+   "line": 1,
+   "nodes": [
+    "fct_retention_cohorts"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "mrr-waterfall-by-month",
+    "nrr-grr-trend"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "2 chart tiles; nodes are the models its charts reach"
+  },
+  {
+   "id": "dashboard:product-plg-signals",
+   "unit": "dashboard",
+   "name": "product-plg-signals",
+   "file": "lightdash/dashboards/product-plg-signals.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pql_signals",
+    "fct_product_activation",
+    "fct_trial_conversion"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "product-activation-funnel",
+    "product-trial-at-risk",
+    "product-pql-priority-matrix"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "3 chart tiles; nodes are the models its charts reach"
+  },
+  {
+   "id": "dashboard:sales-pipeline",
+   "unit": "dashboard",
+   "name": "sales-pipeline",
+   "file": "lightdash/dashboards/sales-pipeline.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pipeline"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "sales-pipeline-by-stage",
+    "sales-win-rate-by-segment",
+    "sales-stale-deals"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "3 chart tiles; nodes are the models its charts reach"
+  }
+ ]
+}

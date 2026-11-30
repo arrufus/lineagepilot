@@ -56,7 +56,9 @@ async def review_when_read(client: Any, params: dict[str, Any], timeout: float =
 
 def settled(update: dict[str, Any]) -> bool:
     """The index is done, and so is every reader: the DAG scan and, from task 8.2, each reader in
-    protocol 2's list, which read in parallel and can finish in any order."""
+    protocol 2's list, which read in parallel and can finish in any order. A protocol 1 status has
+    no such list, so there this waits for the DAG scan alone: a test that then needs every reader's
+    result reviews with ``review_when_read`` (LP-am9, LP-xg5)."""
     finished = ("done", "failed")
     return (
         not update["indexing"]

@@ -195,3 +195,19 @@ def test_the_cli_reads_them_without_the_dag_files(project):
     assert "tableau:finance/orders_overview" in {n["id"] for n in found["nodes"]}
     declared = read_declared(project)
     assert declared["file"] == LINEAGE and len(declared["consumers"]) == 3
+
+
+def test_a_consumer_a_reader_links_is_left_to_it():
+    """Looker's (task 9.4): the Airflow linker neither adds nor takes out its declared nodes."""
+    from lineagepilot_core.graph.model import MetadataGraph, Node
+    from lineagepilot_core.readers.common.declared import DECLARED, link_declared, unlink_declared
+
+    graph = MetadataGraph()
+    declared = {DECLARED: True}
+    graph.add_node(
+        Node("looker:dashboard.d", NodeKind.CONSUMER, "d", tool="looker", properties=declared)
+    )
+    entry = {"id": "looker:dashboard.e", "tool": "looker", "name": "e", "consumes": []}
+    assert link_declared(graph, [entry], None) == 0
+    unlink_declared(graph)
+    assert list(graph.nodes) == ["looker:dashboard.d"]

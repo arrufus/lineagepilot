@@ -1,0 +1,1066 @@
+{
+ "repo": "garcialuis23/2024_medalists_all",
+ "url": "https://github.com/garcialuis23/2024_medalists_all",
+ "sha": "2505b736f985aeb2a6a718b04a44344c80a735f2",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "bi"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "."
+ ],
+ "powerbi_projects": [
+  "bi"
+ ],
+ "out_of_scope": [
+  {
+   "file": "bi/2024_medalists_all.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "bi/2024_medalists_all.Report/definition/report.json",
+   "what": "report-level settings and theme"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:2024_medalists_all/DIM_ATLETA",
+   "unit": "table",
+   "name": "DIM_ATLETA",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/DIM_ATLETA.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_atleta"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ID_ATLETA": [
+     {
+      "node": "dim_atleta",
+      "column": "id_atleta"
+     }
+    ],
+    "NOMBRE": [
+     {
+      "node": "dim_atleta",
+      "column": "nombre"
+     }
+    ],
+    "ENLACE": [
+     {
+      "node": "dim_atleta",
+      "column": "enlace"
+     }
+    ],
+    "FECHA_NACIMIENTO": [
+     {
+      "node": "dim_atleta",
+      "column": "fecha_nacimiento"
+     }
+    ],
+    "SEXO": [
+     {
+      "node": "dim_atleta",
+      "column": "sexo"
+     }
+    ],
+    "LUGAR_NACIMIENTO": [
+     {
+      "node": "dim_atleta",
+      "column": "lugar_nacimiento"
+     }
+    ],
+    "REGION_NACIMIENTO": [
+     {
+      "node": "dim_atleta",
+      "column": "region_nacimiento"
+     }
+    ],
+    "LAT_NACIMIENTO": [
+     {
+      "node": "dim_atleta",
+      "column": "lat_nacimiento"
+     }
+    ],
+    "LON_NACIMIENTO": [
+     {
+      "node": "dim_atleta",
+      "column": "lon_nacimiento"
+     }
+    ],
+    "ID_NUTS3_NACIMIENTO": [
+     {
+      "node": "dim_atleta",
+      "column": "id_nuts3_nacimiento"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"GOLD_DB_DEV\",Kind=\"Database\"]}, {[Name=\"DBT_LGARCIADIAZ\",Kind=\"Schema\"]}, {[Name=\"DIM_ATLETA\",Kind=\"Table\"]}. dbt_project.yml gives models/gold +database GOLD_DB_DEV for any target but 'pro' (the model's config() says the same); no +schema is set, so the schema is the target's, from a profile ('default') that is not committed: DBT_LGARCIADIAZ is read as that dev target schema. Only one model is named dim_atleta, in models/gold. No M renames; each sourceColumn matches the model's SQL/YAML column case-insensitively."
+  },
+  {
+   "id": "table:2024_medalists_all/DIM_EVENTO",
+   "unit": "table",
+   "name": "DIM_EVENTO",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/DIM_EVENTO.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_evento"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ID_EVENTO": [
+     {
+      "node": "dim_evento",
+      "column": "id_evento"
+     }
+    ],
+    "NOMBRE_EVENTO": [
+     {
+      "node": "dim_evento",
+      "column": "nombre_evento"
+     }
+    ],
+    "ENLACE_EVENTO": [
+     {
+      "node": "dim_evento",
+      "column": "enlace_evento"
+     }
+    ],
+    "ID_DISCIPLINA": [
+     {
+      "node": "dim_evento",
+      "column": "id_disciplina"
+     }
+    ],
+    "NOMBRE_DISCIPLINA": [
+     {
+      "node": "dim_evento",
+      "column": "nombre_disciplina"
+     }
+    ],
+    "ID_DEPORTE": [
+     {
+      "node": "dim_evento",
+      "column": "id_deporte"
+     }
+    ],
+    "NOMBRE_DEPORTE": [
+     {
+      "node": "dim_evento",
+      "column": "nombre_deporte"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"GOLD_DB_DEV\",Kind=\"Database\"]}, {[Name=\"DBT_LGARCIADIAZ\",Kind=\"Schema\"]}, {[Name=\"DIM_EVENTO\",Kind=\"Table\"]}. dbt_project.yml gives models/gold +database GOLD_DB_DEV for any target but 'pro' (the model's config() says the same); no +schema is set, so the schema is the target's, from a profile ('default') that is not committed: DBT_LGARCIADIAZ is read as that dev target schema. Only one model is named dim_evento, in models/gold. No M renames; each sourceColumn matches the model's SQL/YAML column case-insensitively."
+  },
+  {
+   "id": "table:2024_medalists_all/DIM_NUTS",
+   "unit": "table",
+   "name": "DIM_NUTS",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/DIM_NUTS.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_nuts"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ID_NUTS3": [
+     {
+      "node": "dim_nuts",
+      "column": "id_nuts3"
+     }
+    ],
+    "NOMBRE_NUTS3": [
+     {
+      "node": "dim_nuts",
+      "column": "nombre_nuts3"
+     }
+    ],
+    "POBLACION_NUTS3": [
+     {
+      "node": "dim_nuts",
+      "column": "poblacion_nuts3"
+     }
+    ],
+    "PIB_NUTS3": [
+     {
+      "node": "dim_nuts",
+      "column": "pib_nuts3"
+     }
+    ],
+    "ID_NUTS2": [
+     {
+      "node": "dim_nuts",
+      "column": "id_nuts2"
+     }
+    ],
+    "NOMBRE_NUTS2": [
+     {
+      "node": "dim_nuts",
+      "column": "nombre_nuts2"
+     }
+    ],
+    "POBLACION_NUTS2": [
+     {
+      "node": "dim_nuts",
+      "column": "poblacion_nuts2"
+     }
+    ],
+    "PIB_NUTS2": [
+     {
+      "node": "dim_nuts",
+      "column": "pib_nuts2"
+     }
+    ],
+    "ID_NUTS1": [
+     {
+      "node": "dim_nuts",
+      "column": "id_nuts1"
+     }
+    ],
+    "NOMBRE_NUTS1": [
+     {
+      "node": "dim_nuts",
+      "column": "nombre_nuts1"
+     }
+    ],
+    "ID_NUTS0": [
+     {
+      "node": "dim_nuts",
+      "column": "id_nuts0"
+     }
+    ],
+    "NOMBRE_NUTS0": [
+     {
+      "node": "dim_nuts",
+      "column": "nombre_nuts0"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"GOLD_DB_DEV\",Kind=\"Database\"]}, {[Name=\"DBT_LGARCIADIAZ\",Kind=\"Schema\"]}, {[Name=\"DIM_NUTS\",Kind=\"Table\"]}. dbt_project.yml gives models/gold +database GOLD_DB_DEV for any target but 'pro' (the model's config() says the same); no +schema is set, so the schema is the target's, from a profile ('default') that is not committed: DBT_LGARCIADIAZ is read as that dev target schema. Only one model is named dim_nuts, in models/gold. No M renames; each sourceColumn matches the model's SQL/YAML column case-insensitively."
+  },
+  {
+   "id": "table:2024_medalists_all/DIM_PAIS",
+   "unit": "table",
+   "name": "DIM_PAIS",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/DIM_PAIS.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_pais"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ID_PAIS": [
+     {
+      "node": "dim_pais",
+      "column": "id_pais"
+     }
+    ],
+    "NOMBRE": [
+     {
+      "node": "dim_pais",
+      "column": "nombre"
+     }
+    ],
+    "CODIGO_ISO2": [
+     {
+      "node": "dim_pais",
+      "column": "codigo_iso2"
+     }
+    ],
+    "CODIGO_ISO3": [
+     {
+      "node": "dim_pais",
+      "column": "codigo_iso3"
+     }
+    ],
+    "CODIGO_COI": [
+     {
+      "node": "dim_pais",
+      "column": "codigo_coi"
+     }
+    ],
+    "ES_PAIS_CONOCIDO": [
+     {
+      "node": "dim_pais",
+      "column": "es_pais_conocido"
+     }
+    ],
+    "TOTAL_MEDALLAS": [
+     {
+      "node": "dim_pais",
+      "column": "total_medallas"
+     }
+    ],
+    "MEDALLAS_ORO": [
+     {
+      "node": "dim_pais",
+      "column": "medallas_oro"
+     }
+    ],
+    "MEDALLAS_PLATA": [
+     {
+      "node": "dim_pais",
+      "column": "medallas_plata"
+     }
+    ],
+    "MEDALLAS_BRONCE": [
+     {
+      "node": "dim_pais",
+      "column": "medallas_bronce"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"GOLD_DB_DEV\",Kind=\"Database\"]}, {[Name=\"DBT_LGARCIADIAZ\",Kind=\"Schema\"]}, {[Name=\"DIM_PAIS\",Kind=\"Table\"]}. dbt_project.yml gives models/gold +database GOLD_DB_DEV for any target but 'pro' (the model's config() says the same); no +schema is set, so the schema is the target's, from a profile ('default') that is not committed: DBT_LGARCIADIAZ is read as that dev target schema. Only one model is named dim_pais, in models/gold. No M renames; each sourceColumn matches the model's SQL/YAML column case-insensitively."
+  },
+  {
+   "id": "table:2024_medalists_all/DateTableTemplate_95b00b15-7333-4b8b-81c6-231962dab0dc",
+   "unit": "table",
+   "name": "DateTableTemplate_95b00b15-7333-4b8b-81c6-231962dab0dc",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/DateTableTemplate_95b00b15-7333-4b8b-81c6-231962dab0dc.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Año": [],
+    "NroMes": [],
+    "Mes": [],
+    "NroTrimestre": [],
+    "Trimestre": [],
+    "Día": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Power BI's date table template: a calculated partition Calendar(Date(2015,1,1), Date(2015,1,1)) with constant bounds; it reads no model field and no dbt node."
+  },
+  {
+   "id": "table:2024_medalists_all/FACT_MEDALLA",
+   "unit": "table",
+   "name": "FACT_MEDALLA",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 1,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ID_MEDALLA": [
+     {
+      "node": "fact_medalla",
+      "column": "id_medalla"
+     }
+    ],
+    "TIPO_MEDALLA": [
+     {
+      "node": "fact_medalla",
+      "column": "tipo_medalla"
+     }
+    ],
+    "ID_ATLETA": [
+     {
+      "node": "fact_medalla",
+      "column": "id_atleta"
+     }
+    ],
+    "NOMBRE_ATLETA": [
+     {
+      "node": "fact_medalla",
+      "column": "nombre_atleta"
+     }
+    ],
+    "FECHA_NACIMIENTO": [
+     {
+      "node": "fact_medalla",
+      "column": "fecha_nacimiento"
+     }
+    ],
+    "ID_PAIS": [
+     {
+      "node": "fact_medalla",
+      "column": "id_pais"
+     }
+    ],
+    "ID_DELEGACION": [
+     {
+      "node": "fact_medalla",
+      "column": "id_delegacion"
+     }
+    ],
+    "ID_EVENTO": [
+     {
+      "node": "fact_medalla",
+      "column": "id_evento"
+     }
+    ],
+    "NOMBRE_EVENTO": [
+     {
+      "node": "fact_medalla",
+      "column": "nombre_evento"
+     }
+    ],
+    "NOMBRE_DISCIPLINA": [
+     {
+      "node": "fact_medalla",
+      "column": "nombre_disciplina"
+     }
+    ],
+    "NOMBRE_DEPORTE": [
+     {
+      "node": "fact_medalla",
+      "column": "nombre_deporte"
+     }
+    ],
+    "ID_NUTS3": [
+     {
+      "node": "fact_medalla",
+      "column": "id_nuts3"
+     }
+    ],
+    "ID_NUTS2": [
+     {
+      "node": "fact_medalla",
+      "column": "id_nuts2"
+     }
+    ],
+    "ID_NUTS1": [
+     {
+      "node": "fact_medalla",
+      "column": "id_nuts1"
+     }
+    ],
+    "ID_NUTS0": [
+     {
+      "node": "fact_medalla",
+      "column": "id_nuts0"
+     }
+    ],
+    "GRUPO_EDAD": [
+     {
+      "node": "fact_medalla",
+      "column": "fecha_nacimiento"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"GOLD_DB_DEV\",Kind=\"Database\"]}, {[Name=\"DBT_LGARCIADIAZ\",Kind=\"Schema\"]}, {[Name=\"FACT_MEDALLA\",Kind=\"Table\"]}. dbt_project.yml gives models/gold +database GOLD_DB_DEV for any target but 'pro' (the model's config() says the same); no +schema is set, so the schema is the target's, from a profile ('default') that is not committed: DBT_LGARCIADIAZ is read as that dev target schema. Only one model is named fact_medalla, in models/gold. No M renames; each sourceColumn matches the model's SQL/YAML column case-insensitively. The calculated column GRUPO_EDAD reads FACT_MEDALLA[FECHA_NACIMIENTO]."
+  },
+  {
+   "id": "table:2024_medalists_all/LocalDateTable_a7d23a13-7035-4040-b388-f94879c613d1",
+   "unit": "table",
+   "name": "LocalDateTable_a7d23a13-7035-4040-b388-f94879c613d1",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/LocalDateTable_a7d23a13-7035-4040-b388-f94879c613d1.tmdl",
+   "line": 1,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Año": [],
+    "NroMes": [],
+    "Mes": [],
+    "NroTrimestre": [],
+    "Trimestre": [],
+    "Día": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "A calculated partition, Power BI's auto date table for FACT_MEDALLA[FECHA_NACIMIENTO]: Calendar(Date(Year(MIN('FACT_MEDALLA'[FECHA_NACIMIENTO])),1,1), Date(Year(MAX(...)),12,31)). It reads the dbt node fact_medalla through that column; its own columns are generated dates (Date) and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:2024_medalists_all/LocalDateTable_cb3125b4-045e-40e5-8cc8-d2f6d485af5f",
+   "unit": "table",
+   "name": "LocalDateTable_cb3125b4-045e-40e5-8cc8-d2f6d485af5f",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/LocalDateTable_cb3125b4-045e-40e5-8cc8-d2f6d485af5f.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_atleta"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Año": [],
+    "NroMes": [],
+    "Mes": [],
+    "NroTrimestre": [],
+    "Trimestre": [],
+    "Día": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "A calculated partition, Power BI's auto date table for DIM_ATLETA[FECHA_NACIMIENTO]: Calendar(Date(Year(MIN('DIM_ATLETA'[FECHA_NACIMIENTO])),1,1), Date(Year(MAX(...)),12,31)). It reads the dbt node dim_atleta through that column; its own columns are generated dates (Date) and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "measure:2024_medalists_all/Total Medallas",
+   "unit": "measure",
+   "name": "Total Medallas",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 4,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallistas Únicos",
+   "unit": "measure",
+   "name": "Medallistas Únicos",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 9,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'[ID_ATLETA]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "id_atleta"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Países Representados",
+   "unit": "measure",
+   "name": "Países Representados",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 14,
+   "nodes": [
+    "dim_pais"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'DIM_PAIS'[NOMBRE]"
+   ],
+   "columns": [
+    {
+     "node": "dim_pais",
+     "column": "nombre"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) DIM_PAIS, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Deportes Únicos",
+   "unit": "measure",
+   "name": "Deportes Únicos",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 19,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'[NOMBRE_DEPORTE]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "nombre_deporte"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallas Oro",
+   "unit": "measure",
+   "name": "Medallas Oro",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 24,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'FACT_MEDALLA'[TIPO_MEDALLA]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallas Plata",
+   "unit": "measure",
+   "name": "Medallas Plata",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 29,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'FACT_MEDALLA'[TIPO_MEDALLA]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallas Bronce",
+   "unit": "measure",
+   "name": "Medallas Bronce",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 34,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'FACT_MEDALLA'[TIPO_MEDALLA]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Edad Media",
+   "unit": "measure",
+   "name": "Edad Media",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 39,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'FACT_MEDALLA'[FECHA_NACIMIENTO]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "fecha_nacimiento"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/% Femenino",
+   "unit": "measure",
+   "name": "% Femenino",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 48,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Its DAX counts rows of FACT_MEDALLA (node fact_medalla) and filters on FACT_MEDALLA[SEXO], which is not a column of the model's FACT_MEDALLA (the dbt model fact_medalla has no sexo column either), so that reference is left out of model_fields and reaches no dbt column."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallas / Atleta",
+   "unit": "measure",
+   "name": "Medallas / Atleta",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 58,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'FACT_MEDALLA'[ID_ATLETA]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "id_atleta"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallas Femeninas",
+   "unit": "measure",
+   "name": "Medallas Femeninas",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 68,
+   "nodes": [
+    "dim_atleta",
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'DIM_ATLETA'[SEXO]"
+   ],
+   "columns": [
+    {
+     "node": "dim_atleta",
+     "column": "sexo"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) DIM_ATLETA, FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/Medallas Masculinas",
+   "unit": "measure",
+   "name": "Medallas Masculinas",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 73,
+   "nodes": [
+    "dim_atleta",
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'FACT_MEDALLA'",
+    "'DIM_ATLETA'[SEXO]"
+   ],
+   "columns": [
+    {
+     "node": "dim_atleta",
+     "column": "sexo"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) DIM_ATLETA, FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:2024_medalists_all/% Medallas Oro",
+   "unit": "measure",
+   "name": "% Medallas Oro",
+   "file": "bi/2024_medalists_all.SemanticModel/definition/tables/FACT_MEDALLA.tmdl",
+   "line": 78,
+   "nodes": [
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Medallas Oro]",
+    "[Total Medallas]"
+   ],
+   "columns": [
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": null,
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) FACT_MEDALLA, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:2024_medalists_all/Resumen Ejecutivo",
+   "unit": "page",
+   "name": "Resumen Ejecutivo",
+   "file": "bi/2024_medalists_all.Report/definition/pages/16a214cfa5c239509ba3/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_atleta",
+    "dim_pais",
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "0b196e034c64842affe4": [
+     "DIM_PAIS.NOMBRE",
+     "FACT_MEDALLA.NOMBRE_ATLETA",
+     "FACT_MEDALLA.NOMBRE_DEPORTE",
+     "FACT_MEDALLA.NOMBRE_EVENTO",
+     "FACT_MEDALLA.TIPO_MEDALLA"
+    ],
+    "b2c3d4e5f6a701b2c3d4": [
+     "FACT_MEDALLA.NOMBRE_DEPORTE",
+     "FACT_MEDALLA.Total Medallas"
+    ],
+    "c3d4e5f6a7b801c2d3e4": [
+     "FACT_MEDALLA.Medallas Femeninas"
+    ],
+    "e5f6a7b8c9d001e2f3a4": [
+     "FACT_MEDALLA.GRUPO_EDAD",
+     "FACT_MEDALLA.Total Medallas"
+    ],
+    "kpicard001medallas": [
+     "FACT_MEDALLA.Total Medallas"
+    ],
+    "kpicard003paises00": [
+     "FACT_MEDALLA.Países Representados"
+    ],
+    "kpicard005edadmed0": [
+     "FACT_MEDALLA.Edad Media"
+    ],
+    "kpimale00001": [
+     "FACT_MEDALLA.Medallas Masculinas"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_atleta",
+     "column": "sexo"
+    },
+    {
+     "node": "dim_pais",
+     "column": "nombre"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "fecha_nacimiento"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "nombre_atleta"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "nombre_deporte"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "nombre_evento"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": "bi/2024_medalists_all.Report",
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) DIM_ATLETA, DIM_PAIS, FACT_MEDALLA and their dbt nodes."
+  },
+  {
+   "id": "page:2024_medalists_all/Mapa Mundial",
+   "unit": "page",
+   "name": "Mapa Mundial",
+   "file": "bi/2024_medalists_all.Report/definition/pages/3818b1551ac70a8bd0b8/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_atleta",
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "47d92cfbd3afd488e8c6": [
+     "DIM_ATLETA.NOMBRE",
+     "FACT_MEDALLA.TIPO_MEDALLA",
+     "FACT_MEDALLA.Total Medallas"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_atleta",
+     "column": "nombre"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": "bi/2024_medalists_all.Report",
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) DIM_ATLETA, FACT_MEDALLA and their dbt nodes."
+  },
+  {
+   "id": "page:2024_medalists_all/Country Efficiency",
+   "unit": "page",
+   "name": "Country Efficiency",
+   "file": "bi/2024_medalists_all.Report/definition/pages/countryefficiency/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_pais",
+    "fact_medalla"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "6b71277901058d2b756d": [
+     "FACT_MEDALLA.NOMBRE_DISCIPLINA"
+    ],
+    "98ca37d9e90791b56c4f": [
+     "FACT_MEDALLA.NOMBRE_ATLETA"
+    ],
+    "barcharteff01": [
+     "DIM_PAIS.NOMBRE",
+     "FACT_MEDALLA.Medallas / Atleta"
+    ],
+    "tableefficiency": [
+     "DIM_PAIS.NOMBRE",
+     "FACT_MEDALLA.% Medallas Oro",
+     "FACT_MEDALLA.Medallas / Atleta",
+     "FACT_MEDALLA.Medallistas Únicos",
+     "FACT_MEDALLA.Total Medallas"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_pais",
+     "column": "nombre"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "id_atleta"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "nombre_atleta"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "nombre_disciplina"
+    },
+    {
+     "node": "fact_medalla",
+     "column": "tipo_medalla"
+    }
+   ],
+   "report": "bi/2024_medalists_all.Report",
+   "semantic_model": "bi/2024_medalists_all.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) DIM_PAIS, FACT_MEDALLA and their dbt nodes."
+  }
+ ]
+}

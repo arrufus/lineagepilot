@@ -1,0 +1,24 @@
+version: 1
+name: Revenue by customer
+slug: revenue-by-customer
+spaceSlug: finance
+tableName: orders
+metricQuery:
+  exploreName: orders
+  dimensions:
+    - orders_customer_id
+  metrics:
+    - orders_revenue
+  sorts:
+    - fieldId: orders_revenue
+      descending: true
+  additionalMetrics:
+    - name: revenue
+      label: Revenue
+      table: orders
+      type: sum
+      sql: ${TABLE}.order_total
+  limit: 500
+chartConfig:
+  type: cartesian
+  config: {}

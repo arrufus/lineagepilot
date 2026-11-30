@@ -8,3 +8,8 @@
 fixtures/**/target/*.json text eol=lf
 packages/core/tests/fixtures/**/*.json text eol=lf
 spikes/s2-parse-perf/tests/fixtures/**/*.json text eol=lf
+
+# The Power BI Project fixtures are as Power BI Desktop writes them, with CRLF: keep them byte for
+# byte on every platform (task 9.6)
+packages/core/tests/fixtures/powerbi/shop/** -text
+packages/core/tests/fixtures/powerbi/shop-bim/** -text

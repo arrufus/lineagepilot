@@ -37,7 +37,7 @@ export type EdgeKind = z.infer<typeof EdgeKind>;
 export const Confidence = z.enum(["declared", "inferred", "heuristic"]);
 export type Confidence = z.infer<typeof Confidence>;
 
-export const Origin = z.enum(["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs"]);
+export const Origin = z.enum(["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs", "lookml", "lightdash", "powerbi_project"]);
 export type Origin = z.infer<typeof Origin>;
 
 export const Direction = z.enum(["upstream", "downstream", "both"]);
@@ -309,6 +309,15 @@ export const ImpactEvidence = z.strictObject({
 });
 export type ImpactEvidence = z.infer<typeof ImpactEvidence>;
 
+export const ReviewSameAs = z.strictObject({
+  id: Id,
+  name: Name,
+  kind: Name,
+  tool: Name.nullable(),
+  subkind: Name.nullable(),
+});
+export type ReviewSameAs = z.infer<typeof ReviewSameAs>;
+
 /** How a task or DAG relates to a change. A Cosmos DAG or group is one link in the file; tasks holds the task ids derived for the nodes it runs. */
 export const ImpactAirflow = z.strictObject({
   dag: Name.nullable(),
@@ -359,6 +368,7 @@ export const ReviewImpacted = z.strictObject({
   subkind: Name.nullable().optional(),
   pipeline: ImpactPipeline.nullable().optional(),
   exports: z.array(Name).max(20).optional(),
+  sameAs: z.array(ReviewSameAs).max(50).optional(),
 });
 export type ReviewImpacted = z.infer<typeof ReviewImpacted>;
 
@@ -382,6 +392,7 @@ export const ReaderSummary = z.strictObject({
   links: Count,
   unknowns: Count,
   opaqueTasks: Count,
+  unlinked: Count,
   problems: z.array(Text),
 });
 export type ReaderSummary = z.infer<typeof ReaderSummary>;

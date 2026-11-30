@@ -1,0 +1,111 @@
+{
+ "about": "Each dbt project's manifest, for the Lightdash reader: a committed v12 manifest where there is one, else the one the scorer writes from its files (../dbt_files.py). Recorded on 30 November 2026 from each repository's own files, before the reader was run on it. Lightdash reads the manifest's models, columns and meta, not relation names, so a written manifest needs only the adapter, whose dialect its SQL is parsed in, and the value of any Jinja that decides which models are enabled; the database and schema are the profile's where it gives them.",
+ "DalgoT4D/dbt_lightdash": {
+  ".": {
+   "adapter": "postgres",
+   "database": null,
+   "schema": null,
+   "schema_rule": "custom",
+   "source": "No profile is committed and no file names the warehouse: postgres stands in. macros/generate_schema_name.sql uses a custom schema as it is."
+  }
+ },
+ "GuyMartial24/ecoshop-analytics": {
+  "dbt_project": {
+   "adapter": "postgres",
+   "database": "ecoshop_dw",
+   "schema": "analytics",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "dbt_project/profiles.yml, target dev: postgres, schema analytics, dbname env_var('WAREHOUSE_DB'), ecoshop_dw in .env.example. dbt_project/macros/generate_schema_name.sql uses a custom schema as it is under dev and prod."
+  }
+ },
+ "ToGiaBaoKDL/mini-lakehouse": {
+  "analytics/dbt-project": {
+   "adapter": "athena",
+   "database": "awsdatacatalog",
+   "schema": null,
+   "schema_rule": "default",
+   "jinja": {
+    "{{ env_var('DBT_DOMAIN') in ['all', 'engineering'] }}": true,
+    "{{ env_var('DBT_DOMAIN') in ['all', 'research'] }}": true,
+    "{{ env_var('DBT_DOMAIN') in ['all', 'trading'] }}": true
+   },
+   "source": "analytics/dbt-project/profiles.yml, target runtime: athena, database awsdatacatalog. The folders' enabled depends on DBT_DOMAIN, which the repository's deploy workflow sets to 'all' (its tests assert 'DBT_DOMAIN: all'), so every folder is enabled, as the labels have it."
+  }
+ },
+ "chienazazaz/sado_analytics_services": {
+  ".": {
+   "manifest": "prod/manifest.json",
+   "catalog": "prod/catalog.json",
+   "source": "Committed: prod/manifest.json (v12, dbt 1.8.9, bigquery) and prod/catalog.json. The labels' README says the whole set of labels agrees with this manifest."
+  }
+ },
+ "dpguthrie/snowflake-dbt-demo-project": {
+  ".": {
+   "adapter": "snowflake",
+   "database": null,
+   "schema": null,
+   "schema_rule": "default",
+   "source": "Its committed prod/manifest.json is v7 (dbt 1.3.4), which the extension does not read, so the manifest is written from the files. Adapter: snowflake, from that manifest's metadata."
+  }
+ },
+ "farrux05-ai/b2b-saas-revops-intelligence": {
+  ".": {
+   "adapter": "snowflake",
+   "database": null,
+   "schema": null,
+   "schema_rule": "default",
+   "source": "Written from the files. Its committed state/manifest.json (v12, dbt 1.11.13, snowflake) is slim CI's state, generated on 16 August 2026, a month before the pinned commit, and it lacks meta the files have at that commit: dim_accounts.active_mrr's config.meta.metrics, among 67 metrics. The labels describe the files, and a user's manifest would be as new as their files, so it is not used. The first run used it (results/first.json). Adapter: snowflake, from profiles.yml and that manifest."
+  }
+ },
+ "konamata/seismotracker": {
+  "dbt/lightdash_dbt": {
+   "adapter": "postgres",
+   "database": "seismotracker",
+   "schema": "analytics",
+   "schema_rule": "custom",
+   "source": "dbt/profiles.yml, output default: postgres, dbname seismotracker, schema analytics. Its generate_schema_name uses a custom schema as it is."
+  }
+ },
+ "luutuankiet/life_admin_dbt": {
+  ".": {
+   "adapter": "bigquery",
+   "database": null,
+   "schema": "ticktick_dbt_dev",
+   "schema_rule": "default",
+   "target_name": "prod",
+   "jinja": {
+    "{{ target.name != 'load_raw' }}": true,
+    "{{ target.name == 'load_raw' }}": false
+   },
+   "source": "profiles.yml: bigquery. enabled depends on target.name: the project is enabled and its raw folder is not under any target but load_raw, which only the loading workflow uses; Lightdash deploys with target prod, as the labels have it."
+  }
+ },
+ "luutuankiet/ticktick-py-dbt": {
+  ".": {
+   "adapter": "postgres",
+   "database": "gtd_dash",
+   "schema": "dev",
+   "schema_rule": "default",
+   "source": "profiles.yml, output dev: postgres, schema dev; DW_DBNAME=gtd_dash in .env.example."
+  }
+ },
+ "shinji03/dbt_to_lightdash": {
+  ".": {
+   "adapter": "bigquery",
+   "database": null,
+   "schema": null,
+   "schema_rule": "default",
+   "source": "No profile of its own is committed (those under lightdash/ are a vendored copy of Lightdash's demos). .github/workflows/deploy-lightdash.yml installs dbt-bigquery."
+  }
+ },
+ "thanhENC/e2e-data-platform": {
+  "dbt": {
+   "adapter": "trino",
+   "database": "delta",
+   "schema": null,
+   "schema_rule": "default",
+   "source": "No profile is committed. The platform runs dbt on Trino (its docker and Airflow files), and every model folder sets +database: delta."
+  }
+ }
+}

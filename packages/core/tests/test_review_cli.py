@@ -64,8 +64,9 @@ def repo(tmp_path):
 
 @pytest.fixture
 def shop(tmp_path):
-    """The same, with its Dagster code locations, as the acceptance scenario has them (8.9)."""
-    return committed(copy_impact_shop(tmp_path / "impact_shop", dagster=True))
+    """The same, with its Dagster code locations (8.9) and its BI files (9.9), as the acceptance
+    scenario has them."""
+    return committed(copy_impact_shop(tmp_path / "impact_shop", dagster=True, bi=True))
 
 
 def run(*args, out=None):
@@ -302,6 +303,291 @@ class TestAirflowInTheCommands:
         assert code == EXIT_OK and "#### Dagster\n\nNot analysed: --no-dagster was given." in text
         code, text = run(*args, "--dagster-path", "nowhere")
         assert code == EXIT_OK and "no Dagster files were found in nowhere" in text
+
+    def test_looker_is_read_too_and_says_nothing_when_there_is_none(self, repo):
+        apply_rename(repo)
+        code, text = run("--project-dir", str(repo), "--base", "main")
+        assert code == EXIT_OK and "Looker" not in text
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        [looker] = [s for s in json.loads(out.getvalue())["consumers"] if s["tool"] == "looker"]
+        assert looker["analysed"] and looker["files"] == 0 and looker["paths"] == ["."]
+
+    def test_no_looker_and_looker_paths_say_so(self, repo):
+        apply_rename(repo)
+        args = ("--project-dir", str(repo), "--base", "main")
+        code, text = run(*args, "--no-looker")
+        assert code == EXIT_OK and "#### Looker\n\nNot analysed: --no-looker was given." in text
+        code, text = run(*args, "--looker-path", "nowhere")
+        assert code == EXIT_OK and "no LookML files were found in nowhere" in text
+
+    def test_lookml_in_the_workspace_is_read(self, repo):
+        """A view with no table of its own reads the one named like it (task 9.3)."""
+        (repo / "looker").mkdir()
+        (repo / "looker" / "orders.view.lkml").write_text("view: orders {}\n", encoding="utf-8")
+        apply_rename(repo)
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        review = json.loads(out.getvalue())
+        [looker] = [s for s in review["consumers"] if s["tool"] == "looker"]
+        assert code == EXIT_OK and looker["files"] == 1 and looker["unknowns"] == 0
+        assert looker["consumers"] == 1 and looker["links"] == 1
+        [view] = [n for n in review["impacted"] if n["id"] == "looker:view.orders"]
+        assert view["kind"] == "consumer" and view["confidence"] == "heuristic"
+        assert "#### Looker (1)" in review["markdown"]
+
+    def test_looker_fields_explores_and_dashboards_are_reviewed(self, repo):
+        """Task 9.4: renaming the mart's order_total lists the field that reads it, its explore and
+        the dashboard tile on it, and says what the files cannot show."""
+        looker = repo / "looker"
+        looker.mkdir()
+        (looker / "shop.model.lkml").write_text(
+            'include: "*.view"\ninclude: "*.dashboard"\nexplore: orders {}\n', encoding="utf-8"
+        )
+        (looker / "orders.view.lkml").write_text(
+            "view: orders {\n  sql_table_name: main.orders ;;\n  dimension: order_id {}\n"
+            "  measure: revenue { type: sum sql: ${TABLE}.order_total ;; }\n}\n",
+            encoding="utf-8",
+        )
+        (looker / "sales.dashboard.lookml").write_text(
+            "- dashboard: sales\n  elements:\n  - name: revenue\n    model: shop\n"
+            "    explore: orders\n    fields: [orders.revenue]\n  - name: ids\n    model: shop\n"
+            "    explore: orders\n    fields: [orders.order_id]\n",
+            encoding="utf-8",
+        )
+        apply_rename(repo)
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        review = json.loads(out.getvalue())
+        impacted = {n["id"]: n for n in review["impacted"] if n["id"].startswith("looker:")}
+        assert code == EXIT_OK
+        assert set(impacted) == {
+            "looker:view.orders",
+            "looker:explore.shop.orders",
+            "looker:dashboard.sales",
+        }
+        markdown = review["markdown"]
+        assert "#### Looker (3)" in markdown
+        # Column by column: the field that reads order_total, and the tile that shows that field
+        assert "| `orders` (view) | Field `revenue` | heuristic |" in markdown
+        assert "| `sales` (dashboard) | Field `revenue` | heuristic |" in markdown
+        assert "| `orders` (explore) | Model level: uses the whole node |" in markdown
+        assert "Looks and dashboards saved in the Looker instance are not in the files" in markdown
+
+    def test_lightdash_charts_and_dashboards_are_reviewed(self, repo):
+        """Task 9.5: a downloaded chart on the mart makes it a Lightdash table (D-i). Renaming
+        order_total lists the chart that shows it and its dashboard, and says what the files
+        cannot show."""
+        charts, boards = repo / "lightdash" / "charts", repo / "lightdash" / "dashboards"
+        charts.mkdir(parents=True)
+        boards.mkdir()
+        (charts / "revenue.yml").write_text(
+            "version: 1\nname: Revenue\nslug: revenue\nspaceSlug: shop\ntableName: orders\n"
+            "metricQuery:\n  exploreName: orders\n  dimensions: [orders_order_id]\n"
+            "  metrics: [orders_revenue]\n  additionalMetrics:\n"
+            "    - {name: revenue, table: orders, type: sum, sql: '${TABLE}.order_total'}\n"
+            "chartConfig: {type: table, config: {}}\n",
+            encoding="utf-8",
+        )
+        (charts / "ids.yml").write_text(
+            "version: 1\nname: Ids\nslug: ids\nspaceSlug: shop\ntableName: orders\n"
+            "metricQuery:\n  exploreName: orders\n  dimensions: [orders_customer_id]\n"
+            "chartConfig: {type: table, config: {}}\n",
+            encoding="utf-8",
+        )
+        (boards / "sales.yml").write_text(
+            "version: 1\nname: Sales\nslug: sales\nspaceSlug: shop\ntabs: []\ntiles:\n"
+            "  - {type: saved_chart, properties: {chartSlug: revenue}}\n",
+            encoding="utf-8",
+        )
+        apply_rename(repo)
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        review = json.loads(out.getvalue())
+        impacted = {n["id"] for n in review["impacted"] if n["id"].startswith("lightdash:")}
+        assert code == EXIT_OK
+        # The model changed, so whatever reads it whole is listed: the table, and both charts
+        assert {"lightdash:chart.revenue", "lightdash:dashboard.sales"} <= impacted
+        [lightdash] = [s for s in review["consumers"] if s["tool"] == "lightdash"]
+        assert lightdash["files"] == 3 and lightdash["consumers"] == 4
+        markdown = review["markdown"]
+        assert "#### Lightdash (" in markdown
+        assert "Charts and dashboards not downloaded with lightdash download" in markdown
+
+    def test_no_lightdash_and_lightdash_paths_say_so(self, repo):
+        apply_rename(repo)
+        args = ("--project-dir", str(repo), "--base", "main")
+        code, text = run(*args, "--no-lightdash")
+        assert (
+            code == EXIT_OK and "#### Lightdash\n\nNot analysed: --no-lightdash was given." in text
+        )
+        code, text = run(*args, "--lightdash-path", "nowhere")
+        assert code == EXIT_OK and "no Lightdash charts or dashboards were found in nowhere" in text
+
+    def test_power_bi_columns_and_measures_are_reviewed(self, repo):
+        """Task 9.6: a Power BI Project's table on the mart. Renaming order_total lists the column
+        that reads it, the measure on that column, the table and its semantic model, and says what
+        the files cannot show."""
+        tables = repo / "pbi" / "Shop.SemanticModel" / "definition" / "tables"
+        tables.mkdir(parents=True)
+        (tables.parent / "model.tmdl").write_text("model Model\n\tculture: en-US\n", "utf-8")
+        (tables / "Orders.tmdl").write_text(
+            "table Orders\n"
+            "\tmeasure Revenue = SUM(Orders[Order Total])\n"
+            "\tcolumn 'Order ID'\n\t\tdataType: int64\n\t\tsourceColumn: order_id\n"
+            "\tcolumn 'Order Total'\n\t\tdataType: decimal\n\t\tsourceColumn: Order Total\n"
+            "\tpartition Orders = m\n\t\tmode: import\n\t\tsource =\n"
+            "\t\t\t\tlet\n"
+            '\t\t\t\t    Source = Sql.Database("srv", "impact_shop"),\n'
+            '\t\t\t\t    T = Source{[Schema="main",Item="orders"]}[Data],\n'
+            '\t\t\t\t    R = Table.RenameColumns(T, {"order_total", "Order Total"})\n'
+            "\t\t\t\tin\n\t\t\t\t    R\n",
+            "utf-8",
+        )
+        apply_rename(repo)
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        review = json.loads(out.getvalue())
+        impacted = {n["id"]: n for n in review["impacted"] if n["id"].startswith("powerbi:")}
+        assert code == EXIT_OK
+        assert set(impacted) == {"powerbi:model.Shop", "powerbi:table.Shop/Orders"}
+        [powerbi] = [s for s in review["consumers"] if s["tool"] == "powerbi"]
+        assert powerbi["files"] == 2 and powerbi["consumers"] == 2 and powerbi["unknowns"] == 0
+        markdown = review["markdown"]
+        assert "#### Power BI (2)" in markdown
+        assert "| `Orders` (table) | Fields `Order Total`, `Revenue` | inferred |" in markdown
+        assert "Reports in the Power BI service, and models published from .pbix files" in markdown
+
+    def test_power_bi_report_pages_are_reviewed(self, repo):
+        """Task 9.7: renaming order_total lists the report page whose visual shows the column on
+        it, by that field. A page on another column of the table is listed only at model level,
+        as the review lists what reads a changed model."""
+        tables = repo / "pbi" / "Shop.SemanticModel" / "definition" / "tables"
+        tables.mkdir(parents=True)
+        (tables / "Orders.tmdl").write_text(
+            "table Orders\n"
+            "\tcolumn 'Order ID'\n\t\tsourceColumn: order_id\n"
+            "\tcolumn 'Order Total'\n\t\tsourceColumn: order_total\n"
+            "\tpartition Orders = m\n\t\tsource =\n"
+            '\t\t\t\tSql.Database("srv", "impact_shop"){[Schema="main",Item="orders"]}[Data]\n',
+            "utf-8",
+        )
+        report = repo / "pbi" / "Shop.Report"
+        (report / "definition.pbir").parent.mkdir(parents=True)
+        (report / "definition.pbir").write_text(
+            '{"datasetReference": {"byPath": {"path": "../Shop.SemanticModel"}}}', "utf-8"
+        )
+        for page, column in (("sales", "Order Total"), ("ids", "Order ID")):
+            visual = report / "definition" / "pages" / page / "visuals" / "v"
+            visual.mkdir(parents=True)
+            (visual.parent.parent / "page.json").write_text(
+                json.dumps({"name": page, "displayName": page.title()}), "utf-8"
+            )
+            field = {
+                "Column": {"Expression": {"SourceRef": {"Entity": "Orders"}}, "Property": column}
+            }
+            (visual / "visual.json").write_text(
+                json.dumps(
+                    {
+                        "name": "v",
+                        "visual": {
+                            "visualType": "card",
+                            "query": {
+                                "queryState": {
+                                    "Values": {"projections": [{"field": field, "queryRef": "x"}]}
+                                }
+                            },
+                        },
+                    }
+                ),
+                "utf-8",
+            )
+        apply_rename(repo)
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        review = json.loads(out.getvalue())
+        impacted = {n["id"] for n in review["impacted"] if n["id"].startswith("powerbi:")}
+        assert code == EXIT_OK
+        assert {"powerbi:page.Shop/sales", "powerbi:page.Shop/ids"} <= impacted
+        markdown = review["markdown"]
+        assert "| `Sales` (page) | Field `Order Total` | inferred |" in markdown
+        assert (
+            "| `Ids` (page) | Model level: depends on a changed model, but on none of the columns "
+            "known to have changed |" in markdown
+        )
+
+    def test_an_exposure_and_the_dashboard_its_url_names_are_one_row(self, repo):
+        """Task 9.8: the exposure revenue_dashboard names the LookML dashboard revenue by its URL.
+        Renaming order_total reaches both, and the review lists them as one row: the dashboard's,
+        with the fields it reads, the exposure, and the exposure's owner."""
+        looker = repo / "looker"
+        looker.mkdir()
+        (looker / "shop.model.lkml").write_text(
+            'include: "*.view"\ninclude: "*.dashboard"\nexplore: revenue {}\n', encoding="utf-8"
+        )
+        (looker / "revenue.view.lkml").write_text(
+            "view: revenue {\n  sql_table_name: main.customer_revenue ;;\n"
+            "  measure: value { type: sum sql: ${TABLE}.lifetime_value ;; }\n}\n",
+            encoding="utf-8",
+        )
+        (looker / "revenue.dashboard.lookml").write_text(
+            "- dashboard: revenue\n  elements:\n  - name: value\n    model: shop\n"
+            "    explore: revenue\n    fields: [revenue.value]\n",
+            encoding="utf-8",
+        )
+        apply_rename(repo)
+        manifest_path = repo / "target" / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        exposure = manifest["exposures"]["exposure.impact_shop.revenue_dashboard"]
+        exposure["url"] = "https://shop.looker.com/dashboards/shop::revenue"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        out = io.StringIO()
+        code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
+        review = json.loads(out.getvalue())
+        rows = {n["id"]: n for n in review["impacted"]}
+        assert code == EXIT_OK
+        assert "exposure.impact_shop.revenue_dashboard" not in rows
+        dashboard = rows["looker:dashboard.revenue"]
+        assert [s["id"] for s in dashboard["sameAs"]] == ["exposure.impact_shop.revenue_dashboard"]
+        assert dashboard["owner"] == "Revenue Analytics"
+        markdown = review["markdown"]
+        assert "#### Exposures" not in markdown
+        assert (
+            "| `revenue` (dashboard; the dbt exposure `revenue_dashboard`) | Field `value` |"
+            in markdown
+        )
+
+    def test_no_powerbi_and_powerbi_paths_say_so(self, repo):
+        apply_rename(repo)
+        args = ("--project-dir", str(repo), "--base", "main")
+        code, text = run(*args, "--no-powerbi")
+        assert code == EXIT_OK and "#### Power BI\n\nNot analysed: --no-powerbi was given." in text
+        code, text = run(*args, "--powerbi-path", "nowhere")
+        assert (
+            code == EXIT_OK
+            and "no Power BI semantic models or reports were found in nowhere" in text
+        )
+
+    def test_the_looker_sql_dialect_can_be_named(self, repo):
+        (repo / "looker").mkdir()
+        (repo / "looker" / "v.view.lkml").write_text(
+            "view: revenue {\n  sql_table_name: `impact_shop.main.customer_revenue` ;;\n}\n"
+            "view: other {\n  sql_table_name: elsewhere.thing ;;\n}\n",
+            encoding="utf-8",
+        )
+        apply_rename(repo)
+        args = ["review", "--project-dir", str(repo), "--base", "main", "--json"]
+        out = io.StringIO()
+        code = main([*args, "--looker-sql-dialect", "bigquery"], out)
+        review = json.loads(out.getvalue())
+        [view] = [n for n in review["impacted"] if n["id"] == "looker:view.revenue"]
+        assert code == EXIT_OK and view["confidence"] == "inferred"
+        [looker] = [s for s in review["consumers"] if s["tool"] == "looker"]
+        assert looker["unlinked"] == 1
+        assert (
+            "1 consumer reads only tables outside this dbt project, so it is not listed."
+            in review["markdown"]
+        )
 
     def test_a_snapshot_never_holds_a_dag_scan(self, repo):
         apply_rename(repo)

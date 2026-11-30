@@ -641,7 +641,7 @@ class DbtParser(MetadataParser):
                     pii_type=pii_type,
                     pii_detected_by=detected_by,
                     description=data.get("description"),
-                    meta=data.get("meta", {}),
+                    meta=_column_meta(data),
                     tags=data.get("tags", []),
                     stats=data.get("stats", {}),
                     has_tests=bool(test_kinds),
@@ -817,6 +817,22 @@ def _deps(node: Any) -> list[str]:
 def _meta(node: dict[str, Any]) -> dict[str, Any]:
     # dbt mirrors meta into config.meta; Fusion keeps both too (spike S2)
     return _dict(_dict(node.get("config")).get("meta")) or _dict(node.get("meta"))
+
+
+def _column_meta(column: dict[str, Any]) -> dict[str, Any]:
+    """A column's ``meta`` merged with its ``config.meta``, the latter winning, as Lightdash reads
+    them (task 9.5): dbt 1.10 and later may write a column's meta under its config."""
+    return _merged(_dict(column.get("meta")), _dict(_dict(column.get("config")).get("meta")))
+
+
+def _merged(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for key, value in over.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = _merged(out[key], value)
+        else:
+            out[key] = value
+    return out
 
 
 def _primary_key(node: dict[str, Any]) -> list[str]:

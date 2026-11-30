@@ -1,0 +1,10 @@
+expression Server = "sql-shop.database.windows.net" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: ad393010-fec0-4326-ad3b-a1817e4d67ae
+
+	annotation PBI_ResultType = Text
+
+expression Database = "ShopPlanning" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 3b49e178-7eb4-4286-b4bc-915d05de46c4
+
+	annotation PBI_ResultType = Text
+

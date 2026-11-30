@@ -1,0 +1,169 @@
+{
+ "about": "Each dbt project's manifest or target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 30 November 2026 from each repository's own files, before the reader was run on it. Where no file gives the target, the database and schema the Power BI M navigation names for the project's models stand for the user's real manifest, which their report reads.",
+ "Artem-ne-Artem/pp_flights": {
+  "dbt": {
+   "adapter": "postgres",
+   "database": "demo",
+   "schema": "bookings",
+   "schema_rule": "default",
+   "source": "dbt/profiles.yml, output dev: postgres, dbname demo, schema bookings. Its Power BI tables read through PostgreSQL.Database, which the reader does not read (task 9.6), so the target decides none of them."
+  }
+ },
+ "AyanMulaskar223/olist-modern-analytics-platform": {
+  "03_dbt": {
+   "adapter": "snowflake",
+   "database": "OLIST_ANALYTICS_DB",
+   "schema": "staging",
+   "schema_rule": "custom",
+   "target_name": "prod",
+   "source": "03_dbt/profiles.yml, output prod: database OLIST_ANALYTICS_DB, schema staging, the database the reports read. 03_dbt/macros/generate_schema_name.sql uses a custom schema as it is, in dev and prod."
+  }
+ },
+ "Boaxes/Pets-Central": {
+  "transform": {
+   "adapter": "snowflake",
+   "database": "PETS_CENTRAL",
+   "schema": "analytics",
+   "schema_rule": "custom",
+   "jinja": {
+    "{{ env_var('PETS_EVALUATION', 'true') == 'true' }}": true,
+    "{{ env_var('SNOWFLAKE_DATABASE') }}": "PETS_CENTRAL"
+   },
+   "source": "transform/profiles.yml: snowflake, schema analytics, database env_var('SNOWFLAKE_DATABASE') with no default; .env.example gives the development database, PETS_CENTRAL_DEV, and the report reads PETS_CENTRAL, which stands in. transform/macros/generate_schema_name.sql uses a custom schema as it is, with an empty DBT_SCHEMA_PREFIX outside CI. The evaluation folder is enabled by env_var('PETS_EVALUATION', 'true'), whose default holds. Its sources' database is the same env_var('SNOWFLAKE_DATABASE')."
+  }
+ },
+ "dhruvpuri-goswami/LineageLens": {
+  "lineagelens/samples/dbt": {
+   "manifest": "lineagelens/samples/dbt/target/manifest.json",
+   "catalog": "lineagelens/samples/dbt/target/catalog.json",
+   "source": "Committed: target/manifest.json (v12, dbt 1.9.4, snowflake) and target/catalog.json."
+  },
+  "lineagelens/samples_large/dbt": {
+   "manifest": "lineagelens/samples_large/dbt/target/manifest.json",
+   "catalog": "lineagelens/samples_large/dbt/target/catalog.json",
+   "source": "Committed: target/manifest.json (v12, dbt 1.9.4, snowflake) and target/catalog.json."
+  }
+ },
+ "eric-data-ai/amazon-voc-pipeline": {
+  "amazon-voc-dbt": {
+   "adapter": "bigquery",
+   "database": "amazon-voc-pipeline",
+   "schema": "voc_features",
+   "schema_rule": "default",
+   "source": "No profile is committed: the project and dataset its M navigation names, amazon-voc-pipeline.voc_features."
+  }
+ },
+ "exploreomni/Data-Model-Accelerator": {
+  "skills/data-model-accelerator/examples/powerbi-omni-e2e/target/dbt": {
+   "adapter": "snowflake",
+   "database": "DMA_POWERBI",
+   "schema": "DMA_POWERBI_FIXTURE",
+   "schema_rule": "default",
+   "source": "profiles.yml.example, output fixture: snowflake, database DMA_POWERBI, schema DMA_POWERBI_FIXTURE. Its sources fix their own database and schema, DMA_POWERBI.RAW, which the report's native queries name in full."
+  },
+  "skills/data-model-accelerator/examples/hex-omni-e2e/target/dbt": {
+   "adapter": "snowflake",
+   "database": "DMA_HEX",
+   "schema": "DMA_HEX_FIXTURE",
+   "schema_rule": "default",
+   "source": "profiles.yml.example, output fixture. No Power BI file reads this project."
+  },
+  "skills/data-model-accelerator/examples/tableau-omni-e2e/target/dbt": {
+   "adapter": "snowflake",
+   "database": "DMA_TABLEAU",
+   "schema": "DMA_TABLEAU_FIXTURE",
+   "schema_rule": "default",
+   "source": "profiles.yml.example, output fixture. No Power BI file reads this project."
+  },
+  "skills/data-model-accelerator/examples/dbt-retail-holdout/candidate/dbt": {
+   "adapter": "duckdb",
+   "database": "retail",
+   "schema": "MAIN",
+   "schema_rule": "custom",
+   "target_name": "local",
+   "source": "dbt-retail-holdout/candidate/profiles/profiles.yml, output local: duckdb, schema MAIN, its path an env_var: 'retail' stands in for the database. Its generate_schema_name (macros/context.sql) uses a custom schema as it is under local. No Power BI file reads this project."
+  },
+  "skills/data-model-accelerator/examples/dbt-rental-trial/candidate": {
+   "adapter": "duckdb",
+   "database": "rental_trial",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "No profile is committed; duckdb's defaults stand in. No Power BI file reads this project."
+  },
+  "skills/data-model-accelerator/examples/dbt-rental-trial/input/repo": {
+   "adapter": "duckdb",
+   "database": "rental_trial",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "No profile is committed; duckdb's defaults stand in. No Power BI file reads this project."
+  },
+  "skills/data-model-accelerator/examples/dbt-retail-holdout/input/repo": {
+   "adapter": "duckdb",
+   "database": "retail_quick_reports",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "No profile is committed; duckdb's defaults stand in. No Power BI file reads this project."
+  },
+  "skills/data-model-accelerator/examples/mixed-projects/warehouse": {
+   "adapter": "duckdb",
+   "database": "synthetic_billing",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "No profile is committed ('synthetic_no_credentials'); duckdb's defaults stand in. No Power BI file reads this project."
+  }
+ },
+ "garcialuis23/2024_medalists_all": {
+  ".": {
+   "adapter": "snowflake",
+   "database": "GOLD_DB_DEV",
+   "schema": "DBT_LGARCIADIAZ",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "jinja": {
+    "{{ \"BRONZE_DB_PRO\" if target.name == \"pro\" else \"BRONZE_DB_DEV\" }}": "BRONZE_DB_DEV",
+    "{{ \"GOLD_DB_PRO\" if target.name == \"pro\" else \"GOLD_DB_DEV\" }}": "GOLD_DB_DEV",
+    "{{ \"SILVER_DB_PRO\" if target.name == \"pro\" else \"SILVER_DB_DEV\" }}": "SILVER_DB_DEV",
+    "{{ 'BRONZE_DB_PRO' if target.name == 'pro' else 'BRONZE_DB_DEV' }}": "BRONZE_DB_DEV",
+    "{{ 'GOLD_DB_PRO' if target.name == 'pro' else 'GOLD_DB_DEV' }}": "GOLD_DB_DEV",
+    "{{ 'SILVER_DB_PRO' if target.name == 'pro' else 'SILVER_DB_DEV' }}": "SILVER_DB_DEV"
+   },
+   "source": "No profile is committed. The report reads GOLD_DB_DEV.DBT_LGARCIADIAZ, a development target: dbt_project.yml chooses each layer's database by target.name, the _DEV database for any target but 'pro', and the schema is the one the M navigation names."
+  }
+ },
+ "joeip0411/job_listing": {
+  "airflow/dags/dbt/job_listing": {
+   "adapter": "athena",
+   "database": "awsdatacatalog",
+   "schema": "job",
+   "schema_rule": "default",
+   "source": "No profile is committed: the catalog and database its M navigation names, AwsDataCatalog.job. Its tables read through AmazonAthena.Databases, which the reader does not read (task 9.6), so the target decides none of them."
+  }
+ },
+ "nick-st-coder/olist-intelligence": {
+  "dbt": {
+   "adapter": "bigquery",
+   "database": "olist-intelligence",
+   "schema": "dbt_dev",
+   "schema_rule": "custom",
+   "source": "dbt/profiles.yml.example, output bq: dataset dbt_dev, project env_var('GCP_PROJECT_ID'), empty in .env.example; the M navigation names olist-intelligence. dbt/macros/generate_schema_name.sql uses a custom schema as it is, and the marts folder's is analytics, which the report reads."
+  }
+ },
+ "sonbaoharryson/Data_Engineer_JobPulse_Project": {
+  "airflow/dbt/job_warehouse": {
+   "adapter": "trino",
+   "database": "iceberg",
+   "schema": "default",
+   "schema_rule": "custom",
+   "source": "No profile is committed. dbt_project.yml sets +database: iceberg and a schema per folder, which its generate_schema_name uses as it is. Its tables read through Trino.Contents, which the reader does not read (task 9.6), so the target decides none of them."
+  }
+ },
+ "vilim-cro/Financial-Transactions-Analytics-Platform": {
+  "analytics": {
+   "adapter": "bigquery",
+   "database": "crypto-minutia-490711-g8",
+   "schema": "analytics",
+   "schema_rule": "custom",
+   "source": "analytics/profiles/profiles.yml: bigquery, project and dataset env_vars with no defaults. The M navigation names the project crypto-minutia-490711-g8. analytics/macros/generate_schema_name.sql returns the custom schema, which every folder sets."
+  }
+ }
+}

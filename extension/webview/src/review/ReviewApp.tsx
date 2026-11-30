@@ -10,9 +10,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, GitCompare, Loader2, Network, RefreshCw } from 'lucide-react';
 
-import { groupWord, isKnownTool, pipelineWord, ROW_WORDS, subkindLabel, toolOfId, withoutTool } from '../../../src/kinds';
+import { boundaryOf, groupWord, isKnownTool, pipelineWord, ROW_WORDS, subkindLabel, toolOfId, withoutTool } from '../../../src/kinds';
 import type {
-  ChangedNode, ColumnDiff, Confidence, Location, NodeKind, Origin, ReaderSummary, ReviewImpacted, ReviewResult, Unknown,
+  ChangedNode, ColumnDiff, Confidence, Location, NodeKind, Origin, ReaderSummary, ReviewImpacted, ReviewResult, ReviewSameAs,
+  Unknown,
 } from '../../../src/protocol';
 import type { ReviewHostMessage, ReviewProblem } from '../../../src/reviewMessages';
 import { KIND_LABELS, plural, toolLabel } from '../labels';
@@ -29,7 +30,8 @@ const PIPELINE_KINDS: NodeKind[] = ['pipeline', 'task'];
 const DBT_TOOLS = new Set(['dbt_semantic']);
 const ORIGIN_LABELS: Record<Origin, string> = {
   manifest: 'the manifest', compiled_sql: 'compiled SQL', catalog: 'the catalog', dag_static: 'the DAG file', annotation: 'an annotation',
-  dagster_defs: 'the Dagster definitions',
+  dagster_defs: 'the Dagster definitions', lookml: 'the LookML files', lightdash: 'the Lightdash files',
+  powerbi_project: 'the Power BI Project files',
 };
 const BASELINE_LABELS: Record<ColumnDiff['baseline'], string> = {
   baseline_manifest: 'the baseline manifest', catalog: 'catalog.json', none: 'no baseline',
@@ -208,6 +210,10 @@ function ImpactTable({ heading, label, nodes, actions }: ImpactTableProps) {
                 {node.exports && node.exports.length > 0 && (
                   <div className="lp-muted">exports <span className="lp-identifier">{node.exports.join(', ')}</span></div>
                 )}
+                {/* A dbt exposure and the dashboard it names, as one row (task 9.8) */}
+                {(node.sameAs ?? []).map((same) => (
+                  <div key={same.id} className="lp-muted">{sameAsLabel(same)} <span className="lp-identifier">{same.name}</span></div>
+                ))}
               </th>
               <td><Reached node={node} /></td>
               <td><ConfidenceMark confidence={node.confidence} /></td>
@@ -219,6 +225,14 @@ function ImpactTable({ heading, label, nodes, actions }: ImpactTableProps) {
       </table>
     </>
   );
+}
+
+/** What a row's other self is: "the dbt exposure", or "the Looker dashboard". */
+function sameAsLabel(same: ReviewSameAs): string {
+  if (!same.tool) {
+    return `the dbt ${same.kind}`;
+  }
+  return `the ${toolLabel(same.tool)} ${subkindLabel(same.subkind) ?? same.kind}`;
 }
 
 function moreOf(shown: number, more: number): string {
@@ -391,17 +405,35 @@ function ConsumersSection({ result, actions }: { result: ReviewResult; actions: 
             </div>
           );
         }
-        return found.length > 0
-          ? <ImpactTable key={tool} heading={toolLabel(tool)} label={`Impacted ${toolLabel(tool)} consumers`} nodes={found} actions={actions} />
-          : (
-            <div key={tool}>
-              <h3>{toolLabel(tool)}</h3>
-              <p className="lp-muted">No consumer in the {plural(summary?.files ?? 0, 'file')} read uses a changed or downstream node.</p>
-            </div>
-          );
+        const unlinked = summary?.unlinked ?? 0;
+        return (
+          <div key={tool}>
+            {found.length > 0
+              ? (
+                <>
+                  <ImpactTable heading={toolLabel(tool)} label={`Impacted ${toolLabel(tool)} consumers`} nodes={found} actions={actions} />
+                  {boundaryOf(tool) && <p className="lp-muted">{boundaryOf(tool)}</p>}
+                </>
+              )
+              : (
+                <>
+                  <h3>{toolLabel(tool)}</h3>
+                  <p className="lp-muted">No consumer in the {plural(summary?.files ?? 0, 'file')} read uses a changed or downstream node.</p>
+                </>
+              )}
+            {unlinked > 0 && <p className="lp-muted">{unlinkedText(unlinked)}</p>}
+          </div>
+        );
       })}
     </section>
   );
+}
+
+/** The consumers a reader found that read nothing of this dbt project (task 9.3). */
+export function unlinkedText(count: number): string {
+  return count === 1
+    ? '1 consumer reads only tables outside this dbt project, so it is not listed.'
+    : `${count} consumers read only tables outside this dbt project, so they are not listed.`;
 }
 
 function DownstreamSection({ result, actions }: { result: ReviewResult; actions: NodeActions }) {

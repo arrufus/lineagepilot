@@ -52,6 +52,8 @@ Compared with the merge-base of `HEAD` and `main` (`abc`).
 |---|---|---|---|---|
 | `b` (view) | Fields `total`, `id` | inferred | annotation | `bi` |
 
+Looks and dashboards saved in the Looker instance are not in the files, so they are not listed.
+
 #### Power BI
 
 Not analysed: no .SemanticModel folder was found.

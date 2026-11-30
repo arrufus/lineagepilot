@@ -27,7 +27,7 @@ function reader(tool: string, fields: Partial<ReaderStatus> = {}, summary: Parti
     tool, stage: 'done', generation: 1, message: null,
     summary: {
       tool, analysed: true, reason: null, paths: ['**/dags'], files: 2, pipelines: 1, tasks: 2, consumers: 0, links: 2,
-      unknowns: 0, opaqueTasks: 0, problems: [], ...summary,
+      unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], ...summary,
     },
     ...fields,
   };

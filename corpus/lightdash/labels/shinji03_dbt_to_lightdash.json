@@ -1,0 +1,593 @@
+{
+ "repo": "shinji03/dbt_to_lightdash",
+ "url": "https://github.com/shinji03/dbt_to_lightdash",
+ "sha": "370a25402b757178f72a43232f49c15cba2b2721",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "."
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "."
+ ],
+ "lightdash_content": [
+  "lightdash/charts",
+  "lightdash/dashboards"
+ ],
+ "out_of_scope": [
+  {
+   "file": "lightdash/",
+   "what": "apart from lightdash/charts and lightdash/dashboards (which `lightdash download` wrote into this folder), lightdash/ is a vendored copy of Lightdash's own source tree, with its examples/ dbt demo projects (lightdash/examples/full-jaffle-shop-demo/dbt has a dbt_project.yml, Lightdash meta and chart YAML), its LICENSE and its test fixtures. None of it is this repository's project; not labelled"
+  },
+  {
+   "file": "models/dbt_to_lightdash.yml",
+   "what": "a dbt source, not a model"
+  }
+ ],
+ "links": [
+  {
+   "id": "metric:orders.total_sales",
+   "unit": "metric",
+   "name": "total_sales",
+   "file": "models/metrics/metrics.yml",
+   "line": 10,
+   "nodes": [],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "defined on model orders, which Lightdash does not make into a table: its YAML entry names a model with no SQL file in the project, so dbt drops the entry"
+  },
+  {
+   "id": "table:transform",
+   "unit": "table",
+   "name": "transform",
+   "file": "models/transform/transform.yml",
+   "line": 4,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [
+    "order_id",
+    "order_date",
+    "shipping_date",
+    "shipping_mode",
+    "customer_id",
+    "customer_name",
+    "customer_type",
+    "city",
+    "prefectures",
+    "county",
+    "region",
+    "product_id",
+    "sub_category",
+    "product_name",
+    "sales",
+    "count",
+    "discount_rate",
+    "profit"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/transform/transform.sql, enabled and not ephemeral, with 18 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:transform.total_sales",
+   "unit": "metric",
+   "name": "total_sales",
+   "file": "models/transform/transform.yml",
+   "line": 29,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [
+    {
+     "node": "transform",
+     "column": "sales"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column sales, no sql, so it aggregates the column's dimension sql; reads transform.sales"
+  },
+  {
+   "id": "metric:transform.avg_price",
+   "unit": "metric",
+   "name": "avg_price",
+   "file": "models/transform/transform.yml",
+   "line": 36,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [
+    {
+     "node": "transform",
+     "column": "profit"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column profit, no sql, so it aggregates the column's dimension sql; reads transform.profit"
+  },
+  {
+   "id": "metric:transform.surplus",
+   "unit": "metric",
+   "name": "surplus",
+   "file": "models/transform/transform.yml",
+   "line": 38,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [
+    {
+     "node": "transform",
+     "column": "profit"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (boolean) on column profit, sql IF(${avg_price} > {profit}, TRUE, FALSE): ${avg_price} is the average of transform.profit; {profit} has no $, so it is not a Lightdash reference and passes through as literal text, which fails at query time; the one column read is transform.profit"
+  },
+  {
+   "id": "chart:accumulation",
+   "unit": "chart",
+   "name": "accumulation",
+   "file": "lightdash/charts/accumulation.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_order_date_year": {
+     "node": null,
+     "column": null
+    },
+    "transform_sales_sum_of_sales": {
+     "node": "transform",
+     "column": "sales"
+    },
+    "transform_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "unknown",
+   "unknown_reason": "uses field IDs that explore transform does not have at this commit: transform_order_date_year",
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts (table calculations ['accumulation_sum'] are not dbt fields and are left out); transform_sales_sum_of_sales is a custom metric (sum) on transform; order_date's meta.dimension.time_intervals is ['DAY', 'WEEK'], so the explore has only order_date_day and order_date_week"
+  },
+  {
+   "id": "chart:area-chart",
+   "unit": "chart",
+   "name": "area-chart",
+   "file": "lightdash/charts/area-chart.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_customer_type": {
+     "node": "transform",
+     "column": "customer_type"
+    },
+    "transform_order_date_month": {
+     "node": null,
+     "column": null
+    },
+    "transform_sales_sum_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "unknown",
+   "unknown_reason": "uses field IDs that explore transform does not have at this commit: transform_order_date_month",
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts; transform_sales_sum_sales is a custom metric (sum) on transform; order_date's meta.dimension.time_intervals is ['DAY', 'WEEK'], so the explore has only order_date_day and order_date_week"
+  },
+  {
+   "id": "chart:bar-sum-sales",
+   "unit": "chart",
+   "name": "bar-sum-sales",
+   "file": "lightdash/charts/bar-sum-sales.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_customer_type": {
+     "node": "transform",
+     "column": "customer_type"
+    },
+    "transform_profit_average_of_profit": {
+     "node": "transform",
+     "column": "profit"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 2 field IDs from its dimensions, metrics, filters and sorts; transform_profit_average_of_profit is a custom metric (average) on transform"
+  },
+  {
+   "id": "chart:case-when-order-id",
+   "unit": "chart",
+   "name": "case-when-order-id",
+   "file": "lightdash/charts/case-when-order-id.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "sml": {
+     "node": "transform",
+     "column": "sales"
+    },
+    "transform_order_id_count_of_order_id": {
+     "node": "transform",
+     "column": "order_id"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 2 field IDs from its dimensions, metrics, filters and sorts; sml is a custom SQL dimension; transform_order_id_count_of_order_id is a custom metric (count) on transform; transform.sales written as plain SQL in a custom field"
+  },
+  {
+   "id": "chart:custom-sql-2",
+   "unit": "chart",
+   "name": "custom-sql-2",
+   "file": "lightdash/charts/custom-sql-2.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "test_case_when": {
+     "node": "transform",
+     "column": "sales"
+    },
+    "transform_sales_sum_of_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 2 field IDs from its dimensions, metrics, filters and sorts; test_case_when is a custom SQL dimension; transform_sales_sum_of_sales is a custom metric (sum) on transform"
+  },
+  {
+   "id": "chart:custom-sql",
+   "unit": "chart",
+   "name": "custom-sql",
+   "file": "lightdash/charts/custom-sql.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_city": {
+     "node": "transform",
+     "column": "city"
+    },
+    "transform_city_count_of_city": {
+     "node": "transform",
+     "column": "city"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 2 field IDs from its dimensions, metrics, filters and sorts; transform_city_count_of_city is a custom metric (count) on transform"
+  },
+  {
+   "id": "chart:funnel-sum-sales",
+   "unit": "chart",
+   "name": "funnel-sum-sales",
+   "file": "lightdash/charts/funnel-sum-sales.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_shipping_mode": {
+     "node": "transform",
+     "column": "shipping_mode"
+    },
+    "transform_sales_sum_sales": {
+     "node": "transform",
+     "column": "sales"
+    },
+    "transform_customer_type": {
+     "node": "transform",
+     "column": "customer_type"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts; transform_sales_sum_sales is a custom metric (sum) on transform"
+  },
+  {
+   "id": "chart:line-chart-profit",
+   "unit": "chart",
+   "name": "line-chart-profit",
+   "file": "lightdash/charts/line-chart-profit.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_order_date_month": {
+     "node": null,
+     "column": null
+    },
+    "transform_profit_sum_profit": {
+     "node": "transform",
+     "column": "profit"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "unknown",
+   "unknown_reason": "uses field IDs that explore transform does not have at this commit: transform_order_date_month",
+   "reason": "chart on explore transform; 2 field IDs from its dimensions, metrics, filters and sorts; transform_profit_sum_profit is a custom metric (sum) on transform; order_date's meta.dimension.time_intervals is ['DAY', 'WEEK'], so the explore has only order_date_day and order_date_week"
+  },
+  {
+   "id": "chart:mixed-chart",
+   "unit": "chart",
+   "name": "mixed-chart",
+   "file": "lightdash/charts/mixed-chart.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_order_date_month": {
+     "node": null,
+     "column": null
+    },
+    "transform_count_sum_count": {
+     "node": "transform",
+     "column": "count"
+    },
+    "transform_sales_sum_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "unknown",
+   "unknown_reason": "uses field IDs that explore transform does not have at this commit: transform_order_date_month",
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts; transform_count_sum_count is a custom metric (sum) on transform; transform_sales_sum_sales is a custom metric (sum) on transform; order_date's meta.dimension.time_intervals is ['DAY', 'WEEK'], so the explore has only order_date_day and order_date_week"
+  },
+  {
+   "id": "chart:pie-chart-shipping-mode",
+   "unit": "chart",
+   "name": "pie-chart-shipping-mode",
+   "file": "lightdash/charts/pie-chart-shipping-mode.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_shipping_mode": {
+     "node": "transform",
+     "column": "shipping_mode"
+    },
+    "transform_sales_sum_of_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 2 field IDs from its dimensions, metrics, filters and sorts; transform_sales_sum_of_sales is a custom metric (sum) on transform"
+  },
+  {
+   "id": "chart:scatter-chart",
+   "unit": "chart",
+   "name": "scatter-chart",
+   "file": "lightdash/charts/scatter-chart.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_product_name": {
+     "node": "transform",
+     "column": "product_name"
+    },
+    "transform_sales_sum__sales": {
+     "node": "transform",
+     "column": "sales"
+    },
+    "transform_profit_sum__profit": {
+     "node": "transform",
+     "column": "profit"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts; transform_sales_sum__sales is a custom metric (sum) on transform; transform_profit_sum__profit is a custom metric (sum) on transform"
+  },
+  {
+   "id": "chart:stuck-bar-chart",
+   "unit": "chart",
+   "name": "stuck-bar-chart",
+   "file": "lightdash/charts/stuck-bar-chart.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_region": {
+     "node": "transform",
+     "column": "region"
+    },
+    "transform_sub_category": {
+     "node": "transform",
+     "column": "sub_category"
+    },
+    "transform_sales_sum_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts; transform_sales_sum_sales is a custom metric (sum) on transform"
+  },
+  {
+   "id": "chart:sum-region",
+   "unit": "chart",
+   "name": "sum-region",
+   "file": "lightdash/charts/sum-region.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_region": {
+     "node": "transform",
+     "column": "region"
+    },
+    "transform_sales_region_sum_sales": {
+     "node": "transform",
+     "column": "sales"
+    },
+    "transform_count_region_sum_count": {
+     "node": "transform",
+     "column": "count"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 3 field IDs from its dimensions, metrics, filters and sorts; transform_sales_region_sum_sales is a custom metric (sum) on transform; transform_count_region_sum_count is a custom metric (sum) on transform"
+  },
+  {
+   "id": "chart:sum-sales",
+   "unit": "chart",
+   "name": "sum-sales",
+   "file": "lightdash/charts/sum-sales.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {
+    "transform_sales_sum_of_sales": {
+     "node": "transform",
+     "column": "sales"
+    }
+   },
+   "explore": "transform",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore transform; 1 field ID from its dimensions, metrics, filters and sorts; transform_sales_sum_of_sales is a custom metric (sum) on transform"
+  },
+  {
+   "id": "dashboard:sample-super-store",
+   "unit": "dashboard",
+   "name": "sample-super-store",
+   "file": "lightdash/dashboards/sample-super-store.yml",
+   "line": 1,
+   "nodes": [
+    "transform"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "area-chart",
+    "pie-chart-shipping-mode",
+    "funnel-sum-sales",
+    "stuck-bar-chart"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "4 chart tiles; nodes are the models its charts reach and its filters' tables ['transform']"
+  },
+  {
+   "id": "dashboard:test-dashboard",
+   "unit": "dashboard",
+   "name": "test-dashboard",
+   "file": "lightdash/dashboards/test-dashboard.yml",
+   "line": 1,
+   "nodes": [],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "test-1",
+    "test-2"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "its tiles name chart slugs with no chart file in the repository: test-1, test-2",
+   "reason": "2 chart tiles; nodes are the models its charts reach"
+  },
+  {
+   "id": "dashboard:test",
+   "unit": "dashboard",
+   "name": "test",
+   "file": "lightdash/dashboards/test.yml",
+   "line": 1,
+   "nodes": [],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "no chart tiles and no filters, so it reads no dbt node"
+  }
+ ]
+}

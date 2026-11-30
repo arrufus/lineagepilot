@@ -7,6 +7,9 @@ Each reader is measured on repositories it was not built from. The repositories 
 | Airflow | [airflow/](airflow/README.md), 17 repositories, 106 links (Phase 5) | 84.0% missed on the frozen run, with no false positives |
 | Airflow, the second corpus | [airflow/fresh/](airflow/README.md#a-second-corpus-after-the-entry-fixes-lp-aax), 12 repositories, 35 links (the Entry phase, LP-aax) | 57.1% missed, with no false positives |
 | Dagster | [dagster/](dagster/README.md), 12 repositories, 110 links (Phase 8) | 85.5% missed with the default setting, 92.7% in the labels' folders, with no false positives; 69 of the 110 links silent. After the silent links were fixed, in-sample: 83.6% missed, 6 silent |
+| Looker | [looker/](looker/README.md), 10 repositories, 493 links (Phase 9) | 8.3% missed, with 2 false positives (0.4%). One repository holds 396 of the links; without it, 5.2% missed. Columns: 407 of 5,809 fields right, most of the rest naming columns no committed manifest documents |
+| Lightdash | [lightdash/](lightdash/README.md), 11 repositories, 1,722 links (Phase 9) | 8.9% missed, with no false positives, and 4 of the 5 rightly unknown links unknown. One repository holds 1,142 of the links; without it, 26.0% missed. 91 of the 153 misses are tables of models with no Lightdash `meta` (D-i). Columns: 1,532 of 1,636 fields right |
+| Power BI | [powerbi/](powerbi/README.md), 11 repositories, 646 links (Phase 9) | 32.2% missed, with 4 false positives (0.6%). Three repositories read through connectors the reader does not read and hold 139 of the 208 misses; without them, 13.9% missed. Columns: 555 of 1,355 fields right |
 
 ## A tool's folder
 
@@ -21,6 +24,7 @@ Each reader is measured on repositories it was not built from. The repositories 
   - `SCANS`, how to scan a repository: first the scan that measures the reader, then any others;
   - `GROUP`, the label field the results are broken down by;
   - `score(label, scan)`, each labelled link's outcome, and what was found that no label expects.
+- `targets.json`, for a reader that links to the dbt manifest (Phase 9): each dbt project's committed manifest, or the target it builds into, with where that was found.
 
 `score.py` holds what every reader shares:
 - Fetching the repositories.
@@ -31,13 +35,18 @@ Each reader is measured on repositories it was not built from. The repositories 
   - `unknown_legit`, an unknown where only unknown is right;
   - false positives.
 - The miss rate, also without the labels marked `UNSURE:`.
+- For labels that map fields to dbt columns, how many fields read the labelled columns, and why the others do not.
 - Pooling the repositories into one result.
+
+The readers of BI consumers (Phase 9) link their files to the dbt manifest's relations, columns and `meta`, so two more files serve them:
+- [dbt_files.py](dbt_files.py) writes the manifest `dbt parse` would write from a project's files, with its `targets.json` entry, since most repositories commit none and none is run.
+- [bi.py](bi.py) indexes it as the extension does, runs the reader and its linker over it, and scores what the linker leaves in the graph.
 
 A phase that adds a reader adds its folder. It labels the corpus during the phase before, and freezes the reader, recording its hash, before scoring it.
 
 ## Running it
 
-The repositories are data. They are fetched at a pinned commit, with hooks off and without submodules or LFS, into `corpus/<tool>/work/`, which git ignores. They are read only as text and syntax: nothing from them is imported, executed or installed. They need the network, so the corpora are scored by hand, not in CI. CI runs the scorer's own tests, on a fixture (`packages/core/tests/test_corpus_score.py`).
+The repositories are data. They are fetched at a pinned commit, with hooks off and without submodules or LFS, into `corpus/<tool>/work/`, which git ignores. They are read only as text and syntax: nothing from them is imported, executed or installed. They need the network, so the corpora are scored by hand, not in CI. CI runs the scorer's own tests, on fixtures: `packages/core/tests/test_corpus_score.py`, and one file per tool, `test_corpus_score_<tool>.py`, on impact-shop.
 
 ```sh
 export UV_PYTHON_PREFERENCE=only-managed

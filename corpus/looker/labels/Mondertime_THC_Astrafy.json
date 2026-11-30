@@ -1,0 +1,62 @@
+{
+ "repo": "Mondertime/THC_Astrafy",
+ "url": "https://github.com/Mondertime/THC_Astrafy",
+ "sha": "8224053a27bd81cbb066e6effd3082abe4148938",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": ["looker"],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "dbt_projects": ["thc_astrafy"],
+ "lookml_projects": ["looker"],
+ "out_of_scope": [],
+ "links": [
+  {
+   "id": "view:orders_full",
+   "unit": "view",
+   "name": "orders_full",
+   "file": "looker/orders.view.lkml",
+   "line": 1,
+   "nodes": ["orders_full"],
+   "other_nodes": [],
+   "fields": {
+    "order_id": [{"node": "orders_full", "column": "order_id"}],
+    "customer_id": [{"node": "orders_full", "column": "customer_id"}],
+    "order_date": [{"node": "orders_full", "column": "order_date"}],
+    "order_segment": [{"node": "orders_full", "column": "order_segment"}],
+    "previous_order_count": [{"node": "orders_full", "column": "previous_order_count"}],
+    "total_products": [{"node": "orders_full", "column": "total_products"}],
+    "year": [{"node": "orders_full", "column": "order_date"}],
+    "month": [{"node": "orders_full", "column": "order_date"}],
+    "total_orders": [{"node": "orders_full", "column": "order_id"}],
+    "avg_products_per_order": [{"node": "orders_full", "column": "total_products"}],
+    "vip_orders": [{"node": "orders_full", "column": "order_id"}, {"node": "orders_full", "column": "order_segment"}],
+    "new_orders": [{"node": "orders_full", "column": "order_id"}, {"node": "orders_full", "column": "order_segment"}],
+    "returning_orders": [{"node": "orders_full", "column": "order_id"}, {"node": "orders_full", "column": "order_segment"}]
+   },
+   "views": [],
+   "explores": [],
+   "lookml_model": null,
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "sql_table_name dbt_thc.orders_full: model orders_full (thc_astrafy/models/marts/orders_full.sql), whose relation is named orders_full, in the target schema, which no committed profiles.yml gives"
+  },
+  {
+   "id": "explore:orders.orders_full",
+   "unit": "explore",
+   "name": "orders_full",
+   "file": "looker/orders.model.lkml",
+   "line": 5,
+   "nodes": ["orders_full"],
+   "other_nodes": [],
+   "fields": {},
+   "views": ["orders_full"],
+   "explores": [],
+   "lookml_model": "orders",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "base view orders_full; nodes are the union of those views' nodes"
+  }
+ ]
+}

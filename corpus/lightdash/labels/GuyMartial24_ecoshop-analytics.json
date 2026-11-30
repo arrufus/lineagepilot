@@ -1,0 +1,2016 @@
+{
+ "repo": "GuyMartial24/ecoshop-analytics",
+ "url": "https://github.com/GuyMartial24/ecoshop-analytics",
+ "sha": "54406490731f6a839d551ea15ec88e3c4271dfcc",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "dbt_project",
+   "lightdash"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "dbt_project"
+ ],
+ "lightdash_content": [
+  "lightdash/charts",
+  "lightdash/dashboards"
+ ],
+ "out_of_scope": [
+  {
+   "file": "dbt_project/seeds/_seeds.yml",
+   "what": "seed order_status_mapping has YAML columns, so Lightdash compiles it as a table for joins, but a seed never gets an explore; no join uses it; not labelled as a table"
+  },
+  {
+   "file": "dbt_project/snapshots/snap_customers.yml",
+   "what": "a snapshot, never a Lightdash table"
+  },
+  {
+   "file": "dbt_project/packages.yml",
+   "what": "installed packages (elementary and dbt_utils) are not committed; elementary's models would become tables but are not in the repository"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:int_order_items_enriched",
+   "unit": "table",
+   "name": "int_order_items_enriched",
+   "file": "dbt_project/models/intermediate/_int__models.yml",
+   "line": 4,
+   "nodes": [
+    "int_order_items_enriched"
+   ],
+   "columns": [
+    "order_item_id",
+    "discount_rate"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/intermediate/int_order_items_enriched.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_orders_enriched",
+   "unit": "table",
+   "name": "int_orders_enriched",
+   "file": "dbt_project/models/intermediate/_int__models.yml",
+   "line": 28,
+   "nodes": [
+    "int_orders_enriched"
+   ],
+   "columns": [
+    "order_id",
+    "item_count"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/intermediate/int_orders_enriched.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_postal_city_communes",
+   "unit": "table",
+   "name": "int_postal_city_communes",
+   "file": "dbt_project/models/intermediate/_int__models.yml",
+   "line": 44,
+   "nodes": [
+    "int_postal_city_communes"
+   ],
+   "columns": [
+    "commune_code"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/intermediate/int_postal_city_communes.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_customers_geolocated",
+   "unit": "table",
+   "name": "int_customers_geolocated",
+   "file": "dbt_project/models/intermediate/_int__models.yml",
+   "line": 57,
+   "nodes": [
+    "int_customers_geolocated"
+   ],
+   "columns": [
+    "customer_id",
+    "commune_code"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/intermediate/int_customers_geolocated.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_dvf_sales",
+   "unit": "table",
+   "name": "int_dvf_sales",
+   "file": "dbt_project/models/intermediate/_int__models.yml",
+   "line": 73,
+   "nodes": [
+    "int_dvf_sales"
+   ],
+   "columns": [
+    "mutation_id",
+    "sale_category",
+    "price_per_m2"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/intermediate/int_dvf_sales.sql, enabled and not ephemeral, with 3 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_communes",
+   "unit": "table",
+   "name": "dim_communes",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 7,
+   "nodes": [
+    "dim_communes"
+   ],
+   "columns": [
+    "commune_code",
+    "commune_name",
+    "commune_type",
+    "is_municipal_district",
+    "department_code",
+    "department_name",
+    "region_code",
+    "region_name",
+    "population",
+    "area_hectares",
+    "latitude",
+    "longitude"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/dim_communes.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_products",
+   "unit": "table",
+   "name": "dim_products",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 82,
+   "nodes": [
+    "dim_products"
+   ],
+   "columns": [
+    "product_id",
+    "product_name",
+    "product_category",
+    "list_price_incl_vat",
+    "list_price_excl_vat",
+    "unit_cost",
+    "unit_margin"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/dim_products.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_customers",
+   "unit": "table",
+   "name": "dim_customers",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 140,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    "customer_id",
+    "customer_display_name",
+    "customer_segment",
+    "commune_code",
+    "postal_code",
+    "customer_created_at",
+    "first_order_date",
+    "last_order_date",
+    "order_count",
+    "lifetime_revenue_incl_vat",
+    "lifetime_margin"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/dim_customers.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:dim_customers.customer_count",
+   "unit": "metric",
+   "name": "customer_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 161,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column customer_id, no sql, so it aggregates the column's dimension sql; reads dim_customers.customer_id"
+  },
+  {
+   "id": "metric:dim_customers.avg_order_count",
+   "unit": "metric",
+   "name": "avg_order_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 218,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "order_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column order_count, no sql, so it aggregates the column's dimension sql; reads dim_customers.order_count"
+  },
+  {
+   "id": "metric:dim_customers.total_lifetime_revenue",
+   "unit": "metric",
+   "name": "total_lifetime_revenue",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 229,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "lifetime_revenue_incl_vat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column lifetime_revenue_incl_vat, no sql, so it aggregates the column's dimension sql; reads dim_customers.lifetime_revenue_incl_vat"
+  },
+  {
+   "id": "join:dim_customers.dim_communes",
+   "unit": "join",
+   "name": "dim_communes",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 148,
+   "nodes": [
+    "dim_communes",
+    "dim_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_communes",
+     "column": "commune_code"
+    },
+    {
+     "node": "dim_customers",
+     "column": "commune_code"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_customers: joins dim_communes; sql_on reads dim_communes.commune_code, dim_customers.commune_code"
+  },
+  {
+   "id": "table:dim_customers_history",
+   "unit": "table",
+   "name": "dim_customers_history",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 241,
+   "nodes": [
+    "dim_customers_history"
+   ],
+   "columns": [
+    "customer_version_id",
+    "customer_id",
+    "customer_segment",
+    "commune_code",
+    "valid_from",
+    "valid_to",
+    "is_current"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/dim_customers_history.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:dim_customers_history.version_count",
+   "unit": "metric",
+   "name": "version_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 259,
+   "nodes": [
+    "dim_customers_history"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers_history",
+     "column": "customer_version_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column customer_version_id, no sql, so it aggregates the column's dimension sql; reads dim_customers_history.customer_version_id"
+  },
+  {
+   "id": "table:fct_orders",
+   "unit": "table",
+   "name": "fct_orders",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 307,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    "order_id",
+    "customer_id",
+    "customer_version_id",
+    "customer_segment_at_order",
+    "commune_code",
+    "order_date",
+    "ordered_at",
+    "updated_at",
+    "order_status",
+    "order_status_label",
+    "is_revenue",
+    "is_final",
+    "item_count",
+    "total_quantity",
+    "gross_amount_incl_vat",
+    "discount_amount",
+    "net_amount_incl_vat",
+    "net_amount_excl_vat",
+    "cost_amount",
+    "margin_amount"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/fct_orders.sql, enabled and not ephemeral, with 20 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_orders.revenue_order_count",
+   "unit": "metric",
+   "name": "revenue_order_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 349,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_orders",
+     "column": "order_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column order_id, no sql, so it aggregates the column's dimension sql; reads fct_orders.is_revenue, fct_orders.order_id; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.active_customer_count",
+   "unit": "metric",
+   "name": "active_customer_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 368,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "customer_id"
+    },
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column customer_id, no sql, so it aggregates the column's dimension sql; reads fct_orders.customer_id, fct_orders.is_revenue; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.total_discount",
+   "unit": "metric",
+   "name": "total_discount",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 479,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "discount_amount"
+    },
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column discount_amount, no sql, so it aggregates the column's dimension sql; reads fct_orders.discount_amount, fct_orders.is_revenue; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.revenue_incl_vat",
+   "unit": "metric",
+   "name": "revenue_incl_vat",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 495,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_orders",
+     "column": "net_amount_incl_vat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column net_amount_incl_vat, no sql, so it aggregates the column's dimension sql; reads fct_orders.is_revenue, fct_orders.net_amount_incl_vat; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.average_basket",
+   "unit": "metric",
+   "name": "average_basket",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 502,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_orders",
+     "column": "net_amount_incl_vat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column net_amount_incl_vat, no sql, so it aggregates the column's dimension sql; reads fct_orders.is_revenue, fct_orders.net_amount_incl_vat; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.revenue_excl_vat",
+   "unit": "metric",
+   "name": "revenue_excl_vat",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 517,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_orders",
+     "column": "net_amount_excl_vat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column net_amount_excl_vat, no sql, so it aggregates the column's dimension sql; reads fct_orders.is_revenue, fct_orders.net_amount_excl_vat; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.margin",
+   "unit": "metric",
+   "name": "margin",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 538,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_orders",
+     "column": "margin_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column margin_amount, no sql, so it aggregates the column's dimension sql; reads fct_orders.is_revenue, fct_orders.margin_amount; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_orders.margin_rate",
+   "unit": "metric",
+   "name": "margin_rate",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 545,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_orders",
+     "column": "margin_amount"
+    },
+    {
+     "node": "fct_orders",
+     "column": "net_amount_excl_vat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (number) on column margin_amount; reads fct_orders.is_revenue, fct_orders.margin_amount, fct_orders.net_amount_excl_vat"
+  },
+  {
+   "id": "join:fct_orders.dim_customers",
+   "unit": "join",
+   "name": "dim_customers",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 317,
+   "nodes": [
+    "dim_customers",
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_id"
+    },
+    {
+     "node": "fct_orders",
+     "column": "customer_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_orders: joins dim_customers; sql_on reads dim_customers.customer_id, fct_orders.customer_id"
+  },
+  {
+   "id": "join:fct_orders.dim_communes",
+   "unit": "join",
+   "name": "dim_communes",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 321,
+   "nodes": [
+    "dim_communes",
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "dim_communes",
+     "column": "commune_code"
+    },
+    {
+     "node": "fct_orders",
+     "column": "commune_code"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_orders: joins dim_communes; sql_on reads dim_communes.commune_code, fct_orders.commune_code"
+  },
+  {
+   "id": "table:fct_order_items",
+   "unit": "table",
+   "name": "fct_order_items",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 552,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    "order_item_id",
+    "order_id",
+    "customer_id",
+    "product_id",
+    "order_date",
+    "order_status",
+    "is_revenue",
+    "quantity",
+    "unit_price",
+    "discount_rate",
+    "net_amount_incl_vat",
+    "margin_amount"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/fct_order_items.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_order_items.units_sold",
+   "unit": "metric",
+   "name": "units_sold",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 619,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "quantity"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column quantity, no sql, so it aggregates the column's dimension sql; reads fct_order_items.is_revenue, fct_order_items.quantity; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_order_items.item_revenue_incl_vat",
+   "unit": "metric",
+   "name": "item_revenue_incl_vat",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 642,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "net_amount_incl_vat"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column net_amount_incl_vat, no sql, so it aggregates the column's dimension sql; reads fct_order_items.is_revenue, fct_order_items.net_amount_incl_vat; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_order_items.item_margin",
+   "unit": "metric",
+   "name": "item_margin",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 655,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_revenue"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "margin_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column margin_amount, no sql, so it aggregates the column's dimension sql; reads fct_order_items.is_revenue, fct_order_items.margin_amount; its filters read their dimensions' columns"
+  },
+  {
+   "id": "join:fct_order_items.dim_products",
+   "unit": "join",
+   "name": "dim_products",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 558,
+   "nodes": [
+    "dim_products",
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "dim_products",
+     "column": "product_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "product_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_order_items: joins dim_products; sql_on reads dim_products.product_id, fct_order_items.product_id"
+  },
+  {
+   "id": "table:fct_dvf_sales",
+   "unit": "table",
+   "name": "fct_dvf_sales",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 663,
+   "nodes": [
+    "fct_dvf_sales"
+   ],
+   "columns": [
+    "mutation_id",
+    "mutation_date",
+    "mutation_type",
+    "sale_category",
+    "commune_code",
+    "department_code",
+    "property_value",
+    "dwelling_count",
+    "dwelling_area_m2",
+    "room_count",
+    "price_per_m2",
+    "is_reference_sale",
+    "is_price_outlier",
+    "latitude",
+    "longitude",
+    "source_file"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/fct_dvf_sales.sql, enabled and not ephemeral, with 16 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_dvf_sales.sale_count",
+   "unit": "metric",
+   "name": "sale_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 684,
+   "nodes": [
+    "fct_dvf_sales"
+   ],
+   "columns": [
+    {
+     "node": "fct_dvf_sales",
+     "column": "mutation_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column mutation_id, no sql, so it aggregates the column's dimension sql; reads fct_dvf_sales.mutation_id"
+  },
+  {
+   "id": "metric:fct_dvf_sales.total_property_value",
+   "unit": "metric",
+   "name": "total_property_value",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 727,
+   "nodes": [
+    "fct_dvf_sales"
+   ],
+   "columns": [
+    {
+     "node": "fct_dvf_sales",
+     "column": "property_value"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column property_value, no sql, so it aggregates the column's dimension sql; reads fct_dvf_sales.property_value"
+  },
+  {
+   "id": "metric:fct_dvf_sales.median_price_per_m2",
+   "unit": "metric",
+   "name": "median_price_per_m2",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 759,
+   "nodes": [
+    "fct_dvf_sales"
+   ],
+   "columns": [
+    {
+     "node": "fct_dvf_sales",
+     "column": "is_price_outlier"
+    },
+    {
+     "node": "fct_dvf_sales",
+     "column": "is_reference_sale"
+    },
+    {
+     "node": "fct_dvf_sales",
+     "column": "price_per_m2"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (median) on column price_per_m2, no sql, so it aggregates the column's dimension sql; reads fct_dvf_sales.is_price_outlier, fct_dvf_sales.is_reference_sale, fct_dvf_sales.price_per_m2; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_dvf_sales.average_price_per_m2",
+   "unit": "metric",
+   "name": "average_price_per_m2",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 767,
+   "nodes": [
+    "fct_dvf_sales"
+   ],
+   "columns": [
+    {
+     "node": "fct_dvf_sales",
+     "column": "is_price_outlier"
+    },
+    {
+     "node": "fct_dvf_sales",
+     "column": "is_reference_sale"
+    },
+    {
+     "node": "fct_dvf_sales",
+     "column": "price_per_m2"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column price_per_m2, no sql, so it aggregates the column's dimension sql; reads fct_dvf_sales.is_price_outlier, fct_dvf_sales.is_reference_sale, fct_dvf_sales.price_per_m2; its filters read their dimensions' columns"
+  },
+  {
+   "id": "join:fct_dvf_sales.dim_communes",
+   "unit": "join",
+   "name": "dim_communes",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 671,
+   "nodes": [
+    "dim_communes",
+    "fct_dvf_sales"
+   ],
+   "columns": [
+    {
+     "node": "dim_communes",
+     "column": "commune_code"
+    },
+    {
+     "node": "fct_dvf_sales",
+     "column": "commune_code"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_dvf_sales: joins dim_communes; sql_on reads dim_communes.commune_code, fct_dvf_sales.commune_code"
+  },
+  {
+   "id": "table:fct_data_quality_tests",
+   "unit": "table",
+   "name": "fct_data_quality_tests",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 803,
+   "nodes": [
+    "fct_data_quality_tests"
+   ],
+   "columns": [
+    "test_result_id",
+    "detected_at",
+    "test_date",
+    "test_name",
+    "test_type",
+    "schema_name",
+    "table_name",
+    "column_name",
+    "status",
+    "failures"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/fct_data_quality_tests.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_data_quality_tests.test_run_count",
+   "unit": "metric",
+   "name": "test_run_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 818,
+   "nodes": [
+    "fct_data_quality_tests"
+   ],
+   "columns": [
+    {
+     "node": "fct_data_quality_tests",
+     "column": "test_result_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column test_result_id, no sql, so it aggregates the column's dimension sql; reads fct_data_quality_tests.test_result_id"
+  },
+  {
+   "id": "metric:fct_data_quality_tests.failed_test_count",
+   "unit": "metric",
+   "name": "failed_test_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 864,
+   "nodes": [
+    "fct_data_quality_tests"
+   ],
+   "columns": [
+    {
+     "node": "fct_data_quality_tests",
+     "column": "status"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column status, no sql, so it aggregates the column's dimension sql; reads fct_data_quality_tests.status; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fct_data_quality_tests.warning_test_count",
+   "unit": "metric",
+   "name": "warning_test_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 869,
+   "nodes": [
+    "fct_data_quality_tests"
+   ],
+   "columns": [
+    {
+     "node": "fct_data_quality_tests",
+     "column": "status"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column status, no sql, so it aggregates the column's dimension sql; reads fct_data_quality_tests.status; its filters read their dimensions' columns"
+  },
+  {
+   "id": "table:fct_pipeline_loads",
+   "unit": "table",
+   "name": "fct_pipeline_loads",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 880,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [
+    "pipeline_load_id",
+    "pipeline",
+    "load_id",
+    "inserted_at",
+    "load_date",
+    "is_success",
+    "orders_rows",
+    "customers_rows"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/marts/fct_pipeline_loads.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_pipeline_loads.load_count",
+   "unit": "metric",
+   "name": "load_count",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 895,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline_loads",
+     "column": "pipeline_load_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column pipeline_load_id, no sql, so it aggregates the column's dimension sql; reads fct_pipeline_loads.pipeline_load_id"
+  },
+  {
+   "id": "metric:fct_pipeline_loads.last_load_at",
+   "unit": "metric",
+   "name": "last_load_at",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 915,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline_loads",
+     "column": "inserted_at"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column inserted_at, no sql, so it aggregates the column's dimension sql; reads fct_pipeline_loads.inserted_at"
+  },
+  {
+   "id": "metric:fct_pipeline_loads.total_orders_rows",
+   "unit": "metric",
+   "name": "total_orders_rows",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 935,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline_loads",
+     "column": "orders_rows"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column orders_rows, no sql, so it aggregates the column's dimension sql; reads fct_pipeline_loads.orders_rows"
+  },
+  {
+   "id": "metric:fct_pipeline_loads.total_customers_rows",
+   "unit": "metric",
+   "name": "total_customers_rows",
+   "file": "dbt_project/models/marts/_marts.yml",
+   "line": 944,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [
+    {
+     "node": "fct_pipeline_loads",
+     "column": "customers_rows"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column customers_rows, no sql, so it aggregates the column's dimension sql; reads fct_pipeline_loads.customers_rows"
+  },
+  {
+   "id": "table:stg_dvf__mutations",
+   "unit": "table",
+   "name": "stg_dvf__mutations",
+   "file": "dbt_project/models/staging/dvf/_dvf__models.yml",
+   "line": 4,
+   "nodes": [
+    "stg_dvf__mutations"
+   ],
+   "columns": [
+    "mutation_id",
+    "mutation_date",
+    "mutation_type",
+    "commune_code",
+    "is_dwelling"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/dvf/stg_dvf__mutations.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_ecoshop__customers",
+   "unit": "table",
+   "name": "stg_ecoshop__customers",
+   "file": "dbt_project/models/staging/ecoshop/_ecoshop__models.yml",
+   "line": 4,
+   "nodes": [
+    "stg_ecoshop__customers"
+   ],
+   "columns": [
+    "customer_id",
+    "email",
+    "customer_segment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/ecoshop/stg_ecoshop__customers.sql, enabled and not ephemeral, with 3 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_ecoshop__orders",
+   "unit": "table",
+   "name": "stg_ecoshop__orders",
+   "file": "dbt_project/models/staging/ecoshop/_ecoshop__models.yml",
+   "line": 23,
+   "nodes": [
+    "stg_ecoshop__orders"
+   ],
+   "columns": [
+    "order_id",
+    "customer_id",
+    "order_status"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/ecoshop/stg_ecoshop__orders.sql, enabled and not ephemeral, with 3 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_ecoshop__order_items",
+   "unit": "table",
+   "name": "stg_ecoshop__order_items",
+   "file": "dbt_project/models/staging/ecoshop/_ecoshop__models.yml",
+   "line": 46,
+   "nodes": [
+    "stg_ecoshop__order_items"
+   ],
+   "columns": [
+    "order_item_id",
+    "order_id",
+    "product_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/ecoshop/stg_ecoshop__order_items.sql, enabled and not ephemeral, with 3 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_ecoshop__products",
+   "unit": "table",
+   "name": "stg_ecoshop__products",
+   "file": "dbt_project/models/staging/ecoshop/_ecoshop__models.yml",
+   "line": 69,
+   "nodes": [
+    "stg_ecoshop__products"
+   ],
+   "columns": [
+    "product_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/ecoshop/stg_ecoshop__products.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_geo__communes",
+   "unit": "table",
+   "name": "stg_geo__communes",
+   "file": "dbt_project/models/staging/geo/_geo__models.yml",
+   "line": 4,
+   "nodes": [
+    "stg_geo__communes"
+   ],
+   "columns": [
+    "commune_code",
+    "department_code",
+    "latitude",
+    "longitude"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/geo/stg_geo__communes.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_geo__commune_postal_codes",
+   "unit": "table",
+   "name": "stg_geo__commune_postal_codes",
+   "file": "dbt_project/models/staging/geo/_geo__models.yml",
+   "line": 31,
+   "nodes": [
+    "stg_geo__commune_postal_codes"
+   ],
+   "columns": [
+    "commune_postal_code_id",
+    "commune_code",
+    "postal_code"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/geo/stg_geo__commune_postal_codes.sql, enabled and not ephemeral, with 3 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_geo__departments",
+   "unit": "table",
+   "name": "stg_geo__departments",
+   "file": "dbt_project/models/staging/geo/_geo__models.yml",
+   "line": 55,
+   "nodes": [
+    "stg_geo__departments"
+   ],
+   "columns": [
+    "department_code",
+    "region_code"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/geo/stg_geo__departments.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_geo__regions",
+   "unit": "table",
+   "name": "stg_geo__regions",
+   "file": "dbt_project/models/staging/geo/_geo__models.yml",
+   "line": 68,
+   "nodes": [
+    "stg_geo__regions"
+   ],
+   "columns": [
+    "region_code"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt_project/models/staging/geo/stg_geo__regions.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "chart:ca-mensuel",
+   "unit": "chart",
+   "name": "ca-mensuel",
+   "file": "lightdash/charts/ca-mensuel.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_order_date_month": {
+     "node": "fct_orders",
+     "column": "order_date"
+    },
+    "fct_orders_revenue_incl_vat": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "net_amount_incl_vat"
+     }
+    ],
+    "fct_orders_margin": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "margin_amount"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:ca-par-commune",
+   "unit": "chart",
+   "name": "ca-par-commune",
+   "file": "lightdash/charts/ca-par-commune.yml",
+   "line": 1,
+   "nodes": [
+    "dim_communes",
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_communes_commune_name": {
+     "node": "dim_communes",
+     "column": "commune_name"
+    },
+    "dim_communes_latitude": {
+     "node": "dim_communes",
+     "column": "latitude"
+    },
+    "dim_communes_longitude": {
+     "node": "dim_communes",
+     "column": "longitude"
+    },
+    "fct_orders_revenue_incl_vat": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "net_amount_incl_vat"
+     }
+    ],
+    "fct_orders_revenue_order_count": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "order_id"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_communes']"
+  },
+  {
+   "id": "chart:ca-par-segment",
+   "unit": "chart",
+   "name": "ca-par-segment",
+   "file": "lightdash/charts/ca-par-segment.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_customer_segment_at_order": {
+     "node": "fct_orders",
+     "column": "customer_segment_at_order"
+    },
+    "fct_orders_revenue_incl_vat": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "net_amount_incl_vat"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:ca-ttc",
+   "unit": "chart",
+   "name": "ca-ttc",
+   "file": "lightdash/charts/ca-ttc.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_revenue_incl_vat": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "net_amount_incl_vat"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:clients-par-segmen",
+   "unit": "chart",
+   "name": "clients-par-segmen",
+   "file": "lightdash/charts/clients-par-segmen.yml",
+   "line": 1,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_customers_customer_segment": {
+     "node": "dim_customers",
+     "column": "customer_segment"
+    },
+    "dim_customers_customer_count": {
+     "node": "dim_customers",
+     "column": "customer_id"
+    }
+   },
+   "explore": "dim_customers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_customers; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:commandes-par-client",
+   "unit": "chart",
+   "name": "commandes-par-client",
+   "file": "lightdash/charts/commandes-par-client.yml",
+   "line": 1,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_customers_avg_order_count": {
+     "node": "dim_customers",
+     "column": "order_count"
+    }
+   },
+   "explore": "dim_customers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_customers; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:commandes-par-segment-et-par-mois",
+   "unit": "chart",
+   "name": "commandes-par-segment-et-par-mois",
+   "file": "lightdash/charts/commandes-par-segment-et-par-mois.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_order_date_month": {
+     "node": "fct_orders",
+     "column": "order_date"
+    },
+    "fct_orders_customer_segment_at_order": {
+     "node": "fct_orders",
+     "column": "customer_segment_at_order"
+    },
+    "fct_orders_revenue_order_count": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "order_id"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:commandes",
+   "unit": "chart",
+   "name": "commandes",
+   "file": "lightdash/charts/commandes.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_revenue_order_count": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "order_id"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:dernier-chargement",
+   "unit": "chart",
+   "name": "dernier-chargement",
+   "file": "lightdash/charts/dernier-chargement.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_pipeline_loads_pipeline": {
+     "node": "fct_pipeline_loads",
+     "column": "pipeline"
+    },
+    "fct_pipeline_loads_last_load_at": {
+     "node": "fct_pipeline_loads",
+     "column": "inserted_at"
+    },
+    "fct_pipeline_loads_is_success": {
+     "node": "fct_pipeline_loads",
+     "column": "is_success"
+    }
+   },
+   "explore": "fct_pipeline_loads",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_pipeline_loads; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:panier-moyen-ttc",
+   "unit": "chart",
+   "name": "panier-moyen-ttc",
+   "file": "lightdash/charts/panier-moyen-ttc.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_average_basket": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "net_amount_incl_vat"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:prix-au-m-par-commune",
+   "unit": "chart",
+   "name": "prix-au-m-par-commune",
+   "file": "lightdash/charts/prix-au-m-par-commune.yml",
+   "line": 1,
+   "nodes": [
+    "dim_communes",
+    "fct_dvf_sales"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_communes_commune_name": {
+     "node": "dim_communes",
+     "column": "commune_name"
+    },
+    "dim_communes_latitude": {
+     "node": "dim_communes",
+     "column": "latitude"
+    },
+    "dim_communes_longitude": {
+     "node": "dim_communes",
+     "column": "longitude"
+    },
+    "fct_dvf_sales_median_price_per_m2": [
+     {
+      "node": "fct_dvf_sales",
+      "column": "is_price_outlier"
+     },
+     {
+      "node": "fct_dvf_sales",
+      "column": "is_reference_sale"
+     },
+     {
+      "node": "fct_dvf_sales",
+      "column": "price_per_m2"
+     }
+    ],
+    "fct_dvf_sales_sale_count": {
+     "node": "fct_dvf_sales",
+     "column": "mutation_id"
+    }
+   },
+   "explore": "fct_dvf_sales",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_dvf_sales; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_communes']"
+  },
+  {
+   "id": "chart:prix-au-m-par-d-partement",
+   "unit": "chart",
+   "name": "prix-au-m-par-d-partement",
+   "file": "lightdash/charts/prix-au-m-par-d-partement.yml",
+   "line": 1,
+   "nodes": [
+    "fct_dvf_sales"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_dvf_sales_department_code": {
+     "node": "fct_dvf_sales",
+     "column": "department_code"
+    },
+    "fct_dvf_sales_sale_category": {
+     "node": "fct_dvf_sales",
+     "column": "sale_category"
+    },
+    "fct_dvf_sales_median_price_per_m2": [
+     {
+      "node": "fct_dvf_sales",
+      "column": "is_price_outlier"
+     },
+     {
+      "node": "fct_dvf_sales",
+      "column": "is_reference_sale"
+     },
+     {
+      "node": "fct_dvf_sales",
+      "column": "price_per_m2"
+     }
+    ]
+   },
+   "explore": "fct_dvf_sales",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_dvf_sales; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:r-partition-du-nombre-de-commandes",
+   "unit": "chart",
+   "name": "r-partition-du-nombre-de-commandes",
+   "file": "lightdash/charts/r-partition-du-nombre-de-commandes.yml",
+   "line": 1,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_customers_order_count": {
+     "node": "dim_customers",
+     "column": "order_count"
+    },
+    "dim_customers_customer_count": {
+     "node": "dim_customers",
+     "column": "customer_id"
+    }
+   },
+   "explore": "dim_customers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_customers; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:taux-de-marge",
+   "unit": "chart",
+   "name": "taux-de-marge",
+   "file": "lightdash/charts/taux-de-marge.yml",
+   "line": 1,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_orders_margin_rate": [
+     {
+      "node": "fct_orders",
+      "column": "is_revenue"
+     },
+     {
+      "node": "fct_orders",
+      "column": "margin_amount"
+     },
+     {
+      "node": "fct_orders",
+      "column": "net_amount_excl_vat"
+     }
+    ]
+   },
+   "explore": "fct_orders",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_orders; 1 field ID from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:tests-en-anomalie",
+   "unit": "chart",
+   "name": "tests-en-anomalie",
+   "file": "lightdash/charts/tests-en-anomalie.yml",
+   "line": 1,
+   "nodes": [
+    "fct_data_quality_tests"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_data_quality_tests_detected_at_hour": {
+     "node": "fct_data_quality_tests",
+     "column": "detected_at"
+    },
+    "fct_data_quality_tests_test_name": {
+     "node": "fct_data_quality_tests",
+     "column": "test_name"
+    },
+    "fct_data_quality_tests_table_name": {
+     "node": "fct_data_quality_tests",
+     "column": "table_name"
+    },
+    "fct_data_quality_tests_column_name": {
+     "node": "fct_data_quality_tests",
+     "column": "column_name"
+    },
+    "fct_data_quality_tests_status": {
+     "node": "fct_data_quality_tests",
+     "column": "status"
+    },
+    "fct_data_quality_tests_failures": {
+     "node": "fct_data_quality_tests",
+     "column": "failures"
+    }
+   },
+   "explore": "fct_data_quality_tests",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_data_quality_tests; 6 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:top-10-clients",
+   "unit": "chart",
+   "name": "top-10-clients",
+   "file": "lightdash/charts/top-10-clients.yml",
+   "line": 1,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_customers_customer_display_name": {
+     "node": "dim_customers",
+     "column": "customer_display_name"
+    },
+    "dim_customers_customer_segment": {
+     "node": "dim_customers",
+     "column": "customer_segment"
+    },
+    "dim_customers_order_count": {
+     "node": "dim_customers",
+     "column": "order_count"
+    },
+    "dim_customers_total_lifetime_revenue": {
+     "node": "dim_customers",
+     "column": "lifetime_revenue_incl_vat"
+    }
+   },
+   "explore": "dim_customers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_customers; 4 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:volumes-ing-r-s-par-jour",
+   "unit": "chart",
+   "name": "volumes-ing-r-s-par-jour",
+   "file": "lightdash/charts/volumes-ing-r-s-par-jour.yml",
+   "line": 1,
+   "nodes": [
+    "fct_pipeline_loads"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_pipeline_loads_load_date_day": {
+     "node": "fct_pipeline_loads",
+     "column": "load_date"
+    },
+    "fct_pipeline_loads_customers_rows": {
+     "node": "fct_pipeline_loads",
+     "column": "customers_rows"
+    },
+    "fct_pipeline_loads_pipeline": {
+     "node": "fct_pipeline_loads",
+     "column": "pipeline"
+    },
+    "fct_pipeline_loads_total_orders_rows": {
+     "node": "fct_pipeline_loads",
+     "column": "orders_rows"
+    },
+    "fct_pipeline_loads_total_customers_rows": {
+     "node": "fct_pipeline_loads",
+     "column": "customers_rows"
+    }
+   },
+   "explore": "fct_pipeline_loads",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_pipeline_loads; 5 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:volution-de-la-qualit",
+   "unit": "chart",
+   "name": "volution-de-la-qualit",
+   "file": "lightdash/charts/volution-de-la-qualit.yml",
+   "line": 1,
+   "nodes": [
+    "fct_data_quality_tests"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_data_quality_tests_test_date_day": {
+     "node": "fct_data_quality_tests",
+     "column": "test_date"
+    },
+    "fct_data_quality_tests_failed_test_count": {
+     "node": "fct_data_quality_tests",
+     "column": "status"
+    },
+    "fct_data_quality_tests_warning_test_count": {
+     "node": "fct_data_quality_tests",
+     "column": "status"
+    }
+   },
+   "explore": "fct_data_quality_tests",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_data_quality_tests; 3 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "dashboard:vue-ex-cutive",
+   "unit": "dashboard",
+   "name": "vue-ex-cutive",
+   "file": "lightdash/dashboards/vue-ex-cutive.yml",
+   "line": 1,
+   "nodes": [
+    "dim_communes",
+    "dim_customers",
+    "fct_data_quality_tests",
+    "fct_dvf_sales",
+    "fct_orders",
+    "fct_pipeline_loads"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "ca-par-commune",
+    "clients-par-segmen",
+    "ca-ttc",
+    "taux-de-marge",
+    "panier-moyen-ttc",
+    "prix-au-m-par-commune",
+    "commandes-par-client",
+    "commandes",
+    "dernier-chargement",
+    "volution-de-la-qualit",
+    "ca-mensuel",
+    "ca-par-segment",
+    "commandes-par-segment-et-par-mois",
+    "volumes-ing-r-s-par-jour",
+    "prix-au-m-par-d-partement",
+    "tests-en-anomalie",
+    "top-10-clients",
+    "r-partition-du-nombre-de-commandes"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "18 chart tiles; nodes are the models its charts reach"
+  }
+ ]
+}

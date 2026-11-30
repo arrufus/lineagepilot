@@ -15,6 +15,7 @@ from lineagepilot_core.readers.registry import READERS
 
 from lineagepilot_lsp import worker
 from lineagepilot_lsp.project import read_project
+from lineagepilot_lsp.readers import ReaderRunner
 from lineagepilot_lsp.server import Options
 from lineagepilot_lsp.watch import ALL_READERS, Change, classify, watchers
 
@@ -108,20 +109,66 @@ class TestOptions:
             "airflow": ["**/dags"],
             "dagster": ["."],
             "fake": ["pipelines"],
+            "lightdash": ["."],
+            "looker": ["."],
+            "powerbi": ["."],
         }
 
     def test_each_reader_has_its_own_option(self, fake):
         options = Options.from_json(
-            {"dagFolders": ["orchestration"], "dagsterPaths": ["defs"], "fakePaths": ["x", 3]}
+            {
+                "dagFolders": ["orchestration"],
+                "dagsterPaths": ["defs"],
+                "fakePaths": ["x", 3],
+                "lookerPaths": ["bi"],
+                "lightdashPaths": ["lightdash"],
+                "powerbiPaths": ["pbi"],
+            }
         )
         assert options.reader_paths == {
             "airflow": ["orchestration"],
             "dagster": ["defs"],
             "fake": ["x"],
+            "lightdash": ["lightdash"],
+            "looker": ["bi"],
+            "powerbi": ["pbi"],
         }
 
     def test_a_malformed_option_keeps_the_default(self, fake):
         assert Options.from_json({"fakePaths": "x"}).reader_paths["fake"] == ["pipelines"]
+
+    def test_a_readers_other_settings(self, fake):
+        """Only those it names in ``settings``, and only strings (task 9.3)."""
+        fake.settings = ("fakeMode",)
+        options = Options.from_json(
+            {"lookerSqlDialect": "bigquery", "fakeMode": 3, "otherSetting": "x"}
+        )
+        assert options.reader_settings == {"looker": {"lookerSqlDialect": "bigquery"}}
+        assert Options.from_json({"fakeMode": "fast"}).reader_settings == {
+            "fake": {"fakeMode": "fast"}
+        }
+        assert Options.from_json({}).reader_settings == {}
+
+
+class TestRunner:
+    def test_it_sends_the_readers_settings(self, project, tmp_path):
+        runner = ReaderRunner(
+            READERS["looker"],
+            project,
+            tmp_path,
+            ["."],
+            tmp_path / "out",
+            lambda: None,
+            settings={"lookerSqlDialect": "snowflake"},
+        )
+        body = runner.request_body(tmp_path / "scan.json")
+        assert body["tool"] == "looker" and body["settings"] == {"lookerSqlDialect": "snowflake"}
+
+    def test_and_none_when_there_are_none(self, project, tmp_path):
+        runner = ReaderRunner(
+            READERS["looker"], project, tmp_path, ["."], tmp_path / "out", lambda: None
+        )
+        assert "settings" not in runner.request_body(tmp_path / "scan.json")
 
 
 class TestWorker:
@@ -150,6 +197,53 @@ class TestWorker:
             "files": ["pipelines/a/x.fake"],
             "manifest": "target/manifest.json",
         }
+
+    def test_a_reader_that_takes_settings_is_given_them(self, fake, tmp_path):
+        fake.settings = ("fakeMode",)
+        fake.read = lambda root, space, paths, manifest, settings=None: {"settings": settings}
+        output = tmp_path / "scan.json"
+        request = {
+            "task": "read",
+            "tool": "fake",
+            "projectDir": str(tmp_path),
+            "workspace": str(tmp_path),
+            "paths": [],
+            "output": str(output),
+            "settings": {"fakeMode": "fast"},
+        }
+        assert self.run(request)[0] == 0
+        assert json.loads(output.read_text()) == {"settings": {"fakeMode": "fast"}}
+
+    def test_one_that_takes_none_is_not(self, fake, tmp_path):
+        output = tmp_path / "scan.json"
+        request = {
+            "task": "read",
+            "tool": "fake",
+            "projectDir": str(tmp_path),
+            "workspace": str(tmp_path),
+            "paths": [],
+            "output": str(output),
+            "settings": {"fakeMode": "fast"},
+        }
+        assert self.run(request)[0] == 0
+        assert json.loads(output.read_text()) == {"files": [], "manifest": None}
+
+    def test_the_looker_dialect_reaches_the_scan(self, tmp_path):
+        (tmp_path / "v.view.lkml").write_text("view: v {\n  sql_table_name: `p.d.t` ;;\n}\n")
+        output = tmp_path / "scan.json"
+        request = {
+            "task": "read",
+            "tool": "looker",
+            "projectDir": str(tmp_path),
+            "workspace": str(tmp_path),
+            "paths": ["."],
+            "output": str(output),
+            "settings": {"lookerSqlDialect": "bigquery"},
+        }
+        assert self.run(request)[0] == 0
+        scan = json.loads(output.read_text())
+        assert scan["dialect"] == "bigquery"
+        assert scan["views"][0]["table"]["reads"][0]["parts"] == ["p", "d", "t"]
 
     def test_a_tool_with_no_reader_fails_with_words(self, tmp_path):
         code, events = self.run({"task": "read", "tool": "nope", "output": str(tmp_path / "x")})

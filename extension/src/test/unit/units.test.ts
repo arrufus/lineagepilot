@@ -62,7 +62,7 @@ function status(overrides: Partial<protocol.Status> = {}): protocol.Status {
 
 const AIRFLOW_READ: protocol.ReaderSummary = {
   tool: 'airflow', analysed: false, reason: 'the DAG files were not analysed', paths: [], files: 0, pipelines: 0, tasks: 0,
-  consumers: 0, links: 0, unknowns: 0, opaqueTasks: 0, problems: [],
+  consumers: 0, links: 0, unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [],
 };
 
 const EXAMPLE_STATUS: protocol.Status = {

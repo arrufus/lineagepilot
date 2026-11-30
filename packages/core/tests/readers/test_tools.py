@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from lineagepilot_core.parsers.data_flow_annotations import PIPELINE_TOOLS
 from lineagepilot_core.readers.registry import READERS
 from lineagepilot_core.readers.tools import (
+    BOUNDARIES,
     TOOL_LABELS,
     counted,
     group_word,
@@ -64,3 +67,11 @@ def test_the_tool_an_id_names():
     assert tool_of_id("model.shop.orders") is None
     assert tool_of_id("metric.shop.revenue") is None  # the semantic layer keeps dbt's IDs
     assert tool_of_id("macros/m.sql") is None
+
+
+def test_each_boundary_is_said_the_same_in_the_extension():
+    """The review's boundary lines (task 9.4) are written by the core and by the review page."""
+    kinds = Path(__file__).resolve().parents[4] / "extension" / "src" / "kinds.ts"
+    text = kinds.read_text(encoding="utf-8")
+    for tool, said in BOUNDARIES.items():
+        assert f"['{tool}', '{said}']" in text

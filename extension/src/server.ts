@@ -35,6 +35,10 @@ export function serverSettings(folder: vscode.Uri) {
     maxArtifactMB: config.get<number>('index.maxArtifactMB', 512),
     dagFolders: config.get<string[]>('airflow.dagFolders', ['**/dags']),
     dagsterPaths: config.get<string[]>('dagster.paths', ['.']),
+    lookerPaths: config.get<string[]>('looker.paths', ['.']),
+    lookerSqlDialect: config.get<string>('looker.sqlDialect', ''),
+    lightdashPaths: config.get<string[]>('lightdash.paths', ['.']),
+    powerbiPaths: config.get<string[]>('powerbi.paths', ['.']),
   };
 }
 

@@ -1,0 +1,94 @@
+"""dbt exposures that name a dashboard a BI reader found (task 9.8)."""
+
+from __future__ import annotations
+
+import pytest
+
+from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
+from lineagepilot_core.readers.exposures import match_exposures
+
+
+def graph_with(*consumers: Node, url: str | None = None) -> MetadataGraph:
+    graph = MetadataGraph()
+    for node in consumers:
+        graph.add_node(node)
+    graph.add_node(Node("exposure.shop.sales", NodeKind.EXPOSURE, "sales", properties={"url": url}))
+    return graph
+
+
+def consumer(node_id: str, tool: str, subkind: str, **properties: str) -> Node:
+    return Node(
+        node_id, NodeKind.CONSUMER, node_id, tool=tool, subkind=subkind, properties=properties
+    )
+
+
+LOOKER = consumer("looker:dashboard.sales_overview", "looker", "dashboard")
+CHART = consumer("lightdash:chart.revenue", "lightdash", "chart")
+BOARD = consumer("lightdash:dashboard.sales", "lightdash", "dashboard")
+PAGE = consumer("powerbi:page.Shop/6c1a3e9b", "powerbi", "page", page="6c1a3e9b")
+
+
+@pytest.mark.parametrize(
+    ("url", "found"),
+    [
+        ("https://shop.looker.com/dashboards/shop::sales_overview", LOOKER.id),
+        ("https://shop.looker.com/dashboards-next/shop::sales_overview?Date=7+days", LOOKER.id),
+        ("https://shop.looker.com/embed/dashboards/shop::sales_overview", LOOKER.id),
+        ("https://shop.looker.com/dashboards/42", None),  # saved in the instance
+        ("https://shop.looker.com/dashboards/shop::elsewhere", None),
+        ("https://app.lightdash.cloud/projects/p-1/saved/revenue/view", CHART.id),
+        ("https://lightdash.shop.com/projects/p-1/dashboards/sales/view", BOARD.id),
+        (
+            "https://app.lightdash.cloud/projects/p/dashboards/0b9c0a46-2f2c-4b7b-9c5e-1f1f1f1f1f1f",
+            None,
+        ),
+        ("https://app.lightdash.cloud/projects/p/spaces/sales", None),
+        ("https://app.powerbi.com/groups/me/reports/r-1/6c1a3e9b?experience=power-bi", PAGE.id),
+        ("https://app.powerbi.com/reportEmbed?reportId=r-1&pageName=6c1a3e9b", PAGE.id),
+        ("https://app.powerbi.com/groups/me/reports/r-1", None),
+        ("https://app.powerbi.com/groups/me/reports/r-1/other", None),
+        ("not a url at all", None),
+        ("http://[::1", None),
+        ("", None),
+    ],
+)
+def test_an_exposures_url(url, found):
+    graph = graph_with(LOOKER, CHART, BOARD, PAGE, url=url)
+    assert match_exposures(graph).get("exposure.shop.sales") == found
+
+
+def test_a_page_name_two_pages_have_matches_neither():
+    other = consumer("powerbi:page.Other/6c1a3e9b", "powerbi", "page", page="6c1a3e9b")
+    graph = graph_with(PAGE, other, url="https://app.powerbi.com/groups/me/reports/r/6c1a3e9b")
+    assert match_exposures(graph) == {}
+
+
+def test_an_exposure_with_no_url_or_a_long_one():
+    assert match_exposures(graph_with(LOOKER)) == {}
+    long = "https://shop.looker.com/dashboards/shop::sales_overview?" + "x" * 3000
+    assert match_exposures(graph_with(LOOKER, url=long)) == {}
+
+
+def test_the_review_makes_one_row_of_them():
+    from lineagepilot_core.analysis.review import _one_row
+
+    url = "https://shop.looker.com/dashboards/shop::sales_overview"
+    graph = graph_with(LOOKER, url=url)
+    graph.nodes["exposure.shop.sales"].owner = "Sales"
+    row = {"owner": None, "sameAs": []}
+    both = [{**row, "id": LOOKER.id}, {**row, "id": "exposure.shop.sales", "owner": "Sales"}]
+    [merged] = _one_row(graph, both)
+    assert merged["id"] == LOOKER.id and merged["owner"] == "Sales"
+    assert merged["sameAs"][0]["kind"] == "exposure"
+    # The change reaches the exposure and not the dashboard: the exposure's row says which it is
+    [kept] = _one_row(graph, [{**row, "id": "exposure.shop.sales", "sameAs": []}])
+    assert kept["sameAs"] == [
+        {
+            "id": LOOKER.id,
+            "name": LOOKER.name,
+            "kind": "consumer",
+            "tool": "looker",
+            "subkind": "dashboard",
+        }
+    ]
+    assert _one_row(graph_with(LOOKER), both) == both

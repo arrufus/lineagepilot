@@ -1,0 +1,38 @@
+table Customers
+	lineageTag: aa226a82-422d-448a-9309-788342180e0a
+
+	column 'Customer ID'
+		dataType: int64
+		formatString: 0
+		lineageTag: 985f532a-3b4b-4543-9fac-cb9952e08717
+		summarizeBy: none
+		sourceColumn: Customer ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Customer Name'
+		dataType: string
+		lineageTag: d1ed4dd3-ea27-4054-afc6-10d4970c36a4
+		summarizeBy: none
+		sourceColumn: Customer Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 30952091-0a27-4cfa-9d71-7bbba17dd60f
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Value.NativeQuery(Snowflake.Databases("xy12345.eu-west-1.snowflakecomputing.com", "COMPUTE_WH", [Implementation="2.0"]){[Name="SHOP_DB"]}[Data], "select c.customer_id as ""Customer ID"", c.customer_name as ""Customer Name"", c.region as ""Region"" from marts.dim_customers c where c.is_current", null, [EnableFolding=true])
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

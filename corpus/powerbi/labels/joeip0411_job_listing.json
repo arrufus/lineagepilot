@@ -1,0 +1,3087 @@
+{
+ "repo": "joeip0411/job_listing",
+ "url": "https://github.com/joeip0411/job_listing",
+ "sha": "053983bc1cb8831a42c7926a02e35440b311f625",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "powerbi"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "report.json",
+  "pbir_version": "4.0",
+  "pbism_version": "4.0",
+  "schemas": []
+ },
+ "dbt_projects": [
+  "airflow/dags/dbt/job_listing"
+ ],
+ "powerbi_projects": [
+  "powerbi"
+ ],
+ "out_of_scope": [
+  {
+   "file": "powerbi/job_listing.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "powerbi/job_listing.Report/CustomVisuals",
+   "what": "a private custom visual package (LongTextViewer)"
+  },
+  {
+   "file": "powerbi/job_listing.Report/report.json",
+   "what": "report-level config and filters (top-level 'filters' and 'config'), outside any page"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:job_listing/DateTableTemplate_95b378d4-27c1-4f23-8703-ee08432dd337",
+   "unit": "table",
+   "name": "DateTableTemplate_95b378d4-27c1-4f23-8703-ee08432dd337",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/DateTableTemplate_95b378d4-27c1-4f23-8703-ee08432dd337.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Power BI's date table template: Calendar(Date(2015,1,1), Date(2015,1,1)) with constant bounds; it reads no model field and no dbt node."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_0668a175-8aac-4a23-a93f-5fb702e86a0f",
+   "unit": "table",
+   "name": "LocalDateTable_0668a175-8aac-4a23-a93f-5fb702e86a0f",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_0668a175-8aac-4a23-a93f-5fb702e86a0f.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_quarter_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_quarter_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_0d6a4e5b-26cb-4984-9521-8a204b5e8365",
+   "unit": "table",
+   "name": "LocalDateTable_0d6a4e5b-26cb-4984-9521-8a204b5e8365",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_0d6a4e5b-26cb-4984-9521-8a204b5e8365.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_year_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_year_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_18bcf159-bca1-4f80-a425-e8ae446049a8",
+   "unit": "table",
+   "name": "LocalDateTable_18bcf159-bca1-4f80-a425-e8ae446049a8",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_18bcf159-bca1-4f80-a425-e8ae446049a8.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_week_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_18e9849d-0e6e-4755-b033-41966f390a1b",
+   "unit": "table",
+   "name": "LocalDateTable_18e9849d-0e6e-4755-b033-41966f390a1b",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_18e9849d-0e6e-4755-b033-41966f390a1b.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_next_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_next_date_day]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_1ccb5d70-8044-4214-9e9c-546990156f9d",
+   "unit": "table",
+   "name": "LocalDateTable_1ccb5d70-8044-4214-9e9c-546990156f9d",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_1ccb5d70-8044-4214-9e9c-546990156f9d.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_year_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_year_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_20111fbf-e923-4a1c-8eb0-725372e6a769",
+   "unit": "table",
+   "name": "LocalDateTable_20111fbf-e923-4a1c-8eb0-725372e6a769",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_20111fbf-e923-4a1c-8eb0-725372e6a769.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_date_day]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_221f68a5-ced6-4eeb-b40f-3fa3d69c9cb8",
+   "unit": "table",
+   "name": "LocalDateTable_221f68a5-ced6-4eeb-b40f-3fa3d69c9cb8",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_221f68a5-ced6-4eeb-b40f-3fa3d69c9cb8.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_week_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_29a23d7c-1feb-40d2-93bb-14bec0cedfed",
+   "unit": "table",
+   "name": "LocalDateTable_29a23d7c-1feb-40d2-93bb-14bec0cedfed",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_29a23d7c-1feb-40d2-93bb-14bec0cedfed.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_week_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_307c98da-ec85-4b96-9a12-6ac4f84299ce",
+   "unit": "table",
+   "name": "LocalDateTable_307c98da-ec85-4b96-9a12-6ac4f84299ce",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_307c98da-ec85-4b96-9a12-6ac4f84299ce.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_iso_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_iso_week_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_4299b8df-44cc-4869-ba46-566db26b61e7",
+   "unit": "table",
+   "name": "LocalDateTable_4299b8df-44cc-4869-ba46-566db26b61e7",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_4299b8df-44cc-4869-ba46-566db26b61e7.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_iso_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_iso_week_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_456a11b7-1464-48ba-9876-f9f23fbe016b",
+   "unit": "table",
+   "name": "LocalDateTable_456a11b7-1464-48ba-9876-f9f23fbe016b",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_456a11b7-1464-48ba-9876-f9f23fbe016b.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_month_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_month_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_4669ed61-9053-43f1-a4d7-feb3c06ff53a",
+   "unit": "table",
+   "name": "LocalDateTable_4669ed61-9053-43f1-a4d7-feb3c06ff53a",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_4669ed61-9053-43f1-a4d7-feb3c06ff53a.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_date_day]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_4ebb7ad6-e1e5-49ad-897f-aa1820ae2750",
+   "unit": "table",
+   "name": "LocalDateTable_4ebb7ad6-e1e5-49ad-897f-aa1820ae2750",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_4ebb7ad6-e1e5-49ad-897f-aa1820ae2750.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_week_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_51c33d8d-f996-4613-bde7-05ac1280bd01",
+   "unit": "table",
+   "name": "LocalDateTable_51c33d8d-f996-4613-bde7-05ac1280bd01",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_51c33d8d-f996-4613-bde7-05ac1280bd01.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_week_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_56724741-d271-44bf-8028-599dd84b9eeb",
+   "unit": "table",
+   "name": "LocalDateTable_56724741-d271-44bf-8028-599dd84b9eeb",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_56724741-d271-44bf-8028-599dd84b9eeb.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_date_day]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_5869278d-1bb5-4a58-947c-53cd40616f3c",
+   "unit": "table",
+   "name": "LocalDateTable_5869278d-1bb5-4a58-947c-53cd40616f3c",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_5869278d-1bb5-4a58-947c-53cd40616f3c.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_year_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_year_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_66bc1c47-5eac-4096-af13-00ef2f6d8ba6",
+   "unit": "table",
+   "name": "LocalDateTable_66bc1c47-5eac-4096-af13-00ef2f6d8ba6",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_66bc1c47-5eac-4096-af13-00ef2f6d8ba6.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_week_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_6a7b69c9-73a1-4834-a50d-8a216118a393",
+   "unit": "table",
+   "name": "LocalDateTable_6a7b69c9-73a1-4834-a50d-8a216118a393",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_6a7b69c9-73a1-4834-a50d-8a216118a393.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_iso_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_iso_week_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_6aac1082-e753-41af-b42b-3510f849c44a",
+   "unit": "table",
+   "name": "LocalDateTable_6aac1082-e753-41af-b42b-3510f849c44a",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_6aac1082-e753-41af-b42b-3510f849c44a.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_month_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_month_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_84aa0dd0-4f94-4765-a63b-c3b599c6cad9",
+   "unit": "table",
+   "name": "LocalDateTable_84aa0dd0-4f94-4765-a63b-c3b599c6cad9",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_84aa0dd0-4f94-4765-a63b-c3b599c6cad9.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_over_year_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_over_year_date_day]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_9366ccd3-9512-4e6a-bc7b-ba432455dccb",
+   "unit": "table",
+   "name": "LocalDateTable_9366ccd3-9512-4e6a-bc7b-ba432455dccb",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_9366ccd3-9512-4e6a-bc7b-ba432455dccb.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_week_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_a22f007f-b666-41d3-bdda-046571bbe734",
+   "unit": "table",
+   "name": "LocalDateTable_a22f007f-b666-41d3-bdda-046571bbe734",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_a22f007f-b666-41d3-bdda-046571bbe734.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_year_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_year_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_a6a90d70-0b10-4f4e-9253-597641289b69",
+   "unit": "table",
+   "name": "LocalDateTable_a6a90d70-0b10-4f4e-9253-597641289b69",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_a6a90d70-0b10-4f4e-9253-597641289b69.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_quarter_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_quarter_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_acc50d93-387e-4ea2-b13c-a4bbdbfeffd6",
+   "unit": "table",
+   "name": "LocalDateTable_acc50d93-387e-4ea2-b13c-a4bbdbfeffd6",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_acc50d93-387e-4ea2-b13c-a4bbdbfeffd6.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_date_day]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_b3ecc28c-789c-464e-b189-5199ba4d8708",
+   "unit": "table",
+   "name": "LocalDateTable_b3ecc28c-789c-464e-b189-5199ba4d8708",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_b3ecc28c-789c-464e-b189-5199ba4d8708.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_month_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_month_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_b5e31d50-dc35-4bc9-9dd7-2ccd9b089a5a",
+   "unit": "table",
+   "name": "LocalDateTable_b5e31d50-dc35-4bc9-9dd7-2ccd9b089a5a",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_b5e31d50-dc35-4bc9-9dd7-2ccd9b089a5a.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_next_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_next_date_day]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_c01c50b4-dd19-4b95-9e14-104199236946",
+   "unit": "table",
+   "name": "LocalDateTable_c01c50b4-dd19-4b95-9e14-104199236946",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_c01c50b4-dd19-4b95-9e14-104199236946.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_iso_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_iso_week_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_c8860c67-24c3-44ac-b018-2fb48cafbd14",
+   "unit": "table",
+   "name": "LocalDateTable_c8860c67-24c3-44ac-b018-2fb48cafbd14",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_c8860c67-24c3-44ac-b018-2fb48cafbd14.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_month_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_month_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_cc1c93c8-55a9-4198-a7f9-7cb00252f275",
+   "unit": "table",
+   "name": "LocalDateTable_cc1c93c8-55a9-4198-a7f9-7cb00252f275",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_cc1c93c8-55a9-4198-a7f9-7cb00252f275.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_month_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_month_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_d15c0181-211d-4994-a337-50fc7e237b80",
+   "unit": "table",
+   "name": "LocalDateTable_d15c0181-211d-4994-a337-50fc7e237b80",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_d15c0181-211d-4994-a337-50fc7e237b80.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_iso_week_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_iso_week_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_da8e8592-0a69-475f-a9d0-b6ce44101f80",
+   "unit": "table",
+   "name": "LocalDateTable_da8e8592-0a69-475f-a9d0-b6ce44101f80",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_da8e8592-0a69-475f-a9d0-b6ce44101f80.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_quarter_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_quarter_end_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_dd38a7b7-4728-4b58-a8d3-9073c10f8e9d",
+   "unit": "table",
+   "name": "LocalDateTable_dd38a7b7-4728-4b58-a8d3-9073c10f8e9d",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_dd38a7b7-4728-4b58-a8d3-9073c10f8e9d.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_month_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_month_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_dd8fb991-6f06-4f9a-a961-598f8b4d3f3f",
+   "unit": "table",
+   "name": "LocalDateTable_dd8fb991-6f06-4f9a-a961-598f8b4d3f3f",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_dd8fb991-6f06-4f9a-a961-598f8b4d3f3f.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_date_day]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_dd9a4efa-b25a-4297-a7dd-f9e6b4ab39f1",
+   "unit": "table",
+   "name": "LocalDateTable_dd9a4efa-b25a-4297-a7dd-f9e6b4ab39f1",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_dd9a4efa-b25a-4297-a7dd-f9e6b4ab39f1.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_week_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_e1b111c6-085f-4032-8416-459bf8274b17",
+   "unit": "table",
+   "name": "LocalDateTable_e1b111c6-085f-4032-8416-459bf8274b17",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_e1b111c6-085f-4032-8416-459bf8274b17.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_prior_year_iso_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_prior_year_iso_week_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_e3fbdd43-6e31-443f-b500-b6de5ba82ad3",
+   "unit": "table",
+   "name": "LocalDateTable_e3fbdd43-6e31-443f-b500-b6de5ba82ad3",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_e3fbdd43-6e31-443f-b500-b6de5ba82ad3.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_iso_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_iso_week_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_e8f3e32c-f98b-4a21-bd12-97627083e328",
+   "unit": "table",
+   "name": "LocalDateTable_e8f3e32c-f98b-4a21-bd12-97627083e328",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_e8f3e32c-f98b-4a21-bd12-97627083e328.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_quarter_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_quarter_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_ec2a10cd-867a-42ea-a9c5-6a1e816f864d",
+   "unit": "table",
+   "name": "LocalDateTable_ec2a10cd-867a-42ea-a9c5-6a1e816f864d",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_ec2a10cd-867a-42ea-a9c5-6a1e816f864d.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_date_day]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_ee4a8943-019a-4885-b0a1-d53ff2389317",
+   "unit": "table",
+   "name": "LocalDateTable_ee4a8943-019a-4885-b0a1-d53ff2389317",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_ee4a8943-019a-4885-b0a1-d53ff2389317.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__extraction_date'[extraction_month_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__extraction_date'[extraction_month_start_date]. It reads the dbt node dim__extraction_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_f554b415-e605-476c-9411-3f386585bdb4",
+   "unit": "table",
+   "name": "LocalDateTable_f554b415-e605-476c-9411-3f386585bdb4",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_f554b415-e605-476c-9411-3f386585bdb4.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_over_year_date_day]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_over_year_date_day]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_f62a45ed-db02-4bf7-9c6b-d476bf7b8908",
+   "unit": "table",
+   "name": "LocalDateTable_f62a45ed-db02-4bf7-9c6b-d476bf7b8908",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_f62a45ed-db02-4bf7-9c6b-d476bf7b8908.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_prior_year_month_end_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_prior_year_month_end_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/LocalDateTable_f6e3129e-3619-46ec-bd81-b25e713fcce9",
+   "unit": "table",
+   "name": "LocalDateTable_f6e3129e-3619-46ec-bd81-b25e713fcce9",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/LocalDateTable_f6e3129e-3619-46ec-bd81-b25e713fcce9.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'dim__ad_creation_date'[ad_creation_iso_week_start_date]: a calculated partition Calendar over MIN/MAX of 'dim__ad_creation_date'[ad_creation_iso_week_start_date]. It reads the dbt node dim__ad_creation_date through that column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:job_listing/Measure Table",
+   "unit": "table",
+   "name": "Measure Table",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A measures-only table: its M partition is an empty Table.FromRows(Json.Document(Binary.Decompress(...))) with its column removed. It reads no dbt node."
+  },
+  {
+   "id": "table:job_listing/brdg__job_skill",
+   "unit": "table",
+   "name": "brdg__job_skill",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/brdg__job_skill.tmdl",
+   "line": 1,
+   "nodes": [
+    "brdg__job_skill",
+    "dim__job_description",
+    "dim__skill",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "job_key": [
+     {
+      "node": "brdg__job_skill",
+      "column": "job_key"
+     }
+    ],
+    "title": [
+     {
+      "node": "dim__job_description",
+      "column": "title"
+     }
+    ],
+    "skill_key": [
+     {
+      "node": "dim__skill",
+      "column": "skill_key"
+     }
+    ],
+    "Skill": [
+     {
+      "node": "dim__skill",
+      "column": "skill"
+     }
+    ],
+    "mention": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Value.NativeQuery(AmazonAthena.Databases(\"Amazon Athena\", ...){[Kind=\"Database\"]}[Data], \"select distinct b.job_key, d.title, s.skill_key, s.skill from brdg__job_skill b join dim__skill s ... join fct__job_listing f ... join dim__job_description d ...\"): the SQL names brdg__job_skill, dim__skill, fct__job_listing and dim__job_description unqualified; they resolve in the DSN's default schema, which the files do not give, but each name is a model of the dbt project (models/dim) and of no other relation in the repository. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). Output columns: job_key from b (brdg__job_skill), title from d (dim__job_description), skill_key and skill from s (dim__skill), then a rename skill -> Skill; fct__job_listing is read only in a join. The calculated column mention is the constant 1."
+  },
+  {
+   "id": "table:job_listing/cal__salary_pct_rank",
+   "unit": "table",
+   "name": "cal__salary_pct_rank",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/cal__salary_pct_rank.tmdl",
+   "line": 1,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "id": [
+     {
+      "node": "fct__job_listing",
+      "column": "id"
+     }
+    ],
+    "job_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "job_key"
+     }
+    ],
+    "salary_max": [
+     {
+      "node": "fct__job_listing",
+      "column": "salary_max"
+     }
+    ],
+    "PCT Rank": [
+     {
+      "node": "fct__job_listing",
+      "column": "salary_max"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Value.NativeQuery(AmazonAthena.Databases(\"Amazon Athena\", ...){[Kind=\"Database\"]}[Data], \"select id, job_key, salary_max, percent_rank() over (order by salary_max) as pct_rank from fct__job_listing where extraction_date_day = (select max(extraction_date_day) from fct__job_listing) and salary_max > 0\"): the SQL names fct__job_listing unqualified; they resolve in the DSN's default schema, which the files do not give, but each name is a model of the dbt project (models/dim) and of no other relation in the repository. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). pct_rank (renamed PCT Rank) is computed from salary_max; extraction_date_day is read only in the filter."
+  },
+  {
+   "id": "table:job_listing/dim__ad_creation_date",
+   "unit": "table",
+   "name": "dim__ad_creation_date",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__ad_creation_date.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__ad_creation_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ad_creation_date_key": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_date_key"
+     }
+    ],
+    "ad_creation_date_day": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_date_day"
+     }
+    ],
+    "ad_creation_prior_date_day": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_date_day"
+     }
+    ],
+    "ad_creation_next_date_day": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_next_date_day"
+     }
+    ],
+    "ad_creation_prior_year_date_day": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_date_day"
+     }
+    ],
+    "ad_creation_prior_year_over_year_date_day": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_over_year_date_day"
+     }
+    ],
+    "ad_creation_day_of_week": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_day_of_week"
+     }
+    ],
+    "ad_creation_day_of_week_iso": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_day_of_week_iso"
+     }
+    ],
+    "ad_creation_day_of_week_name": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_day_of_week_name"
+     }
+    ],
+    "ad_creation_day_of_week_name_short": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_day_of_week_name_short"
+     }
+    ],
+    "ad_creation_day_of_month": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_day_of_month"
+     }
+    ],
+    "ad_creation_day_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_day_of_year"
+     }
+    ],
+    "ad_creation_week_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_week_start_date"
+     }
+    ],
+    "ad_creation_week_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_week_end_date"
+     }
+    ],
+    "ad_creation_prior_year_week_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_week_start_date"
+     }
+    ],
+    "ad_creation_prior_year_week_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_week_end_date"
+     }
+    ],
+    "ad_creation_week_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_week_of_year"
+     }
+    ],
+    "ad_creation_iso_week_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_iso_week_start_date"
+     }
+    ],
+    "ad_creation_iso_week_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_iso_week_end_date"
+     }
+    ],
+    "ad_creation_prior_year_iso_week_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_iso_week_start_date"
+     }
+    ],
+    "ad_creation_prior_year_iso_week_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_iso_week_end_date"
+     }
+    ],
+    "ad_creation_iso_week_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_iso_week_of_year"
+     }
+    ],
+    "ad_creation_prior_year_week_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_week_of_year"
+     }
+    ],
+    "ad_creation_prior_year_iso_week_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_iso_week_of_year"
+     }
+    ],
+    "ad_creation_month_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_month_of_year"
+     }
+    ],
+    "ad_creation_month_name": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_month_name"
+     }
+    ],
+    "ad_creation_month_name_short": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_month_name_short"
+     }
+    ],
+    "ad_creation_month_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_month_start_date"
+     }
+    ],
+    "ad_creation_month_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_month_end_date"
+     }
+    ],
+    "ad_creation_prior_year_month_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_month_start_date"
+     }
+    ],
+    "ad_creation_prior_year_month_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_prior_year_month_end_date"
+     }
+    ],
+    "ad_creation_quarter_of_year": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_quarter_of_year"
+     }
+    ],
+    "ad_creation_quarter_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_quarter_start_date"
+     }
+    ],
+    "ad_creation_quarter_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_quarter_end_date"
+     }
+    ],
+    "ad_creation_year_number": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_year_number"
+     }
+    ],
+    "ad_creation_year_start_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_year_start_date"
+     }
+    ],
+    "ad_creation_year_end_date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_year_end_date"
+     }
+    ],
+    "Ad Creation Date": [
+     {
+      "node": "dim__ad_creation_date",
+      "column": "ad_creation_date_day"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__ad_creation_date\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__ad_creation_date is model dim__ad_creation_date (models/dim). No M renames. The calculated column Ad Creation Date reads ad_creation_date_day."
+  },
+  {
+   "id": "table:job_listing/dim__category",
+   "unit": "table",
+   "name": "dim__category",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__category.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__category"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "category_key": [
+     {
+      "node": "dim__category",
+      "column": "category_key"
+     }
+    ],
+    "category_description": [
+     {
+      "node": "dim__category",
+      "column": "category_description"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__category\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__category is model dim__category (models/dim). No M renames."
+  },
+  {
+   "id": "table:job_listing/dim__company",
+   "unit": "table",
+   "name": "dim__company",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__company.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__company"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "company_key": [
+     {
+      "node": "dim__company",
+      "column": "company_key"
+     }
+    ],
+    "Company": [
+     {
+      "node": "dim__company",
+      "column": "company"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__company\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__company is model dim__company (models/dim). A rename company -> Company."
+  },
+  {
+   "id": "table:job_listing/dim__contract_type",
+   "unit": "table",
+   "name": "dim__contract_type",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__contract_type.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__contract_type"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "contract_type_key": [
+     {
+      "node": "dim__contract_type",
+      "column": "contract_type_key"
+     }
+    ],
+    "Contract Type": [
+     {
+      "node": "dim__contract_type",
+      "column": "contract_type"
+     }
+    ],
+    "contract_time": [
+     {
+      "node": "dim__contract_type",
+      "column": "contract_time"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__contract_type\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__contract_type is model dim__contract_type (models/dim). A rename contract_type -> Contract Type."
+  },
+  {
+   "id": "table:job_listing/dim__extraction_date",
+   "unit": "table",
+   "name": "dim__extraction_date",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__extraction_date.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__extraction_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "extraction_date_key": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_date_key"
+     }
+    ],
+    "extraction_date_day": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_date_day"
+     }
+    ],
+    "extraction_prior_date_day": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_date_day"
+     }
+    ],
+    "extraction_next_date_day": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_next_date_day"
+     }
+    ],
+    "extraction_prior_year_date_day": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_date_day"
+     }
+    ],
+    "extraction_prior_year_over_year_date_day": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_over_year_date_day"
+     }
+    ],
+    "extraction_day_of_week": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_day_of_week"
+     }
+    ],
+    "extraction_day_of_week_iso": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_day_of_week_iso"
+     }
+    ],
+    "extraction_day_of_week_name": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_day_of_week_name"
+     }
+    ],
+    "extraction_day_of_week_name_short": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_day_of_week_name_short"
+     }
+    ],
+    "extraction_day_of_month": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_day_of_month"
+     }
+    ],
+    "extraction_day_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_day_of_year"
+     }
+    ],
+    "extraction_week_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_week_start_date"
+     }
+    ],
+    "extraction_week_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_week_end_date"
+     }
+    ],
+    "extraction_prior_year_week_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_week_start_date"
+     }
+    ],
+    "extraction_prior_year_week_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_week_end_date"
+     }
+    ],
+    "extraction_week_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_week_of_year"
+     }
+    ],
+    "extraction_iso_week_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_iso_week_start_date"
+     }
+    ],
+    "extraction_iso_week_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_iso_week_end_date"
+     }
+    ],
+    "extraction_prior_year_iso_week_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_iso_week_start_date"
+     }
+    ],
+    "extraction_prior_year_iso_week_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_iso_week_end_date"
+     }
+    ],
+    "extraction_iso_week_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_iso_week_of_year"
+     }
+    ],
+    "extraction_prior_year_week_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_week_of_year"
+     }
+    ],
+    "extraction_prior_year_iso_week_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_iso_week_of_year"
+     }
+    ],
+    "extraction_month_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_month_of_year"
+     }
+    ],
+    "extraction_month_name": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_month_name"
+     }
+    ],
+    "extraction_month_name_short": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_month_name_short"
+     }
+    ],
+    "extraction_month_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_month_start_date"
+     }
+    ],
+    "extraction_month_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_month_end_date"
+     }
+    ],
+    "extraction_prior_year_month_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_month_start_date"
+     }
+    ],
+    "extraction_prior_year_month_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_prior_year_month_end_date"
+     }
+    ],
+    "extraction_quarter_of_year": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_quarter_of_year"
+     }
+    ],
+    "extraction_quarter_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_quarter_start_date"
+     }
+    ],
+    "extraction_quarter_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_quarter_end_date"
+     }
+    ],
+    "extraction_year_number": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_year_number"
+     }
+    ],
+    "extraction_year_start_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_year_start_date"
+     }
+    ],
+    "extraction_year_end_date": [
+     {
+      "node": "dim__extraction_date",
+      "column": "extraction_year_end_date"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__extraction_date\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__extraction_date is model dim__extraction_date (models/dim). No M renames."
+  },
+  {
+   "id": "table:job_listing/dim__job_description",
+   "unit": "table",
+   "name": "dim__job_description",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__job_description.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__job_description"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "job_description_key": [
+     {
+      "node": "dim__job_description",
+      "column": "job_description_key"
+     }
+    ],
+    "Title": [
+     {
+      "node": "dim__job_description",
+      "column": "title"
+     }
+    ],
+    "job_description": [
+     {
+      "node": "dim__job_description",
+      "column": "job_description"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__job_description\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__job_description is model dim__job_description (models/dim). A rename title -> Title."
+  },
+  {
+   "id": "table:job_listing/dim__location",
+   "unit": "table",
+   "name": "dim__location",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__location.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__location"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "location_key": [
+     {
+      "node": "dim__location",
+      "column": "location_key"
+     }
+    ],
+    "country": [
+     {
+      "node": "dim__location",
+      "column": "country"
+     }
+    ],
+    "state": [
+     {
+      "node": "dim__location",
+      "column": "state"
+     }
+    ],
+    "Region": [
+     {
+      "node": "dim__location",
+      "column": "region"
+     }
+    ],
+    "city": [
+     {
+      "node": "dim__location",
+      "column": "city"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__location\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__location is model dim__location (models/dim). A rename region -> Region."
+  },
+  {
+   "id": "table:job_listing/dim__skill",
+   "unit": "table",
+   "name": "dim__skill",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/dim__skill.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim__skill"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "skill_key": [
+     {
+      "node": "dim__skill",
+      "column": "skill_key"
+     }
+    ],
+    "Skill": [
+     {
+      "node": "dim__skill",
+      "column": "skill"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"dim__skill\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). dim__skill is model dim__skill (models/dim). A rename skill -> Skill."
+  },
+  {
+   "id": "table:job_listing/fct__job_listing_daily_snapshot",
+   "unit": "table",
+   "name": "fct__job_listing_daily_snapshot",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/fct__job_listing_daily_snapshot.tmdl",
+   "line": 1,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "job_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "job_key"
+     }
+    ],
+    "ID": [
+     {
+      "node": "fct__job_listing",
+      "column": "id"
+     }
+    ],
+    "category_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "category_key"
+     }
+    ],
+    "company_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "company_key"
+     }
+    ],
+    "location_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "location_key"
+     }
+    ],
+    "contract_type_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "contract_type_key"
+     }
+    ],
+    "job_description_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "job_description_key"
+     }
+    ],
+    "ad_creation_date_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "ad_creation_date_key"
+     }
+    ],
+    "ad_creation_date": [
+     {
+      "node": "fct__job_listing",
+      "column": "ad_creation_date"
+     }
+    ],
+    "extraction_date_key": [
+     {
+      "node": "fct__job_listing",
+      "column": "extraction_date_key"
+     }
+    ],
+    "extraction_date_day": [
+     {
+      "node": "fct__job_listing",
+      "column": "extraction_date_day"
+     }
+    ],
+    "salary_min": [
+     {
+      "node": "fct__job_listing",
+      "column": "salary_min"
+     }
+    ],
+    "salary_max": [
+     {
+      "node": "fct__job_listing",
+      "column": "salary_max"
+     }
+    ],
+    "is_new_job": [
+     {
+      "node": "fct__job_listing",
+      "column": "ad_creation_date"
+     },
+     {
+      "node": "fct__job_listing",
+      "column": "extraction_date_day"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "AmazonAthena.Databases(\"Amazon Athena\", ...) then {[Name=\"AwsDataCatalog\",Kind=\"Database\"]}, {[Name=\"job\",Kind=\"Schema\"]}, {[Name=\"fct__job_listing\",Kind=\"Table\"]}. dbt builds into the target schema: the project sets no +schema, and its Cosmos ProfileConfig (airflow/dags/include/job_listing/constants.py) gives schema=GLUE_DATABASE, the Glue database that infra/terraform/terraform.tfvars names job (glue_database_name = \"job\"). fct__job_listing is model fct__job_listing (models/dim). Rows filtered on extraction_date_day, then a rename id -> ID. The calculated column is_new_job reads ad_creation_date and extraction_date_day."
+  },
+  {
+   "id": "measure:job_listing/Job Opening",
+   "unit": "measure",
+   "name": "Job Opening",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 4,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[job_key]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "job_key"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Updated Date",
+   "unit": "measure",
+   "name": "Updated Date",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 18,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Average Min Salary",
+   "unit": "measure",
+   "name": "Average Min Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 25,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[salary_min]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "salary_min"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Average Max Salary",
+   "unit": "measure",
+   "name": "Average Max Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 33,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[salary_max]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Median Min Salary",
+   "unit": "measure",
+   "name": "Median Min Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 41,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[salary_min]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_min"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Job Count With Salary",
+   "unit": "measure",
+   "name": "Job Count With Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 58,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[salary_max]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/% Jobs With Salary Shown",
+   "unit": "measure",
+   "name": "% Jobs With Salary Shown",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 72,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Job Count With Salary]",
+    "[Job Opening]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "job_key"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Jobs Mentioned",
+   "unit": "measure",
+   "name": "Jobs Mentioned",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 79,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'brdg__job_skill'[mention]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of brdg__job_skill that read no dbt column or node."
+  },
+  {
+   "id": "measure:job_listing/New Job Ad Count",
+   "unit": "measure",
+   "name": "New Job Ad Count",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 86,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[is_new_job]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/New Job Ad Count (7 day mov avg)",
+   "unit": "measure",
+   "name": "New Job Ad Count (7 day mov avg)",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 93,
+   "nodes": [
+    "dim__extraction_date",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim__extraction_date'[extraction_date_day]",
+    "[New Job Ad Count]",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim__extraction_date",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim__extraction_date, fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/New Job Ad Count (30 day mov avg)",
+   "unit": "measure",
+   "name": "New Job Ad Count (30 day mov avg)",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 117,
+   "nodes": [
+    "dim__extraction_date",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim__extraction_date'[extraction_date_day]",
+    "[New Job Ad Count]",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim__extraction_date",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim__extraction_date, fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/PCT Diff New Job Ad Count (7 and 30)",
+   "unit": "measure",
+   "name": "PCT Diff New Job Ad Count (7 and 30)",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 139,
+   "nodes": [
+    "dim__extraction_date",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[New Job Ad Count (latest 7 day mov avg)]",
+    "[New Job Ad Count (latest 30 day mov avg)]"
+   ],
+   "columns": [
+    {
+     "node": "dim__extraction_date",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim__extraction_date, fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/GC1",
+   "unit": "measure",
+   "name": "GC1",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 149,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references no model field."
+  },
+  {
+   "id": "measure:job_listing/GC2",
+   "unit": "measure",
+   "name": "GC2",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 157,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references no model field."
+  },
+  {
+   "id": "measure:job_listing/Updated Date Max Salary",
+   "unit": "measure",
+   "name": "Updated Date Max Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 165,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[salary_max]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Median Max Salary",
+   "unit": "measure",
+   "name": "Median Max Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 180,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct__job_listing_daily_snapshot'[salary_max]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/Updated Date Min Salary",
+   "unit": "measure",
+   "name": "Updated Date Min Salary",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 195,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Average Min Salary]",
+    "'fct__job_listing_daily_snapshot'[salary_max]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_min"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/New Job Ad Count (latest 7 day mov avg)",
+   "unit": "measure",
+   "name": "New Job Ad Count (latest 7 day mov avg)",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 210,
+   "nodes": [
+    "dim__extraction_date",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[New Job Ad Count (7 day mov avg)]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim__extraction_date",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim__extraction_date, fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/New Job Ad Count (latest 30 day mov avg)",
+   "unit": "measure",
+   "name": "New Job Ad Count (latest 30 day mov avg)",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 223,
+   "nodes": [
+    "dim__extraction_date",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[New Job Ad Count (30 day mov avg)]",
+    "'fct__job_listing_daily_snapshot'",
+    "'fct__job_listing_daily_snapshot'[extraction_date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim__extraction_date",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim__extraction_date, fct__job_listing_daily_snapshot, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/salary pct rank",
+   "unit": "measure",
+   "name": "salary pct rank",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 236,
+   "nodes": [
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'cal__salary_pct_rank'[PCT Rank]"
+   ],
+   "columns": [
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) cal__salary_pct_rank, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:job_listing/zero",
+   "unit": "measure",
+   "name": "zero",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 241,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references no model field."
+  },
+  {
+   "id": "measure:job_listing/one",
+   "unit": "measure",
+   "name": "one",
+   "file": "powerbi/job_listing.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 246,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references no model field."
+  },
+  {
+   "id": "page:job_listing/Summary",
+   "unit": "page",
+   "name": "Summary",
+   "file": "powerbi/job_listing.Report/report.json",
+   "line": 78,
+   "nodes": [
+    "dim__ad_creation_date",
+    "dim__category",
+    "dim__company",
+    "dim__contract_type",
+    "dim__extraction_date",
+    "dim__job_description",
+    "dim__location",
+    "dim__skill",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "1643279ab893a8320b87": [
+     "dim__skill.Skill"
+    ],
+    "26b721b3945099aa050b": [
+     "Measure Table.Average Max Salary",
+     "Measure Table.Average Min Salary",
+     "dim__extraction_date.extraction_date_day"
+    ],
+    "28b0fa57ba86dfb971f4": [
+     "dim__category.category_description"
+    ],
+    "3c0ea5d2c42bfbaffdf0": [
+     "Measure Table.Jobs Mentioned",
+     "brdg__job_skill.Skill"
+    ],
+    "3d8bc9733a0503fd8231": [
+     "Measure Table.Median Max Salary"
+    ],
+    "46f3101ed5774930b9d6": [
+     "Measure Table.New Job Ad Count",
+     "Measure Table.New Job Ad Count (30 day mov avg)",
+     "Measure Table.New Job Ad Count (7 day mov avg)",
+     "dim__extraction_date.extraction_date_day"
+    ],
+    "49f06e8888f2a60c1194": [
+     "Measure Table.Job Opening"
+    ],
+    "4e66dfed32941affaa5a": [
+     "dim__job_description.Title"
+    ],
+    "633909057476f0946d10": [
+     "dim__category.category_description",
+     "dim__contract_type.contract_time"
+    ],
+    "8ca0b09c357361600db3": [
+     "dim__ad_creation_date.Ad Creation Date",
+     "dim__ad_creation_date.ad_creation_date_day",
+     "dim__category.category_description",
+     "dim__company.Company",
+     "dim__contract_type.Contract Type",
+     "dim__contract_type.contract_time",
+     "dim__job_description.Title",
+     "dim__location.Region",
+     "fct__job_listing_daily_snapshot.ID",
+     "fct__job_listing_daily_snapshot.extraction_date_day",
+     "fct__job_listing_daily_snapshot.salary_max",
+     "fct__job_listing_daily_snapshot.salary_min"
+    ],
+    "a71c03daac1a2cc50ad8": [
+     "Measure Table.% Jobs With Salary Shown"
+    ],
+    "ac774fdd3348a9a5bfce": [
+     "dim__ad_creation_date.Ad Creation Date",
+     "dim__ad_creation_date.ad_creation_date_day",
+     "dim__company.Company",
+     "dim__job_description.Title",
+     "fct__job_listing_daily_snapshot.ID",
+     "fct__job_listing_daily_snapshot.ad_creation_date",
+     "fct__job_listing_daily_snapshot.extraction_date_day"
+    ],
+    "c4f918a8d5c6c8a92944": [
+     "Measure Table.Median Min Salary"
+    ],
+    "db8fa3396cfc8e734ace": [
+     "Measure Table.Updated Date Max Salary",
+     "cal__salary_pct_rank.PCT Rank",
+     "dim__ad_creation_date.Ad Creation Date",
+     "dim__company.Company",
+     "dim__contract_type.Contract Type",
+     "dim__job_description.Title",
+     "dim__location.Region",
+     "fct__job_listing_daily_snapshot.ID",
+     "fct__job_listing_daily_snapshot.ad_creation_date",
+     "fct__job_listing_daily_snapshot.extraction_date_day"
+    ],
+    "e56b2821eaa6cf43e2ad": [
+     "dim__category.category_description",
+     "dim__contract_type.Contract Type"
+    ],
+    "ebe86642405e990596fc": [
+     "Measure Table.GC1",
+     "Measure Table.GC2",
+     "Measure Table.PCT Diff New Job Ad Count (7 and 30)"
+    ],
+    "f470b2e085000cfae772": [
+     "Measure Table.Updated Date"
+    ],
+    "fe4ab3aada2593598b7d": [
+     "dim__location.Region"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim__ad_creation_date",
+     "column": "ad_creation_date_day"
+    },
+    {
+     "node": "dim__category",
+     "column": "category_description"
+    },
+    {
+     "node": "dim__company",
+     "column": "company"
+    },
+    {
+     "node": "dim__contract_type",
+     "column": "contract_time"
+    },
+    {
+     "node": "dim__contract_type",
+     "column": "contract_type"
+    },
+    {
+     "node": "dim__extraction_date",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "dim__job_description",
+     "column": "title"
+    },
+    {
+     "node": "dim__location",
+     "column": "region"
+    },
+    {
+     "node": "dim__skill",
+     "column": "skill"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "id"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "job_key"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_min"
+    }
+   ],
+   "report": "powerbi/job_listing.Report",
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from report.json sections[] visualContainers (config, filters), followed through measures and columns to table(s) brdg__job_skill, cal__salary_pct_rank, dim__ad_creation_date, dim__category, dim__company, dim__contract_type, dim__extraction_date, dim__job_description, dim__location, dim__skill, fct__job_listing_daily_snapshot and their dbt nodes."
+  },
+  {
+   "id": "page:job_listing/Job Details",
+   "unit": "page",
+   "name": "Job Details",
+   "file": "powerbi/job_listing.Report/report.json",
+   "line": 321,
+   "nodes": [
+    "dim__ad_creation_date",
+    "dim__category",
+    "dim__company",
+    "dim__contract_type",
+    "dim__job_description",
+    "dim__location",
+    "dim__skill",
+    "fct__job_listing"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "03d3ff06bd4bfdcda241": [
+     "dim__ad_creation_date.Ad Creation Date"
+    ],
+    "24600dcd25fd497845a7": [
+     "dim__contract_type.contract_time"
+    ],
+    "2c5b329cfbeb772bf783": [
+     "dim__category.category_description",
+     "dim__contract_type.contract_time"
+    ],
+    "7c3c92bd05b1b3561e45": [
+     "dim__contract_type.Contract Type"
+    ],
+    "8beadf56b456651609c7": [
+     "brdg__job_skill.Skill",
+     "dim__ad_creation_date.ad_creation_date_day",
+     "fct__job_listing_daily_snapshot.ad_creation_date"
+    ],
+    "8d40836467c1a8af56dc": [
+     "Measure Table.Updated Date Min Salary"
+    ],
+    "9174f8fdb46a2830febb": [
+     "dim__job_description.job_description"
+    ],
+    "a5e4ab30c6c4b389cd17": [
+     "dim__skill.Skill"
+    ],
+    "aafbc0bf7112386c8cdd": [
+     "dim__company.Company"
+    ],
+    "b341d198f548b2ae2d95": [
+     "Measure Table.Updated Date Max Salary"
+    ],
+    "bc9e5de2a0f1b71b3767": [
+     "Measure Table.one",
+     "Measure Table.salary pct rank",
+     "Measure Table.zero"
+    ],
+    "cac48c03e7af4056d05a": [
+     "dim__category.category_description",
+     "dim__contract_type.Contract Type"
+    ],
+    "dbc52ea870a1b0016c5f": [
+     "dim__job_description.Title"
+    ],
+    "e06134a064bd5c397e5a": [
+     "dim__location.Region"
+    ],
+    "e08f3ca0d5ca00da92bd": [
+     "dim__category.category_description"
+    ],
+    "f0ca2c29cd759ee5fd5e": [
+     "dim__location.Region"
+    ],
+    "page filters": [
+     "fct__job_listing_daily_snapshot.ID"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim__ad_creation_date",
+     "column": "ad_creation_date_day"
+    },
+    {
+     "node": "dim__category",
+     "column": "category_description"
+    },
+    {
+     "node": "dim__company",
+     "column": "company"
+    },
+    {
+     "node": "dim__contract_type",
+     "column": "contract_time"
+    },
+    {
+     "node": "dim__contract_type",
+     "column": "contract_type"
+    },
+    {
+     "node": "dim__job_description",
+     "column": "job_description"
+    },
+    {
+     "node": "dim__job_description",
+     "column": "title"
+    },
+    {
+     "node": "dim__location",
+     "column": "region"
+    },
+    {
+     "node": "dim__skill",
+     "column": "skill"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "ad_creation_date"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "extraction_date_day"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "id"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_max"
+    },
+    {
+     "node": "fct__job_listing",
+     "column": "salary_min"
+    }
+   ],
+   "report": "powerbi/job_listing.Report",
+   "semantic_model": "powerbi/job_listing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from report.json sections[] visualContainers (config, filters), followed through measures and columns to table(s) brdg__job_skill, cal__salary_pct_rank, dim__ad_creation_date, dim__category, dim__company, dim__contract_type, dim__job_description, dim__location, dim__skill, fct__job_listing_daily_snapshot and their dbt nodes."
+  }
+ ]
+}

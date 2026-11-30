@@ -16,6 +16,12 @@ other is impacted whenever a node it names is.
 The annotation file is read with the DAG files, in the scan's child process, and the Airflow linker
 links its consumers with its tasks; the CLI's ``--no-airflow`` reads the file alone
 (``read_declared``). Like everything a reader adds, they are never part of a snapshot.
+
+A consumer declared with the tool of a reader of consumers (``OWNED``: Looker from task 9.4,
+Lightdash from 9.5, Power BI from 9.6) is that reader's: it takes the place of the reader's node
+of that ID, or is made if the reader found none, as a declared Dagster task is the Dagster
+reader's (task 8.8). So the Airflow linker leaves it alone, and the reader links it with
+``link_owned``.
 """
 
 from __future__ import annotations
@@ -26,6 +32,9 @@ from typing import Any
 
 from lineagepilot_core.graph.ids import column_id
 from lineagepilot_core.graph.model import (
+    LIGHTDASH,
+    LOOKER,
+    POWERBI,
     ArtifactVersion,
     ColumnLineageStatus,
     Confidence,
@@ -46,6 +55,8 @@ from lineagepilot_core.readers.common.workspace import load_annotations, project
 
 # Marks a node as one the annotation file declares, so it can be taken out again
 DECLARED = "declared"
+# The tools whose reader links the consumers declared for it
+OWNED = frozenset({LOOKER, LIGHTDASH, POWERBI})
 
 
 def read_declared(project_root: str | Path, workspace: str | Path | None = None) -> dict[str, Any]:
@@ -66,8 +77,9 @@ def is_declared(node: Node) -> bool:
 
 
 def unlink_declared(graph: MetadataGraph) -> None:
-    """Take out every declared consumer, with its edges and its unknowns."""
-    gone = {n.id for n in graph.nodes.values() if is_declared(n)}
+    """Take out every declared consumer, with its edges and its unknowns, but those a reader of
+    their tool links (``OWNED``)."""
+    gone = {n.id for n in graph.nodes.values() if is_declared(n) and n.tool not in OWNED}
     for node_id in gone:
         graph.remove_node(node_id)
         graph.consumer_lineage.pop(node_id, None)
@@ -86,6 +98,8 @@ def link_declared(
     references = references or References(graph)
     added = 0
     for entry in consumers:
+        if entry["tool"] in OWNED:
+            continue  # its reader links it
         if entry["id"] in graph.nodes:
             continue  # the loader keeps one of each ID; nothing else has a tool's prefix
         graph.add_node(
@@ -100,15 +114,84 @@ def link_declared(
             )
         )
         added += 1
-        if _link(graph, entry, file, references):
+        if link_entry(graph, entry, file, references):
             graph.consumer_lineage[entry["id"]] = ColumnLineageStatus(LineageState.RESOLVED)
     return added
 
 
-def _link(
+def link_owned(
+    graph: MetadataGraph,
+    consumers: list[dict[str, Any]],
+    tool: str,
+    origin: Origin,
+    path: str | None,
+    references: References,
+    subkinds: dict[str, str],
+) -> int:
+    """The annotation file's consumers with ``tool``'s IDs, each in the place of the reader's node
+    of that ID, or made if the reader found none (``subkinds`` names a made node's kind by its
+    ID's). What one says it reads is added, and the reader's unknowns about the node, from
+    ``origin``, are answered. ``path`` is the annotation file's, relative to the project. Returns
+    how many were made."""
+    added = 0
+    prefix = f"{tool}:"
+    for entry in consumers:
+        identity = entry.get("id")
+        if not (isinstance(identity, str) and identity.startswith(prefix)):
+            continue
+        if not isinstance(entry.get("consumes"), list):
+            continue
+        node = graph.nodes.get(identity)
+        if node is None:
+            kind = identity.removeprefix(prefix).partition(".")[0]
+            node = graph.add_node(
+                Node(
+                    id=identity,
+                    kind=NodeKind.CONSUMER,
+                    name=entry.get("name") if isinstance(entry.get("name"), str) else identity,
+                    tool=tool,
+                    subkind=subkinds.get(kind),
+                    file_path=path,
+                    properties={DECLARED: True},
+                )
+            )
+            added += 1
+        _answer(graph, identity, origin)
+        owner = entry.get("owner")
+        if isinstance(owner, str) and owner:
+            node.owner = owner
+        if not link_entry(graph, entry, path, references):
+            graph.consumer_lineage.pop(identity, None)  # it reads a whole node
+        elif identity not in graph.consumer_lineage:
+            graph.consumer_lineage[identity] = ColumnLineageStatus(LineageState.RESOLVED)
+    return added
+
+
+def _answer(graph: MetadataGraph, identity: str, origin: Origin) -> None:
+    """Take out the reader's unknowns about a node, or its columns, the annotation file declares."""
+    columns = f"{identity}#"
+
+    def about(u: Unresolved) -> bool:
+        return u.evidence.origin is origin and (
+            u.subject == identity or u.subject.startswith(columns)
+        )
+
+    gone = [u for u in graph.unresolved if about(u)]
+    if not gone:
+        return
+    graph.unresolved = [u for u in graph.unresolved if not about(u)]
+    for u in gone:
+        graph.unknown_scope.pop(u, None)
+    status = graph.consumer_lineage.get(identity)
+    if status is not None and status.state is not LineageState.RESOLVED:
+        graph.consumer_lineage[identity] = ColumnLineageStatus(LineageState.RESOLVED)
+
+
+def link_entry(
     graph: MetadataGraph, entry: dict[str, Any], file: str | None, references: References
 ) -> bool:
-    """One consumer's edges and unknowns; whether it reads only columns, every one found."""
+    """One consumer's edges and unknowns, from the node ``entry["id"]``; whether it reads only
+    columns, every one found."""
     consumer = entry["id"]
     by_column = True
 

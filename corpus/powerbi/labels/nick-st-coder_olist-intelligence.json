@@ -1,0 +1,1782 @@
+{
+ "repo": "nick-st-coder/olist-intelligence",
+ "url": "https://github.com/nick-st-coder/olist-intelligence",
+ "sha": "23a088463e5e3a51476145db75b134999339e5ee",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "powerbi"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "dbt"
+ ],
+ "powerbi_projects": [
+  "powerbi"
+ ],
+ "out_of_scope": [
+  {
+   "file": "powerbi/Olist.SemanticModel/definition/expressions.tmdl",
+   "what": "shared expression AnalyticsSchema (BigQuery project olist-intelligence, dataset analytics): not a table; every table's partition navigates from it"
+  },
+  {
+   "file": "powerbi/Olist.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "scripts/build_powerbi_report.py",
+   "what": "a script that writes the report files; the files as committed are what is labelled"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:Olist/dim_customers",
+   "unit": "table",
+   "name": "dim_customers",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/dim_customers.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_customers"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "customer_id": [
+     {
+      "node": "dim_customers",
+      "column": "customer_id"
+     }
+    ],
+    "customer_unique_id": [
+     {
+      "node": "dim_customers",
+      "column": "customer_unique_id"
+     }
+    ],
+    "customer_city": [
+     {
+      "node": "dim_customers",
+      "column": "customer_city"
+     }
+    ],
+    "customer_state": [
+     {
+      "node": "dim_customers",
+      "column": "customer_state"
+     }
+    ],
+    "customer_zip_code_prefix": [
+     {
+      "node": "dim_customers",
+      "column": "customer_zip_code_prefix"
+     }
+    ],
+    "customer_lat": [
+     {
+      "node": "dim_customers",
+      "column": "customer_lat"
+     }
+    ],
+    "customer_lng": [
+     {
+      "node": "dim_customers",
+      "column": "customer_lng"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition is AnalyticsSchema{[Name = \"dim_customers\", Kind = \"Table\"]}[Data]; the shared expression AnalyticsSchema is GoogleBigQuery.Database(...) then {[Name = \"olist-intelligence\"]} and {[Name = \"analytics\", Kind = \"Schema\"]}. In dbt/dbt_project.yml models/marts has +schema: analytics and dbt/macros/generate_schema_name.sql returns the custom schema unprefixed, so the dataset is analytics; the BigQuery project comes from env_var('GCP_PROJECT_ID') (profiles.yml.example) and is not checked. dim_customers is model dim_customers (models/marts). No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:Olist/dim_date",
+   "unit": "table",
+   "name": "dim_date",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/dim_date.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date_day": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "year": [
+     {
+      "node": "dim_date",
+      "column": "year"
+     }
+    ],
+    "quarter": [
+     {
+      "node": "dim_date",
+      "column": "quarter"
+     }
+    ],
+    "month": [
+     {
+      "node": "dim_date",
+      "column": "month"
+     }
+    ],
+    "week": [
+     {
+      "node": "dim_date",
+      "column": "week"
+     }
+    ],
+    "day_of_week": [
+     {
+      "node": "dim_date",
+      "column": "day_of_week"
+     }
+    ],
+    "is_weekend": [
+     {
+      "node": "dim_date",
+      "column": "is_weekend"
+     }
+    ],
+    "year_month": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "month_name": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "day_name": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "year_month_sort": [
+     {
+      "node": "dim_date",
+      "column": "month"
+     },
+     {
+      "node": "dim_date",
+      "column": "year"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition is AnalyticsSchema{[Name = \"dim_date\", Kind = \"Table\"]}[Data]; the shared expression AnalyticsSchema is GoogleBigQuery.Database(...) then {[Name = \"olist-intelligence\"]} and {[Name = \"analytics\", Kind = \"Schema\"]}. In dbt/dbt_project.yml models/marts has +schema: analytics and dbt/macros/generate_schema_name.sql returns the custom schema unprefixed, so the dataset is analytics; the BigQuery project comes from env_var('GCP_PROJECT_ID') (profiles.yml.example) and is not checked. dim_date is model dim_date (models/marts). No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:Olist/dim_products",
+   "unit": "table",
+   "name": "dim_products",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/dim_products.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_products"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "product_id": [
+     {
+      "node": "dim_products",
+      "column": "product_id"
+     }
+    ],
+    "product_category_name": [
+     {
+      "node": "dim_products",
+      "column": "product_category_name"
+     }
+    ],
+    "product_category": [
+     {
+      "node": "dim_products",
+      "column": "product_category"
+     }
+    ],
+    "product_name_length": [
+     {
+      "node": "dim_products",
+      "column": "product_name_length"
+     }
+    ],
+    "product_description_length": [
+     {
+      "node": "dim_products",
+      "column": "product_description_length"
+     }
+    ],
+    "product_photos_qty": [
+     {
+      "node": "dim_products",
+      "column": "product_photos_qty"
+     }
+    ],
+    "product_weight_g": [
+     {
+      "node": "dim_products",
+      "column": "product_weight_g"
+     }
+    ],
+    "product_length_cm": [
+     {
+      "node": "dim_products",
+      "column": "product_length_cm"
+     }
+    ],
+    "product_height_cm": [
+     {
+      "node": "dim_products",
+      "column": "product_height_cm"
+     }
+    ],
+    "product_width_cm": [
+     {
+      "node": "dim_products",
+      "column": "product_width_cm"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition is AnalyticsSchema{[Name = \"dim_products\", Kind = \"Table\"]}[Data]; the shared expression AnalyticsSchema is GoogleBigQuery.Database(...) then {[Name = \"olist-intelligence\"]} and {[Name = \"analytics\", Kind = \"Schema\"]}. In dbt/dbt_project.yml models/marts has +schema: analytics and dbt/macros/generate_schema_name.sql returns the custom schema unprefixed, so the dataset is analytics; the BigQuery project comes from env_var('GCP_PROJECT_ID') (profiles.yml.example) and is not checked. dim_products is model dim_products (models/marts). No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:Olist/dim_sellers",
+   "unit": "table",
+   "name": "dim_sellers",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/dim_sellers.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_sellers"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "seller_id": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_id"
+     }
+    ],
+    "seller_city": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_city"
+     }
+    ],
+    "seller_state": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_state"
+     }
+    ],
+    "seller_zip_code_prefix": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_zip_code_prefix"
+     }
+    ],
+    "seller_lat": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_lat"
+     }
+    ],
+    "seller_lng": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_lng"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition is AnalyticsSchema{[Name = \"dim_sellers\", Kind = \"Table\"]}[Data]; the shared expression AnalyticsSchema is GoogleBigQuery.Database(...) then {[Name = \"olist-intelligence\"]} and {[Name = \"analytics\", Kind = \"Schema\"]}. In dbt/dbt_project.yml models/marts has +schema: analytics and dbt/macros/generate_schema_name.sql returns the custom schema unprefixed, so the dataset is analytics; the BigQuery project comes from env_var('GCP_PROJECT_ID') (profiles.yml.example) and is not checked. dim_sellers is model dim_sellers (models/marts). No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:Olist/fact_order_items",
+   "unit": "table",
+   "name": "fact_order_items",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_order_items.tmdl",
+   "line": 1,
+   "nodes": [
+    "fact_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "order_id": [
+     {
+      "node": "fact_order_items",
+      "column": "order_id"
+     }
+    ],
+    "order_item_id": [
+     {
+      "node": "fact_order_items",
+      "column": "order_item_id"
+     }
+    ],
+    "product_id": [
+     {
+      "node": "fact_order_items",
+      "column": "product_id"
+     }
+    ],
+    "seller_id": [
+     {
+      "node": "fact_order_items",
+      "column": "seller_id"
+     }
+    ],
+    "shipping_limit_date": [
+     {
+      "node": "fact_order_items",
+      "column": "shipping_limit_date"
+     }
+    ],
+    "price": [
+     {
+      "node": "fact_order_items",
+      "column": "price"
+     }
+    ],
+    "freight_value": [
+     {
+      "node": "fact_order_items",
+      "column": "freight_value"
+     }
+    ],
+    "order_status": [
+     {
+      "node": "fact_order_items",
+      "column": "order_status"
+     }
+    ],
+    "order_purchase_timestamp": [
+     {
+      "node": "fact_order_items",
+      "column": "order_purchase_timestamp"
+     }
+    ],
+    "order_date": [
+     {
+      "node": "fact_order_items",
+      "column": "order_purchase_timestamp"
+     }
+    ],
+    "product_category": [
+     {
+      "node": "fact_order_items",
+      "column": "product_category"
+     }
+    ],
+    "product_weight_g": [
+     {
+      "node": "fact_order_items",
+      "column": "product_weight_g"
+     }
+    ],
+    "seller_state": [
+     {
+      "node": "fact_order_items",
+      "column": "seller_state"
+     }
+    ],
+    "customer_state": [
+     {
+      "node": "fact_order_items",
+      "column": "customer_state"
+     }
+    ],
+    "is_label_eligible": [
+     {
+      "node": "fact_order_items",
+      "column": "is_label_eligible"
+     }
+    ],
+    "is_late": [
+     {
+      "node": "fact_order_items",
+      "column": "is_late"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition is AnalyticsSchema{[Name = \"fact_order_items\", Kind = \"Table\"]}[Data]; the shared expression AnalyticsSchema is GoogleBigQuery.Database(...) then {[Name = \"olist-intelligence\"]} and {[Name = \"analytics\", Kind = \"Schema\"]}. In dbt/dbt_project.yml models/marts has +schema: analytics and dbt/macros/generate_schema_name.sql returns the custom schema unprefixed, so the dataset is analytics; the BigQuery project comes from env_var('GCP_PROJECT_ID') (profiles.yml.example) and is not checked. fact_order_items is model fact_order_items (models/marts). No M renames: each sourceColumn is the model's column. The calculated column order_date reads order_purchase_timestamp."
+  },
+  {
+   "id": "table:Olist/fact_orders",
+   "unit": "table",
+   "name": "fact_orders",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 1,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "order_id": [
+     {
+      "node": "fact_orders",
+      "column": "order_id"
+     }
+    ],
+    "customer_id": [
+     {
+      "node": "fact_orders",
+      "column": "customer_id"
+     }
+    ],
+    "order_status": [
+     {
+      "node": "fact_orders",
+      "column": "order_status"
+     }
+    ],
+    "order_purchase_timestamp": [
+     {
+      "node": "fact_orders",
+      "column": "order_purchase_timestamp"
+     }
+    ],
+    "order_date": [
+     {
+      "node": "fact_orders",
+      "column": "order_purchase_timestamp"
+     }
+    ],
+    "order_estimated_delivery_date": [
+     {
+      "node": "fact_orders",
+      "column": "order_estimated_delivery_date"
+     }
+    ],
+    "item_revenue": [
+     {
+      "node": "fact_orders",
+      "column": "item_revenue"
+     }
+    ],
+    "freight_value": [
+     {
+      "node": "fact_orders",
+      "column": "freight_value"
+     }
+    ],
+    "n_items": [
+     {
+      "node": "fact_orders",
+      "column": "n_items"
+     }
+    ],
+    "n_sellers": [
+     {
+      "node": "fact_orders",
+      "column": "n_sellers"
+     }
+    ],
+    "n_products": [
+     {
+      "node": "fact_orders",
+      "column": "n_products"
+     }
+    ],
+    "max_item_price": [
+     {
+      "node": "fact_orders",
+      "column": "max_item_price"
+     }
+    ],
+    "min_item_price": [
+     {
+      "node": "fact_orders",
+      "column": "min_item_price"
+     }
+    ],
+    "payment_value": [
+     {
+      "node": "fact_orders",
+      "column": "payment_value"
+     }
+    ],
+    "n_payment_lines": [
+     {
+      "node": "fact_orders",
+      "column": "n_payment_lines"
+     }
+    ],
+    "max_installments": [
+     {
+      "node": "fact_orders",
+      "column": "max_installments"
+     }
+    ],
+    "n_zero_value_lines": [
+     {
+      "node": "fact_orders",
+      "column": "n_zero_value_lines"
+     }
+    ],
+    "review_score": [
+     {
+      "node": "fact_orders",
+      "column": "review_score"
+     }
+    ],
+    "customer_unique_id": [
+     {
+      "node": "fact_orders",
+      "column": "customer_unique_id"
+     }
+    ],
+    "customer_city": [
+     {
+      "node": "fact_orders",
+      "column": "customer_city"
+     }
+    ],
+    "customer_state": [
+     {
+      "node": "fact_orders",
+      "column": "customer_state"
+     }
+    ],
+    "customer_zip_code_prefix": [
+     {
+      "node": "fact_orders",
+      "column": "customer_zip_code_prefix"
+     }
+    ],
+    "customer_lat": [
+     {
+      "node": "fact_orders",
+      "column": "customer_lat"
+     }
+    ],
+    "customer_lng": [
+     {
+      "node": "fact_orders",
+      "column": "customer_lng"
+     }
+    ],
+    "primary_seller_id": [
+     {
+      "node": "fact_orders",
+      "column": "primary_seller_id"
+     }
+    ],
+    "seller_city": [
+     {
+      "node": "fact_orders",
+      "column": "seller_city"
+     }
+    ],
+    "seller_state": [
+     {
+      "node": "fact_orders",
+      "column": "seller_state"
+     }
+    ],
+    "seller_lat": [
+     {
+      "node": "fact_orders",
+      "column": "seller_lat"
+     }
+    ],
+    "seller_lng": [
+     {
+      "node": "fact_orders",
+      "column": "seller_lng"
+     }
+    ],
+    "primary_product_id": [
+     {
+      "node": "fact_orders",
+      "column": "primary_product_id"
+     }
+    ],
+    "product_category": [
+     {
+      "node": "fact_orders",
+      "column": "product_category"
+     }
+    ],
+    "product_weight_g": [
+     {
+      "node": "fact_orders",
+      "column": "product_weight_g"
+     }
+    ],
+    "is_label_eligible": [
+     {
+      "node": "fact_orders",
+      "column": "is_label_eligible"
+     }
+    ],
+    "is_late": [
+     {
+      "node": "fact_orders",
+      "column": "is_late"
+     }
+    ],
+    "estimated_lead_days": [
+     {
+      "node": "fact_orders",
+      "column": "estimated_lead_days"
+     }
+    ],
+    "delivery_days": [
+     {
+      "node": "fact_orders",
+      "column": "delivery_days"
+     }
+    ],
+    "delay_days": [
+     {
+      "node": "fact_orders",
+      "column": "delay_days"
+     }
+    ],
+    "delay_hours": [
+     {
+      "node": "fact_orders",
+      "column": "delay_hours"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition is AnalyticsSchema{[Name = \"fact_orders\", Kind = \"Table\"]}[Data]; the shared expression AnalyticsSchema is GoogleBigQuery.Database(...) then {[Name = \"olist-intelligence\"]} and {[Name = \"analytics\", Kind = \"Schema\"]}. In dbt/dbt_project.yml models/marts has +schema: analytics and dbt/macros/generate_schema_name.sql returns the custom schema unprefixed, so the dataset is analytics; the BigQuery project comes from env_var('GCP_PROJECT_ID') (profiles.yml.example) and is not checked. fact_orders is model fact_orders (models/marts). No M renames: each sourceColumn is the model's column. The calculated column order_date reads order_purchase_timestamp."
+  },
+  {
+   "id": "measure:Olist/Category Revenue",
+   "unit": "measure",
+   "name": "Category Revenue",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_order_items.tmdl",
+   "line": 4,
+   "nodes": [
+    "fact_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_order_items'[price]"
+   ],
+   "columns": [
+    {
+     "node": "fact_order_items",
+     "column": "price"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_order_items, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Category Revenue Share %",
+   "unit": "measure",
+   "name": "Category Revenue Share %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_order_items.tmdl",
+   "line": 10,
+   "nodes": [
+    "dim_products",
+    "fact_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Category Revenue]",
+    "'dim_products'[product_category]"
+   ],
+   "columns": [
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "fact_order_items",
+     "column": "price"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_products, fact_order_items, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Category Late Rate %",
+   "unit": "measure",
+   "name": "Category Late Rate %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_order_items.tmdl",
+   "line": 18,
+   "nodes": [
+    "fact_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_order_items'",
+    "'fact_order_items'[is_late]",
+    "'fact_order_items'[is_label_eligible]"
+   ],
+   "columns": [
+    {
+     "node": "fact_order_items",
+     "column": "is_label_eligible"
+    },
+    {
+     "node": "fact_order_items",
+     "column": "is_late"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_order_items, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Category Freight",
+   "unit": "measure",
+   "name": "Category Freight",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_order_items.tmdl",
+   "line": 26,
+   "nodes": [
+    "fact_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_order_items'[freight_value]"
+   ],
+   "columns": [
+    {
+     "node": "fact_order_items",
+     "column": "freight_value"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_order_items, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Category Items",
+   "unit": "measure",
+   "name": "Category Items",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_order_items.tmdl",
+   "line": 32,
+   "nodes": [
+    "fact_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_order_items'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_order_items, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Total Orders",
+   "unit": "measure",
+   "name": "Total Orders",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 4,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Eligible Orders",
+   "unit": "measure",
+   "name": "Eligible Orders",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 10,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'",
+    "'fact_orders'[is_label_eligible]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "is_label_eligible"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Total Revenue",
+   "unit": "measure",
+   "name": "Total Revenue",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 16,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[item_revenue]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Total Freight",
+   "unit": "measure",
+   "name": "Total Freight",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 22,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[freight_value]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "freight_value"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Average Order Value",
+   "unit": "measure",
+   "name": "Average Order Value",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 28,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "[Total Orders]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Freight Share of Revenue",
+   "unit": "measure",
+   "name": "Freight Share of Revenue",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 34,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Freight]",
+    "[Total Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "freight_value"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Late Orders",
+   "unit": "measure",
+   "name": "Late Orders",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 38,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'",
+    "'fact_orders'[is_late]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "is_late"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Late Rate %",
+   "unit": "measure",
+   "name": "Late Rate %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 44,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Late Orders]",
+    "[Eligible Orders]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "is_label_eligible"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_late"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Average Delivery Days",
+   "unit": "measure",
+   "name": "Average Delivery Days",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 48,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[delivery_days]",
+    "'fact_orders'[is_label_eligible]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "delivery_days"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_label_eligible"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Average Estimated Lead Days",
+   "unit": "measure",
+   "name": "Average Estimated Lead Days",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 52,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[estimated_lead_days]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "estimated_lead_days"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Average Delay Days (late only)",
+   "unit": "measure",
+   "name": "Average Delay Days (late only)",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 56,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[delay_days]",
+    "'fact_orders'[is_late]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "delay_days"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_late"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/On Time Rate %",
+   "unit": "measure",
+   "name": "On Time Rate %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 60,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Late Rate %]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "is_label_eligible"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_late"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Unique Customers",
+   "unit": "measure",
+   "name": "Unique Customers",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 64,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[customer_unique_id]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "customer_unique_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Orders per Customer",
+   "unit": "measure",
+   "name": "Orders per Customer",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 70,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Orders]",
+    "[Unique Customers]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "customer_unique_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Repeat Customers",
+   "unit": "measure",
+   "name": "Repeat Customers",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 74,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[customer_unique_id]",
+    "'fact_orders'"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "customer_unique_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Repeat Purchase Rate %",
+   "unit": "measure",
+   "name": "Repeat Purchase Rate %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 86,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Repeat Customers]",
+    "[Unique Customers]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "customer_unique_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Revenue per Customer",
+   "unit": "measure",
+   "name": "Revenue per Customer",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 90,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "[Unique Customers]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "customer_unique_id"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Average Review Score",
+   "unit": "measure",
+   "name": "Average Review Score",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 96,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'[review_score]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "review_score"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Low Score Orders",
+   "unit": "measure",
+   "name": "Low Score Orders",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 100,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fact_orders'",
+    "'fact_orders'[review_score]"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "review_score"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Low Score Rate %",
+   "unit": "measure",
+   "name": "Low Score Rate %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 111,
+   "nodes": [
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Low Score Orders]",
+    "'fact_orders'"
+   ],
+   "columns": [
+    {
+     "node": "fact_orders",
+     "column": "review_score"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Revenue MoM %",
+   "unit": "measure",
+   "name": "Revenue MoM %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 115,
+   "nodes": [
+    "dim_date",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "'dim_date'[date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Revenue YoY %",
+   "unit": "measure",
+   "name": "Revenue YoY %",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 124,
+   "nodes": [
+    "dim_date",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "'dim_date'[date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Revenue 3M Rolling",
+   "unit": "measure",
+   "name": "Revenue 3M Rolling",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 133,
+   "nodes": [
+    "dim_date",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "'dim_date'[date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Olist/Late Rate 3M Rolling",
+   "unit": "measure",
+   "name": "Late Rate 3M Rolling",
+   "file": "powerbi/Olist.SemanticModel/definition/tables/fact_orders.tmdl",
+   "line": 143,
+   "nodes": [
+    "dim_date",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Late Rate %]",
+    "'dim_date'[date_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_label_eligible"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_late"
+    }
+   ],
+   "report": null,
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fact_orders, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:Olist/Executive Overview",
+   "unit": "page",
+   "name": "Executive Overview",
+   "file": "powerbi/Olist.Report/definition/pages/pageExecutive/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "fact_order_items",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "visAOV": [
+     "fact_orders.Average Order Value"
+    ],
+    "visFreightShare": [
+     "fact_orders.Freight Share of Revenue"
+    ],
+    "visRevenueByCategory": [
+     "dim_products.product_category",
+     "fact_order_items.Category Revenue"
+    ],
+    "visRevenueByState": [
+     "dim_customers.customer_state",
+     "fact_orders.Total Revenue"
+    ],
+    "visRevenueTrend": [
+     "dim_date.year_month",
+     "dim_date.year_month_sort",
+     "fact_orders.Revenue 3M Rolling",
+     "fact_orders.Total Revenue"
+    ],
+    "visRevenueVsFreight": [
+     "dim_date.year_month",
+     "dim_date.year_month_sort",
+     "fact_orders.Total Freight",
+     "fact_orders.Total Revenue"
+    ],
+    "visTotalOrders": [
+     "fact_orders.Total Orders"
+    ],
+    "visTotalRevenue": [
+     "fact_orders.Total Revenue"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state"
+    },
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month"
+    },
+    {
+     "node": "dim_date",
+     "column": "year"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "fact_order_items",
+     "column": "price"
+    },
+    {
+     "node": "fact_orders",
+     "column": "freight_value"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    }
+   ],
+   "report": "powerbi/Olist.Report",
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_customers, dim_date, dim_products, fact_order_items, fact_orders and their dbt nodes."
+  },
+  {
+   "id": "page:Olist/Logistics Performance",
+   "unit": "page",
+   "name": "Logistics Performance",
+   "file": "powerbi/Olist.Report/definition/pages/pageLogistics/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "fact_order_items",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "visAvgDelayDays": [
+     "fact_orders.Average Delay Days (late only)"
+    ],
+    "visAvgDeliveryDays": [
+     "fact_orders.Average Delivery Days"
+    ],
+    "visDeliveryDaysByState": [
+     "dim_customers.customer_state",
+     "fact_orders.Average Delivery Days"
+    ],
+    "visLateOrders": [
+     "fact_orders.Late Orders"
+    ],
+    "visLateRate": [
+     "fact_orders.Late Rate %"
+    ],
+    "visLateRateByCategory": [
+     "dim_products.product_category",
+     "fact_order_items.Category Late Rate %"
+    ],
+    "visLateRateByState": [
+     "dim_customers.customer_state",
+     "fact_orders.Late Rate %"
+    ],
+    "visLateRateTrend": [
+     "dim_date.year_month",
+     "dim_date.year_month_sort",
+     "fact_orders.Late Rate %",
+     "fact_orders.Late Rate 3M Rolling"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state"
+    },
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month"
+    },
+    {
+     "node": "dim_date",
+     "column": "year"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "fact_order_items",
+     "column": "is_label_eligible"
+    },
+    {
+     "node": "fact_order_items",
+     "column": "is_late"
+    },
+    {
+     "node": "fact_orders",
+     "column": "delay_days"
+    },
+    {
+     "node": "fact_orders",
+     "column": "delivery_days"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_label_eligible"
+    },
+    {
+     "node": "fact_orders",
+     "column": "is_late"
+    }
+   ],
+   "report": "powerbi/Olist.Report",
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_customers, dim_date, dim_products, fact_order_items, fact_orders and their dbt nodes."
+  },
+  {
+   "id": "page:Olist/Customer Intelligence",
+   "unit": "page",
+   "name": "Customer Intelligence",
+   "file": "powerbi/Olist.Report/definition/pages/pageCustomer/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_products",
+    "fact_order_items",
+    "fact_orders"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "visAvgReview": [
+     "fact_orders.Average Review Score"
+    ],
+    "visLowScoreByCategory": [
+     "dim_products.product_category",
+     "fact_order_items.Category Items"
+    ],
+    "visLowScoreRate": [
+     "fact_orders.Low Score Rate %"
+    ],
+    "visOrdersPerCustomer": [
+     "dim_customers.customer_state",
+     "fact_orders.Orders per Customer"
+    ],
+    "visRepeatRate": [
+     "fact_orders.Repeat Purchase Rate %"
+    ],
+    "visRevenuePerCustomerByState": [
+     "dim_customers.customer_state",
+     "fact_orders.Revenue per Customer"
+    ],
+    "visReviewDistribution": [
+     "fact_orders.Total Orders",
+     "fact_orders.review_score"
+    ],
+    "visUniqueCustomers": [
+     "fact_orders.Unique Customers"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "fact_orders",
+     "column": "customer_unique_id"
+    },
+    {
+     "node": "fact_orders",
+     "column": "item_revenue"
+    },
+    {
+     "node": "fact_orders",
+     "column": "review_score"
+    }
+   ],
+   "report": "powerbi/Olist.Report",
+   "semantic_model": "powerbi/Olist.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_customers, dim_products, fact_order_items, fact_orders and their dbt nodes."
+  }
+ ]
+}

@@ -1,0 +1,542 @@
+{
+ "selected_on": "2026-11-26",
+ "lightdash_pin": {
+  "version": "3.240.3",
+  "tag_commit": "cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6",
+  "published_at": "2026-11-12T22:05:14Z",
+  "why": "the newest release of github.com/lightdash/lightdash published on or before 12 November 2026 (read from the releases API, the latest 1,500 releases listed; 3.240.3, published at 22:05 UTC, is the last of 12 November and is neither a draft nor a prerelease)",
+  "read": [
+   "packages/common/src/compiler/translator.ts (convertTable, convertDimension, iterateExplores: which models become tables, columns to dimensions, intervals, additional dimensions, metrics, joins, hidden, explores)",
+   "packages/common/src/compiler/exploreCompiler.ts and referenceLookup.ts (${...} resolution, metric reference rules, metric filters, join sql_on, aliases and originalName)",
+   "packages/common/src/types/dbt.ts (meta types, convertModelMetric, convertColumnMetric, getModelsFromManifest, getCompiledModels, RESERVED_MODEL_META_KEYS)",
+   "packages/common/src/dbt/metricFlow.ts (MetricFlow translation into model metrics)",
+   "packages/common/src/utils/item.ts and types/field.ts (getItemId, defaultSql), utils/timeFrames.ts (default intervals)",
+   "packages/common/src/types/lightdashProjectConfig.ts and compiler/lightdashProjectConfig.ts (lightdash.config.yml)",
+   "packages/common/src/types/contentAsCode/ (charts.ts, dashboards.ts, core.ts, fileDiscovery.ts: chart and dashboard YAML)",
+   "packages/backend/src/projectAdapters/dbtBaseProjectAdapter.ts (manifest filtering, model validation), packages/backend/src/dbt/profiles.ts (target name prod)",
+   "packages/cli/src/handlers/compile.ts (--skip-warehouse-catalog), download.ts and contentAsCodePaths.ts (lightdash/charts, lightdash/dashboards, .sql.yml), handlers/dbt/getDbtVersion.ts (dbt 1.3 fallback)",
+   "docs.lightdash.com: references/dimensions, references/metrics, references/joins, references/tables, references/dashboards-as-code"
+  ]
+ },
+ "search_plan": {
+  "written_before_searching": "Four searches, hits taken in the order returned, each stopping at its third repository taken: (1) a column-level metrics: block with a Lightdash metric type, (2) additional_dimensions, (3) lightdash.config.yml, (4) chart files with metricQuery.",
+  "revision_after_search_1": "Run as first written, `gh search code '\"metrics:\" \"type: count_distinct\" \"meta:\"' --extension yml --limit 50 --json repository,path` returned 0 hits, and probes showed that `gh search code` returned 0 for every query of more than one term while the REST endpoint returned hits for the same text. All four searches were therefore run through `gh api -X GET search/code` with the same query text. Search 1's first 50 hits held 49 in the lightdash organisation, so the hit limit became: pages of 50, read in order until the third repository is taken or 500 hits are read. The revision was written down before any candidate was examined."
+ },
+ "queries": [
+  {
+   "number": 1,
+   "search": "\"metrics:\" \"type: count_distinct\" \"meta:\" extension:yml",
+   "command": "gh api -X GET search/code -f q='\"metrics:\" \"type: count_distinct\" \"meta:\" extension:yml' -f per_page=50 -f page=N",
+   "hits_returned": 213,
+   "hits_examined": 56,
+   "taken": {
+    "41": "thanhENC/e2e-data-platform",
+    "52": "dpguthrie/snowflake-dbt-demo-project",
+    "56": "DalgoT4D/dbt_lightdash"
+   },
+   "passed_over": {
+    "1-40": "lightdash/lightdash (lightdash organisation)",
+    "42-43, 47, 49, 51": "lightdash/lightdash-demo-data-gardening (lightdash organisation)",
+    "44": "lightdash/lightdash-production-example (lightdash organisation)",
+    "45-46, 48, 50, 53-55": "lightdash/lightdash-demo-saas (lightdash organisation)"
+   },
+   "rejected_hits": {},
+   "stopped_after": "hit 56 (DalgoT4D/dbt_lightdash), the third repository taken; hits 57 onward were not evaluated"
+  },
+  {
+   "number": 2,
+   "search": "additional_dimensions extension:yml",
+   "command": "gh api -X GET search/code -f q='additional_dimensions extension:yml' -f per_page=50 -f page=N",
+   "hits_returned": 121,
+   "hits_examined": 36,
+   "taken": {
+    "26": "chienazazaz/sado_analytics_services",
+    "32": "luutuankiet/life_admin_dbt",
+    "36": "konamata/seismotracker"
+   },
+   "passed_over": {
+    "1-10": "lightdash/lightdash (lightdash organisation)",
+    "13, 19-21, 24-25": "lightdash/lightdash-demo-saas (lightdash organisation)",
+    "15-16, 18, 22-23": "lightdash/lightdash-demo-data-gardening (lightdash organisation)",
+    "12": "MicrosoftDocs/azure-docs-sdk-python (already turned down at hit 11)",
+    "14": "thanhENC/e2e-data-platform (already taken under search 1)",
+    "29": "privateroomivanf/dbt-sample-jaffle-shop (already turned down at hit 17)",
+    "31, 33, 35": "chienazazaz/sado_analytics_services (already taken at hit 26)"
+   },
+   "rejected_hits": {
+    "11": "MicrosoftDocs/azure-docs-sdk-python",
+    "17": "privateroomivanf/dbt-sample-jaffle-shop",
+    "27": "fivexl/shared-workflows",
+    "28": "codep-ai/dbt-demo",
+    "30": "charliedowler/jaffle-2",
+    "34": "MikeQin/context-engineering"
+   },
+   "stopped_after": "hit 36 (konamata/seismotracker), the third repository taken; hits 37 onward were not evaluated"
+  },
+  {
+   "number": 3,
+   "search": "spotlight filename:lightdash.config.yml",
+   "command": "gh api -X GET search/code -f q='spotlight filename:lightdash.config.yml' -f per_page=50 -f page=1",
+   "hits_returned": 13,
+   "hits_examined": 13,
+   "taken": {
+    "6": "farrux05-ai/b2b-saas-revops-intelligence",
+    "13": "shinji03/dbt_to_lightdash"
+   },
+   "passed_over": {
+    "1-2": "lightdash/lightdash (lightdash organisation)",
+    "3": "lightdash/lightdash-demo-saas (lightdash organisation)",
+    "4-5": "lightdash/lightdash-demo-data-gardening (lightdash organisation)",
+    "7": "privateroomivanf/dbt-sample-jaffle-shop (already turned down under search 2)",
+    "10": "charliedowler/jaffle-2 (already turned down under search 2)",
+    "11": "jkalasas/lightdash (already turned down at hit 8)",
+    "12": "khatri-rohit/lightdash (already turned down at hit 9)"
+   },
+   "rejected_hits": {
+    "8": "jkalasas/lightdash",
+    "9": "khatri-rohit/lightdash"
+   },
+   "stopped_after": "ran dry: all 13 hits examined, two repositories taken"
+  },
+  {
+   "number": 4,
+   "search": "metricQuery exploreName extension:yml",
+   "command": "gh api -X GET search/code -f q='metricQuery exploreName extension:yml' -f per_page=50 -f page=N",
+   "hits_returned": 282,
+   "hits_examined": 117,
+   "taken": {
+    "105": "ToGiaBaoKDL/mini-lakehouse",
+    "114": "GuyMartial24/ecoshop-analytics",
+    "117": "luutuankiet/ticktick-py-dbt"
+   },
+   "passed_over": {
+    "1-11": "lightdash/lightdash (lightdash organisation)",
+    "16, 21, 24, 27-28, 44-47, 51-52, 56, 65, 70, 88, 102": "lightdash/lightdash-demo-saas (lightdash organisation)",
+    "18-19, 22-23, 34-35, 40, 53-54, 66, 76, 84": "lightdash/lightdash-templates (lightdash organisation)",
+    "20, 30, 32-33, 41, 49-50, 55, 57-64, 67-69, 71-73, 79, 83, 87, 89, 92, 103, 112": "lightdash/lightdash-demo-data-gardening (lightdash organisation)",
+    "12-15, 17, 25-26, 29, 31, 36-38, 42-43": "farrux05-ai/b2b-saas-revops-intelligence (already taken under search 3)",
+    "39, 48, 74-75, 80, 82, 86, 90-91, 94-95, 104, 111, 115-116": "luutuankiet/life_admin_dbt (already taken under search 2)",
+    "78, 81, 85, 99": "dlt-hub/dlthub-motherduck-lightdash-demo (already turned down at hit 77)",
+    "93, 96-98, 100-101, 106, 108": "shinji03/dbt_to_lightdash (already taken under search 3)",
+    "107, 113": "ToGiaBaoKDL/mini-lakehouse (already taken at hit 105)",
+    "109": "jkalasas/lightdash (already turned down under search 3)",
+    "110": "khatri-rohit/lightdash (already turned down under search 3)"
+   },
+   "rejected_hits": {
+    "77": "dlt-hub/dlthub-motherduck-lightdash-demo"
+   },
+   "stopped_after": "hit 117 (luutuankiet/ticktick-py-dbt), the third repository taken; hits 118 onward were not evaluated"
+  }
+ ],
+ "excluded": [
+  "Repositories in the lightdash or dbt-labs organisations (passed over, not counted as rejections).",
+  "Forks (none of the candidates was a fork by GitHub's record; two were copies of Lightdash's source tree that GitHub does not mark as forks, turned down as copies).",
+  "Unchanged copies of a Lightdash or dbt Labs demo or tutorial, including copies that change only names, formatting or non-Lightdash meta, and copies whose only Lightdash meta is Lightdash's own example meta.",
+  "Repositories with no dbt project carrying Lightdash meta in the same repository (charts and dashboards must sit in the repository that holds the dbt project).",
+  "Repositories whose files at the HEAD commit total over 200 MB (sum of blob sizes from the git trees API)."
+ ],
+ "repos": [
+  {
+   "repo": "thanhENC/e2e-data-platform",
+   "url": "https://github.com/thanhENC/e2e-data-platform",
+   "sha": "2f097d2116969030d2da84020a75b26580ca925c",
+   "license": "MIT",
+   "default_branch": "main",
+   "files_at_head_mb": 35.1,
+   "query": 1,
+   "hit": 41,
+   "dbt_projects": [
+    "dbt"
+   ],
+   "lightdash_content": [],
+   "links": 13,
+   "by_unit": {
+    "dimension": 1,
+    "join": 3,
+    "metric": 4,
+    "table": 5
+   },
+   "by_expect": {
+    "resolved": 13
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "dpguthrie/snowflake-dbt-demo-project",
+   "url": "https://github.com/dpguthrie/snowflake-dbt-demo-project",
+   "sha": "8e626c5bf41dd281a1e52b10641bd6ec8b411001",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head_mb": 1.9,
+   "query": 1,
+   "hit": 52,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [],
+   "links": 39,
+   "by_unit": {
+    "join": 10,
+    "metric": 7,
+    "table": 22
+   },
+   "by_expect": {
+    "resolved": 39
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "DalgoT4D/dbt_lightdash",
+   "url": "https://github.com/DalgoT4D/dbt_lightdash",
+   "sha": "2f52accbdb5975307492cafb990cd8a18240ddba",
+   "license": "AGPL-3.0",
+   "default_branch": "main",
+   "files_at_head_mb": 0.0,
+   "query": 1,
+   "hit": 56,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [],
+   "links": 6,
+   "by_unit": {
+    "metric": 5,
+    "table": 1
+   },
+   "by_expect": {
+    "resolved": 6
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "chienazazaz/sado_analytics_services",
+   "url": "https://github.com/chienazazaz/sado_analytics_services",
+   "sha": "2c754e571a0e755850358fc1a918b9a962b117f3",
+   "license": "none found (read as data only)",
+   "default_branch": "master",
+   "files_at_head_mb": 59.4,
+   "query": 2,
+   "hit": 26,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [],
+   "links": 1142,
+   "by_unit": {
+    "dimension": 68,
+    "join": 151,
+    "metric": 780,
+    "table": 143
+   },
+   "by_expect": {
+    "none": 17,
+    "resolved": 1125
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "luutuankiet/life_admin_dbt",
+   "url": "https://github.com/luutuankiet/life_admin_dbt",
+   "sha": "1578daf02827394d1d948361c07339ee5ceb8f37",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head_mb": 1.8,
+   "query": 2,
+   "hit": 32,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [
+    "lightdash/charts",
+    "lightdash/dashboards"
+   ],
+   "links": 110,
+   "by_unit": {
+    "chart": 28,
+    "dashboard": 3,
+    "dimension": 16,
+    "join": 9,
+    "metric": 16,
+    "table": 38
+   },
+   "by_expect": {
+    "resolved": 110
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "konamata/seismotracker",
+   "url": "https://github.com/konamata/seismotracker",
+   "sha": "607503a7d74f394fc10f94f4bc1244e93f97d0b8",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head_mb": 0.1,
+   "query": 2,
+   "hit": 36,
+   "dbt_projects": [
+    "dbt/lightdash_dbt"
+   ],
+   "lightdash_content": [],
+   "links": 21,
+   "by_unit": {
+    "dimension": 2,
+    "metric": 17,
+    "table": 2
+   },
+   "by_expect": {
+    "resolved": 21
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "farrux05-ai/b2b-saas-revops-intelligence",
+   "url": "https://github.com/farrux05-ai/b2b-saas-revops-intelligence",
+   "sha": "7ca0103034a5e1b1815d0664410ac1ddd41c0bce",
+   "license": "MIT",
+   "default_branch": "main",
+   "files_at_head_mb": 33.6,
+   "query": 3,
+   "hit": 6,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [
+    "lightdash/charts",
+    "lightdash/dashboards"
+   ],
+   "links": 137,
+   "by_unit": {
+    "chart": 14,
+    "dashboard": 5,
+    "join": 3,
+    "metric": 77,
+    "table": 38
+   },
+   "by_expect": {
+    "resolved": 137
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "shinji03/dbt_to_lightdash",
+   "url": "https://github.com/shinji03/dbt_to_lightdash",
+   "sha": "370a25402b757178f72a43232f49c15cba2b2721",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head_mb": 32.7,
+   "query": 3,
+   "hit": 13,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [
+    "lightdash/charts",
+    "lightdash/dashboards"
+   ],
+   "links": 22,
+   "by_unit": {
+    "chart": 14,
+    "dashboard": 3,
+    "metric": 4,
+    "table": 1
+   },
+   "by_expect": {
+    "none": 2,
+    "resolved": 15,
+    "unknown": 5
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "ToGiaBaoKDL/mini-lakehouse",
+   "url": "https://github.com/ToGiaBaoKDL/mini-lakehouse",
+   "sha": "2ec2848f47540cc2dd83217e0fdfe6c1c4aabe7e",
+   "license": "Apache-2.0",
+   "default_branch": "main",
+   "files_at_head_mb": 5.1,
+   "query": 4,
+   "hit": 105,
+   "dbt_projects": [
+    "analytics/dbt-project"
+   ],
+   "lightdash_content": [
+    "analytics/lightdash/project/content/charts",
+    "analytics/lightdash/project/content/dashboards"
+   ],
+   "links": 57,
+   "by_unit": {
+    "chart": 21,
+    "dashboard": 3,
+    "metric": 28,
+    "table": 5
+   },
+   "by_expect": {
+    "resolved": 57
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "GuyMartial24/ecoshop-analytics",
+   "url": "https://github.com/GuyMartial24/ecoshop-analytics",
+   "sha": "54406490731f6a839d551ea15ec88e3c4271dfcc",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head_mb": 1.9,
+   "query": 4,
+   "hit": 114,
+   "dbt_projects": [
+    "dbt_project"
+   ],
+   "lightdash_content": [
+    "lightdash/charts",
+    "lightdash/dashboards"
+   ],
+   "links": 73,
+   "by_unit": {
+    "chart": 18,
+    "dashboard": 1,
+    "join": 5,
+    "metric": 26,
+    "table": 23
+   },
+   "by_expect": {
+    "resolved": 73
+   },
+   "unsure": 0
+  },
+  {
+   "repo": "luutuankiet/ticktick-py-dbt",
+   "url": "https://github.com/luutuankiet/ticktick-py-dbt",
+   "sha": "80bd1d6dc6b93c1b9b8220ae0986a8d8bbbbb9ce",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head_mb": 1.9,
+   "query": 4,
+   "hit": 117,
+   "dbt_projects": [
+    "."
+   ],
+   "lightdash_content": [
+    "ld_dashboards/charts",
+    "ld_dashboards/dashboards",
+    "ld_dashboards/lightdash/charts",
+    "ld_dashboards/lightdash/dashboards"
+   ],
+   "links": 102,
+   "by_unit": {
+    "chart": 30,
+    "dashboard": 4,
+    "dimension": 14,
+    "join": 11,
+    "metric": 20,
+    "table": 23
+   },
+   "by_expect": {
+    "resolved": 102
+   },
+   "unsure": 0
+  }
+ ],
+ "totals": {
+  "repositories": 11,
+  "links": 1722,
+  "by_unit": {
+   "chart": 125,
+   "dashboard": 19,
+   "dimension": 101,
+   "join": 192,
+   "metric": 984,
+   "table": 301
+  },
+  "by_expect": {
+   "none": 19,
+   "resolved": 1698,
+   "unknown": 5
+  },
+  "unsure": 0,
+  "repositories_with_chart_or_dashboard_yaml": 6
+ },
+ "rejected": [
+  {
+   "repo": "MicrosoftDocs/azure-docs-sdk-python",
+   "query": 2,
+   "hit": 11,
+   "reason": "no dbt project; the hit is an Azure SDK reference page whose text contains additional_dimensions (files at HEAD over 126 MB, tree listing truncated)"
+  },
+  {
+   "repo": "privateroomivanf/dbt-sample-jaffle-shop",
+   "query": 2,
+   "hit": 17,
+   "reason": "a copy of Lightdash's examples/full-jaffle-shop-demo/dbt: 46 of its 50 files are byte-identical to that folder at the lightdash/lightdash commit of 28 May 2025 (5854caa); the rest rename the project, drop one model's filters and add packages.yml; its README points to lightdash/jaffle_shop"
+  },
+  {
+   "repo": "fivexl/shared-workflows",
+   "query": 2,
+   "hit": 27,
+   "reason": "no dbt project (GitHub workflow templates)"
+  },
+  {
+   "repo": "codep-ai/dbt-demo",
+   "query": 2,
+   "hit": 28,
+   "reason": "its only Lightdash meta is in models/full-jaffle-shop, a copy of Lightdash's full-jaffle-shop-demo models (Lightdash's own example metrics and joins, rewritten under config.meta with non-Lightdash lineage keys added); none of the 40 YAML files of its own projects (chinook, stock, cfd, ai_mart) has a metrics, dimension, joins or additional_dimensions key"
+  },
+  {
+   "repo": "charliedowler/jaffle-2",
+   "query": 2,
+   "hit": 30,
+   "reason": "a copy of Lightdash's examples/full-jaffle-shop-demo/dbt (143 of its 178 dbt/ files are byte-identical to that folder at the pinned tag 3.240.3); its description reads 'Duplicate of the jaffle dbt project for testing multiple dbt sources'"
+  },
+  {
+   "repo": "MikeQin/context-engineering",
+   "query": 2,
+   "hit": 34,
+   "reason": "no dbt project (Claude command files)"
+  },
+  {
+   "repo": "jkalasas/lightdash",
+   "query": 3,
+   "hit": 8,
+   "reason": "a copy of Lightdash's own source tree (not a fork by GitHub's record; about 507 MB); the hit is its examples/ demo"
+  },
+  {
+   "repo": "khatri-rohit/lightdash",
+   "query": 3,
+   "hit": 9,
+   "reason": "a copy of Lightdash's own source tree (not a fork by GitHub's record; about 627 MB; its description is Lightdash's); the hit is its examples/ demo"
+  },
+  {
+   "repo": "dlt-hub/dlthub-motherduck-lightdash-demo",
+   "query": 4,
+   "hit": 77,
+   "reason": "no dbt project: its explores are Lightdash YAML models (lightdash/models/*.yml), a Lightdash-only project"
+  }
+ ],
+ "shortfalls": "11 repositories, against an aim of 10 or more: three from searches 1, 2 and 4, and two from search 3, which ran dry after 13 hits (5 in the lightdash organisation and 4 repeats of repositories already turned down were passed over, and 2 copies of Lightdash's source tree were turned down). Charts-as-code is less scarce than feared: 6 of the 11 repositories hold chart or dashboard YAML (125 charts, 19 dashboards), 3 of them taken through search 4. The links are very uneven: chienazazaz/sado_analytics_services alone holds 1,142 of the 1,722 links (66%), and no chart or dashboard, so pooled results should also be read per repository and per unit. Only 5 links expect unknown (all in shinji03/dbt_to_lightdash) and 19 expect none (17 in chienazazaz/sado_analytics_services, 2 in shinji03/dbt_to_lightdash), so the corpus says little about rightly unknown links. No link is marked UNSURE: where the files left a value to the environment (Jinja in enabled), the repository's own deploy files settled it. Two repositories (luutuankiet/life_admin_dbt and luutuankiet/ticktick-py-dbt) share an owner; they share 2 of 159 files.",
+ "selection_notes": "Searches run on 2026-11-26 through the GitHub REST code-search endpoint, in the order 1 to 4, pages of 50 read in order. Hits were taken in the order returned, none skipped for being easy or hard. Each candidate was checked with gh api (fork flag, default branch, licence, owner) and by listing its tree at the default branch's HEAD; the hit file was read through the contents API to see that it holds Lightdash meta, and copies were compared with Lightdash's demo by git blob hashes. The repositories taken were fetched at that commit as data: git init, remote add, GIT_LFS_SKIP_SMUDGE=1 git fetch --depth 1 origin <sha>, git checkout FETCH_HEAD, no submodules, with core.hooksPath set to an empty folder. Nothing from a repository was imported, executed, installed or built; dbt and the Lightdash CLI were not run. Licences are GitHub's SPDX ids, checked against the files at the root; where none was found the repository is read as data only (shinji03/dbt_to_lightdash's only LICENSE is the one inside its vendored copy of Lightdash's source, which is Lightdash's, not the repository's). Sizes are the sum of blob sizes in the tree at HEAD.",
+ "conventions": [
+  "Pin: Lightdash 3.240.3 (tag commit cc8c2da8), the newest release published on or before 12 November 2026. Rules were read from its source at that tag and from docs.lightdash.com; the files read are listed under lightdash_pin.read.",
+  "Units: table, metric, dimension, join, chart, dashboard, as in the task's table. Every unit found in the dbt project's YAML and the Lightdash content is labelled, including units that read nothing (expect none). Units Lightdash would make from files outside the repository (installed packages' models) or from other specs (MetricFlow, legacy dbt metrics) are listed in out_of_scope, not in links.",
+  "Which models become tables: a dbt model (resource_type model, from a .sql or .py file under model-paths) that dbt keeps and Lightdash validates: enabled after dbt's precedence (SQL config() over the YAML properties' config over dbt_project.yml, folder by folder; unprefixed config keys such as enabled count), not materialized ephemeral, and with at least one column in its YAML properties (or a model-level additional dimension with both type and sql). A model with no YAML columns gets Lightdash's 'No dimensions available' explore error and is not a table. A YAML entry naming a model with no SQL file is dropped by dbt. Seeds with YAML columns are compiled as tables for joins but never get an explore: not labelled as tables, listed in out_of_scope. Snapshots and sources are never tables. meta.hidden: true would keep the table without its own explore, and meta.explores would add explores; neither occurs in this corpus.",
+  "Settings outside the repository are taken at their defaults: the project's Tables configuration (show the entire project), no dbt selector in the connection, warehouse types from the warehouse catalog. lightdash.config.yml decides no table; its defaults.additional_time_intervals and custom_granularities add interval dimensions and were applied (only farrux05-ai has one). Tags change nothing Lightdash reads here.",
+  "Jinja that decides enabled is evaluated only where the repository itself says how Lightdash runs dbt: ToGiaBaoKDL/mini-lakehouse, env_var('DBT_DOMAIN') = all, from its Lightdash deploy workflow; luutuankiet/life_admin_dbt, target.name = prod, from Lightdash's generated profile (LIGHTDASH_TARGET_NAME = 'prod') and the repository's CD workflow (DBT_TARGET prod). Otherwise such a value would make the unit unknown; none remains.",
+  "Columns to dimensions: each YAML column becomes a dimension, hidden or not; the table unit's columns are the YAML column names in file order, once each (dbt keeps one entry for a repeated column name). The dimension's name is meta.dimension.name or the column name; its sql is meta.dimension.sql or ${TABLE}.<column>. Interval children (<dimension>_<interval>) are not listed as table columns.",
+  "Column types come from the warehouse catalog, which overwrites YAML data_type; meta.dimension.type wins. Under `lightdash deploy --skip-warehouse-catalog` (ToGiaBaoKDL/mini-lakehouse's workflow) the catalog is empty, so the type is meta.dimension.type or string. A date or timestamp dimension gets interval dimensions from its time_intervals list, or by default DAY, WEEK, MONTH, QUARTER, YEAR (date) and RAW plus those (timestamp), plus lightdash.config.yml additional_time_intervals; OFF or false gives none. Where the type comes from the warehouse, either default set is accepted.",
+  "Where meta is read: for a model, Lightdash merges node.meta and node.config.meta (config wins on a clash), which dbt fills from dbt_project.yml +meta, the YAML entry's meta and config.meta, and SQL config(meta=...); for a column, column.meta merged with column.config.meta (config wins). Both placements were read in every repository.",
+  "Metrics: column-level meta.metrics (no sql means the column's dimension sql, so a metric follows meta.dimension.sql) and model-level meta.metrics (sql required). A metric with a dimension's name is skipped by Lightdash (expect none; none occurs). MetricFlow semantic models and metrics are translated by Lightdash 3.240.3 into metrics on their dbt models, YAML metrics winning on a name clash; they are not Lightdash meta and are listed in out_of_scope. Legacy dbt metrics (calculation_method) are not read by Lightdash at the pin; out_of_scope.",
+  "Columns a field reads: ${TABLE}.col is column col of the current table; ${name} and ${table.name} are fields, followed through their sql (a dimension's columns, or a metric's, transitively); a metric's filters add the columns of the dimensions they filter (Lightdash compiles them to CASE WHEN inside the aggregate); column names written as plain SQL outside ${...}, bare or qualified by the table's alias, are read when they are declared YAML columns of that table (Lightdash passes such SQL through), excluding date-part keywords and names after AS; in a join's sql_on a bare name is looked up in the joined table, then the base table. ${lightdash.*} and ${ld.*} (user attributes, parameters) are not references; a CASE on a parameter reads the columns of every branch.",
+  "Reference resolution: ${TABLE} is the current table, which in a join's sql_on is the joined table under its alias; ${name} is a field of the current table; ${t.name} is a field of table t of the explore, where t is a join alias or a joined model's own name (Lightdash matches a joined table's originalName too). Dimension sql may reference dimensions; aggregate metrics dimensions; non-aggregate metrics (number, string, date, timestamp, boolean) metrics, or dimensions when their sql calls an aggregate function; post-calculation metrics metrics. No unit in this corpus breaks these rules. An interval is referenced as ${dimension_interval}.",
+  "Dimension units are only those Lightdash meta defines or changes with SQL: a column's meta.dimension.sql (name: the dimension's name; line: the dimension: key), column-level additional_dimensions (line: the dimension's key; none lacks sql here, where Lightdash would default to ${TABLE}.<name>), model-level additional_dimensions (type and sql required) and explore-scoped ones (none here). Plain column dimensions are covered by the table unit.",
+  "metric and dimension units: nodes are the model plus every other model their sql reads; columns are {node, column} objects. A field whose sql is a constant reads no column; it keeps its model in nodes with empty columns.",
+  "join units: one per meta.joins entry; name is the alias or the joined model; line is the join: key. nodes are the base model and the joined model only; columns are {node, column} objects for every column its sql_on reads, which may include a column of another table of the explore (the reason says so). A join to a name that is not a table Lightdash makes is unknown (none occurs on a table that exists).",
+  "Field IDs: <table>_<field>, where table is the explore table's name (the alias for an aliased join) and '.' in a field name becomes '__'; an interval field is <table>_<dimension>_<interval>. Chart field IDs are resolved against the chart's explore (its base model and that model's joins), trying the name as written before reading '__' as '.'.",
+  "chart units: explore is metricQuery.exploreName (or tableName). fields are the metricQuery dimensions and metrics, the targets of dimension and metric filters (nested and/or groups) and the sort fields; table calculations are not dbt fields and are left out; chart custom dimensions (bin on a dimension, or SQL) and custom metrics (additionalMetrics, ID <table>_<name>) are included and mapped to the columns they read. Each field maps to {node, column}; to a list of such objects when it reads several columns; to {node: <its table's model>, column: null} when it reads none; to {node: null, column: null} when the explore lacks it. nodes are the explore's base model, the models of the fields used, models read through their sql, and the joins Lightdash needs to reach them (following each needed join's sql_on, plus always: true joins). A chart whose explore is not a table, or that uses a field the explore lacks at the pinned commit, is unknown. A SQL chart (sql and no metricQuery) is none; none occurs.",
+  "dashboard units: charts are the chartSlug of saved_chart and sql_chart tiles, in order, once each; nodes are the union of those charts' nodes and the tables named by dashboard filters. A tile naming a slug no chart file in the repository has makes the dashboard unknown; a dashboard with no chart tile and no filter is none.",
+  "Content files: YAML under a charts/ or dashboards/ folder, or carrying contentType, as `lightdash download` writes it (lightdash/charts/<slug>.yml, .sql.yml for SQL charts, lightdash/dashboards/<slug>.yml; nested space folders and other paths are found by their contents). *.space.yml, *.language.map.yml and other space files are not units. Two files with the same slug are two units.",
+  "ids: table:<model>, metric:<model>.<metric>, dimension:<model>.<dimension>, join:<base model>.<alias or joined model>, chart:<slug>, dashboard:<slug>; where two content files share a slug, chart:<slug>@<file> and dashboard:<slug>@<file>. name is the name Lightdash gives: model, field, alias or slug.",
+  "line: the model's name: line for a table; the metric's key; the dimension: key for a meta.dimension.sql override and the dimension's key for an additional dimension; the join: key; line 1 for a chart or dashboard file. Every line was checked against its file by script.",
+  "Case: names are written as the dbt YAML writes them and compared case-sensitively, as Lightdash compares references (it matches metric filter targets case-insensitively). Nodes are dbt model names; no source is ever a Lightdash table.",
+  "expect: resolved when the files say which nodes and columns; none when Lightdash's rules make the unit read no dbt node (a definition on a model Lightdash does not make into a table, because it is disabled or has no SQL file; a dashboard with no chart and no filter); unknown when the unit names something the project does not have at the pinned commit (a field the explore lacks, a chart slug with no file) or Jinja decides a value the files cannot settle. reason says how each was worked out and would start with UNSURE: when unsure.",
+  "Labels were worked out with a script of the labeller's own (Python, reading the repositories' YAML and SQL as text with ruamel.yaml) that applies the rules above, then checked by eye: the script's report for the ten smaller repositories (580 links) was read through and spot-checked against their YAML and chart files, and for chienazazaz/sado_analytics_services (1,142 links) a sample of 22 links was read against its YAML and the whole set was compared with its committed manifest (table columns, metric, join and dimension names, disabled and ephemeral models all equal). dpguthrie's committed manifest also equals its table columns. Nothing from a repository was imported, executed or installed, and the script is not the reader."
+ ]
+}

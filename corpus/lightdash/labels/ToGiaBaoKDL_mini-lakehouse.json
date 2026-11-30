@@ -1,0 +1,1441 @@
+{
+ "repo": "ToGiaBaoKDL/mini-lakehouse",
+ "url": "https://github.com/ToGiaBaoKDL/mini-lakehouse",
+ "sha": "2ec2848f47540cc2dd83217e0fdfe6c1c4aabe7e",
+ "license": "Apache-2.0",
+ "scan": {
+  "paths": [
+   "analytics/dbt-project",
+   "analytics/lightdash/project/content"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "analytics/dbt-project"
+ ],
+ "lightdash_content": [
+  "analytics/lightdash/project/content/charts",
+  "analytics/lightdash/project/content/dashboards"
+ ],
+ "out_of_scope": [
+  {
+   "file": "analytics/lightdash/project/content/spaces/",
+   "what": "space files, not charts or dashboards"
+  },
+  {
+   "file": "templates/enterprise-data-platform/",
+   "what": "data-contract templates, not dbt or Lightdash"
+  },
+  {
+   "file": "analytics/dbt-project/packages.yml",
+   "what": "installed packages are not committed"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:fct_repository_activity_daily",
+   "unit": "table",
+   "name": "fct_repository_activity_daily",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 4,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    "activity_date",
+    "repository_id",
+    "event_count",
+    "push_event_count",
+    "pull_request_event_count",
+    "unique_pull_request_count",
+    "issue_event_count",
+    "issue_comment_event_count",
+    "active_actor_count",
+    "repository_name",
+    "repository_owner"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model analytics/dbt-project/models/marts/engineering/fct_repository_activity_daily.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on env_var('DBT_DOMAIN'); the repository's Lightdash deploy (.github/workflows/deploy-lightdash-project.yml) sets DBT_DOMAIN to all, so every domain is enabled"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.repository_activity_records",
+   "unit": "metric",
+   "name": "repository_activity_records",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 41,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "repository_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column repository_id, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.repository_id"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.total_events",
+   "unit": "metric",
+   "name": "total_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 51,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column event_count, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.event_count"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.total_push_events",
+   "unit": "metric",
+   "name": "total_push_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 61,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "push_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column push_event_count, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.push_event_count"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.total_pull_request_events",
+   "unit": "metric",
+   "name": "total_pull_request_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 70,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "pull_request_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column pull_request_event_count, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.pull_request_event_count"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.total_issue_events",
+   "unit": "metric",
+   "name": "total_issue_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 82,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "issue_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column issue_event_count, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.issue_event_count"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.total_issue_comment_events",
+   "unit": "metric",
+   "name": "total_issue_comment_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 91,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "issue_comment_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column issue_comment_event_count, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.issue_comment_event_count"
+  },
+  {
+   "id": "metric:fct_repository_activity_daily.average_daily_active_actors",
+   "unit": "metric",
+   "name": "average_daily_active_actors",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 100,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_repository_activity_daily",
+     "column": "active_actor_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column active_actor_count, no sql, so it aggregates the column's dimension sql; reads fct_repository_activity_daily.active_actor_count"
+  },
+  {
+   "id": "table:fct_contributor_activity_daily",
+   "unit": "table",
+   "name": "fct_contributor_activity_daily",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 111,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    "activity_date",
+    "actor_id",
+    "event_count",
+    "active_repository_count",
+    "push_event_count",
+    "pull_request_event_count",
+    "issue_event_count",
+    "issue_comment_event_count",
+    "actor_login",
+    "is_bot"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model analytics/dbt-project/models/marts/engineering/fct_contributor_activity_daily.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on env_var('DBT_DOMAIN'); the repository's Lightdash deploy (.github/workflows/deploy-lightdash-project.yml) sets DBT_DOMAIN to all, so every domain is enabled"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.contributor_activity_records",
+   "unit": "metric",
+   "name": "contributor_activity_records",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 148,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "actor_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column actor_id, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.actor_id"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.total_events",
+   "unit": "metric",
+   "name": "total_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 158,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column event_count, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.event_count"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.average_daily_active_repositories",
+   "unit": "metric",
+   "name": "average_daily_active_repositories",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 168,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "active_repository_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column active_repository_count, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.active_repository_count"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.total_push_events",
+   "unit": "metric",
+   "name": "total_push_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 178,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "push_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column push_event_count, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.push_event_count"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.total_pull_request_events",
+   "unit": "metric",
+   "name": "total_pull_request_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 187,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "pull_request_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column pull_request_event_count, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.pull_request_event_count"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.total_issue_events",
+   "unit": "metric",
+   "name": "total_issue_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 196,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "issue_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column issue_event_count, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.issue_event_count"
+  },
+  {
+   "id": "metric:fct_contributor_activity_daily.total_issue_comment_events",
+   "unit": "metric",
+   "name": "total_issue_comment_events",
+   "file": "analytics/dbt-project/models/marts/engineering/_engineering__models.yml",
+   "line": 205,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_contributor_activity_daily",
+     "column": "issue_comment_event_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column issue_comment_event_count, no sql, so it aggregates the column's dimension sql; reads fct_contributor_activity_daily.issue_comment_event_count"
+  },
+  {
+   "id": "table:dim_research_papers",
+   "unit": "table",
+   "name": "dim_research_papers",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 4,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [
+    "arxiv_id",
+    "oai_identifier",
+    "title",
+    "abstract",
+    "license_uri",
+    "doi",
+    "journal_ref",
+    "comments",
+    "created_date",
+    "updated_date",
+    "oai_datestamp",
+    "pdf_url",
+    "author_count",
+    "category_count",
+    "primary_category",
+    "has_abstract",
+    "has_license",
+    "has_doi",
+    "has_journal_reference",
+    "is_cross_listed",
+    "revision_lag_days",
+    "curated_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model analytics/dbt-project/models/marts/research/dim_research_papers.sql, enabled and not ephemeral, with 22 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on env_var('DBT_DOMAIN'); the repository's Lightdash deploy (.github/workflows/deploy-lightdash-project.yml) sets DBT_DOMAIN to all, so every domain is enabled"
+  },
+  {
+   "id": "metric:dim_research_papers.paper_count",
+   "unit": "metric",
+   "name": "paper_count",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 22,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [
+    {
+     "node": "dim_research_papers",
+     "column": "arxiv_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column arxiv_id, no sql, so it aggregates the column's dimension sql; reads dim_research_papers.arxiv_id"
+  },
+  {
+   "id": "metric:dim_research_papers.average_authors_per_paper",
+   "unit": "metric",
+   "name": "average_authors_per_paper",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 51,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [
+    {
+     "node": "dim_research_papers",
+     "column": "author_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column author_count, no sql, so it aggregates the column's dimension sql; reads dim_research_papers.author_count"
+  },
+  {
+   "id": "metric:dim_research_papers.total_author_occurrences",
+   "unit": "metric",
+   "name": "total_author_occurrences",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 55,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [
+    {
+     "node": "dim_research_papers",
+     "column": "author_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column author_count, no sql, so it aggregates the column's dimension sql; reads dim_research_papers.author_count"
+  },
+  {
+   "id": "metric:dim_research_papers.average_categories_per_paper",
+   "unit": "metric",
+   "name": "average_categories_per_paper",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 64,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [
+    {
+     "node": "dim_research_papers",
+     "column": "category_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column category_count, no sql, so it aggregates the column's dimension sql; reads dim_research_papers.category_count"
+  },
+  {
+   "id": "table:fct_research_publications_daily",
+   "unit": "table",
+   "name": "fct_research_publications_daily",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 77,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    "publication_date",
+    "primary_category",
+    "paper_count",
+    "revised_paper_count",
+    "cross_listed_paper_count",
+    "papers_with_doi_count",
+    "papers_with_journal_reference_count",
+    "author_occurrence_count",
+    "avg_author_count",
+    "avg_category_count",
+    "avg_revision_lag_days"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model analytics/dbt-project/models/marts/research/fct_research_publications_daily.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on env_var('DBT_DOMAIN'); the repository's Lightdash deploy (.github/workflows/deploy-lightdash-project.yml) sets DBT_DOMAIN to all, so every domain is enabled"
+  },
+  {
+   "id": "metric:fct_research_publications_daily.total_papers",
+   "unit": "metric",
+   "name": "total_papers",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 112,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_research_publications_daily",
+     "column": "paper_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column paper_count, no sql, so it aggregates the column's dimension sql; reads fct_research_publications_daily.paper_count"
+  },
+  {
+   "id": "metric:fct_research_publications_daily.total_revised_papers",
+   "unit": "metric",
+   "name": "total_revised_papers",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 121,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_research_publications_daily",
+     "column": "revised_paper_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column revised_paper_count, no sql, so it aggregates the column's dimension sql; reads fct_research_publications_daily.revised_paper_count"
+  },
+  {
+   "id": "metric:fct_research_publications_daily.total_cross_listed_papers",
+   "unit": "metric",
+   "name": "total_cross_listed_papers",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 130,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_research_publications_daily",
+     "column": "cross_listed_paper_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column cross_listed_paper_count, no sql, so it aggregates the column's dimension sql; reads fct_research_publications_daily.cross_listed_paper_count"
+  },
+  {
+   "id": "metric:fct_research_publications_daily.total_papers_with_doi",
+   "unit": "metric",
+   "name": "total_papers_with_doi",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 139,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_research_publications_daily",
+     "column": "papers_with_doi_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column papers_with_doi_count, no sql, so it aggregates the column's dimension sql; reads fct_research_publications_daily.papers_with_doi_count"
+  },
+  {
+   "id": "metric:fct_research_publications_daily.total_papers_with_journal_reference",
+   "unit": "metric",
+   "name": "total_papers_with_journal_reference",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 148,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_research_publications_daily",
+     "column": "papers_with_journal_reference_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column papers_with_journal_reference_count, no sql, so it aggregates the column's dimension sql; reads fct_research_publications_daily.papers_with_journal_reference_count"
+  },
+  {
+   "id": "metric:fct_research_publications_daily.total_author_occurrences",
+   "unit": "metric",
+   "name": "total_author_occurrences",
+   "file": "analytics/dbt-project/models/marts/research/_research__models.yml",
+   "line": 157,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [
+    {
+     "node": "fct_research_publications_daily",
+     "column": "author_occurrence_count"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column author_occurrence_count, no sql, so it aggregates the column's dimension sql; reads fct_research_publications_daily.author_occurrence_count"
+  },
+  {
+   "id": "table:fct_trading_backtest_observations",
+   "unit": "table",
+   "name": "fct_trading_backtest_observations",
+   "file": "analytics/dbt-project/models/marts/trading/_trading__models.yml",
+   "line": 4,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [
+    "trade_date",
+    "symbol",
+    "decision_at",
+    "market_session",
+    "action",
+    "horizon_seconds",
+    "window_seconds",
+    "order_quantity",
+    "feature_version",
+    "configuration_version",
+    "configuration_sha256",
+    "outcome_version",
+    "outcome_configuration_sha256",
+    "stream_session_id",
+    "evidence_sha256",
+    "manifest_sha256",
+    "feature_snapshot_sha256",
+    "outcome_sha256",
+    "last_receive_sequence",
+    "entry_receive_sequence",
+    "horizon_receive_sequence",
+    "feature_available_at",
+    "entry_at",
+    "horizon_at",
+    "entry_quote_received_at",
+    "horizon_quote_received_at",
+    "trade_age_seconds",
+    "quote_age_seconds",
+    "mid_price",
+    "microprice",
+    "microprice_deviation_bps",
+    "spread",
+    "spread_bps",
+    "bid_depth",
+    "ask_depth",
+    "level_one_imbalance",
+    "depth_imbalance",
+    "trade_count",
+    "quote_change_count",
+    "trade_volume",
+    "signed_trade_volume",
+    "trade_volume_per_second",
+    "trade_volume_imbalance",
+    "level_one_order_flow_imbalance",
+    "price_return_bps",
+    "realized_volatility_bps",
+    "vwap",
+    "last_price_to_vwap_bps",
+    "entry_vwap",
+    "horizon_vwap",
+    "gross_return_bps",
+    "certification_evaluated_at",
+    "feature_processed_at",
+    "outcome_processed_at"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model analytics/dbt-project/models/marts/trading/fct_trading_backtest_observations.sql, enabled and not ephemeral, with 54 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on env_var('DBT_DOMAIN'); the repository's Lightdash deploy (.github/workflows/deploy-lightdash-project.yml) sets DBT_DOMAIN to all, so every domain is enabled"
+  },
+  {
+   "id": "metric:fct_trading_backtest_observations.outcome_count",
+   "unit": "metric",
+   "name": "outcome_count",
+   "file": "analytics/dbt-project/models/marts/trading/_trading__models.yml",
+   "line": 95,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [
+    {
+     "node": "fct_trading_backtest_observations",
+     "column": "outcome_sha256"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column outcome_sha256, no sql, so it aggregates the column's dimension sql; reads fct_trading_backtest_observations.outcome_sha256"
+  },
+  {
+   "id": "metric:fct_trading_backtest_observations.average_spread_bps",
+   "unit": "metric",
+   "name": "average_spread_bps",
+   "file": "analytics/dbt-project/models/marts/trading/_trading__models.yml",
+   "line": 119,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [
+    {
+     "node": "fct_trading_backtest_observations",
+     "column": "spread_bps"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average_distinct) on column spread_bps, no sql, so it aggregates the column's dimension sql; reads fct_trading_backtest_observations.spread_bps"
+  },
+  {
+   "id": "metric:fct_trading_backtest_observations.average_gross_return_bps",
+   "unit": "metric",
+   "name": "average_gross_return_bps",
+   "file": "analytics/dbt-project/models/marts/trading/_trading__models.yml",
+   "line": 149,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [
+    {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average_distinct) on column gross_return_bps, no sql, so it aggregates the column's dimension sql; reads fct_trading_backtest_observations.gross_return_bps"
+  },
+  {
+   "id": "metric:fct_trading_backtest_observations.positive_gross_markout_rate_pct",
+   "unit": "metric",
+   "name": "positive_gross_markout_rate_pct",
+   "file": "analytics/dbt-project/models/marts/trading/_trading__models.yml",
+   "line": 14,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [
+    {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    },
+    {
+     "node": "fct_trading_backtest_observations",
+     "column": "outcome_sha256"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (number); reads fct_trading_backtest_observations.gross_return_bps, fct_trading_backtest_observations.outcome_sha256"
+  },
+  {
+   "id": "chart:engineering-daily-events",
+   "unit": "chart",
+   "name": "engineering-daily-events",
+   "file": "analytics/lightdash/project/content/charts/engineering/daily-events.yml",
+   "line": 1,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_repository_activity_daily_activity_date_day": {
+     "node": "fct_repository_activity_daily",
+     "column": "activity_date"
+    },
+    "fct_repository_activity_daily_total_events": {
+     "node": "fct_repository_activity_daily",
+     "column": "event_count"
+    }
+   },
+   "explore": "fct_repository_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_repository_activity_daily; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:engineering-issue-events",
+   "unit": "chart",
+   "name": "engineering-issue-events",
+   "file": "analytics/lightdash/project/content/charts/engineering/issue-events.yml",
+   "line": 1,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_repository_activity_daily_total_issue_events": {
+     "node": "fct_repository_activity_daily",
+     "column": "issue_event_count"
+    }
+   },
+   "explore": "fct_repository_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_repository_activity_daily; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:engineering-pull-request-events",
+   "unit": "chart",
+   "name": "engineering-pull-request-events",
+   "file": "analytics/lightdash/project/content/charts/engineering/pull-request-events.yml",
+   "line": 1,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_repository_activity_daily_total_pull_request_events": {
+     "node": "fct_repository_activity_daily",
+     "column": "pull_request_event_count"
+    }
+   },
+   "explore": "fct_repository_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_repository_activity_daily; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:engineering-push-events",
+   "unit": "chart",
+   "name": "engineering-push-events",
+   "file": "analytics/lightdash/project/content/charts/engineering/push-events.yml",
+   "line": 1,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_repository_activity_daily_total_push_events": {
+     "node": "fct_repository_activity_daily",
+     "column": "push_event_count"
+    }
+   },
+   "explore": "fct_repository_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_repository_activity_daily; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:engineering-top-contributors",
+   "unit": "chart",
+   "name": "engineering-top-contributors",
+   "file": "analytics/lightdash/project/content/charts/engineering/top-contributors.yml",
+   "line": 1,
+   "nodes": [
+    "fct_contributor_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_contributor_activity_daily_actor_login": {
+     "node": "fct_contributor_activity_daily",
+     "column": "actor_login"
+    },
+    "fct_contributor_activity_daily_total_events": {
+     "node": "fct_contributor_activity_daily",
+     "column": "event_count"
+    }
+   },
+   "explore": "fct_contributor_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_contributor_activity_daily; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:engineering-top-repositories",
+   "unit": "chart",
+   "name": "engineering-top-repositories",
+   "file": "analytics/lightdash/project/content/charts/engineering/top-repositories.yml",
+   "line": 1,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_repository_activity_daily_repository_name": {
+     "node": "fct_repository_activity_daily",
+     "column": "repository_name"
+    },
+    "fct_repository_activity_daily_total_events": {
+     "node": "fct_repository_activity_daily",
+     "column": "event_count"
+    }
+   },
+   "explore": "fct_repository_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_repository_activity_daily; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:engineering-total-events",
+   "unit": "chart",
+   "name": "engineering-total-events",
+   "file": "analytics/lightdash/project/content/charts/engineering/total-events.yml",
+   "line": 1,
+   "nodes": [
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_repository_activity_daily_total_events": {
+     "node": "fct_repository_activity_daily",
+     "column": "event_count"
+    }
+   },
+   "explore": "fct_repository_activity_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_repository_activity_daily; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:research-author-occurrences",
+   "unit": "chart",
+   "name": "research-author-occurrences",
+   "file": "analytics/lightdash/project/content/charts/research/author-occurrences.yml",
+   "line": 1,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_research_papers_total_author_occurrences": {
+     "node": "dim_research_papers",
+     "column": "author_count"
+    }
+   },
+   "explore": "dim_research_papers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_research_papers; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:research-average-authors",
+   "unit": "chart",
+   "name": "research-average-authors",
+   "file": "analytics/lightdash/project/content/charts/research/average-authors.yml",
+   "line": 1,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_research_papers_average_authors_per_paper": {
+     "node": "dim_research_papers",
+     "column": "author_count"
+    }
+   },
+   "explore": "dim_research_papers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_research_papers; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:research-average-categories",
+   "unit": "chart",
+   "name": "research-average-categories",
+   "file": "analytics/lightdash/project/content/charts/research/average-categories.yml",
+   "line": 1,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_research_papers_average_categories_per_paper": {
+     "node": "dim_research_papers",
+     "column": "category_count"
+    }
+   },
+   "explore": "dim_research_papers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_research_papers; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:research-paper-count",
+   "unit": "chart",
+   "name": "research-paper-count",
+   "file": "analytics/lightdash/project/content/charts/research/paper-count.yml",
+   "line": 1,
+   "nodes": [
+    "dim_research_papers"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_research_papers_paper_count": {
+     "node": "dim_research_papers",
+     "column": "arxiv_id"
+    }
+   },
+   "explore": "dim_research_papers",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore dim_research_papers; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:research-publication-trend",
+   "unit": "chart",
+   "name": "research-publication-trend",
+   "file": "analytics/lightdash/project/content/charts/research/publication-trend.yml",
+   "line": 1,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_research_publications_daily_publication_date_month": {
+     "node": "fct_research_publications_daily",
+     "column": "publication_date"
+    },
+    "fct_research_publications_daily_total_papers": {
+     "node": "fct_research_publications_daily",
+     "column": "paper_count"
+    }
+   },
+   "explore": "fct_research_publications_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_research_publications_daily; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:research-top-categories",
+   "unit": "chart",
+   "name": "research-top-categories",
+   "file": "analytics/lightdash/project/content/charts/research/top-categories.yml",
+   "line": 1,
+   "nodes": [
+    "fct_research_publications_daily"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_research_publications_daily_primary_category": {
+     "node": "fct_research_publications_daily",
+     "column": "primary_category"
+    },
+    "fct_research_publications_daily_total_papers": {
+     "node": "fct_research_publications_daily",
+     "column": "paper_count"
+    }
+   },
+   "explore": "fct_research_publications_daily",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_research_publications_daily; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-average-gross-return",
+   "unit": "chart",
+   "name": "trading-average-gross-return",
+   "file": "analytics/lightdash/project/content/charts/trading/average-gross-return.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_average_gross_return_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-average-spread",
+   "unit": "chart",
+   "name": "trading-average-spread",
+   "file": "analytics/lightdash/project/content/charts/trading/average-spread.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_average_spread_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "spread_bps"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-daily-gross-return",
+   "unit": "chart",
+   "name": "trading-daily-gross-return",
+   "file": "analytics/lightdash/project/content/charts/trading/daily-gross-return.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_decision_at_day": {
+     "node": "fct_trading_backtest_observations",
+     "column": "decision_at"
+    },
+    "fct_trading_backtest_observations_average_gross_return_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    },
+    "fct_trading_backtest_observations_average_spread_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "spread_bps"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 3 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-gross-return-by-action",
+   "unit": "chart",
+   "name": "trading-gross-return-by-action",
+   "file": "analytics/lightdash/project/content/charts/trading/gross-return-by-action.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_action": {
+     "node": "fct_trading_backtest_observations",
+     "column": "action"
+    },
+    "fct_trading_backtest_observations_average_gross_return_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-gross-return-by-horizon",
+   "unit": "chart",
+   "name": "trading-gross-return-by-horizon",
+   "file": "analytics/lightdash/project/content/charts/trading/gross-return-by-horizon.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_horizon_seconds": {
+     "node": "fct_trading_backtest_observations",
+     "column": "horizon_seconds"
+    },
+    "fct_trading_backtest_observations_average_gross_return_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-gross-return-by-symbol",
+   "unit": "chart",
+   "name": "trading-gross-return-by-symbol",
+   "file": "analytics/lightdash/project/content/charts/trading/gross-return-by-symbol.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_symbol": {
+     "node": "fct_trading_backtest_observations",
+     "column": "symbol"
+    },
+    "fct_trading_backtest_observations_average_gross_return_bps": {
+     "node": "fct_trading_backtest_observations",
+     "column": "gross_return_bps"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 2 field IDs from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-outcome-count",
+   "unit": "chart",
+   "name": "trading-outcome-count",
+   "file": "analytics/lightdash/project/content/charts/trading/outcome-count.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_outcome_count": {
+     "node": "fct_trading_backtest_observations",
+     "column": "outcome_sha256"
+    }
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "chart:trading-positive-gross-markout-rate",
+   "unit": "chart",
+   "name": "trading-positive-gross-markout-rate",
+   "file": "analytics/lightdash/project/content/charts/trading/positive-gross-markout-rate.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_trading_backtest_observations_positive_gross_markout_rate_pct": [
+     {
+      "node": "fct_trading_backtest_observations",
+      "column": "gross_return_bps"
+     },
+     {
+      "node": "fct_trading_backtest_observations",
+      "column": "outcome_sha256"
+     }
+    ]
+   },
+   "explore": "fct_trading_backtest_observations",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_trading_backtest_observations; 1 field ID from its dimensions, metrics, filters and sorts; the deploy runs lightdash deploy --skip-warehouse-catalog, so a column's type is its meta.dimension.type, and interval fields follow its time_intervals"
+  },
+  {
+   "id": "dashboard:engineering-overview",
+   "unit": "dashboard",
+   "name": "engineering-overview",
+   "file": "analytics/lightdash/project/content/dashboards/engineering/engineering-overview.yml",
+   "line": 1,
+   "nodes": [
+    "fct_contributor_activity_daily",
+    "fct_repository_activity_daily"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "engineering-total-events",
+    "engineering-push-events",
+    "engineering-pull-request-events",
+    "engineering-issue-events",
+    "engineering-daily-events",
+    "engineering-top-repositories",
+    "engineering-top-contributors"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "7 chart tiles; nodes are the models its charts reach and its filters' tables ['fct_repository_activity_daily']"
+  },
+  {
+   "id": "dashboard:research-overview",
+   "unit": "dashboard",
+   "name": "research-overview",
+   "file": "analytics/lightdash/project/content/dashboards/research/research-overview.yml",
+   "line": 1,
+   "nodes": [
+    "dim_research_papers",
+    "fct_research_publications_daily"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "research-paper-count",
+    "research-author-occurrences",
+    "research-average-authors",
+    "research-average-categories",
+    "research-publication-trend",
+    "research-top-categories"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "6 chart tiles; nodes are the models its charts reach"
+  },
+  {
+   "id": "dashboard:trading-overview",
+   "unit": "dashboard",
+   "name": "trading-overview",
+   "file": "analytics/lightdash/project/content/dashboards/trading/trading-overview.yml",
+   "line": 1,
+   "nodes": [
+    "fct_trading_backtest_observations"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "trading-outcome-count",
+    "trading-average-gross-return",
+    "trading-positive-gross-markout-rate",
+    "trading-average-spread",
+    "trading-daily-gross-return",
+    "trading-gross-return-by-action",
+    "trading-gross-return-by-horizon",
+    "trading-gross-return-by-symbol"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "8 chart tiles; nodes are the models its charts reach and its filters' tables ['fct_trading_backtest_observations']"
+  }
+ ]
+}

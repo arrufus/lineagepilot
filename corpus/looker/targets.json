@@ -1,0 +1,113 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 30 November 2026 from each repository's own files, before the reader was run on it. Where no file gives the target, the qualifier the LookML writes for the project's models stands for the user's real manifest, which their Looker reads.",
+ "Hiflylabs/dbt_snowflake_artifacts": {
+  ".": {
+   "adapter": "snowflake",
+   "database": "ANALYTICS",
+   "schema": "DBT",
+   "schema_rule": "default",
+   "source": "A dbt package for Snowflake (README). No profile is committed. Its LookML qualifies every table with Liquid user attributes, so only the table's own name is matched: any target names the same relations, and ANALYTICS.DBT stands in. models/artifacts/sources.yml names its source with var()s that dbt_project.yml does not set, so each takes its default.",
+   "jinja": {
+    "{{ var('dbt_artifacts_database', target.database) }}": "ANALYTICS",
+    "{{ var('dbt_artifacts_schema', 'dbt_artifacts') }}": "dbt_artifacts",
+    "{{ var('dbt_artifacts_table', 'artifacts') }}": "artifacts",
+    "{{ var('dbt_artifacts_results_table', 'dbt_run_results') }}": "dbt_run_results",
+    "{{ var('dbt_artifacts_result_nodes_table', 'dbt_run_results_nodes') }}": "dbt_run_results_nodes",
+    "{{ var('dbt_artifacts_manifest_nodes_table', 'dbt_manifest_nodes') }}": "dbt_manifest_nodes"
+   }
+  }
+ },
+ "Kaelio/ktx": {
+  "packages/cli/assets/demo/orbit/raw-sources/dbt": {
+   "adapter": "postgres",
+   "database": "kaelio_demo",
+   "schema": "orbit_analytics",
+   "schema_rule": "default",
+   "source": "The demo's wiki, orbit/wiki/global/orbit-dbt-project-overview.md: 'Profile target: Postgres (orbit_analytics schema, kaelio_demo database)'."
+  },
+  "packages/cli/test/fixtures/metricflow/dbt-mixed": {
+   "adapter": "postgres",
+   "database": "my_proj",
+   "schema": "public",
+   "schema_rule": "default",
+   "source": "A test fixture with YAML and no model files, so it has no relation: the target decides nothing. Postgres's defaults stand in."
+  }
+ },
+ "Mondertime/THC_Astrafy": {
+  "thc_astrafy": {
+   "adapter": "bigquery",
+   "database": "thc-astrafy-461109",
+   "schema": "dbt_thc",
+   "schema_rule": "default",
+   "source": "README: 'dataset in BigQuery: dbt_thc in project thc-astrafy-461109'."
+  }
+ },
+ "OBBoO/ga4-dbt-lookml-project": {
+  ".": {
+   "adapter": "bigquery",
+   "database": "converteo-training-looker",
+   "schema": "ga4_dbt_lkml_project",
+   "schema_rule": "default",
+   "source": "No profile is committed: the qualifier its LookML writes. dbt_project.yml's +schema configs sit under ga4_dbt_project, which is not the project's name (ga4_dbt_lkml_project), so dbt applies none of them."
+  }
+ },
+ "Prithv10/edc-looker-etl-qa-branch": {
+  "etls": {
+   "adapter": "bigquery",
+   "database": "gcp-us-central-1-qa-04-323821",
+   "schema": "spark_edcast_qa",
+   "schema_rule": "default",
+   "target_name": "test",
+   "source": "etls/profiles/samples/profiles_sample.yml, output 'test': project gcp-us-central-1-qa-04-323821, dataset spark_edcast_qa, the qualifier most of the LookML writes. The project's generate_schema_name gives the target's schema for every model under that target, and no model sets a schema, so dbt's default rule gives the same. One target cannot also be the per-customer production datasets some views name (aws-us-east-1-prod-01.edc_prod_analytics_customer_1998 and others)."
+  }
+ },
+ "ayush-ranjan-official/people-analytics-warehouse": {
+  "dbt": {
+   "adapter": "bigquery",
+   "database": "people-analytics-demo-2610",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "source": "dbt/profiles.yml, output 'prod': dataset env_var('BQ_DATASET_PROD', 'analytics'). Its project is env_var('GCP_PROJECT_ID'), with no default and a placeholder in .env.example; lookml/manifest.lkml's constant bq_project gives people-analytics-demo-2610. The sources' database is the same env_var('GCP_PROJECT_ID'); their schema is env_var('BQ_DATASET_RAW', 'raw_hris'), raw_hris in .env.example too.",
+   "jinja": {
+    "{{ env_var('GCP_PROJECT_ID') }}": "people-analytics-demo-2610",
+    "{{ env_var('BQ_DATASET_RAW', 'raw_hris') }}": "raw_hris"
+   }
+  }
+ },
+ "bachirdw/dbt.notlimitail-unlimitail-": {
+  "dbt_notlimitail_tl": {
+   "adapter": "bigquery",
+   "database": "bright-karma-470911-j4",
+   "schema": "notlimitail_thelook",
+   "schema_rule": "default",
+   "source": "No profile is committed: the qualifier its LookML writes."
+  }
+ },
+ "jondiaz10/baseball-analytics-portfolio": {
+  ".": {
+   "adapter": "bigquery",
+   "database": "baseball-analytics-portfolio",
+   "schema": "dbt",
+   "schema_rule": "custom",
+   "source": "The project: .env.example's GOOGLE_CLOUD_PROJECT. Every model folder sets a schema (staging, marts, reporting), which macros/generate_schema_name.sql uses as it is, so the target's schema, which no file gives, names no relation: 'dbt' stands in."
+  }
+ },
+ "kile-wei/looker_ecommerce": {
+  ".": {
+   "adapter": "bigquery",
+   "database": "my-project-20260419-493813",
+   "schema": "dbt_bigflagger233",
+   "schema_rule": "default",
+   "source": "No profile is committed: the qualifier its LookML writes, my-project-20260419-493813.dbt_bigflagger233_marts, read under dbt's default rule with the marts folder's +schema: marts."
+  }
+ },
+ "ragurajakrishnan15/connecthub-product-analytics": {
+  "dbt_project": {
+   "adapter": "postgres",
+   "database": "connecthub_analytics",
+   "schema": "public",
+   "schema_rule": "custom",
+   "source": "dbt_project/profiles.yml, output 'dev': dbname env_var('POSTGRES_DB', 'connecthub_analytics'), schema public. dbt_project/macros/generate_schema_name.sql uses a custom schema as it is."
+  }
+ }
+}

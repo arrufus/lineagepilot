@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import REPO, age_sources, settled, validate_v1
@@ -48,8 +49,20 @@ class TestProtocol2:
         client = await ready(start, shop, [1, 2])
         status = await client.request("lineage/status")
         protocol.validate("Status", status)
-        airflow, dagster = status["readers"]
+        airflow, dagster, lightdash, looker, powerbi = status["readers"]
         assert airflow["tool"] == "airflow" and airflow["stage"] == "done"
+        # The acceptance scenario's BI files (task 9.9): a chart, whose table is the mart (D-i)
+        assert lightdash["tool"] == "lightdash" and lightdash["stage"] == "done"
+        assert lightdash["summary"]["analysed"] and lightdash["summary"]["files"] == 1
+        assert lightdash["summary"]["consumers"] == 2 and lightdash["summary"]["reason"] is None
+        # A Power BI Project's model, with an M query that cannot be read, and its report
+        assert powerbi["tool"] == "powerbi" and powerbi["stage"] == "done"
+        assert powerbi["summary"]["analysed"] and powerbi["summary"]["files"] == 13
+        assert powerbi["summary"]["consumers"] == 5 and powerbi["summary"]["unknowns"] == 1
+        # Two views, one of them templated with Liquid, and an explore
+        assert looker["tool"] == "looker" and looker["stage"] == "done"
+        assert looker["summary"]["analysed"] and looker["summary"]["files"] == 3
+        assert looker["summary"]["consumers"] == 3 and looker["summary"]["unknowns"] == 1
         # The shop's two Dagster code locations, and the one pattern in them that cannot be read
         assert dagster["tool"] == "dagster" and dagster["stage"] == "done"
         assert dagster["summary"]["analysed"] and dagster["summary"]["files"] == 5
@@ -102,8 +115,16 @@ class TestProtocol2:
         client = await ready(start, shop, [2])
         result = await client.request("lineage/consumers", {"nodes": [ORDERS]})
         protocol.validate("ConsumersResult", result)
-        # The semantic model on the mart reads it, field by field (task 7.8)
-        (consumer,) = result["consumers"]
+        # The semantic model on the mart reads it, field by field (task 7.8), and so do the
+        # acceptance scenario's BI consumers (task 9.9)
+        assert sorted(c["id"] for c in result["consumers"]) == [
+            "lightdash:chart.revenue-by-customer",
+            "lightdash:table.orders",
+            "looker:view.orders",
+            "powerbi:table.Shop/Orders",
+            "semantic_model.impact_shop.orders",
+        ]
+        consumer = next(c for c in result["consumers"] if c["tool"] == "dbt_semantic")
         assert {k: consumer[k] for k in ("id", "tool", "subkind", "name", "owner")} == {
             "id": "semantic_model.impact_shop.orders",
             "tool": "dbt_semantic",
@@ -182,18 +203,26 @@ class TestProtocol2:
         status = await client.request("lineage/status")
         (airflow,) = [r for r in status["readers"] if r["tool"] == "airflow"]
         assert airflow["summary"]["consumers"] == 1
-        generation = airflow["generation"]
+        generations = {r["tool"]: r["generation"] for r in status["readers"]}
         annotation.write_text(f"consumers:\n  - {{id: looker:gl, consumes: [{ORDERS}]}}\n")
         client.file_changed(annotation)
-        await client.wait_for_update(
-            lambda u: any(
-                r["tool"] == "airflow" and r["generation"] > generation and r["stage"] == "done"
-                for r in u["readers"]
+
+        def read_again(update: dict[str, Any], tool: str) -> bool:
+            return any(
+                r["tool"] == tool and r["generation"] > generations[tool] and r["stage"] == "done"
+                for r in update["readers"]
             )
-        )
+
+        # The Airflow reader drops tableau:gl; looker:gl is the Looker reader's to link (task 9.4),
+        # in its own child process, so both must have read the file again
+        await client.wait_for_update(lambda u: read_again(u, "airflow") and read_again(u, "looker"))
         result = await client.request("lineage/consumers", {"nodes": [ORDERS]})
         ids = {c["id"] for c in result["consumers"]}
         assert "looker:gl" in ids and "tableau:gl" not in ids
+        status = await client.request("lineage/status")
+        (looker,) = [r for r in status["readers"] if r["tool"] == "looker"]
+        # The declared one, and the three the shop's LookML has (task 9.9)
+        assert looker["summary"]["consumers"] == 4
 
     async def test_lineage_airflow_stays_for_one_version(self, start, shop):
         client = await ready(start, shop, [2])

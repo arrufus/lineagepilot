@@ -24,8 +24,9 @@ from lineagepilot_core.export import (
     pii_inventory_markdown,
     safe_filename,
 )
-from lineagepilot_core.graph.model import NodeKind
+from lineagepilot_core.graph.model import PIPELINE_KINDS, NodeKind
 from lineagepilot_core.readers.airflow.view import airflow_view
+from lineagepilot_core.readers.registry import READERS
 from lineagepilot_core.readers.views import consumers_view, pipelines_view
 from pygls.exceptions import JsonRpcServerError
 from pygls.uris import to_fs_path
@@ -249,15 +250,18 @@ def airflow(ctx: GraphContext, params: protocol.AirflowParams, stage: str) -> di
 def pipelines(
     ctx: GraphContext, params: protocol.PipelinesParams, readers: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    """The pipelines and tasks touching some nodes, or all of them, of every reader or the tools
-    asked for, and where to open each (protocol 2)."""
+    """The pipelines and tasks touching some nodes, or all of them, of every reader of pipelines
+    or the tools asked for, and where to open each (protocol 2). A reader of consumers, such as
+    Looker's, is not one (task 9.2)."""
     view = pipelines_view(ctx.graph, params.nodes, params.tools)
     for pipeline in view["pipelines"]:
         pipeline["location"] = ctx.location(pipeline["id"])
         for task in pipeline["tasks"]:
             task["location"] = ctx.location(task["id"])
     tools = None if params.tools is None else set(params.tools)
-    return {"readers": [r for r in readers if tools is None or r["tool"] in tools], **view}
+    of_pipelines = {tool for tool, reader in READERS.items() if reader.kinds & PIPELINE_KINDS}
+    listed = [r for r in readers if r["tool"] in of_pipelines]
+    return {"readers": [r for r in listed if tools is None or r["tool"] in tools], **view}
 
 
 @_batched
