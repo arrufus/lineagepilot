@@ -1,0 +1,353 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "Orders",
+        "lineageTag": "cdca6cf9-8b0d-44f4-90b8-41dafa3167c1",
+        "columns": [
+          {
+            "name": "Order ID",
+            "dataType": "int64",
+            "formatString": "0",
+            "lineageTag": "0cf3e58e-8fa3-4902-9103-093138f4ba05",
+            "summarizeBy": "none",
+            "sourceColumn": "Order ID",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "name": "Customer ID",
+            "dataType": "int64",
+            "formatString": "0",
+            "lineageTag": "6dbfc03a-8068-4522-9c62-8c9dbafac691",
+            "summarizeBy": "none",
+            "sourceColumn": "Customer ID",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "name": "Order Date",
+            "dataType": "dateTime",
+            "formatString": "Long Date",
+            "lineageTag": "1b01a810-67ff-48ac-9a6c-75aed8eec62b",
+            "summarizeBy": "none",
+            "sourceColumn": "Order Date",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              },
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ]
+          },
+          {
+            "name": "Amount",
+            "dataType": "decimal",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "lineageTag": "1a9ccf43-d1de-43b0-aa29-169c229da4e4",
+            "summarizeBy": "sum",
+            "sourceColumn": "Amount",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              },
+              {
+                "name": "PBI_FormatHint",
+                "value": "{\"currencyCulture\":\"en-US\"}"
+              }
+            ]
+          },
+          {
+            "name": "STATUS",
+            "dataType": "string",
+            "lineageTag": "aa87e9c4-c62e-439a-96a6-07080645d7ea",
+            "summarizeBy": "none",
+            "sourceColumn": "STATUS",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "type": "calculated",
+            "name": "Amount Band",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "expression": "IF('Orders'[Amount] >= 1000, \"Large\", \"Small\")",
+            "lineageTag": "5758c63d-b895-4cb0-8ab2-6d1c9c5a9641",
+            "summarizeBy": "none",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Orders",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Snowflake.Databases(\"xy12345.eu-west-1.snowflakecomputing.com\", \"COMPUTE_WH\", [Implementation=\"2.0\"]),",
+                "    SHOP_DB_Database = Source{[Name=\"SHOP_DB\",Kind=\"Database\"]}[Data],",
+                "    MARTS_Schema = SHOP_DB_Database{[Name=\"MARTS\",Kind=\"Schema\"]}[Data],",
+                "    FCT_ORDERS_Table = MARTS_Schema{[Name=\"FCT_ORDERS\",Kind=\"Table\"]}[Data],",
+                "    #\"Renamed Columns\" = Table.RenameColumns(FCT_ORDERS_Table,{{\"ORDER_ID\", \"Order ID\"}, {\"CUSTOMER_ID\", \"Customer ID\"}, {\"ORDER_DATE\", \"Order Date\"}, {\"AMOUNT\", \"Amount\"}}),",
+                "    #\"Changed Type\" = Table.TransformColumnTypes(#\"Renamed Columns\",{{\"Order Date\", type date}, {\"Amount\", Currency.Type}})",
+                "in",
+                "    #\"Changed Type\""
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Sales",
+            "expression": "SUM(Orders[Amount])",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "lineageTag": "5aa6ef80-2b36-4d40-8217-c08c7ff00f9f"
+          },
+          {
+            "name": "Sales vs Target",
+            "description": "Total sales as a share of the regional target",
+            "expression": [
+              "VAR Target = SUM('Sales Targets'[Target Amount])",
+              "// ignores 'Orders'[STATUS] for now",
+              "RETURN",
+              "    DIVIDE([Total Sales], Target)"
+            ],
+            "formatString": "0.0%;-0.0%;0.0%",
+            "lineageTag": "2c8ef26f-69fe-4016-a742-690f443b0d3f"
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "Customers",
+        "lineageTag": "aa226a82-422d-448a-9309-788342180e0a",
+        "columns": [
+          {
+            "name": "Customer ID",
+            "dataType": "int64",
+            "formatString": "0",
+            "lineageTag": "985f532a-3b4b-4543-9fac-cb9952e08717",
+            "summarizeBy": "none",
+            "sourceColumn": "Customer ID",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "name": "Customer Name",
+            "dataType": "string",
+            "lineageTag": "d1ed4dd3-ea27-4054-afc6-10d4970c36a4",
+            "summarizeBy": "none",
+            "sourceColumn": "Customer Name",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "name": "Region",
+            "dataType": "string",
+            "lineageTag": "30952091-0a27-4cfa-9d71-7bbba17dd60f",
+            "summarizeBy": "none",
+            "sourceColumn": "Region",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Customers",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Value.NativeQuery(Snowflake.Databases(\"xy12345.eu-west-1.snowflakecomputing.com\", \"COMPUTE_WH\", [Implementation=\"2.0\"]){[Name=\"SHOP_DB\"]}[Data], \"select c.customer_id as \"\"Customer ID\"\", c.customer_name as \"\"Customer Name\"\", c.region as \"\"Region\"\" from marts.dim_customers c where c.is_current\", null, [EnableFolding=true])",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "Sales Targets",
+        "lineageTag": "d4dec310-4535-4973-876c-64350b2a2df9",
+        "columns": [
+          {
+            "name": "Region",
+            "dataType": "string",
+            "lineageTag": "12e4394a-8b44-4178-a63e-d9020fa96e58",
+            "summarizeBy": "none",
+            "sourceColumn": "Region",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "name": "Fiscal Year",
+            "dataType": "int64",
+            "formatString": "0",
+            "lineageTag": "214e9d0d-d001-469c-aaa9-156248372b23",
+            "summarizeBy": "none",
+            "sourceColumn": "Fiscal Year",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          },
+          {
+            "name": "Target Amount",
+            "dataType": "decimal",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "lineageTag": "5b03fd5d-66ad-4ec2-a64f-d83380d0dd0d",
+            "summarizeBy": "sum",
+            "sourceColumn": "Target Amount",
+            "annotations": [
+              {
+                "name": "SummarizationSetBy",
+                "value": "Automatic"
+              }
+            ]
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Sales Targets",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(Server, Database),",
+                "    dbo_SalesTargets = Source{[Schema=\"dbo\",Item=\"SalesTargets\"]}[Data],",
+                "    #\"Removed Other Columns\" = Table.SelectColumns(dbo_SalesTargets,{\"Region\", \"FiscalYear\", \"TargetAmount\"}),",
+                "    #\"Renamed Columns\" = Table.RenameColumns(#\"Removed Other Columns\",{{\"FiscalYear\", \"Fiscal Year\"}, {\"TargetAmount\", \"Target Amount\"}})",
+                "in",
+                "    #\"Renamed Columns\""
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "c873ea52-9981-49b6-9253-d7219e0ff01f",
+        "fromTable": "Orders",
+        "fromColumn": "Customer ID",
+        "toTable": "Customers",
+        "toColumn": "Customer ID"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "Server",
+        "kind": "m",
+        "expression": "\"sql-shop.database.windows.net\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "lineageTag": "ad393010-fec0-4326-ad3b-a1817e4d67ae",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ]
+      },
+      {
+        "name": "Database",
+        "kind": "m",
+        "expression": "\"ShopPlanning\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "lineageTag": "3b49e178-7eb4-4286-b4bc-915d05de46c4",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ]
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"Server\",\"Database\",\"Orders\",\"Customers\",\"Sales Targets\"]"
+      },
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      },
+      {
+        "name": "PBIDesktopVersion",
+        "value": "2.140.679.0 (25.02)+e2f7796f7ddf473b3f87e4d9e2bee0b29f9956bf"
+      }
+    ]
+  }
+}

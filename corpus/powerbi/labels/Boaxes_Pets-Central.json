@@ -1,0 +1,3211 @@
+{
+ "repo": "Boaxes/Pets-Central",
+ "url": "https://github.com/Boaxes/Pets-Central",
+ "sha": "79f57afe01dbad49d1ffdb8e442f858ea4b983d9",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "analytics/powerbi"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "transform"
+ ],
+ "powerbi_projects": [
+  "analytics/powerbi"
+ ],
+ "out_of_scope": [
+  {
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/expressions.tmdl",
+   "what": "shared expression 'marts' (Snowflake PETS_CENTRAL.MARTS): not a table; every table's partition navigates from it"
+  },
+  {
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "analytics/powerbi/PetsCentral.Report/definition/report.json",
+   "what": "report-level settings and theme; no report-level filters on fields"
+  },
+  {
+   "file": "analytics/app/semantic_model.yaml",
+   "what": "a Streamlit/Snowflake semantic model, not Power BI"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:PetsCentral/dim_campaign",
+   "unit": "table",
+   "name": "dim_campaign",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_campaign.tmdl",
+   "line": 2,
+   "nodes": [
+    "campaign_performance"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "campaign_id": [
+     {
+      "node": "campaign_performance",
+      "column": "campaign_id"
+     }
+    ],
+    "campaign_name": [
+     {
+      "node": "campaign_performance",
+      "column": "campaign_name"
+     }
+    ],
+    "department": [
+     {
+      "node": "campaign_performance",
+      "column": "department_name"
+     }
+    ],
+    "channel": [
+     {
+      "node": "campaign_performance",
+      "column": "channel"
+     }
+    ],
+    "discount_percent": [
+     {
+      "node": "campaign_performance",
+      "column": "discount_percent"
+     }
+    ],
+    "starts_on": [
+     {
+      "node": "campaign_performance",
+      "column": "starts_on"
+     }
+    ],
+    "ends_on": [
+     {
+      "node": "campaign_performance",
+      "column": "ends_on"
+     }
+    ],
+    "days_running": [
+     {
+      "node": "campaign_performance",
+      "column": "days_running"
+     }
+    ],
+    "naive_lift": [
+     {
+      "node": "campaign_performance",
+      "column": "naive_lift"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"CAMPAIGN_PERFORMANCE\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so CAMPAIGN_PERFORMANCE is model campaign_performance. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), a rename department_name -> department, and Table.Combine with a literal 'No Campaign' row. campaign_performance selects * from dim_campaigns plus its own columns, so campaign_name, department_name, channel, discount_percent, starts_on, ends_on and days_running come through that *; they are written as dim_campaigns' SQL writes them; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/dim_customer",
+   "unit": "table",
+   "name": "dim_customer",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_customer.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_customers"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "person_id": [
+     {
+      "node": "dim_customers",
+      "column": "person_id"
+     }
+    ],
+    "customer_type": [
+     {
+      "node": "dim_customers",
+      "column": "customer_type"
+     }
+    ],
+    "membership": [
+     {
+      "node": "dim_customers",
+      "column": "is_loyalty_member"
+     }
+    ],
+    "loyalty_tier": [
+     {
+      "node": "dim_customers",
+      "column": "loyalty_tier"
+     }
+    ],
+    "match_method": [
+     {
+      "node": "dim_customers",
+      "column": "loyalty_match_method"
+     }
+    ],
+    "purchases": [
+     {
+      "node": "dim_customers",
+      "column": "purchases"
+     }
+    ],
+    "lifetime_spend": [
+     {
+      "node": "dim_customers",
+      "column": "lifetime_net_amount"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"DIM_CUSTOMERS\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so DIM_CUSTOMERS is model dim_customers. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), membership added in M from [is_loyalty_member], renames loyalty_match_method -> match_method and lifetime_net_amount -> lifetime_spend, and a literal Guest row combined in; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/dim_date",
+   "unit": "table",
+   "name": "dim_date",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_date.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "year": [
+     {
+      "node": "dim_date",
+      "column": "year"
+     }
+    ],
+    "quarter": [
+     {
+      "node": "dim_date",
+      "column": "quarter"
+     }
+    ],
+    "quarter_name": [
+     {
+      "node": "dim_date",
+      "column": "quarter"
+     }
+    ],
+    "month": [
+     {
+      "node": "dim_date",
+      "column": "month"
+     }
+    ],
+    "month_name": [
+     {
+      "node": "dim_date",
+      "column": "month_name"
+     }
+    ],
+    "month_start": [
+     {
+      "node": "dim_date",
+      "column": "month_start"
+     }
+    ],
+    "year_month": [
+     {
+      "node": "dim_date",
+      "column": "month_start"
+     }
+    ],
+    "day_of_week": [
+     {
+      "node": "dim_date",
+      "column": "day_of_week"
+     }
+    ],
+    "day_name": [
+     {
+      "node": "dim_date",
+      "column": "day_name"
+     }
+    ],
+    "is_weekend": [
+     {
+      "node": "dim_date",
+      "column": "is_weekend"
+     }
+    ],
+    "is_full_trading_day": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "has_normal_volume": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"DIM_DATE\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so DIM_DATE is model dim_date. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), rows filtered on DATE_DAY, a rename date_day -> date, quarter_name added from [quarter] and year_month from [month_start]. The calculated columns is_full_trading_day and has_normal_volume are followed through their DAX: has_normal_volume counts rows of fct_sale_line (a table, no column), so it reads no dbt column; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/dim_product",
+   "unit": "table",
+   "name": "dim_product",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_product.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_products"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "product_id": [
+     {
+      "node": "dim_products",
+      "column": "product_id"
+     }
+    ],
+    "sku": [
+     {
+      "node": "dim_products",
+      "column": "sku"
+     }
+    ],
+    "product_name": [
+     {
+      "node": "dim_products",
+      "column": "product_name"
+     }
+    ],
+    "category": [
+     {
+      "node": "dim_products",
+      "column": "category_name"
+     }
+    ],
+    "department": [
+     {
+      "node": "dim_products",
+      "column": "department_name"
+     }
+    ],
+    "brand": [
+     {
+      "node": "dim_products",
+      "column": "brand_name"
+     }
+    ],
+    "is_house_brand": [
+     {
+      "node": "dim_products",
+      "column": "is_house_brand"
+     }
+    ],
+    "is_live_animal": [
+     {
+      "node": "dim_products",
+      "column": "is_live_animal"
+     }
+    ],
+    "species": [
+     {
+      "node": "dim_products",
+      "column": "species_common_name"
+     }
+    ],
+    "list_price": [
+     {
+      "node": "dim_products",
+      "column": "current_list_price"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"DIM_PRODUCTS\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so DIM_PRODUCTS is model dim_products. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), then renames category_name -> category, department_name -> department, brand_name -> brand, species_common_name -> species, current_list_price -> list_price; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/dim_store",
+   "unit": "table",
+   "name": "dim_store",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_store.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_stores"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "store_id": [
+     {
+      "node": "dim_stores",
+      "column": "store_id"
+     }
+    ],
+    "store_code": [
+     {
+      "node": "dim_stores",
+      "column": "store_code"
+     }
+    ],
+    "store_name": [
+     {
+      "node": "dim_stores",
+      "column": "store_name"
+     }
+    ],
+    "city": [
+     {
+      "node": "dim_stores",
+      "column": "city"
+     }
+    ],
+    "state": [
+     {
+      "node": "dim_stores",
+      "column": "state"
+     }
+    ],
+    "region": [
+     {
+      "node": "dim_stores",
+      "column": "region_name"
+     }
+    ],
+    "format": [
+     {
+      "node": "dim_stores",
+      "column": "store_format"
+     }
+    ],
+    "original_chain": [
+     {
+      "node": "dim_stores",
+      "column": "original_chain"
+     }
+    ],
+    "is_acquired": [
+     {
+      "node": "dim_stores",
+      "column": "is_acquired"
+     }
+    ],
+    "opened_on": [
+     {
+      "node": "dim_stores",
+      "column": "opened_on"
+     }
+    ],
+    "is_open": [
+     {
+      "node": "dim_stores",
+      "column": "is_open"
+     }
+    ],
+    "tile_x": [],
+    "tile_y": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"DIM_STORES\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so DIM_STORES is model dim_stores. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), renames region_name -> region and store_format -> format. tile_x and tile_y come from a literal #table joined on state, so they read no dbt column; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/fct_coupon_redemption",
+   "unit": "table",
+   "name": "fct_coupon_redemption",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_coupon_redemption.tmdl",
+   "line": 2,
+   "nodes": [
+    "fct_coupon_redemptions"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "redemption_id": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "redemption_id"
+     }
+    ],
+    "campaign_id": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "campaign_id"
+     }
+    ],
+    "store_id": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "store_id"
+     }
+    ],
+    "person_id": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "person_id"
+     }
+    ],
+    "redeemed_date": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "redeemed_date"
+     }
+    ],
+    "order_total": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "order_total"
+     }
+    ],
+    "discount_amount": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "discount_amount"
+     }
+    ],
+    "by_member": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "by_member"
+     }
+    ],
+    "is_voided": [
+     {
+      "node": "fct_coupon_redemptions",
+      "column": "is_voided"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"FCT_COUPON_REDEMPTIONS\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so FCT_COUPON_REDEMPTIONS is model fct_coupon_redemptions. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), no renames; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/fct_email_event",
+   "unit": "table",
+   "name": "fct_email_event",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 2,
+   "nodes": [
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "email_event_id": [
+     {
+      "node": "fct_email_events",
+      "column": "email_event_id"
+     }
+    ],
+    "campaign_id": [
+     {
+      "node": "fct_email_events",
+      "column": "campaign_id"
+     }
+    ],
+    "person_id": [
+     {
+      "node": "fct_email_events",
+      "column": "person_id"
+     }
+    ],
+    "sent_date": [
+     {
+      "node": "fct_email_events",
+      "column": "sent_date"
+     }
+    ],
+    "was_opened": [
+     {
+      "node": "fct_email_events",
+      "column": "was_opened"
+     }
+    ],
+    "was_clicked": [
+     {
+      "node": "fct_email_events",
+      "column": "was_clicked"
+     }
+    ],
+    "unsubscribed": [
+     {
+      "node": "fct_email_events",
+      "column": "unsubscribed"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"FCT_EMAIL_EVENTS\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so FCT_EMAIL_EVENTS is model fct_email_events. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), no renames; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/fct_return",
+   "unit": "table",
+   "name": "fct_return",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_return.tmdl",
+   "line": 2,
+   "nodes": [
+    "fct_returns"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "return_line_id": [
+     {
+      "node": "fct_returns",
+      "column": "return_line_id"
+     }
+    ],
+    "return_date": [
+     {
+      "node": "fct_returns",
+      "column": "return_date"
+     }
+    ],
+    "store_id": [
+     {
+      "node": "fct_returns",
+      "column": "return_store_id"
+     }
+    ],
+    "product_id": [
+     {
+      "node": "fct_returns",
+      "column": "product_id"
+     }
+    ],
+    "person_id": [
+     {
+      "node": "fct_returns",
+      "column": "person_id"
+     }
+    ],
+    "reason": [
+     {
+      "node": "fct_returns",
+      "column": "reason"
+     }
+    ],
+    "quantity": [
+     {
+      "node": "fct_returns",
+      "column": "quantity"
+     }
+    ],
+    "refund_amount": [
+     {
+      "node": "fct_returns",
+      "column": "refund_amount"
+     }
+    ],
+    "returned_elsewhere": [
+     {
+      "node": "fct_returns",
+      "column": "returned_elsewhere"
+     }
+    ],
+    "days_to_return": [
+     {
+      "node": "fct_returns",
+      "column": "days_to_return"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"FCT_RETURNS\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so FCT_RETURNS is model fct_returns. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), a rename return_store_id -> store_id; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "table:PetsCentral/fct_sale_line",
+   "unit": "table",
+   "name": "fct_sale_line",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 2,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "sale_line_id": [
+     {
+      "node": "fct_sale_lines",
+      "column": "sale_line_id"
+     }
+    ],
+    "sale_id": [
+     {
+      "node": "fct_sale_lines",
+      "column": "sale_id"
+     }
+    ],
+    "sale_date": [
+     {
+      "node": "fct_sale_lines",
+      "column": "sale_date"
+     }
+    ],
+    "store_id": [
+     {
+      "node": "fct_sale_lines",
+      "column": "store_id"
+     }
+    ],
+    "product_id": [
+     {
+      "node": "fct_sale_lines",
+      "column": "product_id"
+     }
+    ],
+    "person_id": [
+     {
+      "node": "fct_sale_lines",
+      "column": "person_id"
+     }
+    ],
+    "coupon_campaign_id": [
+     {
+      "node": "fct_sale_lines",
+      "column": "coupon_campaign_id"
+     }
+    ],
+    "channel": [
+     {
+      "node": "fct_sale_lines",
+      "column": "channel"
+     }
+    ],
+    "quantity": [
+     {
+      "node": "fct_sale_lines",
+      "column": "quantity"
+     }
+    ],
+    "gross_amount": [
+     {
+      "node": "fct_sale_lines",
+      "column": "gross_amount"
+     }
+    ],
+    "discount_amount": [
+     {
+      "node": "fct_sale_lines",
+      "column": "discount_amount"
+     }
+    ],
+    "net_amount": [
+     {
+      "node": "fct_sale_lines",
+      "column": "net_amount"
+     }
+    ],
+    "cost_amount": [
+     {
+      "node": "fct_sale_lines",
+      "column": "cost_amount"
+     }
+    ],
+    "gross_margin": [
+     {
+      "node": "fct_sale_lines",
+      "column": "gross_margin"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "The partition navigates from the shared expression 'marts' (expressions.tmdl): Snowflake.Databases(...){[Name=\"PETS_CENTRAL\",Kind=\"Database\"]}{[Name=\"MARTS\",Kind=\"Schema\"]}, then {[Name=\"FCT_SALE_LINES\",Kind=\"Table\"]}. In transform/dbt_project.yml models/marts has +schema: marts, and the project's generate_schema_name macro returns upper(DBT_SCHEMA_PREFIX ~ custom schema) = MARTS (the prefix env var defaults to ''). The database comes from env_var('SNOWFLAKE_DATABASE') in profiles.yml and is not literal, so it is not checked. Snowflake folds the unquoted model name, so FCT_SALE_LINES is model fct_sale_lines. Columns: Table.SelectColumns then Table.TransformColumnNames(..., Text.Lower), no renames; rows are also filtered on IS_CANCELLED, which no column keeps; each sourceColumn is matched to the model's SQL select list case-insensitively."
+  },
+  {
+   "id": "measure:PetsCentral/Tile Column",
+   "unit": "measure",
+   "name": "Tile Column",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_store.tmdl",
+   "line": 5,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_store'[tile_x]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of dim_store that read no dbt column or node."
+  },
+  {
+   "id": "measure:PetsCentral/Tile Row",
+   "unit": "measure",
+   "name": "Tile Row",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_store.tmdl",
+   "line": 12,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_store'[tile_y]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of dim_store that read no dbt column or node."
+  },
+  {
+   "id": "measure:PetsCentral/Selected Store",
+   "unit": "measure",
+   "name": "Selected Store",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/dim_store.tmdl",
+   "line": 19,
+   "nodes": [
+    "dim_stores"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_store'[store_name]",
+    "'dim_store'[city]",
+    "'dim_store'[state]"
+   ],
+   "columns": [
+    {
+     "node": "dim_stores",
+     "column": "city"
+    },
+    {
+     "node": "dim_stores",
+     "column": "state"
+    },
+    {
+     "node": "dim_stores",
+     "column": "store_name"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_store, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Redemptions",
+   "unit": "measure",
+   "name": "Redemptions",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_coupon_redemption.tmdl",
+   "line": 6,
+   "nodes": [
+    "fct_coupon_redemptions"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_coupon_redemption'",
+    "'fct_coupon_redemption'[is_voided]"
+   ],
+   "columns": [
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "is_voided"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_coupon_redemption, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Discount Given",
+   "unit": "measure",
+   "name": "Discount Given",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_coupon_redemption.tmdl",
+   "line": 11,
+   "nodes": [
+    "fct_coupon_redemptions"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_coupon_redemption'[discount_amount]",
+    "'fct_coupon_redemption'[is_voided]"
+   ],
+   "columns": [
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "discount_amount"
+    },
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "is_voided"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_coupon_redemption, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Redeemed Order Value",
+   "unit": "measure",
+   "name": "Redeemed Order Value",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_coupon_redemption.tmdl",
+   "line": 16,
+   "nodes": [
+    "fct_coupon_redemptions"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_coupon_redemption'[order_total]",
+    "'fct_coupon_redemption'[is_voided]"
+   ],
+   "columns": [
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "is_voided"
+    },
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "order_total"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_coupon_redemption, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Redemptions (Complete Months)",
+   "unit": "measure",
+   "name": "Redemptions (Complete Months)",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_coupon_redemption.tmdl",
+   "line": 21,
+   "nodes": [
+    "dim_date",
+    "fct_coupon_redemptions"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_date'[date]",
+    "[Last Sale Date]",
+    "[Redemptions]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "is_voided"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_coupon_redemption, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Emails Sent",
+   "unit": "measure",
+   "name": "Emails Sent",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 5,
+   "nodes": [
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_email_event'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Emails Opened",
+   "unit": "measure",
+   "name": "Emails Opened",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 10,
+   "nodes": [
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_email_event'",
+    "'fct_email_event'[was_opened]"
+   ],
+   "columns": [
+    {
+     "node": "fct_email_events",
+     "column": "was_opened"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Emails Clicked",
+   "unit": "measure",
+   "name": "Emails Clicked",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 15,
+   "nodes": [
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_email_event'",
+    "'fct_email_event'[was_clicked]"
+   ],
+   "columns": [
+    {
+     "node": "fct_email_events",
+     "column": "was_clicked"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Open Rate",
+   "unit": "measure",
+   "name": "Open Rate",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 20,
+   "nodes": [
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Emails Opened]",
+    "[Emails Sent]"
+   ],
+   "columns": [
+    {
+     "node": "fct_email_events",
+     "column": "was_opened"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Click Rate",
+   "unit": "measure",
+   "name": "Click Rate",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 25,
+   "nodes": [
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Emails Clicked]",
+    "[Emails Sent]"
+   ],
+   "columns": [
+    {
+     "node": "fct_email_events",
+     "column": "was_clicked"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Redemption Rate",
+   "unit": "measure",
+   "name": "Redemption Rate",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 31,
+   "nodes": [
+    "fct_coupon_redemptions",
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Redemptions]",
+    "[Emails Sent]"
+   ],
+   "columns": [
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "is_voided"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_coupon_redemption, fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Emails Opened (Complete Months)",
+   "unit": "measure",
+   "name": "Emails Opened (Complete Months)",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_email_event.tmdl",
+   "line": 36,
+   "nodes": [
+    "dim_date",
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_date'[date]",
+    "[Last Sale Date]",
+    "[Emails Opened]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_email_events",
+     "column": "was_opened"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_email_event, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Refunds",
+   "unit": "measure",
+   "name": "Refunds",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_return.tmdl",
+   "line": 5,
+   "nodes": [
+    "fct_returns"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_return'[refund_amount]"
+   ],
+   "columns": [
+    {
+     "node": "fct_returns",
+     "column": "refund_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_return, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Units Returned",
+   "unit": "measure",
+   "name": "Units Returned",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_return.tmdl",
+   "line": 10,
+   "nodes": [
+    "fct_returns"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_return'[quantity]"
+   ],
+   "columns": [
+    {
+     "node": "fct_returns",
+     "column": "quantity"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_return, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Return Rate",
+   "unit": "measure",
+   "name": "Return Rate",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_return.tmdl",
+   "line": 16,
+   "nodes": [
+    "fct_returns",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Refunds]",
+    "[Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "fct_returns",
+     "column": "refund_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_return, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue",
+   "unit": "measure",
+   "name": "Revenue",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 6,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[net_amount]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Units",
+   "unit": "measure",
+   "name": "Units",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 11,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[quantity]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Transactions",
+   "unit": "measure",
+   "name": "Transactions",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 17,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[sale_id]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Average Basket",
+   "unit": "measure",
+   "name": "Average Basket",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 22,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue]",
+    "[Transactions]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Discounts",
+   "unit": "measure",
+   "name": "Discounts",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 27,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[discount_amount]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "discount_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Gross Margin",
+   "unit": "measure",
+   "name": "Gross Margin",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 32,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[gross_margin]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Margin %",
+   "unit": "measure",
+   "name": "Margin %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 37,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Gross Margin]",
+    "[Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue LY",
+   "unit": "measure",
+   "name": "Revenue LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 43,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Last Sale Date]",
+    "'fct_sale_line'[sale_date]",
+    "'dim_date'[date]",
+    "[Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue YoY %",
+   "unit": "measure",
+   "name": "Revenue YoY %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 52,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue]",
+    "[Revenue LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue YTD",
+   "unit": "measure",
+   "name": "Revenue YTD",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 57,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue]",
+    "'dim_date'[date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Transactions LY",
+   "unit": "measure",
+   "name": "Transactions LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 62,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Last Sale Date]",
+    "'fct_sale_line'[sale_date]",
+    "'dim_date'[date]",
+    "[Transactions]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Transactions YoY %",
+   "unit": "measure",
+   "name": "Transactions YoY %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 71,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Transactions]",
+    "[Transactions LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Average Basket LY",
+   "unit": "measure",
+   "name": "Average Basket LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 76,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue LY]",
+    "[Transactions LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Margin % LY",
+   "unit": "measure",
+   "name": "Margin % LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 81,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Last Sale Date]",
+    "'fct_sale_line'[sale_date]",
+    "'dim_date'[date]",
+    "[Margin %]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Units LY",
+   "unit": "measure",
+   "name": "Units LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 90,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Last Sale Date]",
+    "'fct_sale_line'[sale_date]",
+    "'dim_date'[date]",
+    "[Units]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Customers",
+   "unit": "measure",
+   "name": "Customers",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 100,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[person_id]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "person_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Repeat Customers",
+   "unit": "measure",
+   "name": "Repeat Customers",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 106,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fct_sale_line'[person_id]",
+    "'fct_sale_line'[sale_id]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "person_id"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Repeat Rate",
+   "unit": "measure",
+   "name": "Repeat Rate",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 111,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Repeat Customers]",
+    "[Customers]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "person_id"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Member Revenue %",
+   "unit": "measure",
+   "name": "Member Revenue %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 116,
+   "nodes": [
+    "dim_customers",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue]",
+    "'dim_customer'[membership]"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "is_loyalty_member"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_customer, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Guest Revenue %",
+   "unit": "measure",
+   "name": "Guest Revenue %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 121,
+   "nodes": [
+    "dim_customers",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue]",
+    "'dim_customer'[membership]"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "is_loyalty_member"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_customer, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue per Customer",
+   "unit": "measure",
+   "name": "Revenue per Customer",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 126,
+   "nodes": [
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue]",
+    "'fct_sale_line'[person_id]",
+    "[Customers]"
+   ],
+   "columns": [
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "person_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Average Basket YoY %",
+   "unit": "measure",
+   "name": "Average Basket YoY %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 131,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Average Basket]",
+    "[Average Basket LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Units YoY %",
+   "unit": "measure",
+   "name": "Units YoY %",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 136,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Units]",
+    "[Units LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Margin % Change",
+   "unit": "measure",
+   "name": "Margin % Change",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 142,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Margin % LY]",
+    "[Margin %]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Last Sale Date",
+   "unit": "measure",
+   "name": "Last Sale Date",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 148,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_date'[date]",
+    "'dim_date'[is_full_trading_day]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue vs LY",
+   "unit": "measure",
+   "name": "Revenue vs LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 153,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue YoY %]",
+    "[Revenue LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Transactions vs LY",
+   "unit": "measure",
+   "name": "Transactions vs LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 159,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Transactions YoY %]",
+    "[Transactions LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Average Basket vs LY",
+   "unit": "measure",
+   "name": "Average Basket vs LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 165,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Average Basket YoY %]",
+    "[Average Basket LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Units vs LY",
+   "unit": "measure",
+   "name": "Units vs LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 171,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Units YoY %]",
+    "[Units LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Margin vs LY",
+   "unit": "measure",
+   "name": "Margin vs LY",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 177,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Margin % Change]",
+    "[Margin % LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue vs LY Color",
+   "unit": "measure",
+   "name": "Revenue vs LY Color",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 183,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue LY]",
+    "[Revenue YoY %]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Transactions vs LY Color",
+   "unit": "measure",
+   "name": "Transactions vs LY Color",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 187,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Transactions LY]",
+    "[Transactions YoY %]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Average Basket vs LY Color",
+   "unit": "measure",
+   "name": "Average Basket vs LY Color",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 191,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Average Basket LY]",
+    "[Average Basket YoY %]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Units vs LY Color",
+   "unit": "measure",
+   "name": "Units vs LY Color",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 195,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Units LY]",
+    "[Units YoY %]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Margin vs LY Color",
+   "unit": "measure",
+   "name": "Margin vs LY Color",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 199,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Margin % LY]",
+    "[Margin % Change]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue (Complete Months)",
+   "unit": "measure",
+   "name": "Revenue (Complete Months)",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 204,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_date'[date]",
+    "[Last Sale Date]",
+    "[Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:PetsCentral/Revenue LY (Complete Months)",
+   "unit": "measure",
+   "name": "Revenue LY (Complete Months)",
+   "file": "analytics/powerbi/PetsCentral.SemanticModel/definition/tables/fct_sale_line.tmdl",
+   "line": 209,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dim_date'[date]",
+    "[Last Sale Date]",
+    "[Revenue LY]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dim_date, fct_sale_line, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:PetsCentral/Executive Overview",
+   "unit": "page",
+   "name": "Executive Overview",
+   "file": "analytics/powerbi/PetsCentral.Report/definition/pages/executive_overview/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_date",
+    "dim_products",
+    "dim_stores",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "exec_department": [
+     "dim_product.department",
+     "fct_sale_line.Revenue"
+    ],
+    "exec_format": [
+     "dim_store.format",
+     "fct_sale_line.Revenue",
+     "fct_sale_line.Revenue LY"
+    ],
+    "exec_map": [
+     "dim_store.Tile Column",
+     "dim_store.Tile Row",
+     "dim_store.state",
+     "fct_sale_line.Revenue",
+     "fct_sale_line.Revenue vs LY"
+    ],
+    "exec_region": [
+     "dim_store.region",
+     "fct_sale_line.Revenue"
+    ],
+    "exec_tile_0": [
+     "fct_sale_line.Revenue"
+    ],
+    "exec_tile_0_vs": [
+     "fct_sale_line.Revenue vs LY",
+     "fct_sale_line.Revenue vs LY Color"
+    ],
+    "exec_tile_1": [
+     "fct_sale_line.Transactions"
+    ],
+    "exec_tile_1_vs": [
+     "fct_sale_line.Transactions vs LY",
+     "fct_sale_line.Transactions vs LY Color"
+    ],
+    "exec_tile_2": [
+     "fct_sale_line.Average Basket"
+    ],
+    "exec_tile_2_vs": [
+     "fct_sale_line.Average Basket vs LY",
+     "fct_sale_line.Average Basket vs LY Color"
+    ],
+    "exec_tile_3": [
+     "fct_sale_line.Units"
+    ],
+    "exec_tile_3_vs": [
+     "fct_sale_line.Units vs LY",
+     "fct_sale_line.Units vs LY Color"
+    ],
+    "exec_tile_4": [
+     "fct_sale_line.Margin %"
+    ],
+    "exec_tile_4_vs": [
+     "fct_sale_line.Margin vs LY",
+     "fct_sale_line.Margin vs LY Color"
+    ],
+    "exec_trend": [
+     "dim_date.month_start",
+     "fct_sale_line.Revenue (Complete Months)",
+     "fct_sale_line.Revenue LY (Complete Months)"
+    ],
+    "executive_overview_slicer_channel": [
+     "fct_sale_line.channel"
+    ],
+    "executive_overview_slicer_department": [
+     "dim_product.department"
+    ],
+    "executive_overview_slicer_region": [
+     "dim_store.region"
+    ],
+    "executive_overview_slicer_year": [
+     "dim_date.year"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_start"
+    },
+    {
+     "node": "dim_date",
+     "column": "year"
+    },
+    {
+     "node": "dim_products",
+     "column": "department_name"
+    },
+    {
+     "node": "dim_stores",
+     "column": "region_name"
+    },
+    {
+     "node": "dim_stores",
+     "column": "state"
+    },
+    {
+     "node": "dim_stores",
+     "column": "store_format"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "channel"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": "analytics/powerbi/PetsCentral.Report",
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_date, dim_product, dim_store, fct_sale_line and their dbt nodes."
+  },
+  {
+   "id": "page:PetsCentral/Sales Performance",
+   "unit": "page",
+   "name": "Sales Performance",
+   "file": "analytics/powerbi/PetsCentral.Report/definition/pages/sales_performance/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_date",
+    "dim_products",
+    "dim_stores",
+    "fct_returns",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "sales_drill": [
+     "dim_date.date",
+     "dim_date.month_name",
+     "dim_date.quarter_name",
+     "fct_sale_line.Revenue"
+    ],
+    "sales_matrix": [
+     "dim_date.month_name",
+     "dim_date.quarter_name",
+     "dim_product.category",
+     "dim_product.department",
+     "fct_sale_line.Revenue"
+    ],
+    "sales_performance_slicer_channel": [
+     "fct_sale_line.channel"
+    ],
+    "sales_performance_slicer_department": [
+     "dim_product.department"
+    ],
+    "sales_performance_slicer_region": [
+     "dim_store.region"
+    ],
+    "sales_performance_slicer_year": [
+     "dim_date.year"
+    ],
+    "sales_products": [
+     "dim_product.product_name",
+     "fct_sale_line.Margin %",
+     "fct_sale_line.Revenue"
+    ],
+    "sales_stores": [
+     "dim_store.format",
+     "dim_store.region",
+     "dim_store.store_name",
+     "fct_return.Return Rate",
+     "fct_sale_line.Margin %",
+     "fct_sale_line.Revenue",
+     "fct_sale_line.Revenue YoY %"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "quarter"
+    },
+    {
+     "node": "dim_date",
+     "column": "year"
+    },
+    {
+     "node": "dim_products",
+     "column": "category_name"
+    },
+    {
+     "node": "dim_products",
+     "column": "department_name"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_name"
+    },
+    {
+     "node": "dim_stores",
+     "column": "region_name"
+    },
+    {
+     "node": "dim_stores",
+     "column": "store_format"
+    },
+    {
+     "node": "dim_stores",
+     "column": "store_name"
+    },
+    {
+     "node": "fct_returns",
+     "column": "refund_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "channel"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": "analytics/powerbi/PetsCentral.Report",
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_date, dim_product, dim_store, fct_return, fct_sale_line and their dbt nodes."
+  },
+  {
+   "id": "page:PetsCentral/Customers and Loyalty",
+   "unit": "page",
+   "name": "Customers and Loyalty",
+   "file": "analytics/powerbi/PetsCentral.Report/definition/pages/customers_and_loyalty/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "dim_stores",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "customers_and_loyalty_slicer_channel": [
+     "fct_sale_line.channel"
+    ],
+    "customers_and_loyalty_slicer_department": [
+     "dim_product.department"
+    ],
+    "customers_and_loyalty_slicer_region": [
+     "dim_store.region"
+    ],
+    "customers_and_loyalty_slicer_year": [
+     "dim_date.year"
+    ],
+    "customers_match": [
+     "dim_customer.match_method",
+     "fct_sale_line.Customers"
+    ],
+    "customers_membership": [
+     "dim_customer.membership",
+     "fct_sale_line.Revenue"
+    ],
+    "customers_tier": [
+     "dim_customer.loyalty_tier",
+     "fct_sale_line.Customers"
+    ],
+    "customers_tile_0": [
+     "fct_sale_line.Customers"
+    ],
+    "customers_tile_1": [
+     "fct_sale_line.Repeat Rate"
+    ],
+    "customers_tile_2": [
+     "fct_sale_line.Revenue per Customer"
+    ],
+    "customers_tile_3": [
+     "fct_sale_line.Member Revenue %"
+    ],
+    "customers_tile_4": [
+     "fct_sale_line.Guest Revenue %"
+    ],
+    "customers_trend": [
+     "dim_customer.membership",
+     "dim_date.month_start",
+     "fct_sale_line.Revenue (Complete Months)"
+    ],
+    "customers_type": [
+     "dim_customer.customer_type",
+     "fct_sale_line.Customers"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_type"
+    },
+    {
+     "node": "dim_customers",
+     "column": "is_loyalty_member"
+    },
+    {
+     "node": "dim_customers",
+     "column": "loyalty_match_method"
+    },
+    {
+     "node": "dim_customers",
+     "column": "loyalty_tier"
+    },
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_start"
+    },
+    {
+     "node": "dim_date",
+     "column": "year"
+    },
+    {
+     "node": "dim_products",
+     "column": "department_name"
+    },
+    {
+     "node": "dim_stores",
+     "column": "region_name"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "channel"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "person_id"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": "analytics/powerbi/PetsCentral.Report",
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_customer, dim_date, dim_product, dim_store, fct_sale_line and their dbt nodes."
+  },
+  {
+   "id": "page:PetsCentral/Campaigns",
+   "unit": "page",
+   "name": "Campaigns",
+   "file": "analytics/powerbi/PetsCentral.Report/definition/pages/campaigns/page.json",
+   "line": 1,
+   "nodes": [
+    "campaign_performance",
+    "dim_date",
+    "fct_coupon_redemptions",
+    "fct_email_events"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "campaigns_funnel": [
+     "fct_coupon_redemption.Redemptions",
+     "fct_email_event.Emails Clicked",
+     "fct_email_event.Emails Opened",
+     "fct_email_event.Emails Sent"
+    ],
+    "campaigns_slicer_campaign_department": [
+     "dim_campaign.department"
+    ],
+    "campaigns_slicer_year": [
+     "dim_date.year"
+    ],
+    "campaigns_table": [
+     "dim_campaign.campaign_name",
+     "dim_campaign.department",
+     "dim_campaign.discount_percent",
+     "dim_campaign.naive_lift",
+     "dim_campaign.starts_on",
+     "fct_coupon_redemption.Redemptions",
+     "fct_email_event.Emails Sent",
+     "fct_email_event.Open Rate",
+     "fct_email_event.Redemption Rate"
+    ],
+    "campaigns_tile_0": [
+     "fct_email_event.Emails Sent"
+    ],
+    "campaigns_tile_1": [
+     "fct_email_event.Open Rate"
+    ],
+    "campaigns_tile_2": [
+     "fct_email_event.Click Rate"
+    ],
+    "campaigns_tile_3": [
+     "fct_coupon_redemption.Redemptions"
+    ],
+    "campaigns_tile_4": [
+     "fct_coupon_redemption.Discount Given"
+    ],
+    "campaigns_trend": [
+     "dim_date.month_start",
+     "fct_coupon_redemption.Redemptions (Complete Months)",
+     "fct_email_event.Emails Opened (Complete Months)"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "campaign_performance",
+     "column": "campaign_name"
+    },
+    {
+     "node": "campaign_performance",
+     "column": "department_name"
+    },
+    {
+     "node": "campaign_performance",
+     "column": "discount_percent"
+    },
+    {
+     "node": "campaign_performance",
+     "column": "naive_lift"
+    },
+    {
+     "node": "campaign_performance",
+     "column": "starts_on"
+    },
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_start"
+    },
+    {
+     "node": "dim_date",
+     "column": "year"
+    },
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "discount_amount"
+    },
+    {
+     "node": "fct_coupon_redemptions",
+     "column": "is_voided"
+    },
+    {
+     "node": "fct_email_events",
+     "column": "was_clicked"
+    },
+    {
+     "node": "fct_email_events",
+     "column": "was_opened"
+    }
+   ],
+   "report": "analytics/powerbi/PetsCentral.Report",
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_campaign, dim_date, fct_coupon_redemption, fct_email_event and their dbt nodes."
+  },
+  {
+   "id": "page:PetsCentral/Store Detail",
+   "unit": "page",
+   "name": "Store Detail",
+   "file": "analytics/powerbi/PetsCentral.Report/definition/pages/store_detail/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_date",
+    "dim_products",
+    "dim_stores",
+    "fct_returns",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "store_departments": [
+     "dim_product.department",
+     "fct_sale_line.Revenue"
+    ],
+    "store_name": [
+     "dim_store.Selected Store"
+    ],
+    "store_products": [
+     "dim_product.category",
+     "dim_product.product_name",
+     "fct_sale_line.Margin %",
+     "fct_sale_line.Revenue",
+     "fct_sale_line.Units"
+    ],
+    "store_return_reasons": [
+     "fct_return.Refunds",
+     "fct_return.reason"
+    ],
+    "store_tile_0": [
+     "fct_sale_line.Revenue"
+    ],
+    "store_tile_0_vs": [
+     "fct_sale_line.Revenue vs LY",
+     "fct_sale_line.Revenue vs LY Color"
+    ],
+    "store_tile_1": [
+     "fct_sale_line.Transactions"
+    ],
+    "store_tile_1_vs": [
+     "fct_sale_line.Transactions vs LY",
+     "fct_sale_line.Transactions vs LY Color"
+    ],
+    "store_tile_2": [
+     "fct_sale_line.Average Basket"
+    ],
+    "store_tile_2_vs": [
+     "fct_sale_line.Average Basket vs LY",
+     "fct_sale_line.Average Basket vs LY Color"
+    ],
+    "store_tile_3": [
+     "fct_sale_line.Units"
+    ],
+    "store_tile_3_vs": [
+     "fct_sale_line.Units vs LY",
+     "fct_sale_line.Units vs LY Color"
+    ],
+    "store_tile_4": [
+     "fct_sale_line.Margin %"
+    ],
+    "store_tile_4_vs": [
+     "fct_sale_line.Margin vs LY",
+     "fct_sale_line.Margin vs LY Color"
+    ],
+    "store_trend": [
+     "dim_date.month_start",
+     "fct_sale_line.Revenue (Complete Months)",
+     "fct_sale_line.Revenue LY (Complete Months)"
+    ],
+    "page.json": [
+     "dim_store.store_name"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_start"
+    },
+    {
+     "node": "dim_products",
+     "column": "category_name"
+    },
+    {
+     "node": "dim_products",
+     "column": "department_name"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_name"
+    },
+    {
+     "node": "dim_stores",
+     "column": "city"
+    },
+    {
+     "node": "dim_stores",
+     "column": "state"
+    },
+    {
+     "node": "dim_stores",
+     "column": "store_name"
+    },
+    {
+     "node": "fct_returns",
+     "column": "reason"
+    },
+    {
+     "node": "fct_returns",
+     "column": "refund_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "gross_margin"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "quantity"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_id"
+    }
+   ],
+   "report": "analytics/powerbi/PetsCentral.Report",
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_date, dim_product, dim_store, fct_return, fct_sale_line and their dbt nodes."
+  },
+  {
+   "id": "page:PetsCentral/Tooltip: Trend",
+   "unit": "page",
+   "name": "Tooltip: Trend",
+   "file": "analytics/powerbi/PetsCentral.Report/definition/pages/tooltip_trend/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_date",
+    "fct_sale_lines"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "tooltip_line": [
+     "dim_date.month_start",
+     "fct_sale_line.Revenue (Complete Months)"
+    ],
+    "tooltip_revenue": [
+     "fct_sale_line.Revenue"
+    ],
+    "tooltip_revenue_vs": [
+     "fct_sale_line.Revenue vs LY",
+     "fct_sale_line.Revenue vs LY Color"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_start"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "net_amount"
+    },
+    {
+     "node": "fct_sale_lines",
+     "column": "sale_date"
+    }
+   ],
+   "report": "analytics/powerbi/PetsCentral.Report",
+   "semantic_model": "analytics/powerbi/PetsCentral.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) dim_date, fct_sale_line and their dbt nodes."
+  }
+ ]
+}

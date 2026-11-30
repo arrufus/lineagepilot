@@ -1,0 +1,3230 @@
+{
+ "selected_on": "2026-11-26",
+ "planned_before_running": "Written down on 2026-11-26 before any search ran: the four commands below, run once each in order with gh search code (GitHub's REST code search, which indexes default branches and not forks) and --limit 300; hits taken in the order returned; a repository examined at its first hit; each search stopped at its third repository taken; a repository already taken or turned down under an earlier search passed over; a search whose 300 hits ran out before three were taken recorded as dry, not extended.",
+ "amendments": [
+  {
+   "number": 1,
+   "date": "2026-11-26",
+   "text": "Amendment 1, approved by the product owner on 2026-11-26 after the shortfall was reported: query 4 continues from hit 51, in the order its saved results returned, with the same acceptance criteria and exclusions, taking every qualifying repository until the corpus holds 10 repositories or the saved hits (to 298) run out. No hit is skipped for being easy or hard. Queries 1-3 are unchanged.",
+   "how_received": "relayed to the labeller by the coordinating agent, after the first report; written here before any hit after 50 was evaluated",
+   "search_results": "the saved results of query 4 (298 hits, saved on 2026-11-26 when the query first ran); the search was not run again",
+   "status": "done: query 4 was evaluated from hit 51 in its saved order and stopped after hit 219, the tenth repository in the corpus; hits 51-219 gave 6 repositories taken, 15 turned down and 9 passed over (already turned down under an earlier query); hits 220-298 were not evaluated",
+   "corrections_made_with_it": "While labelling the new repositories, two of the labeller's rules were found incomplete and were corrected for every repository, the first four included: a dimension with case: reads what its when: conditions read and has no default column (no link of the first four changed), and a dashboard element's listen: fields count among the fields it uses (the fields of 10 dashboards of Prithv10/edc-looker-etl-qa-branch gained the listened fields; no nodes changed). A dashboard's nodes also gain any node its fields' sql reaches through ${view.field} (no link of the first four changed)."
+  }
+ ],
+ "queries": [
+  {
+   "number": 1,
+   "search": "sql_table_name in LookML files",
+   "command": "gh search code 'sql_table_name' --extension lkml --limit 300 --json repository,path",
+   "hits_returned": 300,
+   "repositories_in_hits": 139,
+   "hits_examined": 300,
+   "taken": {
+    "182": "Prithv10/edc-looker-etl-qa-branch"
+   },
+   "passed_over": {
+    "1": "looker-open-source/block-cortex-sap (looker-open-source organisation)",
+    "2": "looker-open-source/bqml_semantic_search_block (looker-open-source organisation)",
+    "3": "dbt-labs/shopify-data-warehouse (dbt-labs organisation)",
+    "5": "looker-open-source/block-multicloud-billing-bq-export (looker-open-source organisation)",
+    "14": "looker-open-source/block-workspace-audit-logs (looker-open-source organisation)",
+    "123": "looker-open-source/chrome-ux-looker-block (looker-open-source organisation)",
+    "146": "looker-open-source/financial_services_demo (looker-open-source organisation)",
+    "150": "looker-open-source/pacing-ads-block (looker-open-source organisation)",
+    "199": "looker-open-source/lookml-conformance (looker-open-source organisation)"
+   },
+   "rejected_hits": {
+    "12": "Cold-Bore-Capital/looker_period_control",
+    "16": "topcoder-archive/looker",
+    "21": "mozilla/perf-looker",
+    "22": "bcgov/GDX-Analytics-Looker-Snowplow-Web-Block",
+    "32": "joon-solutions/Felix-the-field-agent",
+    "37": "DemandJump/looker-eng-facebook",
+    "39": "bytecodeio/bytecode-looker-hackathon",
+    "43": "EffinAmazing/segment_attribution",
+    "50": "pendo-io/pendo-Looker-NPS",
+    "53": "glossier/demo_segment",
+    "54": "primarist/looker-annotations-write-back",
+    "55": "contactually/segment-events",
+    "62": "bytecodeio/period_over_period_implementations",
+    "64": "DemandJump/app-marketing-google-ads",
+    "65": "infinitelambda/lams_template",
+    "69": "gabrielamihaesei/public_ga_looker",
+    "70": "sam-pitcher/multi_instance_demo",
+    "71": "keboola/looker-kbc-monitoring",
+    "72": "RedPillAnalytics/brokerage-google",
+    "73": "open-metadata/lookml-sample",
+    "74": "danfferreira/yalo-case",
+    "77": "nysenate/looker-disqus",
+    "81": "hselbie/nl2sql_looker",
+    "83": "bcgov/GDX-Analytics-Looker-CMSLite-Metadata",
+    "86": "engineering-luxdeco/looker_orderhive",
+    "87": "lucy-the-marketer/fortune-teller",
+    "88": "felipezetto/google_ga360",
+    "89": "rafalkaliszczuk/look-mate",
+    "90": "haarthi/thelook_mysql",
+    "95": "GhoshSo/2314",
+    "96": "sheila-gallardo-dvt/pruebas_looker_sheila",
+    "97": "alex-christiansen/shopify-aljksf",
+    "98": "drelbarnes/lookerupff",
+    "100": "jdherder-clgx/dfs_metrics",
+    "101": "mozilla/looker-hub",
+    "103": "mattermost/mattermost-looker",
+    "111": "bsandell/looker_semantic_search_block",
+    "112": "trendstyle/segment-analytics-attribution",
+    "114": "futuremodel/pendo_nps_block",
+    "115": "alick-at-google/stockx",
+    "116": "Cold-Bore-Capital/looker_pop_block",
+    "118": "jmillergirvetz/trademarks",
+    "119": "PJOMachado/looker-seedpr-lia-poc",
+    "120": "linna-li/original-webhook",
+    "121": "gowriswari/24.0.26",
+    "124": "Nohemy45/DST_Games",
+    "126": "samarth-joveo/marketing-looker-instance",
+    "127": "MiguelDavila13/LKML_2314",
+    "128": "Raj-LR/Massive-Mansion",
+    "130": "iplotnikov-telemedicine/pcf",
+    "131": "IshizukaMasahisa/plaid_partner",
+    "132": "sclarkenator/purple",
+    "133": "carlos-avendano-dvt/dataseeker",
+    "137": "alexturney-wolf/looker-test",
+    "138": "BariVamshi/Crompton_124",
+    "140": "iplotnikov-telemedicine/potify",
+    "141": "macallan/yelp_looker",
+    "144": "jyoshnayadiki/Jyoshna",
+    "145": "mmarcosilva/ga4",
+    "147": "jaygiri-goswami/looker",
+    "148": "turshop/turshoplooker",
+    "149": "MHJGuillermoGoogle/looker_bqml_semantic_search",
+    "151": "jdherder-clgx/TeleDoc_Dashboard",
+    "152": "thomasbanghart/block-braintree",
+    "153": "dinesh-alation/post_looker",
+    "155": "kevinMccarthyLooker/teachfaaproject",
+    "156": "bytecodeio/colinr-testing-lookml",
+    "157": "sazf/documentAi",
+    "158": "lavadataplatr/cortex-sap_looker",
+    "159": "GitXertica/lookercortexv6",
+    "160": "orica-it-enterprise/orica-looker-dev",
+    "163": "arnold-yeung-alation/looker-snowflake",
+    "165": "Ruthmcel/Publictest",
+    "168": "envlookeradmin/alg_bsc",
+    "169": "MediaMonksSPLA/workshop_ecommerce_looker",
+    "170": "rittmananalytics/wire-agentic-data-stack-autopilot-demo",
+    "171": "BioCredit/LookerQA",
+    "172": "NicolePremierCloud/eb_historical_dashboards",
+    "176": "lderezinski/lookzuora",
+    "177": "sourabhsabharwal/skillup",
+    "179": "rittmananalytics/wire-plugin",
+    "181": "envlookeradmin/envases-monitor-aecor",
+    "183": "arslanaymcommerce/BindawoodExpress",
+    "184": "holistics/data-demo4",
+    "186": "agregori97/google_ads_transfer_beta",
+    "187": "tracy9201/data-eng",
+    "191": "Shabrezadilabz/QUE",
+    "192": "voodootikigod/covid_demo",
+    "194": "wrenchchat/ga4_lookml",
+    "196": "andresadsmovil/RetailMedia",
+    "197": "Ladvien/rust_lookml_parser",
+    "219": "bytecodeio/rx_data_google",
+    "221": "alick-at-google/content_access_final_lkml",
+    "223": "gowriswari/24.12",
+    "225": "carlos-avendano-dvt/faa",
+    "233": "dayanepadilha/prototipando_looker",
+    "234": "adsong-oc/looker-test",
+    "235": "gowriswari/23.20",
+    "237": "carlos-avendano-dvt/singularu-ecommerce",
+    "239": "AdamMinton/ldeploy_the_look",
+    "241": "markrittman/looker-personal-metrics",
+    "249": "rudylimgoogle/thelookrudy",
+    "250": "bachirdw/LookMLforLookerforNotlimitail",
+    "255": "fabio-looker/thelook_local",
+    "257": "Pieter-devries/youtube_analytics",
+    "261": "BioCredit/lookerV2",
+    "265": "vyasakh/lookerssh",
+    "266": "MisaelAngel/GCP2320-TheLook",
+    "274": "CONSULTANTSF/EU",
+    "276": "alick-at-google/test_retail_banking",
+    "277": "LukaFontanilla/financial_services_demo",
+    "278": "wrenchchat/google_ads_block",
+    "280": "panjaladhedeepya/LookML",
+    "281": "azharrifqi/Looker_Dashboard",
+    "282": "maazmushtaq-kasa/kasalooker",
+    "283": "guruvittal/cloudcostmanagement",
+    "284": "anthonybillet/ecommerce_build_stuff",
+    "285": "OBBoO/ga4-dbt-lookml-submodule",
+    "287": "theglassguru/looker_website_analytics",
+    "289": "leighajarett/looker_retail_banking_demo",
+    "290": "deepikaBVM/aip_migration",
+    "291": "andresadsmovil/dashboard_personas",
+    "292": "bidgely/looker_bre",
+    "293": "rittmananalytics/wire-extension",
+    "294": "andresadsmovil/campaign_usa",
+    "296": "joshtemple/lkml",
+    "298": "ContrastingSounds/lookml-sublime-syntax",
+    "299": "russlooker/fork_pylookml_for_docs",
+    "300": "Querio-App/unshackle"
+   },
+   "stopped_after": "ran dry: all 300 hits were evaluated and 1 repository was taken, short of three"
+  },
+  {
+   "number": 2,
+   "search": "derived_table in LookML files",
+   "command": "gh search code 'derived_table' --extension lkml --limit 300 --json repository,path",
+   "hits_returned": 300,
+   "repositories_in_hits": 124,
+   "hits_examined": 300,
+   "taken": {},
+   "passed_over": {
+    "5": "looker-open-source/block-cortex-sap (looker-open-source organisation)",
+    "8": "looker-open-source/block-cortex-salesforce (looker-open-source organisation)",
+    "17": "looker-open-source/block-multicloud-billing-dashboard (looker-open-source organisation)",
+    "18": "looker-open-source/block-youtube (looker-open-source organisation)",
+    "19": "Cold-Bore-Capital/looker_period_control (already turned down under query 1)",
+    "20": "looker-open-source/block-multicloud-billing-bq-export (looker-open-source organisation)",
+    "21": "looker-open-source/block-retail-search (looker-open-source organisation)",
+    "23": "bcgov/GDX-Analytics-Looker-Snowplow-Web-Block (already turned down under query 1)",
+    "31": "looker-open-source/block-workspace-audit-logs (looker-open-source organisation)",
+    "35": "looker-open-source/equity-demo (looker-open-source organisation)",
+    "40": "topcoder-archive/looker (already turned down under query 1)",
+    "41": "dbt-labs/shopify-data-warehouse (dbt-labs organisation)",
+    "46": "mattermost/mattermost-looker (already turned down under query 1)",
+    "54": "bytecodeio/bytecode-looker-hackathon (already turned down under query 1)",
+    "57": "EffinAmazing/segment_attribution (already turned down under query 1)",
+    "66": "bcgov/GDX-Analytics-Looker-CMSLite-Metadata (already turned down under query 1)",
+    "69": "glossier/demo_segment (already turned down under query 1)",
+    "72": "sam-pitcher/multi_instance_demo (already turned down under query 1)",
+    "75": "DemandJump/app-marketing-google-ads (already turned down under query 1)",
+    "79": "looker-open-source/block-bqml-k-means (looker-open-source organisation)",
+    "81": "contactually/segment-events (already turned down under query 1)",
+    "105": "looker-open-source/lookml-conformance (looker-open-source organisation)",
+    "110": "Prithv10/edc-looker-etl-qa-branch (already taken under an earlier query)",
+    "111": "trendstyle/segment-analytics-attribution (already turned down under query 1)",
+    "117": "looker-open-source/block-bqml-arima (looker-open-source organisation)",
+    "120": "Cold-Bore-Capital/looker_pop_block (already turned down under query 1)",
+    "124": "lavadataplatr/cortex-sap_looker (already turned down under query 1)",
+    "127": "orica-it-enterprise/orica-looker-dev (already turned down under query 1)",
+    "129": "rittmananalytics/wire-agentic-data-stack-autopilot-demo (already turned down under query 1)",
+    "131": "gowriswari/23.20 (already turned down under query 1)",
+    "136": "dayanepadilha/prototipando_looker (already turned down under query 1)",
+    "140": "looker-open-source/block-cortex-cross-media (looker-open-source organisation)",
+    "142": "GitXertica/lookercortexv6 (already turned down under query 1)",
+    "147": "drelbarnes/lookerupff (already turned down under query 1)",
+    "152": "mmarcosilva/ga4 (already turned down under query 1)",
+    "161": "adsong-oc/looker-test (already turned down under query 1)",
+    "166": "fabio-looker/thelook_local (already turned down under query 1)",
+    "167": "bytecodeio/colinr-testing-lookml (already turned down under query 1)",
+    "170": "sclarkenator/purple (already turned down under query 1)",
+    "172": "guruvittal/cloudcostmanagement (already turned down under query 1)",
+    "177": "Ladvien/rust_lookml_parser (already turned down under query 1)",
+    "183": "arslanaymcommerce/BindawoodExpress (already turned down under query 1)",
+    "195": "bidgely/looker_bre (already turned down under query 1)",
+    "221": "carlos-avendano-dvt/dataseeker (already turned down under query 1)",
+    "231": "anthonybillet/ecommerce_build_stuff (already turned down under query 1)",
+    "242": "wrenchchat/ga4_lookml (already turned down under query 1)",
+    "243": "leighajarett/looker_retail_banking_demo (already turned down under query 1)",
+    "244": "Ruthmcel/Publictest (already turned down under query 1)",
+    "251": "gabrielamihaesei/public_ga_looker (already turned down under query 1)",
+    "254": "maazmushtaq-kasa/kasalooker (already turned down under query 1)",
+    "273": "MediaMonksSPLA/workshop_ecommerce_looker (already turned down under query 1)",
+    "279": "joshtemple/lkml (already turned down under query 1)",
+    "298": "Querio-App/unshackle (already turned down under query 1)"
+   },
+   "rejected_hits": {
+    "1": "molly-looker/httpstest2",
+    "3": "haarthi/i__looker",
+    "4": "alick-at-google/looker-snowflake",
+    "7": "mozilla/looker-spoke-default",
+    "16": "Ladvien/vscode-looker",
+    "22": "brechtv/looker_map_layers",
+    "24": "heap/looker_user_journey_map",
+    "53": "teamdatatonic/looker-gcp-control",
+    "56": "teamdatatonic/alerting_looker",
+    "60": "lanlooker/Looker-Tutorials",
+    "74": "DemandJump/app-marketing-crosschannel-stage",
+    "93": "bcgov/GDX-Analytics-Looker-CleanBC",
+    "99": "aidanosulli/Looker_Hackathon_2024",
+    "100": "alecpowell18/kafka-flight-demo",
+    "106": "clairesher/TheLook_Trial",
+    "116": "LukaFontanilla/thelookevent",
+    "118": "4mile/mkt_auto_test_2",
+    "121": "jenny-cai/mozilla-test-spoke",
+    "123": "oso260981/cortex",
+    "125": "Parsely/parsely-looker-bigquery",
+    "126": "ntsika-mabongo/test-cortex-ml",
+    "132": "mozilla-mobile/testops-looker",
+    "134": "izzymiller/absolve",
+    "138": "emilieschario/lookmlint",
+    "139": "bernard-kav/bdo",
+    "145": "saraleon1/ecomm_local",
+    "146": "4mile/looker_bqml-staging",
+    "148": "bearsandrhinos/new_local",
+    "150": "Aneurin-Bevan-University-Health-Board/temp_lookml",
+    "153": "cornelius-klaim/sgl-lookml-exercises",
+    "154": "tridorian/looker-thelook-ecomm",
+    "156": "envlookeradmin/looker_alg_ventas",
+    "158": "isidrosalgado/new236available",
+    "159": "FluencyMedia/bc360_campaigns",
+    "169": "jkoch-arco/Looker",
+    "174": "Ace-Kinkaid/retail-calendar-demo-public",
+    "178": "jeankimfoxdcg/looker-growth-marketing",
+    "179": "carlos-avendano-dvt/boyaca",
+    "181": "segahm/facebook_ads_spend_analytics",
+    "182": "kevinMccarthyLooker/kevmccarthy_new_tests_2024",
+    "185": "bernard-kav/Thesis-project",
+    "186": "agregori97/ga4_beta_repo",
+    "188": "bwebs/agentic-tpc-ds-benchmark",
+    "190": "vuduong191/looker_2ndproj",
+    "196": "bernard-kav/master_repro",
+    "198": "yoshitake-yamamoto/yoshitakerep",
+    "199": "coBaRatsoe/look_git",
+    "219": "nhzineb/ampere_foundation_new_version",
+    "223": "vitormello-atra/workshop_looker_vmello",
+    "229": "wagnerdsc/lookml_ga4",
+    "239": "jay9191/ga4_looker_block_2",
+    "245": "rajuan724/carros",
+    "247": "admingiteon/Vianney",
+    "248": "bebopbeeinc/looker-data-pnp",
+    "249": "interviewstreet/content-analytics",
+    "252": "bwebs/agentic-thelook",
+    "253": "LukaFontanilla/luka_thesis",
+    "258": "m-ilham-hanif-dentsu/looker-project-dentsu-dummy-data",
+    "268": "aaronlutkowitz2/demoexpo_faa2",
+    "269": "admingiteon/envases_pet_eon",
+    "274": "eferreria/ca_detection",
+    "276": "sidstefani/ccm_update",
+    "289": "eth-post/connectors",
+    "290": "bearsandrhinos/lets_merge",
+    "291": "vickyjkwan/gazetteer",
+    "292": "interviewstreet/Project-Roles-Skills-Analytics",
+    "293": "Androidown/dagster",
+    "294": "Ray2010/dagster-85f107250da61655957bbc2111b91df35600a6f3",
+    "295": "snorkel-marlin-repos/dagster_pr_31574_full",
+    "296": "snorkel-marlin-repos/dagster-io_dagster_pr_31826_384db417-9eb9-49f7-a7e0-f7adf228fef4",
+    "297": "snorkel-marlin-repos/dagster-io_dagster_pr_31619_0ec80b39-4621-4f02-8264-22aa4918f3a6"
+   },
+   "stopped_after": "ran dry: all 300 hits were evaluated and 0 repositories were taken, short of three"
+  },
+  {
+   "number": 3,
+   "search": "project_name in manifest.lkml files",
+   "command": "gh search code 'project_name' --filename manifest.lkml --limit 300 --json repository,path",
+   "hits_returned": 300,
+   "repositories_in_hits": 247,
+   "hits_examined": 300,
+   "taken": {},
+   "passed_over": {
+    "1": "GoogleCloudPlatform/training-data-analyst (GoogleCloudPlatform organisation)",
+    "4": "looker-open-source/dashboard-summarization (looker-open-source organisation)",
+    "5": "looker-open-source/sdk-codegen (looker-open-source organisation)",
+    "6": "looker-open-source/app-lookml-diagram (looker-open-source organisation)",
+    "7": "looker-open-source/admin_power_pack (looker-open-source organisation)",
+    "8": "looker-open-source/app-ml-accelerator (looker-open-source organisation)",
+    "9": "looker-open-source/viz-report-table-marketplace-open-source (looker-open-source organisation)",
+    "10": "looker-open-source/extension-api-explorer (looker-open-source organisation)",
+    "11": "looker-open-source/app-data-dictionary (looker-open-source organisation)",
+    "12": "looker-open-source/extension-examples (looker-open-source organisation)",
+    "14": "mozilla/looker-spoke-default (already turned down under query 2)",
+    "28": "looker-open-source/extension-gen-ai (looker-open-source organisation)",
+    "31": "looker-open-source/block-multicloud-billing-dashboard (looker-open-source organisation)",
+    "32": "looker-open-source/bqml_semantic_search_block (looker-open-source organisation)",
+    "34": "looker-open-source/ml-accelerator-tutorials (looker-open-source organisation)",
+    "35": "looker-open-source/block-multicloud-billing-bq-export (looker-open-source organisation)",
+    "36": "looker-open-source/block-azure-billing (looker-open-source organisation)",
+    "37": "looker-open-source/block-retail-search (looker-open-source organisation)",
+    "38": "looker-open-source/block-business-messages (looker-open-source organisation)",
+    "39": "looker-open-source/looker-skills (looker-open-source organisation)",
+    "40": "looker-open-source/block-aws-billing (looker-open-source organisation)",
+    "41": "looker-open-source/block-youtube (looker-open-source organisation)",
+    "42": "looker-open-source/equity-demo (looker-open-source organisation)",
+    "43": "looker-open-source/create-looker-extension (looker-open-source organisation)",
+    "46": "Cold-Bore-Capital/looker_period_control (already turned down under query 1)",
+    "49": "bcgov/GDX-Analytics-Looker-Snowplow-Web-Block (already turned down under query 1)",
+    "51": "joon-solutions/Felix-the-field-agent (already turned down under query 1)",
+    "53": "bcgov/GDX-Analytics-Looker-CleanBC (already turned down under query 2)",
+    "58": "bcgov/GDX-Analytics-Looker-CMSLite-Metadata (already turned down under query 1)",
+    "60": "EffinAmazing/segment_attribution (already turned down under query 1)",
+    "62": "looker-open-source/thelookevent (looker-open-source organisation)",
+    "64": "looker-open-source/extension-google-ads-action (looker-open-source organisation)",
+    "67": "bytecodeio/bytecode-looker-hackathon (already turned down under query 1)",
+    "70": "looker-open-source/block-bqml-k-means (looker-open-source organisation)",
+    "73": "4mile/looker_bqml-staging (already turned down under query 2)",
+    "75": "DemandJump/app-marketing-crosschannel-stage (already turned down under query 2)",
+    "77": "bytecodeio/period_over_period_implementations (already turned down under query 1)",
+    "79": "looker-open-source/gcs-storage-intelligence-block (looker-open-source organisation)",
+    "80": "contactually/segment-events (already turned down under query 1)",
+    "81": "infinitelambda/lams_template (already turned down under query 1)",
+    "83": "GoogleCloudPlatform/gcc-conversational_ai_analytics (GoogleCloudPlatform organisation)",
+    "86": "LukaFontanilla/thelookevent (already turned down under query 2)",
+    "87": "looker-open-source/pacing-ads-block (looker-open-source organisation)",
+    "96": "looker-open-source/block-stitch-salesforce (looker-open-source organisation)",
+    "97": "looker-open-source/block-bqml-arima (looker-open-source organisation)",
+    "99": "looker-open-source/retail_demo (looker-open-source organisation)",
+    "109": "looker-open-source/saas_demo (looker-open-source organisation)",
+    "110": "alex-christiansen/shopify-aljksf (already turned down under query 1)",
+    "113": "4mile/mkt_auto_test_2 (already turned down under query 2)",
+    "115": "trendstyle/segment-analytics-attribution (already turned down under query 1)",
+    "119": "sclarkenator/purple (already turned down under query 1)",
+    "124": "alick-at-google/content_access_final_lkml (already turned down under query 1)",
+    "125": "carlos-avendano-dvt/dataseeker (already turned down under query 1)",
+    "126": "envlookeradmin/looker_alg_ventas (already turned down under query 2)",
+    "129": "Cold-Bore-Capital/looker_pop_block (already turned down under query 1)",
+    "131": "bebopbeeinc/looker-data-pnp (already turned down under query 2)",
+    "140": "iplotnikov-telemedicine/pcf (already turned down under query 1)",
+    "143": "gowriswari/24.0.26 (already turned down under query 1)",
+    "154": "looker-open-source/block-intelligence-cloud-sql (looker-open-source organisation)",
+    "156": "FluencyMedia/bc360_campaigns (already turned down under query 2)",
+    "166": "saraleon1/ecomm_local (already turned down under query 2)",
+    "168": "eferreria/ca_detection (already turned down under query 2)",
+    "173": "voodootikigod/covid_demo (already turned down under query 1)",
+    "176": "looker-open-source/cymbal_gadgets (looker-open-source organisation)",
+    "177": "nhzineb/ampere_foundation_new_version (already turned down under query 2)",
+    "209": "bsandell/looker_semantic_search_block (already turned down under query 1)",
+    "210": "looker-open-source/healthcare_operations_demo (looker-open-source organisation)",
+    "211": "wrenchchat/ga4_lookml (already turned down under query 1)",
+    "219": "GhoshSo/2314 (already turned down under query 1)",
+    "222": "IshizukaMasahisa/plaid_partner (already turned down under query 1)",
+    "232": "wrenchchat/google_ads_block (already turned down under query 1)",
+    "238": "guruvittal/cloudcostmanagement (already turned down under query 1)",
+    "241": "primarist/looker-annotations-write-back (already turned down under query 1)",
+    "244": "bernard-kav/master_repro (already turned down under query 2)",
+    "248": "alick-at-google/looker-snowflake (already turned down under query 2)",
+    "267": "kevinMccarthyLooker/kevmccarthy_new_tests_2024 (already turned down under query 2)",
+    "270": "MHJGuillermoGoogle/looker_bqml_semantic_search (already turned down under query 1)",
+    "284": "tracy9201/data-eng (already turned down under query 1)",
+    "295": "russlooker/fork_pylookml_for_docs (already turned down under query 1)",
+    "300": "Querio-App/unshackle (already turned down under query 1)"
+   },
+   "rejected_hits": {
+    "45": "joyent/customInsights",
+    "50": "mozilla/looker-spoke-dev",
+    "52": "bcgov/GDX-Analytics-Looker-Google-MyBusiness-ServiceBC",
+    "54": "bcgov/GDX-Analytics-Looker-SBC-Call-Centre",
+    "55": "bytecodeio/migration_tool",
+    "56": "bcgov/GDX-Analytics-Looker-cfms_block",
+    "57": "bcgov/GDX-Analytics-Looker-theq_sdpr_block",
+    "59": "corelight/block-corelight-chronicle",
+    "61": "ContrastingSounds/simple_data_portal",
+    "63": "noahamac/viz-inspector",
+    "65": "dmytro-solodovnik/looker-system-activity-tools",
+    "66": "noahamac/vizzy",
+    "68": "bcgov/GDX-Analytics-Looker-Google-MyBusiness",
+    "69": "bcgov/GDX-Analytics-Looker-orgbook",
+    "71": "bcgov/GDX-Analytics-Looker-Looker-Dashboard-Reporting",
+    "72": "archilogic-com/bi-plugin-looker-floor-panel",
+    "74": "4mile/looker-bqml-ext",
+    "76": "RobCarr2021/thelookevent",
+    "78": "lkrdev/explore-blending",
+    "82": "bytecodeio/viz-collapsible_tree-v2",
+    "84": "bcgov/GDX-Analytics-Looker-Google-Block",
+    "88": "MilanKacar/viz-period_over_period",
+    "89": "bytecodeio/explore-assistant-lookml",
+    "90": "dataminr/looker-dashboards",
+    "91": "bytecodeio/unique-custom-filter-ef",
+    "92": "G-Schumacher44/aug-conductor-wrkflw",
+    "94": "lkrdev/looker-embed-demo",
+    "98": "zhaihotmail/looker-test",
+    "100": "samudzi/advanced-analytics-googledemo",
+    "101": "ricardolui/looker-ai",
+    "102": "groodlooker/looker_csv_extension",
+    "103": "bytecodeio/umg-example",
+    "104": "bytecodeio/sales-dashboard-navigation",
+    "105": "bytecodeio/sabre-dashboard-navigation-cfo-november-2023",
+    "106": "LukaFontanilla/ecommerce_demo",
+    "107": "ContrastingSounds/embed_explore",
+    "108": "mkoch15/looker_sidebar",
+    "111": "pawanrana/ecomm",
+    "112": "annyasin/thelookevent",
+    "114": "Gocht/looker_visual",
+    "116": "bytecodeio/looker_bytecode_ef_migration",
+    "117": "4mile/the_look_lookml_test",
+    "118": "andriikobtsev/lookml-plugin",
+    "120": "wilg/xft",
+    "121": "DaveWard-looker/fashionly",
+    "122": "shreya-kothavale/cicd-test-2",
+    "123": "kevinMccarthyLooker/km_basic_layers",
+    "127": "davidchiaramonte/gcpl2212",
+    "128": "bharathikantubothu/bharu_123333",
+    "130": "bytecodeio/looker-extension-examples",
+    "132": "bytecodeio/hackathon_2023_new_york_city_trees",
+    "133": "bytecodeio/tanstack-table-vis-sdk",
+    "134": "vyasakh/gcpl2412",
+    "135": "LukaFontanilla/merge-explore-queries",
+    "136": "brettguenther/looker-dashboard-filter-sets-extension",
+    "137": "ymd65536/BuildLookerExtension",
+    "138": "mpvengurl/looker-core-ga-dhs-aw-test",
+    "139": "bytecodeio/test-with-spark",
+    "141": "bytecodeio/harborview-app",
+    "142": "ChamanthiNagaram/onboarding_chamanthi_1",
+    "144": "farriagadal/looker-react-typescript",
+    "145": "Malakaz99/v0-creative-dashboard-design-fin",
+    "146": "LukaFontanilla/ecomm_demo",
+    "147": "jsherb/sg-demo-main",
+    "148": "GokulV2795/looker-extensions",
+    "149": "tomcrojo/marketing-analytics-bigquery",
+    "150": "lkrdev/ojof-gym",
+    "151": "jademusto/looker-extensions",
+    "155": "FluencyMedia/bc360_marketing",
+    "157": "fractalriver/template-looker",
+    "158": "aclementev/tree-sitter-lookml",
+    "159": "wrenchchat/MediaConfidant",
+    "160": "ServiLooker/gen_ia_test",
+    "165": "parose/looker_biodiversity_thesis",
+    "167": "bearsandrhinos/fantasypl",
+    "169": "johnhigi/looker-cccai-insights",
+    "170": "JCPistell/partner_homepage_spoke_ck",
+    "171": "LukaFontanilla/retail_demo",
+    "172": "gowriswari/24.201",
+    "174": "brettguenther/shell-old-rtl",
+    "175": "IllyaMoskvin/looker-python-lkml",
+    "178": "ContrastingSounds/hns_spoke_b",
+    "179": "junaidrahim/crossproject_legal",
+    "180": "envlookeradmin/envases_pet",
+    "181": "badal-io/ga4-looker-block",
+    "186": "dstad418/certifications_coursework",
+    "193": "princeprasanna/GCP_DA",
+    "194": "SandeepRamireddy/Tensorflow",
+    "195": "amiguelhdz/CGP",
+    "201": "4mile/mkt_action_test_3",
+    "202": "LukaFontanilla/dynamic-dashboard-control-extension",
+    "203": "gretalerer3/dashboard_summarization_plus",
+    "204": "luiz-albuquerque/looker",
+    "205": "ramPower/dashboard-summarization",
+    "206": "patrickh0/patrick_argolis",
+    "207": "skhall/viz-packed_bubble-marketplace",
+    "208": "rmarsal/salesforce-bi",
+    "212": "walnutsandworld1234/looker-hackathon",
+    "213": "jesuscruzlooker/data_sf_project",
+    "214": "bytecodeio/custom-vis-bar-chart-race",
+    "215": "paulcamper/looker-hackathon-2021",
+    "216": "carlos-avendano-dvt/dev",
+    "217": "RpicciniCorebi/Coe",
+    "218": "alick-at-google/content_access_lookml",
+    "220": "kevinMccarthyLooker/connections_tester",
+    "221": "carlos-avendano-dvt/ia",
+    "223": "bytecodeio/executive_margin_erosion_and_supply_costs",
+    "224": "brettguenther/dashboard-filter-extension",
+    "225": "contactually/segment-ads",
+    "226": "rubenatello/lookml",
+    "227": "saumyajsharma/Web_Analytics_Phase1",
+    "228": "alialtunterim/demo",
+    "229": "brettguenther/looker-dashboard-filter-link",
+    "230": "SureSkills/looker_miami_dade",
+    "231": "DaveWard-looker/hs_logistics",
+    "233": "joon-solutions/hello-world-extension",
+    "234": "kgaspard/block-new-bigquery-optimization",
+    "235": "bwebs/sql_explorer_marketplace",
+    "236": "bwebs/tgt-pdf-combine",
+    "237": "RobCarr2021/saas",
+    "239": "ScullinSteel/extension-kitchensink",
+    "240": "gaybro8777/block-segment-ads-config",
+    "245": "leighajarett/new-trial-homepage",
+    "246": "cyphou/BigQueryToFabric",
+    "247": "kevinMccarthyLooker/km_bq",
+    "249": "aryeh-looker/aryeh-thelook",
+    "250": "kevinMccarthyLooker/km_model_with_imported_connection_name",
+    "251": "LukaFontanilla/saas_demo",
+    "252": "cloudgenera/cbsf-looker",
+    "253": "junaidrahim/crossproject_marketing",
+    "254": "haengeunc/hub_spoke_a",
+    "255": "FluencyMedia/bc360_outcomes",
+    "256": "Genz2/yori2320",
+    "257": "AdamMinton/dfcx_looker",
+    "258": "wilg/marketplace-dev-project",
+    "259": "agregori97/viz_sankey_test",
+    "260": "ContrastingSounds/fleximap",
+    "261": "mateostefanski/looker-viz-report-table-extended",
+    "262": "glewio/glew-looker-shopify-sf",
+    "263": "ContrastingSounds/hns_spoke_a",
+    "264": "Thaya-ss/looker-visualization",
+    "265": "brettguenther/acme_insurance_looker",
+    "266": "kevinMccarthyLooker/km_duplicate_project_practice",
+    "268": "Sudistark/lksss",
+    "269": "tridorian/looker-thelook-demo",
+    "271": "ronnie-modus/ecommerce_demo_new",
+    "272": "bytecodeio/case_study_chrisw",
+    "273": "shivaneeli/explore_assistant_shiva",
+    "274": "ContrastingSounds/hns_core",
+    "275": "joeymbryan/converstional-analytics-explore-evaluator",
+    "276": "junaidrahim/crossproject_sales",
+    "277": "aaronlutkowitz2/demoexpo_faa",
+    "278": "isidrosalgado/isidro_2414",
+    "279": "Azeemjswone/jswonelooker",
+    "280": "joon-solutions/test-tabbed-dashboard",
+    "283": "brettguenther/conversational-analytics-evaluation",
+    "285": "haengeunc/hc-casestudy",
+    "288": "mickmill54/looker",
+    "289": "eferreria/looker_extensions",
+    "290": "moonpy-a11y/gke-labs",
+    "291": "mvaidya-nl/period-over-period",
+    "292": "fabio-looker/node-lookml-parser",
+    "293": "lkrdev/lookml-language-server",
+    "296": "shcsd-jacja13/DatahubUIMac",
+    "297": "Abhishekop722/datahub",
+    "298": "VinetaArnicane/datahub",
+    "299": "sidequery/sqlctx"
+   },
+   "stopped_after": "ran dry: all 300 hits were evaluated and 0 repositories were taken, short of three"
+  },
+  {
+   "number": 4,
+   "search": "LookML files that mention dbt",
+   "command": "gh search code 'dbt' --extension lkml --limit 300 --json repository,path",
+   "hits_returned": 298,
+   "repositories_in_hits": 50,
+   "hits_examined": 219,
+   "taken": {
+    "28": "Kaelio/ktx",
+    "42": "Hiflylabs/dbt_snowflake_artifacts",
+    "50": "bachirdw/dbt.notlimitail-unlimitail-",
+    "71": "ayush-ranjan-official/people-analytics-warehouse (Amendment 1)",
+    "79": "Mondertime/THC_Astrafy (Amendment 1)",
+    "87": "OBBoO/ga4-dbt-lookml-project (Amendment 1)",
+    "129": "jondiaz10/baseball-analytics-portfolio (Amendment 1)",
+    "145": "kile-wei/looker_ecommerce (Amendment 1)",
+    "219": "ragurajakrishnan15/connecthub-product-analytics (Amendment 1)"
+   },
+   "passed_over": {
+    "1": "mattermost/mattermost-looker (already turned down under query 1)",
+    "8": "rittmananalytics/wire-agentic-data-stack-autopilot-demo (already turned down under query 1)",
+    "27": "ronnie-modus/ecommerce_demo_new (already turned down under query 3)",
+    "29": "Prithv10/edc-looker-etl-qa-branch (already taken under an earlier query)",
+    "69": "infinitelambda/lams_template (already turned down under query 1)",
+    "122": "bachirdw/LookMLforLookerforNotlimitail (already turned down under query 1)",
+    "150": "OBBoO/ga4-dbt-lookml-submodule (already turned down under query 1)",
+    "151": "junaidrahim/crossproject_marketing (already turned down under query 3)",
+    "156": "junaidrahim/crossproject_sales (already turned down under query 3)",
+    "167": "carlos-avendano-dvt/dataseeker (already turned down under query 1)",
+    "172": "alexturney-wolf/looker-test (already turned down under query 1)",
+    "177": "maazmushtaq-kasa/kasalooker (already turned down under query 1)",
+    "200": "joshtemple/lkml (already turned down under query 1)"
+   },
+   "rejected_hits": {
+    "16": "junaidrahim/atlan-looker-demo",
+    "18": "junaidrahim/looker-test",
+    "20": "dawarravi/dbt_food_beverage",
+    "24": "junaidrahim/crossproject_hub",
+    "75": "choprat1/looker-cicd-demo (Amendment 1)",
+    "77": "junaidrahim/looker_hub (Amendment 1)",
+    "78": "spectacles-ci/looker-demo (Amendment 1)",
+    "80": "jhannan13/looker-demo (Amendment 1)",
+    "91": "Mashey/pl-data (Amendment 1)",
+    "97": "Nishok-A-P/nishok_demo (Amendment 1)",
+    "98": "badal-io/ek_ecommerce_events (Amendment 1)",
+    "112": "junaidrahim/looker_spoke (Amendment 1)",
+    "138": "junaidrahim/crossproject_gtm (Amendment 1)",
+    "152": "yo-steven/ktx-ai-data-agents-mcp-context-skills-exploration-20260530 (Amendment 1)",
+    "153": "yo-steven/ktx-exploration-20260605 (Amendment 1)",
+    "155": "CommentSold/looker_bigquery (Amendment 1)",
+    "162": "mouldyjon/ra_consulting_services_dw (Amendment 1)",
+    "174": "rittmananalytics/Looker-data-catalog (Amendment 1)",
+    "197": "SatabrataPaul-GitAc/Looker-Test (Amendment 1)"
+   },
+   "stopped_after": "under the plan, hit 50 (bachirdw/dbt.notlimitail-unlimitail-), the third repository taken; under Amendment 1 it continued from hit 51 and stopped after hit 219 (ragurajakrishnan15/connecthub-product-analytics), when the corpus held 10 repositories; hits 220-298 were not evaluated"
+  }
+ ],
+ "excluded": [
+  "Repositories in Looker's or Google's organisations (looker, looker-open-source, llooker, GoogleCloudPlatform, google) and dbt Labs' (dbt-labs): passed over, not counted as rejections.",
+  "Forks (none of the candidates checked was a fork by GitHub's record).",
+  "Unchanged copies of a Looker Block, tutorial or example, and copies of a tool's source tree whose LookML and dbt projects are that tool's test fixtures.",
+  "Repositories without both LookML and the dbt project whose relations that LookML reads: at least one view's table had to be a relation built by, or declared as a source in, the repository's own dbt project. A repository with no dbt_project.yml (outside dbt_packages, virtualenvs and node_modules) was turned down on that alone.",
+  "Repositories whose files at HEAD total over 200 MB (the sum of blob sizes in the tree from the GitHub API), as in the Airflow and Dagster corpora."
+ ],
+ "repos": [
+  {
+   "repo": "Prithv10/edc-looker-etl-qa-branch",
+   "url": "https://github.com/Prithv10/edc-looker-etl-qa-branch",
+   "sha": "b3f3112c6ec37be308f39359577dd4037710e360",
+   "license": "none found (read as data only)",
+   "query": 1,
+   "hit": 182,
+   "labelled": "before the amendment (in the first report)",
+   "default_branch": "main",
+   "size_mb": 2.82,
+   "what": "LookML (edcast_project/, views/ and one file at the root) over the dbt project etls/ (BigQuery): most views read a model by name, with the dataset from a Liquid user attribute",
+   "links": 396,
+   "by_unit": {
+    "view": 142,
+    "explore": 232,
+    "dashboard": 22
+   },
+   "resolved": 331,
+   "none": 65,
+   "unknown": 0,
+   "unsure": 16
+  },
+  {
+   "repo": "Kaelio/ktx",
+   "url": "https://github.com/Kaelio/ktx",
+   "sha": "49a4ae6f5b28c904da921afc0ee72da6db7ac202",
+   "license": "Apache-2.0",
+   "query": 4,
+   "hit": 28,
+   "labelled": "before the amendment (in the first report)",
+   "default_branch": "main",
+   "size_mb": 16.51,
+   "what": "a tool's own demo bundle: LookML views in packages/cli/assets/demo/orbit/raw-sources/bi over the dbt project packages/cli/assets/demo/orbit/raw-sources/dbt; the repository also holds LookML test fixtures that read no dbt relation",
+   "links": 23,
+   "by_unit": {
+    "view": 16,
+    "explore": 7,
+    "dashboard": 0
+   },
+   "resolved": 3,
+   "none": 20,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "Hiflylabs/dbt_snowflake_artifacts",
+   "url": "https://github.com/Hiflylabs/dbt_snowflake_artifacts",
+   "sha": "5783fda7d1f51f42ec6e019a6f85f6a36c2e0699",
+   "license": "Apache-2.0",
+   "query": 4,
+   "hit": 42,
+   "labelled": "before the amendment (in the first report)",
+   "default_branch": "main",
+   "size_mb": 0.8,
+   "what": "a dbt package with LookML views in looker/views reading its own models by alias; its model and dashboard files do not have Looker's extensions",
+   "links": 4,
+   "by_unit": {
+    "view": 4,
+    "explore": 0,
+    "dashboard": 0
+   },
+   "resolved": 4,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "bachirdw/dbt.notlimitail-unlimitail-",
+   "url": "https://github.com/bachirdw/dbt.notlimitail-unlimitail-",
+   "sha": "b92945ee543b7549a0c05624d61cf21a27b4f7d2",
+   "license": "none found (read as data only)",
+   "query": 4,
+   "hit": 50,
+   "labelled": "before the amendment (in the first report)",
+   "default_branch": "main",
+   "size_mb": 0.08,
+   "what": "a dbt project (dbt_notlimitail_tl) with generated LookML in dbt_notlimitail_tl/lookml: one view per model and one model file per view",
+   "links": 30,
+   "by_unit": {
+    "view": 15,
+    "explore": 15,
+    "dashboard": 0
+   },
+   "resolved": 30,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "ayush-ranjan-official/people-analytics-warehouse",
+   "url": "https://github.com/ayush-ranjan-official/people-analytics-warehouse",
+   "sha": "5c989756ec9e175c20cc2997b0601b1933c6ccc3",
+   "license": "MIT",
+   "query": 4,
+   "hit": 71,
+   "labelled": "after Amendment 1",
+   "default_branch": "main",
+   "size_mb": 2.53,
+   "what": "a dbt project (dbt/, with a committed profiles.yml) and a LookML project (lookml/, with manifest.lkml constants, one model and a LookML dashboard) over its marts",
+   "links": 12,
+   "by_unit": {
+    "view": 8,
+    "explore": 3,
+    "dashboard": 1
+   },
+   "resolved": 12,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "Mondertime/THC_Astrafy",
+   "url": "https://github.com/Mondertime/THC_Astrafy",
+   "sha": "8224053a27bd81cbb066e6effd3082abe4148938",
+   "license": "none found (read as data only)",
+   "query": 4,
+   "hit": 79,
+   "labelled": "after Amendment 1",
+   "default_branch": "main",
+   "size_mb": 1.34,
+   "what": "a dbt project (thc_astrafy/) and a small LookML project (looker/): one view and one explore over a mart",
+   "links": 2,
+   "by_unit": {
+    "view": 1,
+    "explore": 1,
+    "dashboard": 0
+   },
+   "resolved": 2,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "OBBoO/ga4-dbt-lookml-project",
+   "url": "https://github.com/OBBoO/ga4-dbt-lookml-project",
+   "sha": "32d27f33317b97bb32e2a4ce9aee5dd2b6d51f39",
+   "license": "none found (read as data only)",
+   "query": 4,
+   "hit": 87,
+   "labelled": "after Amendment 1",
+   "default_branch": "main",
+   "size_mb": 11.47,
+   "what": "a dbt project at the root and LookML in lookml/ (committed as files, though .gitmodules names the folder as a submodule): one view and one model file per model",
+   "links": 8,
+   "by_unit": {
+    "view": 4,
+    "explore": 4,
+    "dashboard": 0
+   },
+   "resolved": 8,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "jondiaz10/baseball-analytics-portfolio",
+   "url": "https://github.com/jondiaz10/baseball-analytics-portfolio",
+   "sha": "ad1650bf37d9e7c3a2a29c4a383e53aa37812b2a",
+   "license": "none found (read as data only)",
+   "query": 4,
+   "hit": 129,
+   "labelled": "after Amendment 1",
+   "default_branch": "main",
+   "size_mb": 0.38,
+   "what": "a dbt project at the root, with its own generate_schema_name, and LookML in looker/ over two marts and one dbt source",
+   "links": 5,
+   "by_unit": {
+    "view": 3,
+    "explore": 2,
+    "dashboard": 0
+   },
+   "resolved": 5,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "kile-wei/looker_ecommerce",
+   "url": "https://github.com/kile-wei/looker_ecommerce",
+   "sha": "227321d864fe87a835f7ce1d83e47f512357497f",
+   "license": "none found (read as data only)",
+   "query": 4,
+   "hit": 145,
+   "labelled": "after Amendment 1",
+   "default_branch": "main",
+   "size_mb": 0.08,
+   "what": "a dbt project at the root and LookML in looker/ over three marts in a custom schema",
+   "links": 5,
+   "by_unit": {
+    "view": 3,
+    "explore": 2,
+    "dashboard": 0
+   },
+   "resolved": 5,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "ragurajakrishnan15/connecthub-product-analytics",
+   "url": "https://github.com/ragurajakrishnan15/connecthub-product-analytics",
+   "sha": "cbcd22b766b4f53f9112cec61537a619d8db784c",
+   "license": "none found (read as data only)",
+   "query": 4,
+   "hit": 219,
+   "labelled": "after Amendment 1",
+   "default_branch": "main",
+   "size_mb": 2.27,
+   "what": "a dbt project (dbt_project/, with a committed profiles.yml and its own generate_schema_name) and LookML in lookml/ over four gold models",
+   "links": 8,
+   "by_unit": {
+    "view": 4,
+    "explore": 4,
+    "dashboard": 0
+   },
+   "resolved": 8,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  }
+ ],
+ "totals": {
+  "repositories": 10,
+  "links": 493,
+  "by_unit": {
+   "view": 200,
+   "explore": 270,
+   "dashboard": 23
+  },
+  "resolved": 408,
+  "none": 85,
+  "unknown": 0,
+  "unsure": 16,
+  "rejected": 386,
+  "labelled_after_amendment_1": {
+   "repositories": 6,
+   "links": 40
+  }
+ },
+ "rejected": [
+  {
+   "repo": "Cold-Bore-Capital/looker_period_control",
+   "query": 1,
+   "hit": 12,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "topcoder-archive/looker",
+   "query": 1,
+   "hit": 16,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mozilla/perf-looker",
+   "query": 1,
+   "hit": 21,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-Snowplow-Web-Block",
+   "query": 1,
+   "hit": 22,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "joon-solutions/Felix-the-field-agent",
+   "query": 1,
+   "hit": 32,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "DemandJump/looker-eng-facebook",
+   "query": 1,
+   "hit": 37,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/bytecode-looker-hackathon",
+   "query": 1,
+   "hit": 39,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "EffinAmazing/segment_attribution",
+   "query": 1,
+   "hit": 43,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "pendo-io/pendo-Looker-NPS",
+   "query": 1,
+   "hit": 50,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "glossier/demo_segment",
+   "query": 1,
+   "hit": 53,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "primarist/looker-annotations-write-back",
+   "query": 1,
+   "hit": 54,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "contactually/segment-events",
+   "query": 1,
+   "hit": 55,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/period_over_period_implementations",
+   "query": 1,
+   "hit": 62,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "DemandJump/app-marketing-google-ads",
+   "query": 1,
+   "hit": 64,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "infinitelambda/lams_template",
+   "query": 1,
+   "hit": 65,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gabrielamihaesei/public_ga_looker",
+   "query": 1,
+   "hit": 69,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sam-pitcher/multi_instance_demo",
+   "query": 1,
+   "hit": 70,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "keboola/looker-kbc-monitoring",
+   "query": 1,
+   "hit": 71,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "RedPillAnalytics/brokerage-google",
+   "query": 1,
+   "hit": 72,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "open-metadata/lookml-sample",
+   "query": 1,
+   "hit": 73,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "danfferreira/yalo-case",
+   "query": 1,
+   "hit": 74,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "nysenate/looker-disqus",
+   "query": 1,
+   "hit": 77,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "hselbie/nl2sql_looker",
+   "query": 1,
+   "hit": 81,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-CMSLite-Metadata",
+   "query": 1,
+   "hit": 83,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "engineering-luxdeco/looker_orderhive",
+   "query": 1,
+   "hit": 86,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lucy-the-marketer/fortune-teller",
+   "query": 1,
+   "hit": 87,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "felipezetto/google_ga360",
+   "query": 1,
+   "hit": 88,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rafalkaliszczuk/look-mate",
+   "query": 1,
+   "hit": 89,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "haarthi/thelook_mysql",
+   "query": 1,
+   "hit": 90,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "GhoshSo/2314",
+   "query": 1,
+   "hit": 95,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sheila-gallardo-dvt/pruebas_looker_sheila",
+   "query": 1,
+   "hit": 96,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alex-christiansen/shopify-aljksf",
+   "query": 1,
+   "hit": 97,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "drelbarnes/lookerupff",
+   "query": 1,
+   "hit": 98,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jdherder-clgx/dfs_metrics",
+   "query": 1,
+   "hit": 100,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mozilla/looker-hub",
+   "query": 1,
+   "hit": 101,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mattermost/mattermost-looker",
+   "query": 1,
+   "hit": 103,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bsandell/looker_semantic_search_block",
+   "query": 1,
+   "hit": 111,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "trendstyle/segment-analytics-attribution",
+   "query": 1,
+   "hit": 112,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "futuremodel/pendo_nps_block",
+   "query": 1,
+   "hit": 114,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alick-at-google/stockx",
+   "query": 1,
+   "hit": 115,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Cold-Bore-Capital/looker_pop_block",
+   "query": 1,
+   "hit": 116,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jmillergirvetz/trademarks",
+   "query": 1,
+   "hit": 118,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "PJOMachado/looker-seedpr-lia-poc",
+   "query": 1,
+   "hit": 119,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "linna-li/original-webhook",
+   "query": 1,
+   "hit": 120,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gowriswari/24.0.26",
+   "query": 1,
+   "hit": 121,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Nohemy45/DST_Games",
+   "query": 1,
+   "hit": 124,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "samarth-joveo/marketing-looker-instance",
+   "query": 1,
+   "hit": 126,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "MiguelDavila13/LKML_2314",
+   "query": 1,
+   "hit": 127,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Raj-LR/Massive-Mansion",
+   "query": 1,
+   "hit": 128,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "iplotnikov-telemedicine/pcf",
+   "query": 1,
+   "hit": 130,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "IshizukaMasahisa/plaid_partner",
+   "query": 1,
+   "hit": 131,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sclarkenator/purple",
+   "query": 1,
+   "hit": 132,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "carlos-avendano-dvt/dataseeker",
+   "query": 1,
+   "hit": 133,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alexturney-wolf/looker-test",
+   "query": 1,
+   "hit": 137,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "BariVamshi/Crompton_124",
+   "query": 1,
+   "hit": 138,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "iplotnikov-telemedicine/potify",
+   "query": 1,
+   "hit": 140,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "macallan/yelp_looker",
+   "query": 1,
+   "hit": 141,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jyoshnayadiki/Jyoshna",
+   "query": 1,
+   "hit": 144,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mmarcosilva/ga4",
+   "query": 1,
+   "hit": 145,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jaygiri-goswami/looker",
+   "query": 1,
+   "hit": 147,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "turshop/turshoplooker",
+   "query": 1,
+   "hit": 148,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "MHJGuillermoGoogle/looker_bqml_semantic_search",
+   "query": 1,
+   "hit": 149,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jdherder-clgx/TeleDoc_Dashboard",
+   "query": 1,
+   "hit": 151,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "thomasbanghart/block-braintree",
+   "query": 1,
+   "hit": 152,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "dinesh-alation/post_looker",
+   "query": 1,
+   "hit": 153,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/teachfaaproject",
+   "query": 1,
+   "hit": 155,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/colinr-testing-lookml",
+   "query": 1,
+   "hit": 156,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sazf/documentAi",
+   "query": 1,
+   "hit": 157,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lavadataplatr/cortex-sap_looker",
+   "query": 1,
+   "hit": 158,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "GitXertica/lookercortexv6",
+   "query": 1,
+   "hit": 159,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "orica-it-enterprise/orica-looker-dev",
+   "query": 1,
+   "hit": 160,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "arnold-yeung-alation/looker-snowflake",
+   "query": 1,
+   "hit": 163,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Ruthmcel/Publictest",
+   "query": 1,
+   "hit": 165,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "envlookeradmin/alg_bsc",
+   "query": 1,
+   "hit": 168,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "MediaMonksSPLA/workshop_ecommerce_looker",
+   "query": 1,
+   "hit": 169,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rittmananalytics/wire-agentic-data-stack-autopilot-demo",
+   "query": 1,
+   "hit": 170,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "BioCredit/LookerQA",
+   "query": 1,
+   "hit": 171,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "NicolePremierCloud/eb_historical_dashboards",
+   "query": 1,
+   "hit": 172,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lderezinski/lookzuora",
+   "query": 1,
+   "hit": 176,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sourabhsabharwal/skillup",
+   "query": 1,
+   "hit": 177,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rittmananalytics/wire-plugin",
+   "query": 1,
+   "hit": 179,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "envlookeradmin/envases-monitor-aecor",
+   "query": 1,
+   "hit": 181,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "arslanaymcommerce/BindawoodExpress",
+   "query": 1,
+   "hit": 183,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "holistics/data-demo4",
+   "query": 1,
+   "hit": 184,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "agregori97/google_ads_transfer_beta",
+   "query": 1,
+   "hit": 186,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "tracy9201/data-eng",
+   "query": 1,
+   "hit": 187,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Shabrezadilabz/QUE",
+   "query": 1,
+   "hit": 191,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "voodootikigod/covid_demo",
+   "query": 1,
+   "hit": 192,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "wrenchchat/ga4_lookml",
+   "query": 1,
+   "hit": 194,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "andresadsmovil/RetailMedia",
+   "query": 1,
+   "hit": 196,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Ladvien/rust_lookml_parser",
+   "query": 1,
+   "hit": 197,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/rx_data_google",
+   "query": 1,
+   "hit": 219,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alick-at-google/content_access_final_lkml",
+   "query": 1,
+   "hit": 221,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gowriswari/24.12",
+   "query": 1,
+   "hit": 223,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "carlos-avendano-dvt/faa",
+   "query": 1,
+   "hit": 225,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "dayanepadilha/prototipando_looker",
+   "query": 1,
+   "hit": 233,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "adsong-oc/looker-test",
+   "query": 1,
+   "hit": 234,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gowriswari/23.20",
+   "query": 1,
+   "hit": 235,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "carlos-avendano-dvt/singularu-ecommerce",
+   "query": 1,
+   "hit": 237,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "AdamMinton/ldeploy_the_look",
+   "query": 1,
+   "hit": 239,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "markrittman/looker-personal-metrics",
+   "query": 1,
+   "hit": 241,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rudylimgoogle/thelookrudy",
+   "query": 1,
+   "hit": 249,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bachirdw/LookMLforLookerforNotlimitail",
+   "query": 1,
+   "hit": 250,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "fabio-looker/thelook_local",
+   "query": 1,
+   "hit": 255,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Pieter-devries/youtube_analytics",
+   "query": 1,
+   "hit": 257,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "BioCredit/lookerV2",
+   "query": 1,
+   "hit": 261,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "vyasakh/lookerssh",
+   "query": 1,
+   "hit": 265,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "MisaelAngel/GCP2320-TheLook",
+   "query": 1,
+   "hit": 266,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "CONSULTANTSF/EU",
+   "query": 1,
+   "hit": 274,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alick-at-google/test_retail_banking",
+   "query": 1,
+   "hit": 276,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/financial_services_demo",
+   "query": 1,
+   "hit": 277,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "wrenchchat/google_ads_block",
+   "query": 1,
+   "hit": 278,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "panjaladhedeepya/LookML",
+   "query": 1,
+   "hit": 280,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "azharrifqi/Looker_Dashboard",
+   "query": 1,
+   "hit": 281,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "maazmushtaq-kasa/kasalooker",
+   "query": 1,
+   "hit": 282,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "guruvittal/cloudcostmanagement",
+   "query": 1,
+   "hit": 283,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "anthonybillet/ecommerce_build_stuff",
+   "query": 1,
+   "hit": 284,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "OBBoO/ga4-dbt-lookml-submodule",
+   "query": 1,
+   "hit": 285,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "theglassguru/looker_website_analytics",
+   "query": 1,
+   "hit": 287,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "leighajarett/looker_retail_banking_demo",
+   "query": 1,
+   "hit": 289,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "deepikaBVM/aip_migration",
+   "query": 1,
+   "hit": 290,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "andresadsmovil/dashboard_personas",
+   "query": 1,
+   "hit": 291,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bidgely/looker_bre",
+   "query": 1,
+   "hit": 292,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rittmananalytics/wire-extension",
+   "query": 1,
+   "hit": 293,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "andresadsmovil/campaign_usa",
+   "query": 1,
+   "hit": 294,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "joshtemple/lkml",
+   "query": 1,
+   "hit": 296,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/lookml-sublime-syntax",
+   "query": 1,
+   "hit": 298,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "russlooker/fork_pylookml_for_docs",
+   "query": 1,
+   "hit": 299,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Querio-App/unshackle",
+   "query": 1,
+   "hit": 300,
+   "reason": "a tool that moves BI content into files; its LookML is test fixtures for the tool's Looker importer (tests/fixtures/looker*, a copy of Looker's thelook among them) and its dbt projects are examples and fixtures (examples/*/dbt, tests/fixtures/import_dbt). No view's table is a relation of those dbt projects: the fixture view reading dunder_mifflin.orders does not match the example model orders, whose SQL is select * from orders in the public schema the example loads"
+  },
+  {
+   "repo": "molly-looker/httpstest2",
+   "query": 2,
+   "hit": 1,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "haarthi/i__looker",
+   "query": 2,
+   "hit": 3,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alick-at-google/looker-snowflake",
+   "query": 2,
+   "hit": 4,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mozilla/looker-spoke-default",
+   "query": 2,
+   "hit": 7,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Ladvien/vscode-looker",
+   "query": 2,
+   "hit": 16,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brechtv/looker_map_layers",
+   "query": 2,
+   "hit": 22,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "heap/looker_user_journey_map",
+   "query": 2,
+   "hit": 24,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "teamdatatonic/looker-gcp-control",
+   "query": 2,
+   "hit": 53,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "teamdatatonic/alerting_looker",
+   "query": 2,
+   "hit": 56,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lanlooker/Looker-Tutorials",
+   "query": 2,
+   "hit": 60,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "DemandJump/app-marketing-crosschannel-stage",
+   "query": 2,
+   "hit": 74,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-CleanBC",
+   "query": 2,
+   "hit": 93,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "aidanosulli/Looker_Hackathon_2024",
+   "query": 2,
+   "hit": 99,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alecpowell18/kafka-flight-demo",
+   "query": 2,
+   "hit": 100,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "clairesher/TheLook_Trial",
+   "query": 2,
+   "hit": 106,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/thelookevent",
+   "query": 2,
+   "hit": 116,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "4mile/mkt_auto_test_2",
+   "query": 2,
+   "hit": 118,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jenny-cai/mozilla-test-spoke",
+   "query": 2,
+   "hit": 121,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "oso260981/cortex",
+   "query": 2,
+   "hit": 123,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Parsely/parsely-looker-bigquery",
+   "query": 2,
+   "hit": 125,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ntsika-mabongo/test-cortex-ml",
+   "query": 2,
+   "hit": 126,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mozilla-mobile/testops-looker",
+   "query": 2,
+   "hit": 132,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "izzymiller/absolve",
+   "query": 2,
+   "hit": 134,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "emilieschario/lookmlint",
+   "query": 2,
+   "hit": 138,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bernard-kav/bdo",
+   "query": 2,
+   "hit": 139,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "saraleon1/ecomm_local",
+   "query": 2,
+   "hit": 145,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "4mile/looker_bqml-staging",
+   "query": 2,
+   "hit": 146,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bearsandrhinos/new_local",
+   "query": 2,
+   "hit": 148,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Aneurin-Bevan-University-Health-Board/temp_lookml",
+   "query": 2,
+   "hit": 150,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "cornelius-klaim/sgl-lookml-exercises",
+   "query": 2,
+   "hit": 153,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "tridorian/looker-thelook-ecomm",
+   "query": 2,
+   "hit": 154,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "envlookeradmin/looker_alg_ventas",
+   "query": 2,
+   "hit": 156,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "isidrosalgado/new236available",
+   "query": 2,
+   "hit": 158,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "FluencyMedia/bc360_campaigns",
+   "query": 2,
+   "hit": 159,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jkoch-arco/Looker",
+   "query": 2,
+   "hit": 169,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Ace-Kinkaid/retail-calendar-demo-public",
+   "query": 2,
+   "hit": 174,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jeankimfoxdcg/looker-growth-marketing",
+   "query": 2,
+   "hit": 178,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "carlos-avendano-dvt/boyaca",
+   "query": 2,
+   "hit": 179,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "segahm/facebook_ads_spend_analytics",
+   "query": 2,
+   "hit": 181,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/kevmccarthy_new_tests_2024",
+   "query": 2,
+   "hit": 182,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bernard-kav/Thesis-project",
+   "query": 2,
+   "hit": 185,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "agregori97/ga4_beta_repo",
+   "query": 2,
+   "hit": 186,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bwebs/agentic-tpc-ds-benchmark",
+   "query": 2,
+   "hit": 188,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "vuduong191/looker_2ndproj",
+   "query": 2,
+   "hit": 190,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bernard-kav/master_repro",
+   "query": 2,
+   "hit": 196,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "yoshitake-yamamoto/yoshitakerep",
+   "query": 2,
+   "hit": 198,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "coBaRatsoe/look_git",
+   "query": 2,
+   "hit": 199,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "nhzineb/ampere_foundation_new_version",
+   "query": 2,
+   "hit": 219,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "vitormello-atra/workshop_looker_vmello",
+   "query": 2,
+   "hit": 223,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "wagnerdsc/lookml_ga4",
+   "query": 2,
+   "hit": 229,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jay9191/ga4_looker_block_2",
+   "query": 2,
+   "hit": 239,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rajuan724/carros",
+   "query": 2,
+   "hit": 245,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "admingiteon/Vianney",
+   "query": 2,
+   "hit": 247,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bebopbeeinc/looker-data-pnp",
+   "query": 2,
+   "hit": 248,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "interviewstreet/content-analytics",
+   "query": 2,
+   "hit": 249,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bwebs/agentic-thelook",
+   "query": 2,
+   "hit": 252,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/luka_thesis",
+   "query": 2,
+   "hit": 253,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "m-ilham-hanif-dentsu/looker-project-dentsu-dummy-data",
+   "query": 2,
+   "hit": 258,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "aaronlutkowitz2/demoexpo_faa2",
+   "query": 2,
+   "hit": 268,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "admingiteon/envases_pet_eon",
+   "query": 2,
+   "hit": 269,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "eferreria/ca_detection",
+   "query": 2,
+   "hit": 274,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sidstefani/ccm_update",
+   "query": 2,
+   "hit": 276,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "eth-post/connectors",
+   "query": 2,
+   "hit": 289,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bearsandrhinos/lets_merge",
+   "query": 2,
+   "hit": 290,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "vickyjkwan/gazetteer",
+   "query": 2,
+   "hit": 291,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "interviewstreet/Project-Roles-Skills-Analytics",
+   "query": 2,
+   "hit": 292,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Androidown/dagster",
+   "query": 2,
+   "hit": 293,
+   "reason": "a copy of Dagster's own source tree (its description: a fork of dagster-io/dagster); its LookML is dagster-looker's test fixture retail_demo (a copy of a Looker demo project) and its dbt projects are dagster-dbt's test fixtures, which no view reads"
+  },
+  {
+   "repo": "Ray2010/dagster-85f107250da61655957bbc2111b91df35600a6f3",
+   "query": 2,
+   "hit": 294,
+   "reason": "a copy of Dagster's own source tree (dagster-looker's test fixtures and dagster-dbt's); its files at HEAD total about 296 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "snorkel-marlin-repos/dagster_pr_31574_full",
+   "query": 2,
+   "hit": 295,
+   "reason": "a copy of Dagster's own source tree at a pull request (its description: clean shallow copy of dagster-io/dagster PR #31574); its files at HEAD total about 299 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "snorkel-marlin-repos/dagster-io_dagster_pr_31826_384db417-9eb9-49f7-a7e0-f7adf228fef4",
+   "query": 2,
+   "hit": 296,
+   "reason": "a copy of Dagster's own source tree at a pull request (clean shallow copy of dagster-io/dagster PR #31826); its LookML and dbt projects are the libraries' test fixtures"
+  },
+  {
+   "repo": "snorkel-marlin-repos/dagster-io_dagster_pr_31619_0ec80b39-4621-4f02-8264-22aa4918f3a6",
+   "query": 2,
+   "hit": 297,
+   "reason": "a copy of Dagster's own source tree at a pull request (clean shallow copy of dagster-io/dagster PR #31619); its LookML and dbt projects are the libraries' test fixtures"
+  },
+  {
+   "repo": "joyent/customInsights",
+   "query": 3,
+   "hit": 45,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mozilla/looker-spoke-dev",
+   "query": 3,
+   "hit": 50,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-Google-MyBusiness-ServiceBC",
+   "query": 3,
+   "hit": 52,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-SBC-Call-Centre",
+   "query": 3,
+   "hit": 54,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/migration_tool",
+   "query": 3,
+   "hit": 55,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-cfms_block",
+   "query": 3,
+   "hit": 56,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-theq_sdpr_block",
+   "query": 3,
+   "hit": 57,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "corelight/block-corelight-chronicle",
+   "query": 3,
+   "hit": 59,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/simple_data_portal",
+   "query": 3,
+   "hit": 61,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "noahamac/viz-inspector",
+   "query": 3,
+   "hit": 63,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "dmytro-solodovnik/looker-system-activity-tools",
+   "query": 3,
+   "hit": 65,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "noahamac/vizzy",
+   "query": 3,
+   "hit": 66,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-Google-MyBusiness",
+   "query": 3,
+   "hit": 68,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-orgbook",
+   "query": 3,
+   "hit": 69,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-Looker-Dashboard-Reporting",
+   "query": 3,
+   "hit": 71,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "archilogic-com/bi-plugin-looker-floor-panel",
+   "query": 3,
+   "hit": 72,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "4mile/looker-bqml-ext",
+   "query": 3,
+   "hit": 74,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "RobCarr2021/thelookevent",
+   "query": 3,
+   "hit": 76,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lkrdev/explore-blending",
+   "query": 3,
+   "hit": 78,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/viz-collapsible_tree-v2",
+   "query": 3,
+   "hit": 82,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bcgov/GDX-Analytics-Looker-Google-Block",
+   "query": 3,
+   "hit": 84,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "MilanKacar/viz-period_over_period",
+   "query": 3,
+   "hit": 88,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/explore-assistant-lookml",
+   "query": 3,
+   "hit": 89,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "dataminr/looker-dashboards",
+   "query": 3,
+   "hit": 90,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/unique-custom-filter-ef",
+   "query": 3,
+   "hit": 91,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD; the tree listing was truncated, so it was walked folder by folder, outside node_modules)"
+  },
+  {
+   "repo": "G-Schumacher44/aug-conductor-wrkflw",
+   "query": 3,
+   "hit": 92,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lkrdev/looker-embed-demo",
+   "query": 3,
+   "hit": 94,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "zhaihotmail/looker-test",
+   "query": 3,
+   "hit": 98,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "samudzi/advanced-analytics-googledemo",
+   "query": 3,
+   "hit": 100,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ricardolui/looker-ai",
+   "query": 3,
+   "hit": 101,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "groodlooker/looker_csv_extension",
+   "query": 3,
+   "hit": 102,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/umg-example",
+   "query": 3,
+   "hit": 103,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD; the tree listing was truncated, so it was walked folder by folder, outside node_modules)"
+  },
+  {
+   "repo": "bytecodeio/sales-dashboard-navigation",
+   "query": 3,
+   "hit": 104,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD; the tree listing was truncated, so it was walked folder by folder, outside node_modules)"
+  },
+  {
+   "repo": "bytecodeio/sabre-dashboard-navigation-cfo-november-2023",
+   "query": 3,
+   "hit": 105,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD; the tree listing was truncated, so it was walked folder by folder, outside node_modules)"
+  },
+  {
+   "repo": "LukaFontanilla/ecommerce_demo",
+   "query": 3,
+   "hit": 106,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/embed_explore",
+   "query": 3,
+   "hit": 107,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mkoch15/looker_sidebar",
+   "query": 3,
+   "hit": 108,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "pawanrana/ecomm",
+   "query": 3,
+   "hit": 111,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "annyasin/thelookevent",
+   "query": 3,
+   "hit": 112,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Gocht/looker_visual",
+   "query": 3,
+   "hit": 114,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/looker_bytecode_ef_migration",
+   "query": 3,
+   "hit": 116,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "4mile/the_look_lookml_test",
+   "query": 3,
+   "hit": 117,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "andriikobtsev/lookml-plugin",
+   "query": 3,
+   "hit": 118,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "wilg/xft",
+   "query": 3,
+   "hit": 120,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "DaveWard-looker/fashionly",
+   "query": 3,
+   "hit": 121,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "shreya-kothavale/cicd-test-2",
+   "query": 3,
+   "hit": 122,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/km_basic_layers",
+   "query": 3,
+   "hit": 123,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "davidchiaramonte/gcpl2212",
+   "query": 3,
+   "hit": 127,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bharathikantubothu/bharu_123333",
+   "query": 3,
+   "hit": 128,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/looker-extension-examples",
+   "query": 3,
+   "hit": 130,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/hackathon_2023_new_york_city_trees",
+   "query": 3,
+   "hit": 132,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/tanstack-table-vis-sdk",
+   "query": 3,
+   "hit": 133,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "vyasakh/gcpl2412",
+   "query": 3,
+   "hit": 134,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/merge-explore-queries",
+   "query": 3,
+   "hit": 135,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brettguenther/looker-dashboard-filter-sets-extension",
+   "query": 3,
+   "hit": 136,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ymd65536/BuildLookerExtension",
+   "query": 3,
+   "hit": 137,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mpvengurl/looker-core-ga-dhs-aw-test",
+   "query": 3,
+   "hit": 138,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/test-with-spark",
+   "query": 3,
+   "hit": 139,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD; the tree listing was truncated, so it was walked folder by folder, outside node_modules)"
+  },
+  {
+   "repo": "bytecodeio/harborview-app",
+   "query": 3,
+   "hit": 141,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ChamanthiNagaram/onboarding_chamanthi_1",
+   "query": 3,
+   "hit": 142,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "farriagadal/looker-react-typescript",
+   "query": 3,
+   "hit": 144,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Malakaz99/v0-creative-dashboard-design-fin",
+   "query": 3,
+   "hit": 145,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/ecomm_demo",
+   "query": 3,
+   "hit": 146,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jsherb/sg-demo-main",
+   "query": 3,
+   "hit": 147,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "GokulV2795/looker-extensions",
+   "query": 3,
+   "hit": 148,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "tomcrojo/marketing-analytics-bigquery",
+   "query": 3,
+   "hit": 149,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lkrdev/ojof-gym",
+   "query": 3,
+   "hit": 150,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jademusto/looker-extensions",
+   "query": 3,
+   "hit": 151,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "FluencyMedia/bc360_marketing",
+   "query": 3,
+   "hit": 155,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "fractalriver/template-looker",
+   "query": 3,
+   "hit": 157,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "aclementev/tree-sitter-lookml",
+   "query": 3,
+   "hit": 158,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "wrenchchat/MediaConfidant",
+   "query": 3,
+   "hit": 159,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ServiLooker/gen_ia_test",
+   "query": 3,
+   "hit": 160,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "parose/looker_biodiversity_thesis",
+   "query": 3,
+   "hit": 165,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bearsandrhinos/fantasypl",
+   "query": 3,
+   "hit": 167,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "johnhigi/looker-cccai-insights",
+   "query": 3,
+   "hit": 169,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "JCPistell/partner_homepage_spoke_ck",
+   "query": 3,
+   "hit": 170,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/retail_demo",
+   "query": 3,
+   "hit": 171,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gowriswari/24.201",
+   "query": 3,
+   "hit": 172,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brettguenther/shell-old-rtl",
+   "query": 3,
+   "hit": 174,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "IllyaMoskvin/looker-python-lkml",
+   "query": 3,
+   "hit": 175,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/hns_spoke_b",
+   "query": 3,
+   "hit": 178,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "junaidrahim/crossproject_legal",
+   "query": 3,
+   "hit": 179,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "envlookeradmin/envases_pet",
+   "query": 3,
+   "hit": 180,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "badal-io/ga4-looker-block",
+   "query": 3,
+   "hit": 181,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "dstad418/certifications_coursework",
+   "query": 3,
+   "hit": 186,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 702 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "princeprasanna/GCP_DA",
+   "query": 3,
+   "hit": 193,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 855 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "SandeepRamireddy/Tensorflow",
+   "query": 3,
+   "hit": 194,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 855 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "amiguelhdz/CGP",
+   "query": 3,
+   "hit": 195,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 855 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "4mile/mkt_action_test_3",
+   "query": 3,
+   "hit": 201,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/dynamic-dashboard-control-extension",
+   "query": 3,
+   "hit": 202,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gretalerer3/dashboard_summarization_plus",
+   "query": 3,
+   "hit": 203,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "luiz-albuquerque/looker",
+   "query": 3,
+   "hit": 204,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ramPower/dashboard-summarization",
+   "query": 3,
+   "hit": 205,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "patrickh0/patrick_argolis",
+   "query": 3,
+   "hit": 206,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "skhall/viz-packed_bubble-marketplace",
+   "query": 3,
+   "hit": 207,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rmarsal/salesforce-bi",
+   "query": 3,
+   "hit": 208,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "walnutsandworld1234/looker-hackathon",
+   "query": 3,
+   "hit": 212,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "jesuscruzlooker/data_sf_project",
+   "query": 3,
+   "hit": 213,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/custom-vis-bar-chart-race",
+   "query": 3,
+   "hit": 214,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "paulcamper/looker-hackathon-2021",
+   "query": 3,
+   "hit": 215,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "carlos-avendano-dvt/dev",
+   "query": 3,
+   "hit": 216,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 322 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "RpicciniCorebi/Coe",
+   "query": 3,
+   "hit": 217,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alick-at-google/content_access_lookml",
+   "query": 3,
+   "hit": 218,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/connections_tester",
+   "query": 3,
+   "hit": 220,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "carlos-avendano-dvt/ia",
+   "query": 3,
+   "hit": 221,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/executive_margin_erosion_and_supply_costs",
+   "query": 3,
+   "hit": 223,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brettguenther/dashboard-filter-extension",
+   "query": 3,
+   "hit": 224,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "contactually/segment-ads",
+   "query": 3,
+   "hit": 225,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "rubenatello/lookml",
+   "query": 3,
+   "hit": 226,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "saumyajsharma/Web_Analytics_Phase1",
+   "query": 3,
+   "hit": 227,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "alialtunterim/demo",
+   "query": 3,
+   "hit": 228,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brettguenther/looker-dashboard-filter-link",
+   "query": 3,
+   "hit": 229,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "SureSkills/looker_miami_dade",
+   "query": 3,
+   "hit": 230,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "DaveWard-looker/hs_logistics",
+   "query": 3,
+   "hit": 231,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "joon-solutions/hello-world-extension",
+   "query": 3,
+   "hit": 233,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kgaspard/block-new-bigquery-optimization",
+   "query": 3,
+   "hit": 234,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bwebs/sql_explorer_marketplace",
+   "query": 3,
+   "hit": 235,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bwebs/tgt-pdf-combine",
+   "query": 3,
+   "hit": 236,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "RobCarr2021/saas",
+   "query": 3,
+   "hit": 237,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ScullinSteel/extension-kitchensink",
+   "query": 3,
+   "hit": 239,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "gaybro8777/block-segment-ads-config",
+   "query": 3,
+   "hit": 240,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "leighajarett/new-trial-homepage",
+   "query": 3,
+   "hit": 245,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "cyphou/BigQueryToFabric",
+   "query": 3,
+   "hit": 246,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/km_bq",
+   "query": 3,
+   "hit": 247,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "aryeh-looker/aryeh-thelook",
+   "query": 3,
+   "hit": 249,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/km_model_with_imported_connection_name",
+   "query": 3,
+   "hit": 250,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "LukaFontanilla/saas_demo",
+   "query": 3,
+   "hit": 251,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "cloudgenera/cbsf-looker",
+   "query": 3,
+   "hit": 252,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "junaidrahim/crossproject_marketing",
+   "query": 3,
+   "hit": 253,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "haengeunc/hub_spoke_a",
+   "query": 3,
+   "hit": 254,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "FluencyMedia/bc360_outcomes",
+   "query": 3,
+   "hit": 255,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Genz2/yori2320",
+   "query": 3,
+   "hit": 256,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "AdamMinton/dfcx_looker",
+   "query": 3,
+   "hit": 257,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "wilg/marketplace-dev-project",
+   "query": 3,
+   "hit": 258,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "agregori97/viz_sankey_test",
+   "query": 3,
+   "hit": 259,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/fleximap",
+   "query": 3,
+   "hit": 260,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mateostefanski/looker-viz-report-table-extended",
+   "query": 3,
+   "hit": 261,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "glewio/glew-looker-shopify-sf",
+   "query": 3,
+   "hit": 262,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/hns_spoke_a",
+   "query": 3,
+   "hit": 263,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Thaya-ss/looker-visualization",
+   "query": 3,
+   "hit": 264,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brettguenther/acme_insurance_looker",
+   "query": 3,
+   "hit": 265,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "kevinMccarthyLooker/km_duplicate_project_practice",
+   "query": 3,
+   "hit": 266,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Sudistark/lksss",
+   "query": 3,
+   "hit": 268,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "tridorian/looker-thelook-demo",
+   "query": 3,
+   "hit": 269,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ronnie-modus/ecommerce_demo_new",
+   "query": 3,
+   "hit": 271,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "bytecodeio/case_study_chrisw",
+   "query": 3,
+   "hit": 272,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "shivaneeli/explore_assistant_shiva",
+   "query": 3,
+   "hit": 273,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "ContrastingSounds/hns_core",
+   "query": 3,
+   "hit": 274,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "joeymbryan/converstional-analytics-explore-evaluator",
+   "query": 3,
+   "hit": 275,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "junaidrahim/crossproject_sales",
+   "query": 3,
+   "hit": 276,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "aaronlutkowitz2/demoexpo_faa",
+   "query": 3,
+   "hit": 277,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "isidrosalgado/isidro_2414",
+   "query": 3,
+   "hit": 278,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Azeemjswone/jswonelooker",
+   "query": 3,
+   "hit": 279,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "joon-solutions/test-tabbed-dashboard",
+   "query": 3,
+   "hit": 280,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "brettguenther/conversational-analytics-evaluation",
+   "query": 3,
+   "hit": 283,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "haengeunc/hc-casestudy",
+   "query": 3,
+   "hit": 285,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "mickmill54/looker",
+   "query": 3,
+   "hit": 288,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "eferreria/looker_extensions",
+   "query": 3,
+   "hit": 289,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "moonpy-a11y/gke-labs",
+   "query": 3,
+   "hit": 290,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD); also, its files at HEAD total about 837 MB, over the 200 MB limit"
+  },
+  {
+   "repo": "mvaidya-nl/period-over-period",
+   "query": 3,
+   "hit": 291,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "fabio-looker/node-lookml-parser",
+   "query": 3,
+   "hit": 292,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "lkrdev/lookml-language-server",
+   "query": 3,
+   "hit": 293,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "shcsd-jacja13/DatahubUIMac",
+   "query": 3,
+   "hit": 296,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "Abhishekop722/datahub",
+   "query": 3,
+   "hit": 297,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "VinetaArnicane/datahub",
+   "query": 3,
+   "hit": 298,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "sidequery/sqlctx",
+   "query": 3,
+   "hit": 299,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "junaidrahim/atlan-looker-demo",
+   "query": 4,
+   "hit": 16,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "junaidrahim/looker-test",
+   "query": 4,
+   "hit": 18,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "dawarravi/dbt_food_beverage",
+   "query": 4,
+   "hit": 20,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "junaidrahim/crossproject_hub",
+   "query": 4,
+   "hit": 24,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)"
+  },
+  {
+   "repo": "choprat1/looker-cicd-demo",
+   "query": 4,
+   "hit": 75,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "junaidrahim/looker_hub",
+   "query": 4,
+   "hit": 77,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "spectacles-ci/looker-demo",
+   "query": 4,
+   "hit": 78,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "jhannan13/looker-demo",
+   "query": 4,
+   "hit": 80,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "Mashey/pl-data",
+   "query": 4,
+   "hit": 91,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "Nishok-A-P/nishok_demo",
+   "query": 4,
+   "hit": 97,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "badal-io/ek_ecommerce_events",
+   "query": 4,
+   "hit": 98,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "junaidrahim/looker_spoke",
+   "query": 4,
+   "hit": 112,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "junaidrahim/crossproject_gtm",
+   "query": 4,
+   "hit": 138,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "yo-steven/ktx-ai-data-agents-mcp-context-skills-exploration-20260530",
+   "query": 4,
+   "hit": 152,
+   "reason": "an unchanged copy, as far as its LookML and dbt files go, of Kaelio/ktx (taken at query 4, hit 28; its description: edits based on Kaelio's repository): its 32 LookML and dbt files have the same paths and the same git blob ids as Kaelio/ktx's at the pinned commit, so it adds no held-out links",
+   "amendment": 1
+  },
+  {
+   "repo": "yo-steven/ktx-exploration-20260605",
+   "query": 4,
+   "hit": 153,
+   "reason": "an unchanged copy, as far as its LookML and dbt files go, of Kaelio/ktx (taken at query 4, hit 28; its description: edits based on Kaelio/ktx): its 32 LookML and dbt files have the same paths and the same git blob ids as Kaelio/ktx's at the pinned commit, so it adds no held-out links",
+   "amendment": 1
+  },
+  {
+   "repo": "CommentSold/looker_bigquery",
+   "query": 4,
+   "hit": 155,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "mouldyjon/ra_consulting_services_dw",
+   "query": 4,
+   "hit": 162,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "rittmananalytics/Looker-data-catalog",
+   "query": 4,
+   "hit": 174,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  },
+  {
+   "repo": "SatabrataPaul-GitAc/Looker-Test",
+   "query": 4,
+   "hit": 197,
+   "reason": "no dbt project in the repository (no dbt_project.yml in its tree at HEAD)",
+   "amendment": 1
+  }
+ ],
+ "shortfalls": "None against the aim, after Amendment 1: 10 repositories. Under the plan alone there were 4: queries 1, 2 and 3 ran dry (their 300 hits each gave one, none and none, because LookML repositories on GitHub rarely hold a dbt project: of the 368 distinct repositories in those three searches outside the passed-over organisations, only 7 had a dbt_project.yml, five of them copies of Dagster's source tree, and only one had LookML that reads its own dbt project), and query 4 reached its third repository at hit 50. Amendment 1 continued query 4 from hit 51 and gave the other 6 by hit 219, so 9 of the 10 come from one search, LookML that mentions dbt, which favours projects whose LookML was written with dbt in mind. The links are very uneven: Prithv10/edc-looker-etl-qa-branch holds 396 of the 493 links (232 of them explores repeated across six regional model files), and the six repositories added under Amendment 1 hold 40, so pooled results should also be read per repository. No link expects unknown: in this sample Liquid sets only the dataset or database of a table whose name is written out, so the corpus says nothing about rightly unknown links. 85 links expect none (76 views, 7 explores, 2 dashboards), all in the first four repositories: views over tables that are not dbt relations, native derived tables and test fixtures, on which false positives can be counted. 16 links are marked UNSURE:.",
+ "selection_notes": "Searches run on 2026-11-26 with gh search code, in the order 1 to 4, each with --limit 300. Before the hits were evaluated, every distinct repository in each search's hits was pre-checked in bulk through the GitHub API (fork flag, default branch and its HEAD commit, license, the recursive tree at that commit: dbt_project.yml paths, .lkml file count and the sum of blob sizes); five trees came back truncated and were walked folder by folder outside node_modules. Hits were then evaluated in the order returned, none skipped for being easy or hard, and evaluation stopped at the stopping point; the pre-check data for later hits was not used to take or turn down anything. A candidate with a dbt_project.yml was fetched as data (or its files read through the API) to check that a view reads a relation of its dbt project. The repositories taken were fetched at the pinned commit as data, the way corpus/score.py fetch does: git init, remote add, GIT_LFS_SKIP_SMUDGE=1 git fetch --depth 1 origin <sha>, checkout of FETCH_HEAD, no submodules, with core.hooksPath set to an empty folder. Nothing from a repository was imported, executed or installed. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was chosen. Sizes are the sum of blob sizes in the tree at HEAD, from the GitHub API. Licenses are GitHub's SPDX id, checked against the LICENSE file in the clone. Under Amendment 1 the saved results of query 4 were used, not a new search; each candidate's default-branch HEAD was read again through the API when it was chosen, and all six were unchanged from the pre-check.",
+ "conventions": [
+  "Looker's rules were read from Looker's documentation (docs.cloud.google.com/looker/docs): sql_table_name names the table a view queries, and a view without sql_table_name or derived_table reads a table named after the view; a bare table name is read in the connection's default database and schema; ${TABLE}.col is a column of the view's table, ${field} a field of the same view, ${view.field} a field of another view, ${view.SQL_TABLE_NAME} another view's table or derived table; a field without sql reads the column with its name; a dimension_group's fields are <group>_<timeframe>; refinements (view: +name) change the object in place, applied in include order and, within a file, top to bottom, most parameters overriding and some (joins, filters, links, extends) adding; extends merges the explicitly written LookML of the extended view into the extending one, the extending view's settings winning and later items in extends winning, and an extending view does not inherit a base view's default table name; explore from:/view_name: set the base view, otherwise it is the view named like the explore, and join from: sets a join's view, otherwise the view named like the join; include: paths start at the project root with /, are relative to the including file otherwise, take * (one folder level) and ** (any depth), and may leave out .lkml and .lookml; //project paths are imported projects; constants are defined in manifest.lkml and used as @{name}; LookML dashboards are '- dashboard:' documents in .dashboard.lookml files, whose elements name model, explore and fields, and whose field_filter filters name explore and field.",
+  "Units. A view is each base view: declaration in any .lkml file, with the refinements and extends that apply to it. An explore is each explore: in a .model.lkml file (or in an .explore.lkml file, once per model that includes it; none in this corpus). A dashboard is each '- dashboard:' entry in a .dashboard.lookml file, once, however many models include the file. Every unit is labelled, including views in files no model includes (noted in reason) and LookML that reads nothing from dbt, such as test fixtures, which expect none.",
+  "id is <unit>:<name>. A view name with a base declaration in more than one file of the repository gets view:<name>@<file> for each. An explore is explore:<model>.<explore>, where <model> is the model file's name without .model.lkml, and @<model file> is appended when two LookML projects in the repository have a model of the same name. A dashboard is dashboard:<name>. name is the view's, explore's or dashboard's own name.",
+  "line is the 1-based line of the view: or explore: keyword that opens the declaration (its brace may be on a later line), or of the '- dashboard:' line. A view defined across a base and refinements has the base's file and line, and each refinement's file:line is in reason.",
+  "Refinements are applied to the base view of the same name in the same LookML project when some model includes both files (directly or through includes in included files); for a file no model includes, the refinements in other files no model includes. They are applied in the first including model's include order, then by line. A field defined again by a refinement or an extending view is merged parameter by parameter. A refinement of a view no file defines would be labelled view:+<name>@<file>, expecting none (there is none in this corpus).",
+  "lookml_projects are the folders used as LookML project roots for absolute include: paths: the folder whose / paths match the repository's files (the repository root when the paths start from it, the LookML folder when they start inside it, and each test-fixture project's own folder). scan.paths are the same folders.",
+  "How a LookML table name matches a dbt relation: quotes, backticks and brackets are removed and the name split on dots; the last part is compared, case-insensitively, with the name of each relation the repository's dbt projects build or declare: a model's alias or else its name, a seed's or snapshot's alias or name, a source table's identifier or else its name (a var() default is used where the identifier or schema is {{ var('x', 'default') }}). A written schema must agree with any schema the dbt files fix (a source's schema, a snapshot's target_schema, a custom schema under the default generate_schema_name); where the repository commits a profiles.yml, the target schema is any output's schema or dataset (with env_var() defaults), and a written schema must be one of them, with a custom schema applied as generate_schema_name does; where it does not (8 of the 10), a model's target schema and database are not known from the files and are not checked, though a custom schema under the default generate_schema_name must still end the written schema (<target>_<custom>). Models that are disabled (enabled: false in dbt_project.yml, YAML or config()) build no relation: a table whose name matches only a disabled model expects none and is marked UNSURE:. When more than one relation could match, the link lists them all and is marked UNSURE: (no such case in this corpus).",
+  "dbt's rules as the files give them: dbt_project.yml folder configs (+schema, +alias, +database, +enabled, +materialized), config() blocks in model SQL, and YAML properties in the resource paths. Property files outside model-paths, seed-paths and snapshot-paths are not parsed by dbt and are ignored (noted in out_of_scope where they would matter). A project's own generate_schema_name macro is read: Prithv10/edc-looker-etl-qa-branch's returns the target schema, or the target schema with a customer id for some targets, and never a custom schema. jondiaz10/baseball-analytics-portfolio's and ragurajakrishnan15/connecthub-product-analytics's return a node's custom schema as it is (else the target schema). A config path in dbt_project.yml under a key that is not the project's name applies to nothing (OBBoO/ga4-dbt-lookml-project's models: block names another project).",
+  "Liquid: when Liquid supplies only the qualifier of a table name whose last part is written out ({{ _user_attributes['database'] }}.u2_users_lxp_roles_vw, or a database and schema made from user attributes), the table is matched by that name as above and the link is resolved; the reason says so. When Liquid decides the table name itself, or the derived SQL reads a table whose name is Liquid, the unit expects unknown. A @{constant} is replaced by its literal value from the project's manifest.lkml; one with no literal value in the repository makes the unit unknown (no such case in this corpus).",
+  "derived_table sql: nodes are the dbt relations its FROM and JOIN clauses read (common table expression names excluded), and ${view.SQL_TABLE_NAME} is followed to that view's nodes, transitively. A native derived table (derived_table: explore_source:) reads an Explore, not a table, so it has no nodes and expects none; the explore it is built on is named in reason. A view whose derived SQL reads only native derived tables also expects none.",
+  "fields covers dimensions, dimension_groups, measures, filters and parameters, keyed by the name as declared (a dimension_group's own name, not each timeframe). A field's columns come from its sql, sql_start, sql_end, sql_latitude, sql_longitude and sql_distinct_key: each ${TABLE}.col (quoted or not; ${TABLE}.FUNC( is a function, not a column), each bare column left after ${...} references, Liquid tags and string literals are removed, and the columns of each ${field} or ${view.field} it references, followed within LookML (${created_date} is the dimension_group created). A measure's filters (filters: [field: value] or the older filters: {field: ...}) add the filtered field's columns. Liquid branches are taken together. A dimension with case: reads what its when: conditions read, and has no default column. A dimension, or a time dimension_group, with no sql and no case reads ${TABLE}.<its name>; a type: count measure without sql, a parameter and a filter without sql read no column. Only fields that read at least one dbt column appear in fields.",
+  "Columns reached through ${view.field} in another view are recorded under that other view's node, so a field's columns can name a node that is not among its own view's nodes; the view's nodes stay those of its own table.",
+  "In a view over a derived table, ${TABLE}.col is a column of the derived table: it is mapped to a dbt column only when the derived SQL passes it straight through from a dbt relation (a plain column reference, renamed or not, or * of a single relation, through CTEs and subqueries). Columns the SQL computes (aggregates, window functions, expressions) are not traced, so a field that reads only those is left out of fields.",
+  "Columns are written as dbt writes them: the node's YAML columns or a name its SQL projects (in any SELECT, CTEs included), or failing that a name projected by the models or sources it selects from (for columns passed through with *); otherwise as the LookML writes them. Case is not significant: compare columns case-insensitively. A column that dbt does not produce is still recorded as the field reads it.",
+  "A dbt node is written as its name for a model and as source:<source_name>.<table_name> for a source; seeds and snapshots would go in other_nodes as seed.<name> and snapshot.<name>, and in fields under that same spelling (no view in this corpus reads a seed or snapshot; one reads a source). nodes are sorted.",
+  "An explore's views are its base view and then each joined view, as view names (a join's from:, else the join's name); nodes are the union of those views' nodes, other_nodes likewise. A view the explore names that no file defines adds nothing (a LookML error, noted in reason); in a project that imports another, such a view would make the explore unknown (no such case). An explore that reads a view marked UNSURE: is marked UNSURE: too.",
+  "A dashboard's explores are <model>.<explore> for each element (merged_queries included) and each field_filter filter; an element without model: takes the model that includes the dashboard file when there is exactly one. fields maps each view.field name its elements use (fields, dimensions, measures, pivots, sorts, filter keys, listen: fields, dynamic_fields based_on and ${view.field} references in their expressions, and field_filter fields), as written, to the dbt columns that field reads (through the explore's join aliases to the view, and to the dimension_group for a timeframe); a name that reads no dbt column maps to []. nodes are the nodes of each queried explore's base view, of the views its fields come from, and of any node those fields' sql reaches through ${view.field}, because Looker joins only the views a query needs. A dashboard that reaches a view marked UNSURE: is marked UNSURE: too.",
+  "Files Looker does not read as LookML are out_of_scope, not links: a model in a file named Looker.model, a '- dashboard:' document in a .yml file, and .dashboard.lookml files written in lkml block syntax (dashboard: name { element: ... }) rather than the YAML Looker reads.",
+  "dbt_projects lists every folder holding a dbt_project.yml outside dbt_packages and virtualenvs, including projects no LookML reads (Kaelio/ktx's test fixture packages/cli/test/fixtures/metricflow/dbt-mixed, which has no models).",
+  "The labels were made by a script of the labeller's own (a LookML reader built on the lkml package from PyPI, sqlglot for derived SQL and dbt model SQL, and PyYAML for dbt YAML and LookML dashboards), in a scratch virtualenv outside the repository, then checked by eye. In the nine smaller repositories every unit was checked by eye (in the six added under Amendment 1, every field whose sql is not a bare ${TABLE}.col by eye and the bare ones by a script that compares the column written with the column labelled); in Prithv10/edc-looker-etl-qa-branch every view's nodes, every derived table, every view labelled none, and a sample of fields, explores and dashboards were. It is not the reader, and nothing from the repositories was imported, executed or installed."
+ ]
+}

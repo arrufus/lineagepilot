@@ -1,0 +1,161 @@
+{
+ "repo": "DalgoT4D/dbt_lightdash",
+ "url": "https://github.com/DalgoT4D/dbt_lightdash",
+ "sha": "2f52accbdb5975307492cafb990cd8a18240ddba",
+ "license": "AGPL-3.0",
+ "scan": {
+  "paths": [
+   "."
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "."
+ ],
+ "lightdash_content": [],
+ "out_of_scope": [
+  {
+   "file": "packages.yml",
+   "what": "installed packages (dbt_utils, elementary) are not committed; elementary's models would become tables but are not in the repository"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:visitsmodel",
+   "unit": "table",
+   "name": "visitsmodel",
+   "file": "models/rohit/models.yml",
+   "line": 2,
+   "nodes": [
+    "visitsmodel"
+   ],
+   "columns": [
+    "id",
+    "date",
+    "name",
+    "gender",
+    "district",
+    "age_group",
+    "health_worker"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/rohit/visitsmodel.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:visitsmodel.max_visit_date",
+   "unit": "metric",
+   "name": "max_visit_date",
+   "file": "models/rohit/models.yml",
+   "line": 25,
+   "nodes": [
+    "visitsmodel"
+   ],
+   "columns": [
+    {
+     "node": "visitsmodel",
+     "column": "date"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (date) on column date; reads visitsmodel.date"
+  },
+  {
+   "id": "metric:visitsmodel.min_visit_date",
+   "unit": "metric",
+   "name": "min_visit_date",
+   "file": "models/rohit/models.yml",
+   "line": 28,
+   "nodes": [
+    "visitsmodel"
+   ],
+   "columns": [
+    {
+     "node": "visitsmodel",
+     "column": "date"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (date) on column date; reads visitsmodel.date"
+  },
+  {
+   "id": "metric:visitsmodel.patient_count",
+   "unit": "metric",
+   "name": "patient_count",
+   "file": "models/rohit/models.yml",
+   "line": 36,
+   "nodes": [
+    "visitsmodel"
+   ],
+   "columns": [
+    {
+     "node": "visitsmodel",
+     "column": "name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column name, no sql, so it aggregates the column's dimension sql; reads visitsmodel.name"
+  },
+  {
+   "id": "metric:visitsmodel.gender_count",
+   "unit": "metric",
+   "name": "gender_count",
+   "file": "models/rohit/models.yml",
+   "line": 46,
+   "nodes": [
+    "visitsmodel"
+   ],
+   "columns": [
+    {
+     "node": "visitsmodel",
+     "column": "gender"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column gender, no sql, so it aggregates the column's dimension sql; reads visitsmodel.gender"
+  },
+  {
+   "id": "metric:visitsmodel.district_count",
+   "unit": "metric",
+   "name": "district_count",
+   "file": "models/rohit/models.yml",
+   "line": 55,
+   "nodes": [
+    "visitsmodel"
+   ],
+   "columns": [
+    {
+     "node": "visitsmodel",
+     "column": "district"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column district, no sql, so it aggregates the column's dimension sql; reads visitsmodel.district"
+  }
+ ]
+}

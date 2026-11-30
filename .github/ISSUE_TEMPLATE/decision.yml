@@ -1,0 +1,61 @@
+name: A review that changed a decision
+description: A row in a Change Impact Review changed what you or your team did.
+title: "[decision] "
+labels: ["decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us about a time a row in a Change Impact Review changed a decision: you held a merge, fixed a dashboard first, asked an owner, or split a pull request.
+
+        LineagePilot counts nothing and sends nothing. This form is the only record, and it is how we learn which parts of the review are worth building on.
+
+        Issues are public. A row can hold model, field, dashboard and team names: remove anything you cannot share before you paste it.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool was the row about?
+      multiple: true
+      options:
+        - dbt (models, exposures)
+        - dbt semantic layer (metrics, semantic models, saved queries)
+        - Airflow
+        - Dagster
+        - Looker
+        - Lightdash
+        - Power BI
+        - A consumer declared in lineage.yml
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: row
+    attributes:
+      label: The row
+      description: Paste it from the review, or describe it.
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: What you decided because of it
+      description: For example, "we held the merge until the dashboard's owner had renamed the field".
+    validations:
+      required: true
+  - type: textarea
+    id: otherwise
+    attributes:
+      label: What would have happened without it
+      description: If you know. For example, a broken dashboard found the next morning.
+  - type: input
+    id: version
+    attributes:
+      label: LineagePilot version
+      placeholder: "0.5.0"
+    validations:
+      required: true
+  - type: input
+    id: team
+    attributes:
+      label: Your team, if you want to say
+      description: A name or a nickname is enough, so reports from different teams can be told apart. Leave it empty to stay anonymous.

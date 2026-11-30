@@ -76,6 +76,7 @@ def reader_summary_json(summary: AirflowSummary | None) -> dict[str, Any]:
         "links": old["links"],
         "unknowns": old["unknowns"],
         "opaqueTasks": old["opaqueTasks"],
+        "unlinked": 0,
         "problems": old["problems"],
     }
 

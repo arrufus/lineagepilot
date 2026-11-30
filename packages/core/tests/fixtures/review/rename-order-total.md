@@ -2,7 +2,7 @@
 
 Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manifest written `2026-11-17T19:15:15.206996Z` by dbt `1.12.6`.
 
-**1 changed node · 2 changed columns · 21 impacted (4 models, 1 exposure, 1 semantic model, 4 metrics, 1 saved query, 8 tasks (Airflow 4, Dagster 4), 2 Dagster pipelines) · 5 unknowns**
+**1 changed node · 2 changed columns · 29 impacted (4 models, 1 exposure, 1 semantic model, 4 metrics, 1 saved query, 8 tasks (Airflow 4, Dagster 4), 2 Dagster pipelines, 8 consumers (Power BI 4, Lightdash 2, Looker 2)) · 7 unknowns**
 
 > catalog.json lists what the warehouse held when dbt docs generate last ran. If a changed model was built before that, a rename no longer shows as a change: set a baseline manifest to compare with what is deployed.
 
@@ -63,6 +63,37 @@ Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manif
 | `operations` | asset `revenue_forecast` | reads, as a Dagster asset: `customer_revenue` | inferred | Dagster definitions `dagster/operations/definitions.py` | No owner |
 | `shop-analytics` | dbt asset definition `marts` | dbt, through Dagster: `customer_revenue`, `orders`, `revenue_tiers` | inferred | Dagster definitions `dagster/analytics/src/shop_analytics/defs/marts/defs.yaml` | No owner |
 
+### Consumers
+
+#### Lightdash (2)
+
+| Name | Reached | Confidence | Evidence | Owner |
+|---|---|---|---|---|
+| `Revenue by customer` (chart) | Field `order_total` | declared | Lightdash, from `orders.order_total` | No owner |
+| `orders` (table) | Model level: depends on a changed model, but on none of the columns known to have changed | inferred | Lightdash, from `orders` | No owner |
+
+Charts and dashboards not downloaded with lightdash download are not in the files, so they are not listed.
+
+#### Looker (2)
+
+| Name | Reached | Confidence | Evidence | Owner |
+|---|---|---|---|---|
+| `orders` (view) | Fields `order_total`, `revenue` | inferred | LookML, from `view.orders.order_total`, `orders.order_total` | No owner |
+| `orders` (explore) | Model level: uses the whole node | inferred | LookML, from `view.orders.order_total`, `view.orders.revenue` | No owner |
+
+Looks and dashboards saved in the Looker instance are not in the files, so they are not listed.
+
+#### Power BI (4)
+
+| Name | Reached | Confidence | Evidence | Owner |
+|---|---|---|---|---|
+| `Orders` (table) | Fields `Order Total`, `Revenue` | inferred | Power BI Project, from `orders.order_total`, `table.Shop/Orders.Order Total` | No owner |
+| `Revenue` (page) | Field `Revenue` | inferred | Power BI Project, from `table.Shop/Orders.Revenue` | No owner |
+| `Shop` (semantic model) | Model level: uses the whole node | inferred | Power BI Project, from `table.Shop/Orders.Order Total`, `table.Shop/Orders.Revenue` | No owner |
+| `Orders` (page) | Model level: depends on a changed model, but on none of the columns known to have changed | inferred | Power BI Project, from `table.Shop/Orders` | No owner |
+
+Reports in the Power BI service, and models published from .pbix files, are not in the files, so they are not listed.
+
 ### Owners
 
 | Owner | Impacted |
@@ -74,9 +105,9 @@ Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manif
 | `growth-analytics` | `customer_revenue` |
 | `operations` | `order_counts`, `weekly_revenue` |
 | `operations-eng` | `operations.export_orders`, `operations.refresh_counts` |
-| No owner | `operations.operations_dbt`, `operations.order_counts_export`, `operations.revenue_forecast`, `operations/job/hourly_counts`, `operations/schedule/hourly_counts_schedule`, `shop-analytics.marts`, `average_order_value`, `large_orders`, `order_count`, `broken_report` and 1 more |
+| No owner | `operations.operations_dbt`, `operations.order_counts_export`, `operations.revenue_forecast`, `operations/job/hourly_counts`, `operations/schedule/hourly_counts_schedule`, `shop-analytics.marts`, `chart.revenue-by-customer`, `table.orders`, `explore.shop.orders`, `view.orders` and 9 more |
 
-### Unknowns (5)
+### Unknowns (7)
 
 #### dbt (3)
 
@@ -91,6 +122,14 @@ Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manif
 #### Dagster (1)
 
 - `dagster:operations.snapshots`, `dbt from Python`: dagster/operations/definitions.py:42: snapshots() runs dbt from Python (subprocess.run); what it runs is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml.
+
+#### Looker (1)
+
+- `looker:view.regional_orders`, `Liquid`: looker/regional\_orders.view.lkml:5: sql uses Liquid, {% if \_user\_attributes\['region'\] == 'eu' %}, and 2 more tags. Looker fills in this template when it runs a query. Declare what it runs in .lineagepilot/lineage.yml.
+
+#### Power BI (1)
+
+- `powerbi:table.Shop/Targets`, `value not known`: powerbi/Shop.SemanticModel/definition/tables/Targets.tmdl:16: the step calls Text.Lower, which the reader does not follow. A value this link needs cannot be worked out from the source. Declare what it runs in .lineagepilot/lineage.yml.
 
 <details><summary>Other changed files (3)</summary>
 

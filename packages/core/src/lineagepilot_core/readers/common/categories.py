@@ -25,7 +25,12 @@ class UnknownCategory(str, Enum):
     GENERATED_PROJECT = "generated_project"
     UNSUPPORTED_SELECTOR = "unsupported_selector"
     JINJA = "jinja"
+    LIQUID = "liquid"
     DAG_NOT_LOADABLE = "dag_not_loadable"
+    SYNTAX_ERROR = "syntax_error"
+    FORMAT_VERSION = "format_version"
+    SERVICE_OBJECT = "service_object"
+    BINARY_FILE = "binary_file"
     NOT_FOLLOWED = "call_not_followed"
     SHELL_SCRIPT = "shell_script"
     PYTHON_DBT = "python_dbt_call"
@@ -72,9 +77,38 @@ _EXPLANATIONS = {
         "Jinja",
         "A template is only filled in when the task runs or the tool loads the file.",
     ),
+    UnknownCategory.LIQUID: (
+        "Liquid",
+        "Looker fills in this template when it runs a query.",
+    ),
     UnknownCategory.DAG_NOT_LOADABLE: (
         "DAG cannot load",
         "The file cannot be parsed, so the tool could not load it either.",
+    ),
+    # A file of a BI tool's that its reader cannot parse: LookML, and from tasks 9.5 to 9.7 YAML,
+    # JSON and TMDL. Airflow's DAG files keep their own category (task 9.2, the owner's decision)
+    UnknownCategory.SYNTAX_ERROR: (
+        "syntax error",
+        "The file cannot be parsed, so the tool cannot load it either.",
+    ),
+    # A file whose format is versioned, at a version its reader was not built for: Lightdash's
+    # charts and dashboards (task 9.5), and Power BI's report files (task 9.7)
+    UnknownCategory.FORMAT_VERSION: (
+        "format version",
+        "The file is in a version of its format that the reader does not know.",
+    ),
+    # What a BI tool's files say is defined in its service, not in the workspace: a Power BI
+    # dataflow or a model built on another model (task 9.6), and a report bound to a model in the
+    # service (task 9.7)
+    UnknownCategory.SERVICE_OBJECT: (
+        "service object",
+        "It reads something defined in the tool's service, not in the workspace's files.",
+    ),
+    # A file its tool saves in a binary format, which a reader of text cannot read: a Power BI .pbix
+    # (task 9.7)
+    UnknownCategory.BINARY_FILE: (
+        "binary file",
+        "The file is binary. Save it as a Power BI Project (.pbip) to include it.",
     ),
     UnknownCategory.NOT_FOLLOWED: (
         "call not followed",

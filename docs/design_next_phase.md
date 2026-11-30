@@ -292,7 +292,7 @@ Several of these fold into the existing categories (wrapper, loop or factory, no
 
 #### Looker (LookML)
 
-- **Files**: `.view.lkml`, `.model.lkml`, `.explore.lkml` and `.dashboard.lookml`, read with a bounded parser. `lkml` is pure Python and MIT-licensed; the bundler's checks (design §4.4) confirm whether it can ship, and if it cannot be bounded, LineagePilot writes its own parser.
+- **Files**: `.view.lkml`, `.model.lkml` and `.explore.lkml`, read with LineagePilot's own bounded parser (task 9.1, decided 27 November 2026, §7.1). `.dashboard.lookml` files are YAML, not LookML, and are read with `safe_yaml`.
 - **A view's table**: from `sql_table_name`, or from `derived_table: sql:`, which sqlglot parses in the connection's dialect.
 - **Fields**: `${TABLE}.column` in a field's `sql:` gives a `consumes` edge from the field to the model's column. Explores join views, and LookML dashboards name explore fields.
 - **Structure**: `include:`, `extends` and refinements (`+view`) are resolved.
@@ -544,15 +544,323 @@ Only `custom_translator` is new. The shared categories' one-line explanations we
 
 Grouping the review's Dagster rows by code location and job is task 8.9's choice, not this note's.
 
+#### Mapping note: Looker, Lightdash and Power BI (Phase 9)
+
+**Approved on 26 November 2026**, with D-f to D-m as recommended below, after the owner's review and before any reader code ([the plan](implementation_plan_next_phase.md), "How every reader phase runs", step 2). Q2 was answered on 26 November 2026: Power BI stays in Phase 9, last (section 13). Everything else follows from the code as it is, or from each tool's own documentation and source at the pinned version.
+
+**What the three readers share.**
+- **Consumers, as the semantic layer's are.** Every BI object the readers find is a `consumer` node, with the tool `looker`, `lightdash` or `powerbi` and a subkind.
+- **Fields are columns.** A view's or a table's fields are `column` nodes under it, as a semantic model's dimensions are (task 7.8). So a renamed dbt column reaches the fields that read it, and a change to another column of the same model does not.
+- **What a field reads.** A field `consumes` each dbt column its SQL or expression reads. A field built on another field consumes that field. The consumer also `consumes` the dbt node, at node level, so traversal by model sees it. `graph.consumer_lineage` says how completely each consumer's reads are known.
+- **What reads fields, reads them by name.** A LookML dashboard, a Lightdash chart and a Power BI report page each `consume` the fields they use. They are not `part_of` the explore or the model. Impact treats whatever reads a consumer that a column reached as reading all of it (`analysis/impact.py`). Through `part_of`, a dashboard would be reached by any change to any field of its explore.
+- **What `part_of` joins:** a view to each explore that joins it, a Power BI table to its semantic model, and a Lightdash chart to each dashboard it is on. Each is what the bigger thing exposes as a whole. This departs from §7.1's example "an explore to its dashboard" (D-f).
+- **Matching a table name to dbt** is `References.table`, as for SQL operators and declared consumers:
+  - a full name is `inferred`;
+  - a partial name is `heuristic`, and counts only when exactly one relation ends with it;
+  - a name that matches no relation reads nothing from dbt. It is left out, and the summary counts it: a consumer that reads nothing of the project is not a node, and the reader's summary counts it as `unlinked`, a new field of protocol 2's `ReaderSummary` (task 9.3);
+  - a partial name that several relations end with is an unknown (D-m). Today such a name is dropped silently. The unknown names those relations, and impact lists it when it reaches any of them (task 9.3).
+- **SQL** goes through sqlglot, as compiled SQL does:
+  - a Power BI native query is parsed in its connector's dialect (`Snowflake.Databases` is `snowflake`, `Databricks.Catalogs` is `databricks`, `GoogleBigQuery.Database` is `bigquery`, `Sql.Database` is `tsql`);
+  - LookML and Lightdash SQL is parsed in the dialect of the manifest's `metadata.adapter_type`. For Looker, `lineagePilot.looker.sqlDialect` can override it, since the Looker connection's dialect is not in the files.
+- **Origins** are `lookml`, `lightdash` and `powerbi_project` (§7.1). Confidence:
+  - a field whose file names its column outright is `declared`: a Power BI `sourceColumn`, a Lightdash metric on its own column;
+  - one read by parsing SQL, DAX or `${…}` references is `inferred`;
+  - a link through a partial table name, or through a literal Power Query parameter (D-l), is `heuristic`.
+- **IDs** put the kind first, so no name can make two IDs the same: an explore is `looker:explore.<model>.<explore>`, where §7.1's example was `looker:<model>.<explore>`. A name in an ID is written as the tool writes it, with `%`, `#` and `/` percent-encoded (`%25`, `%23`, `%2F`). A column ID splits at its first `#`, and a Power BI table can have one in its name. A node's name is the name the tool shows: a page's display name, not its folder.
+- **Annotations.** An entry in `lineage.yml`'s `consumers` whose ID is a reader's node takes that node's place, and answers its unknowns, as a declared Dagster task does (task 8.8). `acknowledged` answers an unknown by file and line.
+- **The boundary.** What lives only in the tool's service cannot be seen offline. Each tool's part of the review says so in one line, whenever it has rows:
+  - Looker: Looks, and dashboards saved in the instance;
+  - Lightdash: charts and dashboards not downloaded with `lightdash download`;
+  - Power BI: reports in the service built on the model, and models published from `.pbix` files.
+- **Not read**, for any of the three: access rules (Looker's `access_filter` and `access_grant`, Power BI's roles, Lightdash's `required_attributes`), aggregate tables, caching and refresh schedules, and translations.
+
+**Discovery and settings** (the reader contract, §7.2). Each setting defaults to `.`, the whole workspace, is resource-scoped, and is bounded to 50 folders of up to 200 characters, as `lineagePilot.dagster.paths` is. The CLI's `review` and `impact` take `--looker-path` and `--no-looker`, and the same for `lightdash` and `powerbi`.
+
+| Reader | Setting | Files |
+|---|---|---|
+| Looker | `lineagePilot.looker.paths`, and `lineagePilot.looker.sqlDialect` | `*.lkml` (views, models, explores, refinements, `manifest.lkml`) and `*.dashboard.lookml` |
+| Lightdash | `lineagePilot.lightdash.paths` | `.yml` files in a `charts/` or `dashboards/` folder, the rule `lightdash upload` uses, but not `*.space.yml` or `*.language.map.yml`. Its tables, dimensions and metrics come from the manifest's `meta`, not from files |
+| Power BI | `lineagePilot.powerbi.paths` | `*.pbip`; `*.SemanticModel/`, as TMDL (`definition/`) or `model.bim` (D-j); `*.Report/`, as PBIR (`definition/`) or the legacy `report.json`. A `*.pbix` is found, to be reported, and is never read |
+
+##### Looker
+
+**Versions.**
+- **LookML** has no version number, and Looker changes it every month. The reader follows Looker's LookML reference as published on 26 November 2026. Parameters it does not read are ignored; the ones it reads are below.
+- **The parser** was task 9.1's decision: `lkml` or a bounded parser of LineagePilot's own. **Decided by the owner on 27 November 2026: LineagePilot's own** (`readers/looker/lookml.py`), with `lkml` as its reference in CI, not shipped.
+  - **`lkml` 1.3.7** was released on 31 January 2025, the latest since. It is MIT-licensed, a wheel with no dependencies, about 2,200 lines, and its syntax tree keeps each key's line. It parses by recursive descent with backtracking.
+  - **What 9.1 measured on it** (Python 3.10 and 3.13, macOS):
+    - **A hang.** A lone `;` where a token starts, such as a stray `;` line or `sql: x ;;;`, makes its lexer loop forever. This is its issue #91, open since March 2024, and unfixed in 1.3.7. Nothing has been pushed upstream since January 2025.
+    - **Silent cuts.** It stops at a `}` that closes nothing and drops whatever follows, without an error. A NUL character ends the text the same way: with one at the start, a file reads as empty.
+    - **CRLF.** A file with CRLF or CR line endings does not parse: the CR becomes part of a literal.
+    - **Depth and backtracking.** Backtracking cannot re-parse a block, since a failed block raises. So parsing is linear, as a scaling test and a random search confirmed. It raises `RecursionError` at 248 levels.
+    - **Cost.** 2 MB of realistic views took 1.5 s and 149 MB on 3.13, and 2.5 s and 220 MB on 3.10. Its slowest 2 MB input took 8.7 s and 636 MB on 3.10, and pairs 240 blocks deep took 17 s on 3.13, from a debug message it builds for every pair.
+    - **The bundler** would reject its wheel: its `WHEEL` file lists `py2-none-any` on a line of its own, which `PURE_TAG` does not accept.
+  - **Shipping it** would have meant patching its lexer, normalising line endings, rejecting NUL, checking that it read to the end, capping depth before it runs, and widening the bundler's check. **The parser of LineagePilot's own**:
+    - reads lkml's grammar with a regular-expression tokenizer and an explicit stack, never recursion;
+    - has three caps: 2 MB of text (`MAX_TEXT`), 50 levels of blocks (`MAX_DEPTH`), and 200,000 characters in one value (`MAX_VALUE`). A cap reached is a `LookMLError` with `limit` set, and so the unknown category `limit`;
+    - makes every other fault a `LookMLError` at the line that causes it: a lone `;`, a `}` that closes nothing, NUL, an unclosed string, block or list, and SQL with no `;;`. Which category a syntax error takes is 9.2's to settle, when parser errors become unknowns;
+    - reads CRLF and CR as LF, skips a byte order mark, allows whitespace before an expression key's colon, and keeps a key that appears twice in a block twice, in order;
+    - gives each value the line of its first character, so the line of a Liquid tag inside SQL can be worked out;
+    - on the same inputs (`scripts/lookml_budget.py`): 0.23 s and 26 MB for the realistic views on 3.13, and 1.26 s and 85 MB for its slowest 2 MB input on 3.10.
+  - **Conformance:** `scripts/lookml_conformance.py` runs both parsers in CI on the fixture files (`tests/fixtures/looker/lookml/`) and on 3,000 valid documents generated from a fixed seed. All 3,008 give the same tree, compared on kind, key, name, value and key line. The offline test holds the parser to lkml's recorded trees.
+
+**What becomes what.**
+
+| In Looker | Node | ID | Edges |
+|---|---|---|---|
+| A **view**, after `include:`, `extends:` and refinements (`view: +name`) are applied | `consumer`, subkind `view` | `looker:view.<view>` | `consumes` the dbt nodes its `sql_table_name` or `derived_table` reads |
+| A view's **field**: a dimension, dimension group, measure, filter or parameter | `column` of its view | `looker:view.<view>#<field>` | `consumes` each dbt column its `sql:` reads, through `${TABLE}.<column>` or a bare column, and each field it names as `${field}` or `${view.field}` |
+| An **explore**, in a model file or an `.explore.lkml` | `consumer`, subkind `explore` | `looker:explore.<model>.<explore>`, the model being its file's name | Its base view (`from:` or `view_name:`, else its own name) and each joined view are `part_of` it |
+| A **LookML dashboard** | `consumer`, subkind `dashboard` | `looker:dashboard.<dashboard>` | `consumes` each field its elements use: their fields, dimensions, measures, pivots, sorts, and the fields their filters listen to |
+
+- **A dimension group** is one column, named after the group. Its timeframes, such as `created_date`, are matched to it wherever they are named.
+- **A view's table:**
+  - `sql_table_name`, with `@{constants}` filled in;
+  - else `derived_table: sql:`, through sqlglot. A field's `${TABLE}.<column>` then names an output column of that SQL, which sqlglot traces to the dbt columns it comes from. `${other_view.SQL_TABLE_NAME}` is that view's table;
+  - persistent derived tables are read as the SQL they persist.
+- **A native derived table** (`derived_table: explore_source:`): each of its columns consumes the explore field it names (`column: x { field: view.field }`) (D-g).
+- **As built (task 9.3).** `readers/looker/tables.py` reads each view's table in the child process, as names; the linker matches them with `References`. The owner decided four questions on 28 November 2026, each as recommended:
+  - **Every view is a node**, in a model or not, with the models it is in. A project that holds only views, its models in another repository, still shows what reads dbt. A view with `extension: required` is never a node: the views that extend it carry its table.
+  - **A view with neither `sql_table_name` nor `derived_table` reads the table named like it**, as Looker's reference says it does. That is always a partial name, so it is `heuristic`, and counts only when exactly one relation ends with it.
+  - **An unknown about a view's table that cannot be known is in every review**, as Airflow's and Dagster's are, since such a view might read whatever changed. So is one about a whole file: a syntax error, a file over a cap, an include not followed. One about a partial name several relations end with (D-m) is listed when impact reaches any of them. The reader says so through `graph.unknown_scope`, which impact reads.
+  - **Liquid that stands for whole leading parts of a `sql_table_name`**, as in `{{ _user_attributes['schema'] }}.orders`, stays an unknown, and the literal rest is matched as a partial name. So a view that chooses its schema per user is linked, and its unknown is listed with it.
+
+  Also as built:
+  - **One node per view name.** A view that two models refine differently reads what either does, each edge at the line that gives it.
+  - **A view reads views:** through `${view.SQL_TABLE_NAME}`, in `sql_table_name` or a derived table's SQL, and, for a native derived table, the views of its explore whose fields its columns name, through the explore's `from:`, `view_name:` and joins. A column with no `field:` names the explore's own field of that name, as Looker's reference says. A view in no model is read against every model's explore of that name. These are `consumes` edges between the two views, `inferred`; which fields each column reads is task 9.4's.
+  - **A view that reads nothing from dbt**, of its own or through other views, and has nothing that cannot be known, is not a node; the summary counts it (`unlinked`), and the review says how many.
+  - **The CTEs** of a derived table's SQL are not tables it reads. A `${…}` that names a table and is not another view's `SQL_TABLE_NAME` is `not_literal`; one anywhere else is set aside.
+  - **The dialect** is `lineagePilot.looker.sqlDialect`, a resource-scoped choice of the sqlglot dialects that are databases, else the manifest's `metadata.adapter_type`, read from the manifest's metadata without decoding the rest of the file, as dbt writes it first or, sorted, after the macros. A name that is no dialect is a problem in the summary, and the adapter's is used. The CLI takes `--looker-sql-dialect`. A reader may now take settings other than its paths: it names them in `settings`, and the server sends those the client gave (§7.2).
+  - **SQL read in one scan** is capped at 16 MB (`MAX_SQL_TOTAL`): sqlglot reads about 0.7 MB a second, and the child process has 120 seconds. Past it, each view's SQL is `limit`.
+- **As built (task 9.4).** In the child process, `readers/looker/fields.py` reads what each field's SQL names, `tables.py` traces each derived table's columns, and `dashboards.py` reads the dashboards; `link_content.py` links them. The owner decided one question on 29 November 2026, as recommended:
+  - **A field whose SQL cannot be read reads its view's tables whole**, and only that field does: Liquid, a subquery, a column qualified by another table's alias, a derived-table column that cannot be traced. So a change to any column of those tables reaches that field and what uses it, and not the view's other fields, or the dashboards that use only those. Impact reaches a consumer's column that `consumes` a whole node when any column of that node changes (`analysis/impact.py`). The field's unknown is still listed.
+
+  Also as built:
+  - **Fields** are columns of their view, with their kind (`semantic_type`) and type. A field reads columns of its view's table through `${TABLE}.<column>`, a bare column, or one qualified by the view's own name, Looker's alias for its table; and the fields it names, `${field}` and `${view.field}`, where a join's alias names the view it joins. A measure's `filters` name fields too. `sql`, `sql_start`, `sql_end`, `sql_latitude`, `sql_longitude` and `sql_distinct_key` are read. A field with no SQL reads the column named like it, as Looker's reference says, except a parameter, a filter and `type: count`. A field that is one reference is read without sqlglot.
+  - **Confidence:** a field's read of a dbt column is as sure as the view's table: `inferred` for a full name, `heuristic` for a partial one.
+  - **Derived tables:** each output column is traced as compiled SQL is, but without a catalog: through CTEs and subqueries, when the SQL says which table a column is from or reads one table. `SELECT *` from one table passes that table's columns on by name. An unqualified column over two tables, a `UNION`, or another view's `SQL_TABLE_NAME` is not traced. At most 8 MB of SQL is traced in one scan (`MAX_TRACED_TOTAL`); past it, fields read their tables whole.
+  - **Native derived tables (D-g):** a field's `${TABLE}.<column>` reads the explore field that the column names, and a `derived_column` reads the fields of the columns its SQL names.
+  - **`graph.consumer_lineage`** holds each view's and each dashboard's status: `resolved`; `partial` when a dbt column or a field it names is not found, each an unknown at the field; `unknown` for a view whose table is not known, and a dashboard that reads what the reader cannot see.
+  - **Explores** in a model are nodes when any of their views is: the base view and each joined view are `part_of` the explore, `declared`. A join or base view the reader did not find is `not_literal`. An explore's own `sql_table_name` is one more table of its base view.
+  - **LookML dashboards** are nodes when they read a view of the graph: they consume each field their elements, merged queries and filters name, and each of those views at node level. `extends` is followed. One that reads what the reader cannot see, such as an explore no model has, is `unknown`, and its unknowns are in every review, as a view's are whose table cannot be known. A dashboard of other tables is counted as `unlinked`. Dashboard YAML is capped at 32 MB a scan.
+  - **Declared consumers:** an entry of `lineage.yml`'s `consumers` with a Looker ID is the Looker reader's, not the Airflow linker's (`declared.OWNED`). It takes that node's place, adding what it says the node reads and answering the reader's unknowns about it, or is made if the reader found none.
+  - **The boundary:** Looker's part of the review says "Looks and dashboards saved in the Looker instance are not in the files, so they are not listed." whenever it has rows, in the Markdown and on the review page (`readers/tools.py` and `extension/src/kinds.ts`).
+- **Includes** are resolved from the LookML project's root: the folder that holds `manifest.lkml`, or else the workspace folder. Wildcards match only inside the workspace. A path that leaves the workspace is never followed (design §10).
+  - As Looker's reference has them (task 9.2): `/PATH` starts at the project's root, and `PATH`, `./PATH` and `../PATH` at the including file's folder. `.lkml` and `.lookml` may be left off a name. `*` matches within one name, and `**` matches any number of folders, including none. Matching is case-sensitive.
+  - Only files the reader found are matched (`lineagePilot.looker.paths`), and only in the project the path names. A path that climbs out of its project is not followed. A path with no wildcard that matches nothing is `not_literal`, as Looker warns about it; a wildcard that matches nothing is not.
+- **Scopes** (task 9.2): a model has the files it includes, and the files they include, in order. A file's own includes come before it, and a file is taken once, where it is first included. Refinements are applied in that order, so one view can be refined differently in two models.
+  - So each model is read on its own. A view is read as each model that includes it sees it, and the reader lists each distinct result once, with the models it is in.
+  - A file no other file includes is read the same way, as a scope of its own, so a view that no model includes is still read, in no model. This happens, for example, in a Looker Block that ships no model. Such a view is a node (task 9.3, the owner's decision of 28 November 2026).
+- **Extends and refinements**, as Looker's reference orders them, each step winning over the ones before it:
+  1. what the object extends;
+  2. what its refinements extend, appended to that list;
+  3. the object itself;
+  4. its refinements.
+
+  What is extended is the object as resolved in the same scope, without its `extension`, `final` or `extends`. Merging is by name, parameter by parameter. The additive parameters, such as a field's `link` or an explore's `join`, keep both. `EXTENDED*` in a list and `${EXTENDED}` in `sql:` put the earlier value in their place. A chain of more than 50 extends is `limit`.
+- **Imported projects:** an include from a `local_dependency` project in the workspace is followed. That project is the one whose `manifest.lkml` gives the same `project_name`. A `remote_dependency` is `remote_manifest`. A project the manifest does not import, or one it imports that is not in the workspace, is `not_literal`.
+- **Constants:** `@{name}` is filled in from `manifest.lkml`'s `constant:`, where its value is literal, as Looker's reference describes:
+  - a constant is available only to its own project's files, and may use the project's other constants;
+  - a project that imports another sets one of its constants with `override_constant`, where the constant's `export` allows it;
+  - `export: override_required` with no value set is `not_literal`;
+  - a value grown past 200,000 characters through the constants it uses is `limit`.
+- **Liquid**, `{% %}` and `{{ }}`, is an unknown at its line, under a new category, `liquid` (D-h). The exception is a templated filter (`{% condition %}…{% endcondition %}`, `{% date_start %}`, `{% date_end %}`). It only filters rows, so the reader sets it aside and reads the SQL around it.
+  - **As built (task 9.2):** a condition is read as `1=1`, and so is `{% incrementcondition %}…{% endincrementcondition %}`, which filters an incremental derived table's rows the same way.
+  - A date is read as `NULL`. Written against a name, as in `events_{% date_start f %}`, it chooses a table, and is Liquid like any other tag.
+  - Liquid that comes from a constant is at the line that uses the constant.
+  - A view with `extension: required` is not used on its own, so its values give no unknowns of its own; the views that extend it report them.
+- **Not read:** `sql_trigger_value`, `datagroup`, `test:`, `aggregate_table`, `access_grant` and localization.
+
+**Unknowns**, each at the line that causes it:
+
+| Pattern | Category |
+|---|---|
+| Liquid that is not a templated filter | `liquid` (new): "Looker fills in this template when it runs a query." |
+| A constant that is not literal, or is defined nowhere in the workspace | `not_literal` |
+| An include from a remote project | `remote_manifest` |
+| An include from a project that is not imported, or not in the workspace; one that leaves its project; a path with no wildcard that matches no file | `not_literal` (task 9.2) |
+| An `extends:`, join, `from:` or `${view.field}` that names something the reader cannot find; an `extends` that comes back to itself; a refinement of an object its scope does not define; an object defined twice in one scope | `not_literal` |
+| Derived-table SQL sqlglot cannot parse, or that is not a query; a `sql_table_name` that is not one table's name | `sql` |
+| A partial table name that several relations end with | `not_literal` (D-m) |
+| A table named by a `${…}` that is not another view's `SQL_TABLE_NAME`; a `${view.SQL_TABLE_NAME}` of a view the reader did not find; an `explore_source` whose explore no model of the view has, or a column whose view the explore does not join; a view with both `sql_table_name` and `derived_table`, which Looker rejects; a derived table with neither `sql` nor `explore_source` (`sql_create` and `create_process` are not read); an empty `sql_table_name` | `not_literal` (task 9.3) |
+| A file the parser cannot read | `syntax_error` (new, the owner's decision of 27 November 2026): "The file cannot be parsed, so the tool cannot load it either." |
+| A field's SQL that sqlglot cannot parse, or that has a subquery | `sql` (task 9.4) |
+| A field's column qualified by another table's alias; a field, view or dbt column a field names that the reader cannot find; a derived table's column that cannot be traced; a dashboard element's explore that no model has, or a view its explore does not have; an element that names fields but no explore; a dashboard `extends` that cannot be followed | `not_literal` (task 9.4) |
+| A dashboard file that is not YAML, or not a list of dashboards | `syntax_error` (task 9.4) |
+| A file over a cap; a parser cap reached (nesting, a value's length); over 64 MB of LookML in all; a chain of more than 50 extends; over 16 MB of SQL in one scan; over 32 MB of dashboards | `limit` |
+
+##### Lightdash
+
+**Versions.** The pin is Lightdash 3.240.3, released on 12 November 2026, the newest release that was two weeks old on 26 November 2026. The reader follows Lightdash's dbt translation, and its charts-as-code files, at that tag. Their `version` is 1 there (`currentVersion` in `packages/common/src/types/contentAsCode/core.ts`). A file with another version is an unknown, under the new category `format_version`.
+
+**Which dbt models are Lightdash tables.** Lightdash makes every dbt model a table, unless the project's settings in Lightdash limit them, and those settings are not in the files. So, by D-i, a model is a Lightdash table only when the files show Lightdash reading it:
+- its `meta` or `config.meta` sets a Lightdash key, at model or column level: `metrics`, `dimension`, `additional_dimensions` or `joins`;
+- or a downloaded chart uses it.
+
+**What becomes what.**
+
+| In Lightdash | Node | ID | Edges |
+|---|---|---|---|
+| A **table**: a dbt model, by D-i | `consumer`, subkind `table` | `lightdash:table.<model>` | `consumes` the model, and each model it joins (`meta.joins`), with the columns of its `sql_on` |
+| A **metric** (`metrics`, on the model or a column) or a **custom dimension** (`additional_dimensions`, or a dimension whose `sql` is not its own column) | `column` of its table | `lightdash:table.<model>#<field>` | `consumes` each column its `sql` reads: `${column}`, `${TABLE}.column`, `${table.column}` of a joined table. A metric on a column with no `sql` reads that column (`declared`) |
+| A **chart**, downloaded | `consumer`, subkind `chart` | `lightdash:chart.<slug>` | `consumes` each field it uses: its dimensions, metrics, filters and sorts, its custom metrics' base dimensions, and the fields its table calculations name. A plain dimension is the model's column itself. A metric or a custom dimension is the table's column |
+| A **dashboard**, downloaded | `consumer`, subkind `dashboard` | `lightdash:dashboard.<slug>` | Each chart on it is `part_of` it. A chart that belongs to the dashboard (`dashboardSlug`) is also on it |
+
+- **Field IDs** in a chart are `<table>_<field>`, as Lightdash forms them. The table is the explore's own or a join's alias. The reader splits an ID at the longest table name the explore has.
+- **Evidence:** tables, metrics and dimensions are read from the manifest. The location is the YAML file the manifest names (`patch_path`), at the entry's line when the reader finds it there. A chart's location is its file, at the field's line.
+- **SQL charts** (`sql:` in place of `metricQuery`) are an unknown (`sql`) in this phase. So are virtual views.
+- **A chart or dashboard file that cannot be parsed** is `syntax_error`, as a LookML file is (task 9.2).
+- **As built (task 9.5).** Checked against Lightdash's source at the tag 3.240.3, whose files match the reader's copy. `readers/lightdash/`: `discovery` and `content` read the files in the child process; `tables` reads the dbt graph's `meta` in the linker, since the graph already holds it; `link` links them.
+  - **Files:** as `lightdash upload` finds them: a `.yml` file in a `charts/` or `dashboards/` folder, but not `*.space.yml` or `*.language.map.yml`. A `.yaml` file there is recognised but never uploaded, so it is not read. Virtual views' files, in `virtual-views/`, are listed for their slugs. A file whose `version` is not 1 is `format_version`, a new category, and is not read. Lightdash's own `upload` does not check the version; its `lint` does.
+  - **Tables:** dbt models and seeds, not ephemeral, named as their node, or `<package>__<name>` when two packages share a name, the latest version winning. `meta` and `config.meta` are merged, the latter winning; for columns the dbt parser now merges them too.
+  - **Dimensions:** every column the graph lists, by its key, the column's name, and its name, `meta.dimension.name` or that. A field ID uses the name and a `${…}` reference the key, as in Lightdash. A dimension's SQL is `meta.dimension.sql` or `${TABLE}.<column>`, and one with SQL of its own is custom. Date and timestamp dimensions, by `meta.dimension.type` or the catalog's type, have intervals named `<column>_<interval>`: Lightdash's defaults, or `time_intervals`, which `OFF` or `false` turns off. Additional dimensions, under a column or on the model, are custom.
+  - **Metrics:** a column's, whose SQL defaults to its dimension's, and the model's, which need `sql`. A metric of a column wins over a model's of the same name, and one named like a dimension is dropped, as Lightdash does. A metric's `filters` read the dimensions they name.
+  - **References:** `${TABLE}.<column>`, a bare column and one qualified by the table's own name read the model's column. `${field}` names the table's own dimension or metric, and `${table.field}` a joined table's, by its alias or its name. SQL that cannot be read, such as a subquery or another table's alias, is an unknown, and the field reads its explore's models whole, as a Looker field does. `${lightdash.*}` and `${ld.*}` are parameters and user attributes, not fields.
+  - **Explores:** each table's own, with its joins, and each key of its `meta.explores`, with joins of its own.
+  - **Charts** read their `metricQuery`'s dimensions, metrics, sorts and filters, at any depth of their groups, and their pivot's columns. Their custom metrics read their SQL and `baseDimensionName`, and their custom dimensions a bin's `dimensionId` or their SQL. Their table calculations' `${table.field}` names are read too, and the calculations' own names, which sorts and filters may use, are not fields. Merged results' queries are read on their own explores, and a merged query's explore is a model a chart uses, by D-i.
+  - **Dashboards** have the charts of their `saved_chart` tiles and the charts that name them in `dashboardSlug`, each `part_of` them. They consume the fields their filters target, each in its `tableName`, a table's name or a join's alias.
+  - **Confidence:** a chart's or a dashboard's read of a field it names is `declared`, and so is a metric's read of its own column. A read through SQL is `inferred`.
+  - **What is not a node:** a chart on a model this project does not have, and a dashboard with no chart and no filter of this project. The summary counts them (`unlinked`).
+  - **Unknowns in every review:** a SQL chart, a chart on a virtual view, and a file not read, as Looker's whole files are.
+  - **Declared consumers:** `lineage.yml` consumers with a Lightdash ID are the Lightdash reader's, as Looker's are. The linking is shared (`declared.link_owned`).
+  - **The boundary:** Lightdash's part of the review says "Charts and dashboards not downloaded with lightdash download are not in the files, so they are not listed." whenever it has rows.
+  - **Not read:** the CLI's Lightdash YAML models (`lightdash/models/`, `type: model`), which replace the dbt path when present; unnested tables of repeated columns, which need the warehouse; dbt MetricFlow metrics that Lightdash turns into its own; `chartConfig`, whose fields are those of the query; and table calculations' `formula`.
+
+##### Power BI
+
+**Versions.**
+- **The report: PBIR.** Microsoft's schemas (github.com/microsoft/json-schemas, `fabric/item/report/definition`) were checked on 26 November 2026. The pin is `visualContainer` up to 2.13.0, `page` up to 2.1.0, `report` up to 3.3.0 and `semanticQuery` up to 1.4.0, and `definition.pbir` (`definitionProperties`) 1.0.0 and 2.0.0.
+- **A newer version.** By D-k, a newer minor version of the same major is read, and the summary names it. A newer major version is `format_version`.
+- **The legacy `report.json`** has no version, and is read as it is.
+- **The semantic model** is read as TMDL, and as TMSL in `model.bim` (D-j). TMDL has no version of its own. The model's `compatibilityLevel` is recorded.
+- **M is never evaluated.**
+  - The reader reads a partition's `let … in` steps by name. It follows the navigation steps of the four connectors (`Snowflake.Databases`, `Databricks.Catalogs`, `GoogleBigQuery.Database` and `Sql.Database`).
+  - It also follows the steps after them that only select, remove, rename or retype columns, with literal lists.
+  - Any other step makes the columns it may change unknown.
+
+**What becomes what.**
+
+| In Power BI | Node | ID | Edges |
+|---|---|---|---|
+| A **semantic model** (`<name>.SemanticModel`) | `consumer`, subkind `semantic_model` | `powerbi:model.<model>` | Each of its tables is `part_of` it |
+| A **table** | `consumer`, subkind `table` | `powerbi:table.<model>/<table>` | `consumes` the dbt nodes its partitions read: by navigation, or through the SQL of `Value.NativeQuery` or a connector's `Query` option |
+| A **column** or a **measure** | `column` of its table | `powerbi:table.<model>/<table>#<name>` | A data column `consumes` the dbt column its `sourceColumn` names, through the renames above. A calculated column or a measure consumes what its DAX references: `'Table'[Column]`, `Table[Column]` and `[Measure]` |
+| A **report page** | `consumer`, subkind `page` | `powerbi:page.<report>/<page>`, the page's `name`. Its display name is the node's name | `consumes` each field its visuals use (projections, filters and sorts), and the page's and the report's filters |
+
+- **Which model a report reads:** `definition.pbir`'s `datasetReference.byPath` names the semantic model. `byConnection`, a model in the service, is an unknown, under the new category `service_object`.
+- **Parameters:** by D-l, a Power Query parameter with a literal value is filled in, as `heuristic`, because a deployment can set another value. A table name built from a function, or joined from text at run time, is `not_literal`. The exit's "parameterised M query" is one of those.
+- **Not a dbt source:** a partition on a file, a web page or SharePoint reads nothing from dbt. It is left out, and the summary counts it. A database connector other than the four is an unknown, and its reason names the connector.
+- **The fixtures** are written by hand from Microsoft's documentation and schemas (LP-253.6, answered 26 November 2026). Their README says they are unconfirmed until someone opens and saves them in Power BI Desktop, before 0.5.0 (section 9).
+- **As built (task 9.6).** `readers/powerbi/`. In the child process, `discovery` finds each model's files, `tmdl` and `model` read them, `m` and `m_sources` follow the partitions' M, and `dax` reads the names DAX gives; `scan` puts them together, and `link` links them.
+  - **Files:** each `*.SemanticModel` folder, or `*.Dataset`, its name before Microsoft renamed datasets late in 2023. Its model is `definition/*.tmdl` and `definition/tables/*.tmdl`, or else `model.bim`. Not read: `TMDLScripts/`, `DAXQueries/`, `.pbi/` (with its unapplied Power Query changes), roles, perspectives and cultures. A TMDL file is capped at 4 MB and `model.bim` at 32 MB; a scan reads at most 64 MB of model files and 5,000 files.
+  - **TMDL** is read line by line, as Microsoft's TMDL overview and Desktop's saved projects have it. Objects nest by indentation, a tab or four spaces; names are quoted where needed; a default expression is on its line, on the lines after it, or between ```` ``` ```` fences. The reader never recurses. Nesting past 50 levels, and a value over 1,000,000 characters, are `limit`. A file it cannot read is `syntax_error`, and only that file is left out. A table declared in two files is one table.
+  - **model.bim** is read with the shared JSON loader. JSON keeps no lines, so an object's line is that of its name.
+  - **M** is parsed into a small tree and followed step by step, never evaluated:
+    - the four connectors' navigation, and two other forms of the same connectors, `Sql.Databases` and `DatabricksMultiCloud.Catalogs`;
+    - `Value.NativeQuery`, and `Sql.Database`'s `Query`;
+    - the column steps above, and steps that change only rows or values, such as `Table.SelectRows` and `Table.ReplaceValue`;
+    - a step that adds a column, such as `Table.AddColumn`, gives that column no known source;
+    - `Table.Group` keeps its keys, and `Table.NestedJoin` followed by `Table.ExpandTableColumn` gives the joined table's columns;
+    - shared queries, and other tables' queries, are followed.
+
+    Its caps: an expression of 1,000,000 characters or 300,000 tokens, nesting 100 deep, 32 MB of M in a model, and 120 steps followed inside each other.
+  - **Parameters (D-l):** a shared expression with `IsParameterQuery=true` and literal text is filled in, and what it names is `heuristic`. That includes SQL text joined with one.
+  - **Native SQL** is parsed in the connector's dialect, within 16 MB a scan, and its columns are traced within 8 MB. The tracing is Looker's, moved to `readers/common/sql_columns.py` for both. A table the SQL names by schema takes the navigation's database; one with no schema is a partial name.
+  - **DAX** is read for its names, after its strings and comments are taken out:
+    - `'Table'[Name]` and `Table[Name]` are a column, or else a measure;
+    - `[Name]` is a measure, or else a column of the expression's own table, of a table the expression names, or of the one table that has it;
+    - a table named alone reads its rows, not its columns, so a measure of `COUNTROWS(Orders)` reads no column;
+    - a calculated table's columns read what its DAX names, and the tables it names whole.
+  - **Confidence:** a table's read of a dbt node is `inferred`, or `heuristic` through a partial name or a parameter. A data column's read of a dbt column is as sure as its table's, as a Looker field's is (task 9.4), not `declared` as the list above has it. A read through DAX is `inferred`, and `part_of` is `declared`.
+  - **What is a node:** a table that reads dbt, or may (an unknown about its source), or reads such a table through DAX, as a table of measures does. A table on a file, the web or data in the query is counted as `unlinked`, and so is a model with no table that is a node.
+  - **Unknowns in every review:** a table whose source cannot be known, and a file or model that is not read. A source cannot be known through a connector other than the four, a dataflow, a model built on another model, or a function of the model's own M. A partial name several relations end with is listed when impact reaches any of them (D-m). An unknown about a column is listed when impact reaches that column.
+  - **Partitions not read:**
+    - an entity partition, as Direct Lake and DirectQuery to another model write them: `service_object` when its expression reads another model, else `not_literal`;
+    - a legacy SQL `query` partition: `not_literal`;
+    - a calculation group reads nothing from dbt.
+
+    A table with incremental refresh, whose partitions are the service's, reads its policy's `sourceExpression`.
+  - **Not read:** relationships, hierarchies, roles, perspectives, cultures and annotations, and DAX user-defined functions.
+  - **The scan's JSON** leaves out IDs, a column's file when it is its table's, and empty values. So 64 MB of TMDL, the cap, is 60 MB of JSON, under the 128 MB the server reads.
+  - **The boundary:** Power BI's part of the review says "Reports in the Power BI service, and models published from .pbix files, are not in the files, so they are not listed." whenever it has rows.
+  - **Declared consumers** with a Power BI ID are the Power BI reader's (`declared.OWNED`).
+  - **The fixtures** are in `tests/fixtures/powerbi/`: `shop/` as TMDL, and `shop-bim/` as `model.bim`. Their README marks them unconfirmed until LP-253.17.
+- **As built (task 9.7).** `readers/powerbi/report.py` reads the reports in the child process, and `link_report.py` links their pages.
+  - **Files:** each `*.Report` folder's `definition.pbir`, and either its PBIR `definition/` or its legacy `report.json`. PBIR's files are `report.json`, `version.json`, `reportExtensions.json`, `pages/pages.json`, each page's `page.json` and each visual's `visual.json`. Bookmarks, mobile layouts and resources are not read. A PBIR file is capped at 4 MB and a legacy `report.json` at 32 MB. With the models, a scan reads at most 64 MB and 20,000 files, since PBIR writes a file for each visual.
+  - **Which model:** `byPath`, from the report's folder to a model the scan read. `byConnection` is `service_object`. A model not found or not read, and a report with no `definition.pbir`, are `not_literal`. Each of these is about the report's file, so it is in every review.
+  - **Fields:** every field expression in a page's visuals and filters, and in the report's filters, found by its shape in `semanticQuery`:
+    - queries: projections, field parameters and sorts;
+    - filters: a filter's field, and the conditions of its definition, Top N's subquery included;
+    - formatting bound to a field, such as a title on a measure.
+
+    A `Source` alias is the table of the `From` around it, and a subquery is a scope of its own. A hierarchy's level is its column, by the model's hierarchies, which the model now reads; an automatic date hierarchy is its date column. A field's name never comes from `queryRef`, `Name` or `nativeQueryRef`, which Power BI does not keep in step, and values are never kept. A document is walked with a stack, never recursively.
+  - **Names:** compared without regard to case. A measure named with another table is still that measure. A field the model does not have is `not_literal` at the page, whose lineage is then `partial`. A measure defined in the report, which only a report on a model in the service has, is `not_literal`.
+  - **Versions (D-k):** checked on 27 November 2026, no schema has a version newer than its pin. Each schema's changelog, and a comparison of each version with the one before, show no version from 1.0.0 to the pin changing what is read: `Column`, `Measure`, `Aggregation`, `Hierarchy`, `HierarchyLevel`, `SourceRef`, `From` and the filters' definitions. So an older version is read, a newer minor version is read and the summary names it, and a newer major version is `format_version`. This is decided file by file, as one report can mix versions.
+  - **The legacy `report.json`:** its sections are the pages. Each section's and each visual's `config` and `filters`, JSON in strings, are read as PBIR's are. A string that is not JSON is `syntax_error` at the page. A field's line is its section's.
+  - **Pages in the graph:** a page that reads a table of the graph is a consumer, `powerbi:page.<report>/<page>`, named by its display name. It consumes each field it reads, `declared`, and that field's table at node level. It is not `part_of` the model (D-f). A page of other tables is counted as `unlinked`.
+  - **`.pbix`:** found and never read. It is `binary_file`, in every review.
+  - **Not read:** bookmarks, `mobile.json`, `pages.json`'s order, the theme, and report-level measures' DAX.
+  - **The fixtures:** `shop/Shop.Report` in PBIR, and `shop-bim/Shop.Report` as a legacy `report.json`. They are written by hand from the schemas and Microsoft's samples, and are unconfirmed until LP-253.17.
+
+**Unknowns**, each at the line that causes it:
+
+| Pattern | Category |
+|---|---|
+| M built from a function, or from text joined at run time; a parameter with no literal value | `not_literal` |
+| A database connector other than the four | `not_literal` |
+| A dataflow (`PowerPlatform.Dataflows`, `PowerBI.Dataflows`); a model built on another model, in the service; a report bound `byConnection` | `service_object` (new): "It reads something defined in the tool's service, not in the workspace's files." |
+| SQL in a native query that sqlglot cannot parse | `sql` |
+| A TMDL, TMSL or PBIR file that cannot be parsed | `syntax_error`, as a LookML file is (task 9.2) |
+| A `.pbix` file | `binary_file` (new): "The file is binary. Save it as a Power BI Project (.pbip) to include it." |
+| A PBIR schema of a newer major version | `format_version` (new): "The file's format is newer than the reader knows." |
+| A file over a cap | `limit` |
+
+**What changes outside the readers.**
+- **New values:**
+  - the origins `lookml`, `lightdash` and `powerbi_project`;
+  - the unknown categories `liquid`, `syntax_error` (task 9.2), `service_object`, `binary_file` and `format_version`, in the core. Protocol 2 carries each unknown's label and reason, not its category, so it does not change for them. `liquid` and `syntax_error` were added in task 9.2, `format_version` in task 9.5, `service_object` in task 9.6, and `binary_file` in task 9.7.
+
+  If the model's fingerprint changes, `SNAPSHOT_FORMAT` goes to 6; `tests/test_snapshot_format.py` says whether it does. It did, with the origin `lookml`: format 6, from task 9.2. And again with `ReaderSummary.unlinked`: format 7, from task 9.3; with the origin `lightdash`: format 8, from task 9.5; and with the origin `powerbi_project`: format 9, from task 9.6.
+- **Wiring the readers in:**
+  - `LookerReader`, `LightdashReader` and `PowerBIReader` in `readers/registry.py`;
+  - each tool's words for its subkinds in `readers/tools.py` and `extension/src/tools.ts`;
+  - the four settings above.
+- **The Consumers view, CodeLens and the review's Consumers section** are generic since Phase 7 (tasks 7.6 and 7.7). Task 9.9 adds the boundary lines and the golden files; Looker's boundary line came with task 9.4.
+- **Exposures (task 9.8):** a dbt exposure whose `url` names a dashboard that a reader found becomes one row with it.
+  - A LookML dashboard's URL holds its name, so it can be matched.
+  - Lightdash's and Power BI's URLs hold IDs from the service, which their files may not carry. Task 9.8 checks, and an exposure that matches nothing stays as it is.
+  - **As built (task 9.8).** `readers/exposures.py` matches each exposure's `url` to a node a reader found, and the review makes one row of the two (`analysis/review.py`). The URL must name what the files name:
+    - **Looker:** `/dashboards/<model>::<dashboard>`, or `/dashboards-next/` or `/embed/dashboards/`, names a LookML dashboard. A dashboard saved in the instance has a number there, and no file.
+    - **Lightdash:** `/projects/<project>/dashboards/<slug>` and `/projects/<project>/saved/<slug>`. Lightdash's URLs usually hold a UUID, which `lightdash download`'s files do not carry. At 3.240.3, though, Lightdash takes a slug in its place, in its dashboard and chart models (`getByIdOrSlug`) and its app (`useDashboardQuery({ uuidOrSlug })`), and the files do carry slugs. So a URL with a slug matches, and one with a UUID does not.
+    - **Power BI:** `/reports/<report>/<page>`, or `pageName=` in an embedding URL. The report is the service's ID, which the files do not carry, but the page is a page's `name`, which they do. It matches only when exactly one page the reader found has that name, since old reports name pages `ReportSection` and `ReportSection1`. A URL to a whole report names no page, so it matches nothing.
+  - **One row:** when the change reaches both, the reader's row is kept. It says which fields break, and names the exposure, protocol 2's `sameAs` on the review's row. It takes the exposure's owner if it has none, and the exposure's own row goes, so nothing is counted twice. An exposure whose dashboard the change does not reach keeps its row, which names the dashboard. In the Markdown, the name cell says it: "`revenue` (dashboard; the dbt exposure `revenue_dashboard`)".
+  - **Not changed:** CodeLens and the Consumers view still count an exposure and its dashboard apart.
+
+**Decisions, approved on 26 November 2026 as recommended.**
+- **D-f: IDs and edges.** Approved:
+  - The IDs above, with the kind first.
+  - Dashboards, charts and report pages consume the fields they use; they are not `part_of` an explore or a model.
+  - The alternative is §7.1's examples as written: they let a model's name collide with `view`, and make every dashboard depend on every field of its explore.
+- **D-g: LookML native derived tables (`explore_source`).** Recommended, and approved: read them, since the fields they name are literal and they are common. The alternative is an unknown at each one.
+- **D-h: Liquid.** Recommended, and approved: a new category, `liquid`, with templated filters set aside. The alternative is the existing `jinja` category, whose label in the review says "Jinja".
+- **D-i: which dbt models are Lightdash tables.** Recommended, and approved: those whose `meta` sets a Lightdash key, or that a downloaded chart uses. The alternative is every model, once the workspace shows Lightdash at all. That doubles the consumer rows, and each extra row says only that a model is a model.
+- **D-j: Power BI's `model.bim`.** Recommended, and approved: read it as well as TMDL. Older Power BI Projects save their model as `model.bim`, and it is JSON, read with the bounded JSON reader. The alternative is to read TMDL only, as task 9.6 says, with `model.bim` as an unknown.
+- **D-k: PBIR versions newer than the pin.** Recommended, and approved: read a newer minor version, and make a newer major version an unknown.
+  - Microsoft publishes a minor version of `visualContainer` most months: 2.5.0 to 2.13.0 came out from January to September 2026.
+  - In its changelog, those versions change formatting options and the versions of the schemas they embed. One of those is `filterConfiguration`, and the reader reads filters, so task 9.7 checks what each minor version changed in the parts it reads.
+  - The alternative is the definition of done read strictly: any newer version is an unknown. Most reports saved a month after the pin would then be unknown.
+- **D-l: Power Query parameters.** Recommended, and approved: fill in a literal value, as `heuristic`. The alternative is an unknown wherever a parameter names the database, the schema or the table, as §6.5 says. A database in a parameter is a common way to switch a model between environments. A parameter for the server or the warehouse never matters, since it does not name the table.
+- **D-m: a partial table name that several relations end with.** Recommended, and approved: an unknown, in the three BI readers. The alternative is to drop it, as the SQL operators of the DAG scan do, which is a silent miss. The DAG scan is not changed here.
+
 ### 7.2 The reader contract
 
 Every reader is a module under `lineagepilot_core.readers.<tool>`, and declares the following:
 
 | Part | Contract |
 |---|---|
-| Discovery | A relative glob setting, `lineagePilot.<tool>.paths`, resource-scoped and bounded like `dagFolders`. Its defaults find the tool's marker files (`defs.yaml`, `databricks.yml`, `*.lkml`, `*.SemanticModel/`, `.github/workflows/`). When nothing is found, the reader says where it looked. |
+| Discovery | A relative glob setting, `lineagePilot.<tool>.paths`, resource-scoped and bounded like `dagFolders`. Its defaults find the tool's marker files (`defs.yaml`, `databricks.yml`, `*.lkml`, `*.SemanticModel/`, `.github/workflows/`). When nothing is found, the reader says where it looked. A reader that takes other settings names them in `settings`, and is given those the client sent (task 9.3: `lineagePilot.looker.sqlDialect`). |
 | Reading | In a child process with a time limit and a memory limit, through `safe_io`. It reads only regular files inside the workspace, with size caps, bounded YAML and evaluation budgets. It works in Restricted Mode, because reading is all it does. |
-| Linking | Against the loaded manifest's graph. Links are by dbt ID, by selector (through the shared engine), by relation name (a full name is `inferred`, a unique partial name is `heuristic`), or by a key specific to the tool, such as a Dagster asset key. |
+| Linking | Against the loaded manifest's graph. Links are by dbt ID, by selector (through the shared engine), by relation name (a full name is `inferred`, a unique partial name is `heuristic`), or by a key specific to the tool, such as a Dagster asset key. An unknown that may hide a read of something other than its subject says where impact lists it (`graph.unknown_scope`, task 9.3). |
 | Output | Nodes, edges with evidence, and named unknowns at the call site, each with a category, one line of explanation and how to answer it in the annotation file. Also a record of what was read. |
 | Lifecycle | Composed on top of the graph, never stored in a snapshot. It runs again when its files change or a new manifest arrives, and it is released after linking, to free memory. |
 | Evidence of quality | Fixtures for each pattern; a conformance test against the tool itself where one is possible; and a held-out corpus before any claim about quality. |
@@ -653,7 +961,7 @@ A review of 100 changed models, with every reader on, must also stay within the 
 
 - **Fixtures for each pattern**, made with the real tool where possible:
   - dagster-dbt computes the expected asset keys;
-  - Power BI Desktop saves the Power BI Projects (it runs only on Windows, so these fixtures are committed);
+  - the Power BI Projects are written by hand from Microsoft's documentation and published schemas, and are marked unconfirmed until someone opens and saves them in Power BI Desktop, which runs only on Windows, before 0.5.0 (decided 26 November 2026, LP-253.6);
   - `lkml` checks the LookML;
   - Databricks' published bundle schema checks the bundles.
 - **Conformance tests against the tool**, in CI, as `selector_conformance.py` does for dbt selectors.
@@ -713,7 +1021,7 @@ These continue the numbering of design section 15. D-6 (how far to support Fusio
 ## 13. Open questions for the product owner
 
 1. Should the beta's weekly check-in form ask now which orchestration, BI and ingestion tools each team uses? The phase order would then rest on the beta's answer, not only on download counts.
-2. Power BI's users are mostly Microsoft-stack enterprises, and Power BI Projects are opt-in for them. Is that an audience the product wants? The alternative is Phase 9 with Looker and Lightdash only.
+2. Power BI's users are mostly Microsoft-stack enterprises, and Power BI Projects are opt-in for them. Is that an audience the product wants? The alternative is Phase 9 with Looker and Lightdash only. **Answered 26 November 2026: Power BI stays in Phase 9, last.**
 3. Does the CI GitHub Action from the backlog, the possible paid tier, come before, alongside or after phases 7–11? Every phase reaches `lineagepilot review`, so every phase also reaches the Action. **Answered 16 November 2026: after.**
 4. D-12: is the no-network promise permanent, or a default that a user can turn off?
 

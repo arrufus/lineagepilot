@@ -30,6 +30,14 @@ MODEL_OF_FORMAT = {
     4: "434b7ff483c9e1ad7eb1e002af4458fa81027e4c1a2ef56e3c5135c854a2d633",
     # Phase 8: the origin dagster_defs, and ReaderSummary for readers after Airflow (task 8.2)
     5: "74ec3c0d702d6b86d41d63a9d6eb72792fc843a6d449bd7f6bed7f278533934f",
+    # Phase 9: the origin lookml (task 9.2)
+    6: "c21e24b3b0a2e75fea32fa9c82fd62f83aa877426467a81f6bd918200beb1486",
+    # A reader's summary counts the consumers it does not link (task 9.3)
+    7: "7e0db2ed712d8a109618d63cc2beff2aa0686f74795aa01187cfc70e5626f489",
+    # The origin lightdash (task 9.5)
+    8: "067ee66b9cf4c71416142bdc9c5057de6028b1b570de74f2b5885da653f64995",
+    # The origin powerbi_project (task 9.6)
+    9: "2247a82964032bc5aaab483036de2e5edeac24d52c07ac7f749b29d173691d58",
 }
 
 

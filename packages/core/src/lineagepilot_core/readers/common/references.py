@@ -6,8 +6,20 @@ the annotation file (task 7.4), so each name is read the same way wherever it is
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 from lineagepilot_core.graph.ids import normalise_identifier
 from lineagepilot_core.graph.model import DBT_KINDS, MetadataGraph, NodeKind
+
+
+@dataclass(frozen=True, slots=True)
+class TableMatch:
+    """What a table's name matched: the dbt nodes it belongs to, whether by a partial name, and,
+    for a partial name several relations end with, those relations (D-m)."""
+
+    nodes: list[str] = field(default_factory=list)
+    partial: bool = False
+    several: list[str] = field(default_factory=list)
 
 
 class References:
@@ -38,18 +50,29 @@ class References:
 
         A partial name counts only if exactly one relation in the graph ends with it.
         """
+        found = self.match(parts)
+        return found.nodes, found.partial
+
+    def match(self, parts: list[str | None]) -> TableMatch:
+        """As ``table``, and the relations a partial name several of them end with."""
         adapter = self.graph.adapter_type
         names = [normalise_identifier(p, adapter) for p in parts if p]
         if not names:
-            return [], False
+            return TableMatch()
         key = ".".join(names)
         full = f"relation:{key}"
         if full in self.graph.nodes:
-            return self._builders(full), False
+            return TableMatch(self._builders(full))
         matches = self._by_suffix().get(key, set())
-        if len(matches) != 1:
-            return [], False
-        return self._builders(next(iter(matches))), True
+        if len(matches) > 1:
+            return TableMatch(several=sorted(matches))
+        if not matches:
+            return TableMatch()
+        return TableMatch(self._builders(next(iter(matches))), partial=True)
+
+    def builders(self, relation: str) -> list[str]:
+        """Who a relation belongs to: what builds it, or else the sources that read it."""
+        return self._builders(relation)
 
     def _builders(self, relation: str) -> list[str]:
         """Who the table belongs to: what builds it, or else the sources that read it."""

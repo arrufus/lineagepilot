@@ -139,7 +139,8 @@ def metrics(rows: list[dict[str, Any]], false_positives: list, extra_unknown: li
     misses = [r for r in rows if r["outcome"] == "miss"]
     confidence: dict[str, int] = {}
     for row in rows:
-        if row["outcome"] == "correct":
+        # A label that expects no read and gets none has no link, and so no confidence
+        if row["outcome"] == "correct" and row.get("confidence") is not None:
             confidence[row["confidence"]] = confidence.get(row["confidence"], 0) + 1
     found: dict[str, Any] = {
         "expected_links": len(rows),
@@ -154,9 +155,32 @@ def metrics(rows: list[dict[str, Any]], false_positives: list, extra_unknown: li
         "other_nodes_wrong": sum(r.get("other_nodes_match") is False for r in rows),
         "confidence_of_correct": confidence,
     }
+    columns = column_metrics(rows)
+    if columns is not None:
+        found["columns"] = columns
     if stats is not None:
         found.update(stats)
     return found
+
+
+def column_metrics(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """For readers whose labels map fields to dbt columns: how many fields read the labelled
+    columns, and why the others do not. None for a reader whose rows carry no ``columns``."""
+    found = [r["columns"] for r in rows if r.get("columns")]
+    if not found:
+        return None
+    labelled = sum(c["labelled"] for c in found)
+    correct = sum(c["correct"] for c in found)
+    reasons: dict[str, int] = {}
+    for c in found:
+        for reason, count in c["reasons"].items():
+            reasons[reason] = reasons.get(reason, 0) + count
+    return {
+        "fields_labelled": labelled,
+        "fields_correct": correct,
+        "field_miss_rate": round(1 - correct / labelled, 4) if labelled else None,
+        "reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])),
+    }
 
 
 def pooled(results: list[dict[str, Any]], group: str) -> dict[str, Any]:
@@ -170,7 +194,7 @@ def pooled(results: list[dict[str, Any]], group: str) -> dict[str, Any]:
     for row in rows:
         by_group.setdefault(row[group] or "?", []).append(row)
     summary[f"by_{group}"] = {
-        value: {k: v for k, v in metrics(found, [], []).items() if k in ("expected_links", "correct", "misses", "miss_rate")}
+        value: {k: v for k, v in metrics(found, [], []).items() if k in ("expected_links", "correct", "misses", "miss_rate", "columns")}
         for value, found in sorted(by_group.items())
     }
     reasons: dict[str, int] = {}

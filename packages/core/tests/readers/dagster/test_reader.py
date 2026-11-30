@@ -37,7 +37,7 @@ def write(root: Path, relative: str, text: str) -> None:
 class TestRegistry:
     def test_dagster_is_the_second_reader(self):
         assert isinstance(reader(DAGSTER), DagsterReader) and isinstance(DAGSTER_READER, Reader)
-        assert sorted(READERS) == ["airflow", DAGSTER]
+        assert sorted(READERS) == ["airflow", DAGSTER, "lightdash", "looker", "powerbi"]
         assert DAGSTER_READER.option == "dagsterPaths"
         assert DAGSTER_READER.default_paths == (".",) and DAGSTER_READER.kinds == PIPELINE_KINDS
         assert DAGSTER_READER.origins == frozenset({Origin.DAGSTER_DEFS})
@@ -174,6 +174,7 @@ class TestSummaryJson:
             "links": 0,
             "unknowns": 0,
             "opaqueTasks": 0,
+            "unlinked": 0,
             "problems": ["p"],
         }
 

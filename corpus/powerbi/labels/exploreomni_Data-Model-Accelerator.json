@@ -1,0 +1,653 @@
+{
+ "repo": "exploreomni/Data-Model-Accelerator",
+ "url": "https://github.com/exploreomni/Data-Model-Accelerator",
+ "sha": "e8cdd85ea5166a2215d5aa3920baae465567a1d9",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmsl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "1.0",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "skills/data-model-accelerator/examples/dbt-rental-trial/candidate",
+  "skills/data-model-accelerator/examples/dbt-rental-trial/input/repo",
+  "skills/data-model-accelerator/examples/dbt-retail-holdout/candidate/dbt",
+  "skills/data-model-accelerator/examples/dbt-retail-holdout/input/repo",
+  "skills/data-model-accelerator/examples/hex-omni-e2e/target/dbt",
+  "skills/data-model-accelerator/examples/mixed-projects/warehouse",
+  "skills/data-model-accelerator/examples/powerbi-omni-e2e/target/dbt",
+  "skills/data-model-accelerator/examples/tableau-omni-e2e/target/dbt"
+ ],
+ "powerbi_projects": [
+  "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo"
+ ],
+ "out_of_scope": [
+  {
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "what": "roles TenantA and TenantB (row filters on Invoices and Customers) and the relationship between them: not tables, measures or pages"
+  },
+  {
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/adjustments.csv",
+   "what": "a CSV the scenario lands as RAW.ADJUSTMENTS; not read by the Power BI model directly"
+  },
+  {
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/target/omni",
+   "what": "Omni views and topic generated from the model: another tool"
+  },
+  {
+   "file": "skills/data-model-accelerator/examples/hex-omni-e2e, skills/data-model-accelerator/examples/tableau-omni-e2e, skills/data-model-accelerator/examples/dbt-rental-trial, skills/data-model-accelerator/examples/dbt-retail-holdout, skills/data-model-accelerator/examples/mixed-projects",
+   "what": "the other examples' dbt projects: no Power BI Project reads them"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:Billing/Invoices",
+   "unit": "table",
+   "name": "Invoices",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 9,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.customer_history",
+    "source:raw.invoice_cdc",
+    "source:raw.payment_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Tenant ID": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "TENANT_ID"
+     }
+    ],
+    "Invoice ID": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "INVOICE_ID"
+     }
+    ],
+    "Customer ID": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "CUSTOMER_ID"
+     }
+    ],
+    "Invoice Date": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "INVOICE_DATE"
+     }
+    ],
+    "Invoice Month": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "INVOICE_DATE"
+     }
+    ],
+    "Status": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "STATUS"
+     }
+    ],
+    "Amount Cents": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "AMOUNT_CENTS"
+     }
+    ],
+    "Adjustment Cents": [
+     {
+      "node": "source:raw.adjustments",
+      "column": "ADJUSTMENT_CENTS"
+     }
+    ],
+    "Paid Cents": [
+     {
+      "node": "source:raw.payment_cdc",
+      "column": "PAID_CENTS"
+     }
+    ],
+    "Net Cents": [
+     {
+      "node": "source:raw.adjustments",
+      "column": "ADJUSTMENT_CENTS"
+     },
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "AMOUNT_CENTS"
+     }
+    ],
+    "Outstanding Cents": [
+     {
+      "node": "source:raw.adjustments",
+      "column": "ADJUSTMENT_CENTS"
+     },
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "AMOUNT_CENTS"
+     },
+     {
+      "node": "source:raw.payment_cdc",
+      "column": "PAID_CENTS"
+     }
+    ],
+    "Customer History Key": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "VALID_FROM"
+     },
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "CUSTOMER_ID"
+     },
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "TENANT_ID"
+     }
+    ],
+    "Invoice Key": [
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "INVOICE_ID"
+     },
+     {
+      "node": "source:raw.invoice_cdc",
+      "column": "TENANT_ID"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Value.NativeQuery(Snowflake.Databases(\"DMA_POWERBI_SYNTHETIC\", \"SYNTHETIC_LOCAL_ONLY\"){[Name=\"DMA_POWERBI\",Kind=\"Database\"]}[Data], \"WITH invoice_versions AS (... FROM DMA_POWERBI.RAW.INVOICE_CDC), payment_versions AS (... FROM DMA_POWERBI.RAW.PAYMENT_CDC), ... history AS (... FROM DMA_POWERBI.RAW.CUSTOMER_HISTORY) SELECT i.TENANT_ID, i.INVOICE_ID, i.CUSTOMER_ID, ... LEFT JOIN DMA_POWERBI.RAW.ADJUSTMENTS a ...\"). The dbt project skills/data-model-accelerator/examples/powerbi-omni-e2e/target/dbt declares source raw with database DMA_POWERBI and schema RAW, tables invoice_cdc, payment_cdc, customer_history and adjustments (identifiers in upper case); the hex and tableau examples' dbt projects declare sources of the same names in DMA_HEX and DMA_TABLEAU, so only the Power BI example's project matches. Columns are written as that sources.yml writes them. Output columns through the CTEs: i.* from INVOICE_CDC, a.ADJUSTMENT_CENTS from ADJUSTMENTS, PAID_CENTS summed from PAYMENT_CDC, CUSTOMER_HISTORY_KEY from i.TENANT_ID, i.CUSTOMER_ID and h.VALID_FROM, INVOICE_KEY from i.TENANT_ID and i.INVOICE_ID. M then adds NET_CENTS from [AMOUNT_CENTS] and [ADJUSTMENT_CENTS] and INVOICE_MONTH from [INVOICE_DATE]. The calculated column Outstanding Cents reads Net Cents and Paid Cents."
+  },
+  {
+   "id": "table:Billing/Customers",
+   "unit": "table",
+   "name": "Customers",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 119,
+   "nodes": [
+    "source:raw.customer_history"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Tenant ID": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "TENANT_ID"
+     }
+    ],
+    "Customer ID": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "CUSTOMER_ID"
+     }
+    ],
+    "Segment": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "SEGMENT"
+     }
+    ],
+    "Valid From": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "VALID_FROM"
+     }
+    ],
+    "Valid To": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "VALID_TO"
+     }
+    ],
+    "Customer History Key": [
+     {
+      "node": "source:raw.customer_history",
+      "column": "CUSTOMER_ID"
+     },
+     {
+      "node": "source:raw.customer_history",
+      "column": "TENANT_ID"
+     },
+     {
+      "node": "source:raw.customer_history",
+      "column": "VALID_FROM"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Value.NativeQuery(Snowflake.Databases(\"DMA_POWERBI_SYNTHETIC\", \"SYNTHETIC_LOCAL_ONLY\"){[Name=\"DMA_POWERBI\",Kind=\"Database\"]}[Data], \"SELECT DISTINCT TENANT_ID, CUSTOMER_ID, SEGMENT, CAST(VALID_FROM AS DATE) AS VALID_FROM, CAST(VALID_TO AS DATE) AS VALID_TO, TENANT_ID || '|' || CUSTOMER_ID || '|' || TO_CHAR(CAST(VALID_FROM AS DATE), 'YYYY-MM-DD') AS CUSTOMER_HISTORY_KEY FROM DMA_POWERBI.RAW.CUSTOMER_HISTORY\"). The dbt project skills/data-model-accelerator/examples/powerbi-omni-e2e/target/dbt declares source raw with database DMA_POWERBI and schema RAW, tables invoice_cdc, payment_cdc, customer_history and adjustments (identifiers in upper case); the hex and tableau examples' dbt projects declare sources of the same names in DMA_HEX and DMA_TABLEAU, so only the Power BI example's project matches. Columns are written as that sources.yml writes them. Each output column maps to the CUSTOMER_HISTORY column(s) it is built from."
+  },
+  {
+   "id": "table:Billing/Scenario",
+   "unit": "table",
+   "name": "Scenario",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 179,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Multiplier": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "An M partition #table(type table [MULTIPLIER=Int64.Type], {{1},{2}}) of literal rows: it reads no dbt node."
+  },
+  {
+   "id": "measure:Billing/Revenue Cents",
+   "unit": "measure",
+   "name": "Revenue Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 202,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.invoice_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Invoices'[Net Cents]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Paid Cents",
+   "unit": "measure",
+   "name": "Paid Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 208,
+   "nodes": [
+    "source:raw.payment_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Invoices'[Paid Cents]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.payment_cdc",
+     "column": "PAID_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Outstanding Cents",
+   "unit": "measure",
+   "name": "Outstanding Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 214,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.invoice_cdc",
+    "source:raw.payment_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Invoices'[Outstanding Cents]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    },
+    {
+     "node": "source:raw.payment_cdc",
+     "column": "PAID_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Payment Rate",
+   "unit": "measure",
+   "name": "Payment Rate",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 220,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.invoice_cdc",
+    "source:raw.payment_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Paid Cents]",
+    "[Revenue Cents]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    },
+    {
+     "node": "source:raw.payment_cdc",
+     "column": "PAID_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/All Segment Revenue Cents",
+   "unit": "measure",
+   "name": "All Segment Revenue Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 226,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.customer_history",
+    "source:raw.invoice_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue Cents]",
+    "'Customers'[Segment]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.customer_history",
+     "column": "SEGMENT"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Customers, Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Share All Segments",
+   "unit": "measure",
+   "name": "Share All Segments",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 232,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.customer_history",
+    "source:raw.invoice_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue Cents]",
+    "[All Segment Revenue Cents]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.customer_history",
+     "column": "SEGMENT"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Customers, Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Posted Revenue Cents",
+   "unit": "measure",
+   "name": "Posted Revenue Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 238,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.invoice_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue Cents]",
+    "'Invoices'[Status]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "STATUS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Posted Intersection Cents",
+   "unit": "measure",
+   "name": "Posted Intersection Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 244,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.invoice_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue Cents]",
+    "'Invoices'[Status]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "STATUS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Billing/Scenario Revenue Cents",
+   "unit": "measure",
+   "name": "Scenario Revenue Cents",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel/model.bim",
+   "line": 250,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.invoice_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue Cents]",
+    "'Scenario'[Multiplier]"
+   ],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    }
+   ],
+   "report": null,
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Invoices, Scenario, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:Billing/Billing Overview",
+   "unit": "page",
+   "name": "Billing Overview",
+   "file": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.Report/definition/pages/ReportSectionBilling/page.json",
+   "line": 1,
+   "nodes": [
+    "source:raw.adjustments",
+    "source:raw.customer_history",
+    "source:raw.invoice_cdc",
+    "source:raw.payment_cdc"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "KPITotals": [
+     "Scenario.All Segment Revenue Cents",
+     "Scenario.Outstanding Cents",
+     "Scenario.Paid Cents",
+     "Scenario.Payment Rate",
+     "Scenario.Posted Intersection Cents",
+     "Scenario.Posted Revenue Cents",
+     "Scenario.Revenue Cents",
+     "Scenario.Scenario Revenue Cents",
+     "Scenario.Share All Segments"
+    ],
+    "RevenueTrend": [
+     "Customers.Segment",
+     "Invoices.Invoice Month",
+     "Scenario.Outstanding Cents",
+     "Scenario.Paid Cents",
+     "Scenario.Payment Rate",
+     "Scenario.Revenue Cents",
+     "Scenario.Scenario Revenue Cents"
+    ],
+    "SegmentShare": [
+     "Customers.Segment",
+     "Invoices.Invoice Month",
+     "Scenario.All Segment Revenue Cents",
+     "Scenario.Revenue Cents",
+     "Scenario.Share All Segments"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "source:raw.adjustments",
+     "column": "ADJUSTMENT_CENTS"
+    },
+    {
+     "node": "source:raw.customer_history",
+     "column": "SEGMENT"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "AMOUNT_CENTS"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "INVOICE_DATE"
+    },
+    {
+     "node": "source:raw.invoice_cdc",
+     "column": "STATUS"
+    },
+    {
+     "node": "source:raw.payment_cdc",
+     "column": "PAID_CENTS"
+    }
+   ],
+   "report": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.Report",
+   "semantic_model": "skills/data-model-accelerator/examples/powerbi-omni-e2e/input/repo/Billing.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Customers, Invoices, Scenario and their dbt nodes."
+  }
+ ]
+}

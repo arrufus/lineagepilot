@@ -27,6 +27,23 @@ TOOL_LABELS = {
     "tableau": "Tableau",
 }
 
+# What a tool's files cannot show, said in its part of the review whenever it has rows (the
+# mapping note, design_next_phase section 7.1). The extension keeps the same, in src/kinds.ts
+BOUNDARIES = {
+    "looker": (
+        "Looks and dashboards saved in the Looker instance are not in the files, so they are not "
+        "listed."
+    ),
+    "lightdash": (
+        "Charts and dashboards not downloaded with lightdash download are not in the files, so "
+        "they are not listed."
+    ),
+    "powerbi": (
+        "Reports in the Power BI service, and models published from .pbix files, are not in the "
+        "files, so they are not listed."
+    ),
+}
+
 # What a tool calls its pipelines, where that is not "pipeline": (one, many)
 PIPELINE_WORDS = {"airflow": ("DAG", "DAGs")}
 

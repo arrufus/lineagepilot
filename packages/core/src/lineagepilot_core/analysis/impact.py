@@ -9,7 +9,9 @@ so they are impacted when any column of a node they use or run is.
 A consumer whose reads are known column by column (``graph.consumer_lineage``: the semantic
 layer, task 7.8) is impacted as a model with known column lineage is: through the ``consumes``
 edges of its columns, such as a semantic model's measure, or through the columns it reads itself,
-as a metric reads a measure. What reads such a node uses the whole of it.
+as a metric reads a measure. What reads such a node uses the whole of it. A consumer's column that
+reads a node whole, as a Looker field whose SQL cannot be read does (task 9.4), is impacted by a
+change to any column of that node, and the consumer's other columns are not.
 
 From a changed node, impact is model level throughout.
 
@@ -178,6 +180,13 @@ def impact(
                 visit(ref, step, depth)
             for step in sorted(column_readers(graph, ref), key=_order):
                 visit(ref, step, depth)
+            # A column that reads this node whole, as a Looker field whose SQL cannot be read
+            # (task 9.4), is reached by a change to any column of it
+            for edge in sorted(
+                graph.in_edges(node_id, (EdgeKind.CONSUMES,)), key=lambda e: e.upstream
+            ):
+                if edge.upstream in graph.columns:
+                    visit(ref, Step(edge.upstream, (edge,)), depth, "reads the whole node")
             reached_by_column = {split_column_id(s.ref)[0] for s in column_steps}
             for step in model_steps:
                 downstream = graph.nodes[step.ref]
@@ -316,14 +325,21 @@ def _unknowns(graph: MetadataGraph, hits: dict[str, _Hit], result: Impact) -> No
     An unresolved reference on a column of an impacted model may hide more impact, so it
     is listed even when that column was not reached. So is every unknown from the DAG files and
     the Dagster definitions: a task or job whose selection cannot be read may run any of these
-    nodes (task 8.9).
+    nodes (task 8.9). A reader can widen where one is listed (``graph.unknown_scope``): a Looker
+    view whose table cannot be read may read any of them (task 9.3).
     """
     nodes = {r.partition("#")[0] for r in hits}
+    scopes = graph.unknown_scope
+
+    def listed(u: Unresolved) -> bool:
+        if u.subject.partition("#")[0] in nodes or u.evidence.origin in _PIPELINE_ORIGINS:
+            return True
+        if u not in scopes:
+            return False
+        scope = scopes[u]
+        return scope is None or not scope.isdisjoint(nodes)
+
     result.unknowns = sorted(
-        (
-            u
-            for u in graph.unresolved
-            if u.subject.partition("#")[0] in nodes or u.evidence.origin in _PIPELINE_ORIGINS
-        ),
+        (u for u in graph.unresolved if listed(u)),
         key=lambda u: (u.subject, u.reference, u.reason),
     )

@@ -1,0 +1,2337 @@
+{
+ "repo": "AyanMulaskar223/olist-modern-analytics-platform",
+ "url": "https://github.com/AyanMulaskar223/olist-modern-analytics-platform",
+ "sha": "4276b35c0c4233326a429f567db602ef798beee3",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "04_powerbi/src"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.2.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "03_dbt"
+ ],
+ "powerbi_projects": [
+  "04_powerbi/src"
+ ],
+ "out_of_scope": [
+  {
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/expressions.tmdl",
+   "what": "parameters RangeStart and RangeEnd (incremental refresh bounds), not tables"
+  },
+  {
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/roles/Dynamic State Access.tmdl",
+   "what": "an RLS role filtering model tables by USERPRINCIPALNAME(); not a table, measure or page"
+  },
+  {
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/TMDLScripts",
+   "what": "TMDL view script tabs (Script 1-10, Measures Before/Updated): scratch scripts, not part of the model definition"
+  },
+  {
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/DAXQueries/Query 1.dax",
+   "what": "a saved DAX query view tab"
+  },
+  {
+   "file": "04_powerbi/src/olist_analytics.Report/definition/bookmarks",
+   "what": "bookmarks: saved states of pages, not pages"
+  },
+  {
+   "file": "03_dbt/dbt_internal_packages",
+   "what": "vendored dbt-adapters and dbt-snowflake packages with their own dbt_project.yml: not the repository's dbt project"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:olist_analytics/Customer",
+   "unit": "table",
+   "name": "Customer",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Customer.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_customers"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Customer ID": [
+     {
+      "node": "dim_customers",
+      "column": "customer_unique_id"
+     }
+    ],
+    "Customer SK": [
+     {
+      "node": "dim_customers",
+      "column": "customer_sk"
+     }
+    ],
+    "Customer City": [
+     {
+      "node": "dim_customers",
+      "column": "customer_city"
+     }
+    ],
+    "Customer State": [
+     {
+      "node": "dim_customers",
+      "column": "customer_state_code"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"MARTS\",Kind=\"Schema\"]}, {[Name=\"DIM_CUSTOMERS\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts +schema: marts, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model dim_customers (models/marts/core). Columns: Table.SelectColumns then Table.RenameColumns (CUSTOMER_UNIQUE_ID -> Customer ID, CUSTOMER_SK -> Customer SK, CUSTOMER_CITY -> Customer City, CUSTOMER_STATE_CODE -> Customer State); each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Date",
+   "unit": "table",
+   "name": "Date",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Date.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Month-Year Sort": [
+     {
+      "node": "dim_date",
+      "column": "year_month_number"
+     }
+    ],
+    "Date": [
+     {
+      "node": "dim_date",
+      "column": "date_day"
+     }
+    ],
+    "Year": [
+     {
+      "node": "dim_date",
+      "column": "year_number"
+     }
+    ],
+    "Quarter": [
+     {
+      "node": "dim_date",
+      "column": "quarter_name"
+     }
+    ],
+    "Month": [
+     {
+      "node": "dim_date",
+      "column": "month_name"
+     }
+    ],
+    "Month Short": [
+     {
+      "node": "dim_date",
+      "column": "month_short_name"
+     }
+    ],
+    "Month No": [
+     {
+      "node": "dim_date",
+      "column": "month_number"
+     }
+    ],
+    "Month Year": [
+     {
+      "node": "dim_date",
+      "column": "year_month_name"
+     }
+    ],
+    "Day No": [
+     {
+      "node": "dim_date",
+      "column": "day_of_week_number"
+     }
+    ],
+    "Is Weekend": [
+     {
+      "node": "dim_date",
+      "column": "is_weekend"
+     }
+    ],
+    "Day Name": [
+     {
+      "node": "dim_date",
+      "column": "day_of_week_number"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"MARTS\",Kind=\"Schema\"]}, {[Name=\"DIM_DATE\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts +schema: marts, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model dim_date (models/marts/core). Columns: Table.SelectColumns then Table.RenameColumns (DATE_DAY -> Date, YEAR_NUMBER -> Year, MONTH_NAME -> Month, MONTH_NUMBER -> Month No, YEAR_MONTH_NAME -> Month Year, QUARTER_NAME -> Quarter, IS_WEEKEND -> Is Weekend, DAY_OF_WEEK_NUMBER -> Day No, MONTH_SHORT_NAME -> Month Short, YEAR_MONTH_NUMBER -> Month-Year Sort); DAY_OF_WEEK_NAME is selected then removed, and Day Name is added in M from [Day No]; each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Performance Metrics",
+   "unit": "table",
+   "name": "Performance Metrics",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Performance Metrics.tmdl",
+   "line": 2,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Performance Metrics": [],
+    "Performance Metrics Fields": [
+     {
+      "node": "fct_order_items",
+      "column": "order_id"
+     },
+     {
+      "node": "fct_order_items",
+      "column": "order_status"
+     },
+     {
+      "node": "fct_order_items",
+      "column": "price_brl"
+     }
+    ],
+    "Performance Metrics Order": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "A field parameter (ParameterMetadata kind 2): a calculated partition {(\"Total Orders\", NAMEOF([Total Orders]), 0), (\"Total Revenue\", NAMEOF([Total Revenue]), 1)}. Its nodes are those the two measures reach (fct_order_items). The fields column (Value2) holds the NAMEOF references, so it is labelled with the dbt columns they reach; the display column (Value1, literal names) and the order column (Value3) read none."
+  },
+  {
+   "id": "table:olist_analytics/Product",
+   "unit": "table",
+   "name": "Product",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Product.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_products"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Product SK": [
+     {
+      "node": "dim_products",
+      "column": "product_sk"
+     }
+    ],
+    "Product ID": [
+     {
+      "node": "dim_products",
+      "column": "product_id"
+     }
+    ],
+    "Product Category": [
+     {
+      "node": "dim_products",
+      "column": "product_category"
+     }
+    ],
+    "Product Category (Source)": [
+     {
+      "node": "dim_products",
+      "column": "product_category_original"
+     }
+    ],
+    "Is Verified": [
+     {
+      "node": "dim_products",
+      "column": "is_verified"
+     }
+    ],
+    "Quality Issue": [
+     {
+      "node": "dim_products",
+      "column": "quality_issue_reason"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"MARTS\",Kind=\"Schema\"]}, {[Name=\"DIM_PRODUCTS\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts +schema: marts, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model dim_products (models/marts/core). Columns: Table.SelectColumns then Table.RenameColumns (PRODUCT_SK, PRODUCT_ID, PRODUCT_CATEGORY, PRODUCT_CATEGORY_ORIGINAL, IS_VERIFIED, QUALITY_ISSUE_REASON to title case); each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Sales",
+   "unit": "table",
+   "name": "Sales",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Sales.tmdl",
+   "line": 2,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Order Item SK": [
+     {
+      "node": "fct_order_items",
+      "column": "order_item_sk"
+     }
+    ],
+    "Customer SK": [
+     {
+      "node": "fct_order_items",
+      "column": "customer_sk"
+     }
+    ],
+    "Product SK": [
+     {
+      "node": "fct_order_items",
+      "column": "product_sk"
+     }
+    ],
+    "Seller SK": [
+     {
+      "node": "fct_order_items",
+      "column": "seller_sk"
+     }
+    ],
+    "Transaction Date": [
+     {
+      "node": "fct_order_items",
+      "column": "order_date_dt"
+     }
+    ],
+    "Order ID": [
+     {
+      "node": "fct_order_items",
+      "column": "order_id"
+     }
+    ],
+    "Item Price": [
+     {
+      "node": "fct_order_items",
+      "column": "price_brl"
+     }
+    ],
+    "Freight Value": [
+     {
+      "node": "fct_order_items",
+      "column": "freight_value_brl"
+     }
+    ],
+    "Customer Order Number": [
+     {
+      "node": "fct_order_items",
+      "column": "order_sequence_number"
+     }
+    ],
+    "Days to Deliver": [
+     {
+      "node": "fct_order_items",
+      "column": "delivery_time_days"
+     }
+    ],
+    "Is Delayed": [
+     {
+      "node": "fct_order_items",
+      "column": "is_delayed"
+     }
+    ],
+    "Is Verified": [
+     {
+      "node": "fct_order_items",
+      "column": "is_verified"
+     }
+    ],
+    "Quality Issue": [
+     {
+      "node": "fct_order_items",
+      "column": "quality_issue_reason"
+     }
+    ],
+    "Order Status": [
+     {
+      "node": "fct_order_items",
+      "column": "order_status"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"MARTS\",Kind=\"Schema\"]}, {[Name=\"FCT_ORDER_ITEMS\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts +schema: marts, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model fct_order_items (models/marts/sales). Columns: Table.SelectColumns then Table.RenameColumns (14 columns, e.g. ORDER_DATE_DT -> Transaction Date, PRICE_BRL -> Item Price, ORDER_SEQUENCE_NUMBER -> Customer Order Number); rows are filtered by the RangeStart/RangeEnd parameters (incremental refresh), which does not change what is read; each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Security Bridge",
+   "unit": "table",
+   "name": "Security Bridge",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Security Bridge.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_rls_bridge"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Access Value": [
+     {
+      "node": "dim_rls_bridge",
+      "column": "access_key"
+     }
+    ],
+    "Seller State": [
+     {
+      "node": "dim_rls_bridge",
+      "column": "seller_state_code"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"MARTS\",Kind=\"Schema\"]}, {[Name=\"DIM_RLS_BRIDGE\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts +schema: marts, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model dim_rls_bridge (models/marts/core). Columns: Table.SelectColumns then Table.RenameColumns (ACCESS_KEY -> Access Value, SELLER_STATE_CODE -> Seller State); each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Security Rules",
+   "unit": "table",
+   "name": "Security Rules",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Security Rules.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_security_rls"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "User Email": [
+     {
+      "node": "dim_security_rls",
+      "column": "user_email"
+     }
+    ],
+    "Access Value": [
+     {
+      "node": "dim_security_rls",
+      "column": "access_key"
+     }
+    ],
+    "Role Name": [
+     {
+      "node": "dim_security_rls",
+      "column": "access_level"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"SECURITY\",Kind=\"Schema\"]}, {[Name=\"DIM_SECURITY_RLS\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts/security +schema: security, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model dim_security_rls (models/marts/security). Columns: Table.SelectColumns then Table.RenameColumns (USER_EMAIL -> User Email, ACCESS_KEY -> Access Value, ACCESS_LEVEL -> Role Name); each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Seller",
+   "unit": "table",
+   "name": "Seller",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Seller.tmdl",
+   "line": 2,
+   "nodes": [
+    "dim_sellers"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Seller SK": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_sk"
+     }
+    ],
+    "Seller ID": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_id"
+     }
+    ],
+    "Seller City": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_city"
+     }
+    ],
+    "Seller State": [
+     {
+      "node": "dim_sellers",
+      "column": "seller_state_code"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"MARTS\",Kind=\"Schema\"]}, {[Name=\"DIM_SELLERS\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts +schema: marts, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model dim_sellers (models/marts/core). Columns: Table.SelectColumns then Table.RenameColumns (SELLER_SK, SELLER_ID, SELLER_CITY, SELLER_STATE_CODE -> Seller State); each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/System Info",
+   "unit": "table",
+   "name": "System Info",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/System Info.tmdl",
+   "line": 2,
+   "nodes": [
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Last Refreshed": [
+     {
+      "node": "meta_project_status",
+      "column": "pipeline_last_run_at"
+     }
+    ],
+    "Data Current Until": [
+     {
+      "node": "meta_project_status",
+      "column": "data_valid_through"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Snowflake.Databases(...) then {[Name=\"OLIST_ANALYTICS_DB\",Kind=\"Database\"]}, {[Name=\"OPS\",Kind=\"Schema\"]}, {[Name=\"META_PROJECT_STATUS\",Kind=\"Table\"]}. OLIST_ANALYTICS_DB is the prod target's database in 03_dbt/profiles.yml; dbt_project.yml gives models/marts/meta +schema: ops, and the project's generate_schema_name returns the custom schema as written (Snowflake folds it to upper case). So the table is model meta_project_status (models/marts/meta). Columns: Table.SelectColumns then Table.RenameColumns (PIPELINE_LAST_RUN_AT -> Last Refreshed, DATA_VALID_THROUGH -> Data Current Until); each renamed column is mapped back to the model's column."
+  },
+  {
+   "id": "table:olist_analytics/Time Intelligence",
+   "unit": "table",
+   "name": "Time Intelligence",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/Time Intelligence.tmdl",
+   "line": 2,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Time Period": [],
+    "Ordinal": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A calculation group (calculationGroup with items Previous Month, Current, MoM Growth %, YTD over SELECTEDMEASURE() and 'Date'[Date]). Its rows are the item names; it has no partition reading data, so it reads no dbt node."
+  },
+  {
+   "id": "table:olist_analytics/_Data Dictionary",
+   "unit": "table",
+   "name": "_Data Dictionary",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Data Dictionary.tmdl",
+   "line": 2,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Information View": [],
+    "Table": [],
+    "Column/Measure/Relationship": [],
+    "Expression": [],
+    "Display Folder": [],
+    "Data Type Format": [],
+    "Data Category": [],
+    "Description": [],
+    "Type": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A calculated table over INFO.VIEW.COLUMNS(), INFO.VIEW.MEASURES() and INFO.VIEW.RELATIONSHIPS(): the model's own metadata, not data. It reads no dbt node."
+  },
+  {
+   "id": "table:olist_analytics/_Measures",
+   "unit": "table",
+   "name": "_Measures",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 2,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A measures-only table: its M partition is an empty Table.FromRows(Json.Document(Binary.Decompress(...))) with its one column removed. It reads no dbt node."
+  },
+  {
+   "id": "measure:olist_analytics/Total Revenue",
+   "unit": "measure",
+   "name": "Total Revenue",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 6,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Item Price]",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Total Orders",
+   "unit": "measure",
+   "name": "Total Orders",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 20,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Order ID]",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Average Order Value (AOV)",
+   "unit": "measure",
+   "name": "Average Order Value (AOV)",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 31,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "[Total Orders]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Total Freight Value",
+   "unit": "measure",
+   "name": "Total Freight Value",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 48,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Freight Value]",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "freight_value_brl"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Avg Days to Deliver",
+   "unit": "measure",
+   "name": "Avg Days to Deliver",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 63,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Days to Deliver]",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "delivery_time_days"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Delivery Delay Rate %",
+   "unit": "measure",
+   "name": "Delivery Delay Rate %",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 76,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Orders]",
+    "'Sales'[Is Delayed]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_delayed"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/# Repeat Customers",
+   "unit": "measure",
+   "name": "# Repeat Customers",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 93,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Customer SK]",
+    "'Sales'[Customer Order Number]",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "customer_sk"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_sequence_number"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/# New Customers",
+   "unit": "measure",
+   "name": "# New Customers",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 107,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Customer SK]",
+    "'Sales'[Customer Order Number]",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "customer_sk"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_sequence_number"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Repeat Purchase Rate %",
+   "unit": "measure",
+   "name": "Repeat Purchase Rate %",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 121,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Customer SK]",
+    "[# Repeat Customers]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "customer_sk"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_sequence_number"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Verified Revenue",
+   "unit": "measure",
+   "name": "Verified Revenue",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 133,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "'Sales'[Is Verified]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Verified Orders",
+   "unit": "measure",
+   "name": "Verified Orders",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 147,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Orders]",
+    "'Sales'[Is Verified]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Cost of Poor Quality (Revenue Risk)",
+   "unit": "measure",
+   "name": "Cost of Poor Quality (Revenue Risk)",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 158,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "[Verified Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/% Revenue at Risk",
+   "unit": "measure",
+   "name": "% Revenue at Risk",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 170,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "[Verified Revenue]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Verified Avg Days to Deliver",
+   "unit": "measure",
+   "name": "Verified Avg Days to Deliver",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 184,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Avg Days to Deliver]",
+    "'Sales'[Is Verified]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "delivery_time_days"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Avg Price per Item",
+   "unit": "measure",
+   "name": "Avg Price per Item",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 197,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Revenue]",
+    "'Sales'",
+    "'Sales'[Order Status]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Title Product Performance",
+   "unit": "measure",
+   "name": "Title Product Performance",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 214,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Performance Metrics'[Performance Metrics]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of Performance Metrics that read no dbt column or node."
+  },
+  {
+   "id": "measure:olist_analytics/Title State Distribution",
+   "unit": "measure",
+   "name": "Title State Distribution",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 225,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Performance Metrics'[Performance Metrics]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of Performance Metrics that read no dbt column or node."
+  },
+  {
+   "id": "measure:olist_analytics/Revenue MoM % (Completed Month)",
+   "unit": "measure",
+   "name": "Revenue MoM % (Completed Month)",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 236,
+   "nodes": [
+    "dim_date",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Transaction Date]",
+    "[Total Revenue]",
+    "'Date'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/KPI Trend Color",
+   "unit": "measure",
+   "name": "KPI Trend Color",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 271,
+   "nodes": [
+    "dim_date",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Revenue MoM % (Completed Month)]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Orders MoM % (Stable)",
+   "unit": "measure",
+   "name": "Orders MoM % (Stable)",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 289,
+   "nodes": [
+    "dim_date",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Transaction Date]",
+    "[Total Orders]",
+    "'Date'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Orders Trend Color",
+   "unit": "measure",
+   "name": "Orders Trend Color",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 325,
+   "nodes": [
+    "dim_date",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Orders MoM % (Stable)]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/AOV MoM % (Stable)",
+   "unit": "measure",
+   "name": "AOV MoM % (Stable)",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 336,
+   "nodes": [
+    "dim_date",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Sales'[Transaction Date]",
+    "[Average Order Value (AOV)]",
+    "'Date'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/AOV Trend Color",
+   "unit": "measure",
+   "name": "AOV Trend Color",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 374,
+   "nodes": [
+    "dim_date",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[AOV MoM % (Stable)]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Info - Data Current",
+   "unit": "measure",
+   "name": "Info - Data Current",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 385,
+   "nodes": [
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'System Info'[Data Current Until]"
+   ],
+   "columns": [
+    {
+     "node": "meta_project_status",
+     "column": "data_valid_through"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) System Info, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Info - DBT Update",
+   "unit": "measure",
+   "name": "Info - DBT Update",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 398,
+   "nodes": [
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'System Info'[Last Refreshed]"
+   ],
+   "columns": [
+    {
+     "node": "meta_project_status",
+     "column": "pipeline_last_run_at"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) System Info, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Orders at Risk",
+   "unit": "measure",
+   "name": "Orders at Risk",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 414,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Orders]",
+    "[Verified Orders]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/On-Time Rate %",
+   "unit": "measure",
+   "name": "On-Time Rate %",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 420,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Delivery Delay Rate %]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_delayed"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Title Loyalty",
+   "unit": "measure",
+   "name": "Title Loyalty",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 426,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Date'[Year]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "year_number"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Title Decomp Smart",
+   "unit": "measure",
+   "name": "Title Decomp Smart",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 437,
+   "nodes": [
+    "dim_date"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Date'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Date, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/% Orders at Risk",
+   "unit": "measure",
+   "name": "% Orders at Risk",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 451,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Orders]",
+    "[Verified Orders]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/% Catalog at Risk",
+   "unit": "measure",
+   "name": "% Catalog at Risk",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 462,
+   "nodes": [
+    "dim_products"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Product'",
+    "'Product'[Is Verified]"
+   ],
+   "columns": [
+    {
+     "node": "dim_products",
+     "column": "is_verified"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Product, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Total Products",
+   "unit": "measure",
+   "name": "Total Products",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 473,
+   "nodes": [
+    "dim_products"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Product'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Product, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:olist_analytics/Verified Delivery Delay Rate %",
+   "unit": "measure",
+   "name": "Verified Delivery Delay Rate %",
+   "file": "04_powerbi/src/olist_analytics.SemanticModel/definition/tables/_Measures.tmdl",
+   "line": 479,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Total Orders]",
+    "'Sales'[Is Delayed]",
+    "'Sales'[Is Verified]"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_delayed"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": null,
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) Sales, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:olist_analytics/01. Overview",
+   "unit": "page",
+   "name": "01. Overview",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/a4b03b8449d7abeeab74/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "fct_order_items",
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "026486f74231918e9b14": [
+     "Customer.Customer State"
+    ],
+    "05af1af92ac94a152591": [
+     "_Measures.KPI Trend Color",
+     "_Measures.Orders MoM % (Stable)",
+     "_Measures.Orders Trend Color",
+     "_Measures.Revenue MoM % (Completed Month)",
+     "_Measures.Total Orders"
+    ],
+    "1e0dce3e02f67c59534b": [
+     "Product.Product Category",
+     "_Data Dictionary.Display Folder"
+    ],
+    "23fddc35dde9b0085bab": [
+     "Date.Month Year",
+     "_Measures.Total Orders",
+     "_Measures.Total Revenue"
+    ],
+    "5fa2719a7ee84a34276a": [
+     "Date.Year"
+    ],
+    "70788d5bd3081f20160b": [
+     "Performance Metrics.Performance Metrics",
+     "Performance Metrics.Performance Metrics Fields"
+    ],
+    "89469047348537c0170b": [
+     "_Measures.KPI Trend Color",
+     "_Measures.Revenue MoM % (Completed Month)",
+     "_Measures.Total Revenue"
+    ],
+    "8f1ee7ce569d52603e7d": [
+     "Date.Month"
+    ],
+    "a360c2f49127341ab099": [
+     "_Measures.Info - DBT Update",
+     "_Measures.Info - Data Current"
+    ],
+    "a673a56472dbae356547": [
+     "Customer.Customer State"
+    ],
+    "c3a77077b1451dd6961f": [
+     "Performance Metrics.Performance Metrics",
+     "Product.Product Category",
+     "_Measures.Title Product Performance",
+     "_Measures.Total Orders",
+     "_Measures.Total Revenue"
+    ],
+    "cc49a03caceef5ec8138": [
+     "Customer.Customer State",
+     "Performance Metrics.Performance Metrics",
+     "_Measures.Title State Distribution",
+     "_Measures.Total Orders"
+    ],
+    "f71fb1c565a3156bc86e": [
+     "_Measures.AOV MoM % (Stable)",
+     "_Measures.AOV Trend Color",
+     "_Measures.Average Order Value (AOV)",
+     "_Measures.KPI Trend Color",
+     "_Measures.Orders MoM % (Stable)",
+     "_Measures.Orders Trend Color",
+     "_Measures.Revenue MoM % (Completed Month)"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state_code"
+    },
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_number"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "data_valid_through"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "pipeline_last_run_at"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Customer, Date, Performance Metrics, Product, Sales, System Info, _Data Dictionary and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/02. Logistics & Ops",
+   "unit": "page",
+   "name": "02. Logistics & Ops",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/d1b7af2c9eaf806e9982/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "dim_sellers",
+    "fct_order_items",
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "351fe6ff71e2df6c009b": [
+     "Seller.Seller ID",
+     "Seller.Seller State",
+     "_Measures.Delivery Delay Rate %",
+     "_Measures.Total Orders",
+     "_Measures.Total Revenue"
+    ],
+    "5860846c2faba1b208d1": [
+     "_Measures.Repeat Purchase Rate %"
+    ],
+    "68a6ffbfd188724ce340": [
+     "Date.Month Year",
+     "_Measures.# New Customers",
+     "_Measures.# Repeat Customers",
+     "_Measures.Repeat Purchase Rate %",
+     "_Measures.Title Loyalty"
+    ],
+    "6f0a5ec1ef84244aa83b": [
+     "Product.Product Category",
+     "Seller.Seller ID",
+     "Seller.Seller State",
+     "_Measures.Delivery Delay Rate %",
+     "_Measures.Title Decomp Smart"
+    ],
+    "8660518b870711316dbb": [
+     "_Measures.On-Time Rate %"
+    ],
+    "9b0e1493cbf0566beefc": [
+     "Product.Product Category",
+     "_Data Dictionary.Display Folder"
+    ],
+    "ca591a9471466e040a90": [
+     "Date.Month"
+    ],
+    "d26004afff9ad80b015c": [
+     "Date.Year"
+    ],
+    "dc6fa648f93aae1ff9fb": [
+     "_Measures.Delivery Delay Rate %"
+    ],
+    "e23c483543f27f284572": [
+     "Customer.Customer State"
+    ],
+    "f2355378824d2795260e": [
+     "_Measures.Info - DBT Update",
+     "_Measures.Info - Data Current"
+    ],
+    "fd5ba4d76f29ac788606": [
+     "_Measures.Avg Days to Deliver"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state_code"
+    },
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_number"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "dim_sellers",
+     "column": "seller_id"
+    },
+    {
+     "node": "dim_sellers",
+     "column": "seller_state_code"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "customer_sk"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "delivery_time_days"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "is_delayed"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_sequence_number"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "data_valid_through"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "pipeline_last_run_at"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Customer, Date, Product, Sales, Seller, System Info, _Data Dictionary and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/03. Order Details",
+   "unit": "page",
+   "name": "03. Order Details",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/7879db4210e8f6a6dc47/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "dim_sellers",
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "45bb1e2776d44712c258": [
+     "Date.Year"
+    ],
+    "c67472349aa37bd06b17": [
+     "Product.Product Category",
+     "Sales.Order ID",
+     "Sales.Order Status",
+     "Sales.Transaction Date",
+     "Seller.Seller ID",
+     "Seller.Seller State",
+     "_Measures.Avg Days to Deliver",
+     "_Measures.Total Revenue"
+    ],
+    "page.json": [
+     "Customer.Customer State",
+     "Date.Month Year",
+     "Product.Product Category",
+     "Seller.Seller ID"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state_code"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_number"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "dim_sellers",
+     "column": "seller_id"
+    },
+    {
+     "node": "dim_sellers",
+     "column": "seller_state_code"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "delivery_time_days"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_date_dt"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Customer, Date, Product, Sales, Seller and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/04. Data Audit",
+   "unit": "page",
+   "name": "04. Data Audit",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/0c606b2f0243a8b07dce/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_customers",
+    "dim_date",
+    "dim_products",
+    "fct_order_items",
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "325f842b7ad36e89b22a": [
+     "_Measures.% Orders at Risk"
+    ],
+    "423baef306d111b1e376": [
+     "Product.Quality Issue",
+     "_Measures.Total Products"
+    ],
+    "7b170498912d2adf69de": [
+     "Customer.Customer State"
+    ],
+    "84bcc9f65c81876711ae": [
+     "Product.Product ID",
+     "Product.Quality Issue",
+     "Sales.Order ID",
+     "Sales.Quality Issue",
+     "_Measures.Cost of Poor Quality (Revenue Risk)"
+    ],
+    "8f27d22cfbf7953f6e44": [
+     "_Measures.% Catalog at Risk"
+    ],
+    "a654ae7c86288d2200c9": [
+     "Sales.Quality Issue",
+     "_Measures.Total Orders"
+    ],
+    "ae0ffd7bde23fd4f6181": [
+     "Date.Year"
+    ],
+    "b9b44ed0cf82e3a0a61b": [
+     "Date.Month"
+    ],
+    "bb001afc718bffd1d4ac": [
+     "_Measures.% Revenue at Risk"
+    ],
+    "d679d18b94d2298b26ec": [
+     "_Measures.Info - DBT Update",
+     "_Measures.Info - Data Current"
+    ],
+    "e6dc2eaea6a7ce5fc63b": [
+     "Product.Product Category",
+     "_Data Dictionary.Display Folder"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_state_code"
+    },
+    {
+     "node": "dim_date",
+     "column": "month_name"
+    },
+    {
+     "node": "dim_date",
+     "column": "year_number"
+    },
+    {
+     "node": "dim_products",
+     "column": "is_verified"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_category"
+    },
+    {
+     "node": "dim_products",
+     "column": "product_id"
+    },
+    {
+     "node": "dim_products",
+     "column": "quality_issue_reason"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "quality_issue_reason"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "data_valid_through"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "pipeline_last_run_at"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Customer, Date, Product, Sales, System Info, _Data Dictionary and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/05. Documentation",
+   "unit": "page",
+   "name": "05. Documentation",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/8fd5e2ec1970f703c128/page.json",
+   "line": 1,
+   "nodes": [
+    "meta_project_status"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "20f440668cc1ff27edd1": [
+     "_Data Dictionary.Column/Measure/Relationship"
+    ],
+    "26d7ed4b309ed04cd354": [
+     "_Data Dictionary.Column/Measure/Relationship",
+     "_Data Dictionary.Data Type Format",
+     "_Data Dictionary.Description",
+     "_Data Dictionary.Display Folder",
+     "_Data Dictionary.Expression",
+     "_Data Dictionary.Table",
+     "_Data Dictionary.Type"
+    ],
+    "4dc86d2b8f53fde4bac1": [
+     "_Data Dictionary.Display Folder"
+    ],
+    "73bd37afa1f6c0d43df2": [
+     "_Measures.Info - DBT Update",
+     "_Measures.Info - Data Current"
+    ],
+    "e005e631b0b1ee376d46": [
+     "_Data Dictionary.Type"
+    ],
+    "e943d81b4b1ffe9ec911": [
+     "_Data Dictionary.Table"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "meta_project_status",
+     "column": "data_valid_through"
+    },
+    {
+     "node": "meta_project_status",
+     "column": "pipeline_last_run_at"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) System Info, _Data Dictionary and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/Tooltip_Revenue",
+   "unit": "page",
+   "name": "Tooltip_Revenue",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/fbad645fceea23c1d6ab/page.json",
+   "line": 1,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "32d7ba9fe91c6658caeb": [
+     "_Measures.% Revenue at Risk"
+    ],
+    "9229fd1e6fb2553ac826": [
+     "_Measures.Verified Revenue"
+    ],
+    "df91ae10028d7dae7af7": [
+     "_Measures.Cost of Poor Quality (Revenue Risk)"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "price_brl"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Sales and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/ Tooltip_Orders",
+   "unit": "page",
+   "name": " Tooltip_Orders",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/00664fcc8ef97116026d/page.json",
+   "line": 1,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "53a6b2d29dbb008ca5f4": [
+     "_Measures.Verified Orders"
+    ],
+    "7ee35d0762c13bb24e9f": [
+     "_Measures.% Orders at Risk"
+    ],
+    "f7775b2bc806b99ed800": [
+     "_Measures.Orders at Risk"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "is_verified"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_id"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "order_status"
+    }
+   ],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Sales and their dbt nodes."
+  },
+  {
+   "id": "page:olist_analytics/Tooltip_Loyalty",
+   "unit": "page",
+   "name": "Tooltip_Loyalty",
+   "file": "04_powerbi/src/olist_analytics.Report/definition/pages/906e376808feaf14cb48/page.json",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": "04_powerbi/src/olist_analytics.Report",
+   "semantic_model": "04_powerbi/src/olist_analytics.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "No visual on the page references a model field (each visual.json (query, sort, filters, formatting))."
+  }
+ ]
+}

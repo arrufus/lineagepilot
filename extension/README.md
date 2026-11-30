@@ -2,7 +2,7 @@
 
 See what is upstream and downstream of the model you are editing, and what a change to it would reach, from the dbt artifacts already in your workspace. LineagePilot runs locally: no server, no account, no warehouse connection.
 
-> **What to expect.** What LineagePilot shows is accurate as far as it goes, and it says where it could not tell: anything it cannot check is listed under **Unknowns**, never left out. The Airflow linkage is the part to judge carefully. On 35 task links in 12 repositories it had never seen, it linked 15 correctly and listed 19 of the other 20 as unknown. One was wrong, and it made no link where there was none. See [Airflow](#airflow). The Dagster linkage, new in 0.4.0, made no wrong link on 110 links in 12 repositories it had never seen, but linked only 16: it reads dagster-dbt's own APIs, and lists most of what projects build with their own helpers as unknown. See [Dagster](#dagster).
+> **What to expect.** What LineagePilot shows is accurate as far as it goes, and it says where it could not tell: anything it cannot check is listed under **Unknowns**, never left out. The Airflow linkage is the part to judge carefully. On 35 task links in 12 repositories it had never seen, it linked 15 correctly and listed 19 of the other 20 as unknown. One was wrong, and it made no link where there was none. See [Airflow](#airflow). The Dagster linkage, new in 0.4.0, made no wrong link on 110 links in 12 repositories it had never seen, but linked only 16: it reads dagster-dbt's own APIs, and lists most of what projects build with their own helpers as unknown. See [Dagster](#dagster). The readers of Looker, Lightdash and Power BI are new in 0.5.0. On repositories they had never seen, Looker got 452 of 493 links right, Lightdash 1,565 of 1,722, and Power BI 437 of 646, most of whose misses are in projects on databases it does not read yet. Across the three, 6 links were made where there was none. See [Looker](#looker), [Lightdash](#lightdash) and [Power BI](#power-bi).
 
 ## What you get
 
@@ -11,7 +11,7 @@ See what is upstream and downstream of the model you are editing, and what a cha
 - **Problems**: conformance and PII rules, each linked to its documentation. Results LineagePilot could not check are shown as "Not checked", never as passes. PII findings are *indicators*, from tags, names and lineage, not verified exposure.
 - **Lineage view** in the activity bar: the upstream and downstream of the open file, one level at a time. Click a node to open it.
 - **Pipelines view** in the activity bar, grouped by tool: for Airflow, the DAGs and tasks that run or read the open model, or all of them; for Dagster, the code locations, with their dbt asset definitions, jobs, schedules and the assets that read dbt. Each comes with how sure the link is and why, then what could not be read. Click one to open its file at the line. DAG files and Dagster definitions are only ever parsed, never imported or run. See [Airflow](#airflow) and [Dagster](#dagster).
-- **Consumers view** in the activity bar, grouped by tool: what reads the open model from outside dbt, such as a metric or a dashboard, and which of its columns.
+- **Consumers view** in the activity bar, grouped by tool: what reads the open model from outside dbt, such as a metric, a Looker view, a Lightdash chart or a Power BI report page, and which of its columns. LookML, Lightdash charts and Power BI Projects are only ever parsed. See [Looker](#looker), [Lightdash](#lightdash) and [Power BI](#power-bi).
 - **Lineage graph** (**Show Lineage Graph**, or the graph icon on a node in the Lineage view): the model, or one of its columns, with everything around it to the depth you choose. Filter by kind and tool, highlight by name, and press **+** on a node at the edge to see further. Click a node for its details, its columns and its links, with a preview of its file beside the graph; double-click to open it, or **Impact** to see everything a change could reach. Solid edges are declared in the manifest, dashed ones inferred from SQL. The graph follows your theme and works from the keyboard: Tab to a node, the arrow keys to follow its edges (the view moves along with them), Enter for details, O to open.
 - **Change Impact Review** (**Review Changes**, or the compare icon on the Lineage view): what your branch and working tree change, against the merge-base with the default branch or a base you choose. It shows each changed model and its columns as a diff, then what that reaches, grouped by models, exposures and the dbt semantic layer (down to the metrics whose measures read a changed column), then the pipelines that run them and the consumers that read them, each by tool, then owners, each with how sure it is and what says so, then an **Unknowns** section for everything that could not be checked. **Copy as Markdown** puts it on the clipboard for your pull request; `lineagepilot review` prints the same text for the same inputs. See [Reviewing a change](#reviewing-a-change).
 - **Status bar**: node count and manifest age, or a warning when model files are newer than the manifest.
@@ -44,15 +44,15 @@ The same VSIX works on macOS, Linux and Windows: the language server is pure Pyt
 
 ## Get started
 
-When it is installed, VS Code opens the **Get Started with LineagePilot** walkthrough. Open it again at any time with **Help** › **Welcome**, or **Welcome: Open Walkthrough…** in the Command Palette. It covers Python, your dbt artifacts, the sample project, lineage, the review, and Airflow and Dagster.
+When it is installed, VS Code opens the **Get Started with LineagePilot** walkthrough. Open it again at any time with **Help** › **Welcome**, or **Welcome: Open Walkthrough…** in the Command Palette. It covers Python, your dbt artifacts, the sample project, lineage, the review, Airflow and Dagster, and what reads your models in BI tools.
 
-**No dbt project to hand?** **LineagePilot: Open Sample Project** copies a small project written for LineagePilot to a folder you choose and opens it. It has real dbt 1.12 artifacts, three Airflow DAG files, two Dagster code locations and a prepared change, and needs neither dbt, Airflow nor Dagster:
+**No dbt project to hand?** **LineagePilot: Open Sample Project** copies a small project written for LineagePilot to a folder you choose and opens it. It has real dbt 1.12 artifacts, three Airflow DAG files, two Dagster code locations, LookML, a Lightdash chart, a Power BI Project and a prepared change, and needs neither dbt, Airflow, Dagster nor any BI tool:
 
 1. Trust the folder when VS Code asks. The review needs Git, which Restricted Mode turns off.
-2. Open `models/marts/orders.sql` for the CodeLens, hovers, the Lineage and Pipelines views and the graph.
+2. Open `models/marts/orders.sql` for the CodeLens, hovers, the Lineage, Pipelines and Consumers views and the graph.
 3. In **Source Control**, initialize a repository and commit everything.
 4. **LineagePilot: Apply the Sample Change** renames a column of the mart, and puts the manifest `dbt compile` would write in `target/`.
-5. **LineagePilot: Review Changes** shows what the rename reaches: four models, a dashboard, the metrics and the saved query of the dbt semantic layer, four Airflow tasks, and the Dagster definitions, job and schedule that run the models, with the assets that read them, all with their owners, and three unknowns.
+5. **LineagePilot: Review Changes** shows what the rename reaches: four models, a dashboard, the metrics and the saved query of the dbt semantic layer, four Airflow tasks, the Dagster definitions, job and schedule that run the models, with the assets that read them, and the Looker view and explore, the Lightdash chart, and the Power BI table and report page that read the renamed column, all with their owners, and five unknowns.
 
 The sample's own `README.md` says what each file is for.
 
@@ -97,6 +97,10 @@ The interpreter and dbt executable settings are machine-scoped: a workspace's `.
 | `lineagePilot.baseline.manifestPath` | empty | The manifest **Review Changes** compares columns with. Absolute, or relative to the dbt project. |
 | `lineagePilot.airflow.dagFolders` | `["**/dags"]` | Folders in the workspace that hold Airflow DAG files. `**/dags` finds any folder called `dags`, up to six levels down. A folder that is a link out of the workspace is not read. |
 | `lineagePilot.dagster.paths` | `["."]` | Folders in the workspace that hold Dagster definitions. `.` is the whole workspace. A folder that is a link out of the workspace is not read. See [Dagster](#dagster). |
+| `lineagePilot.looker.paths` | `["."]` | Folders in the workspace that hold LookML. `.` is the whole workspace. Includes are followed only to LookML files found here. See [Looker](#looker). |
+| `lineagePilot.looker.sqlDialect` | empty (the dbt adapter's) | The SQL dialect of the LookML's `sql_table_name` and derived tables. See [Looker](#looker). |
+| `lineagePilot.lightdash.paths` | `["."]` | Folders in the workspace that hold the charts and dashboards `lightdash download` writes. `.` is the whole workspace. See [Lightdash](#lightdash). |
+| `lineagePilot.powerbi.paths` | `["."]` | Folders in the workspace that hold Power BI Projects. `.` is the whole workspace. See [Power BI](#power-bi). |
 | `lineagePilot.trace.server` | `off` | Log the messages to and from the language server. User settings only (in a remote window, the remote machine's). |
 
 ## Airflow
@@ -148,6 +152,88 @@ A job or asset built on something that cannot be read is an unknown too, not lef
 
 `lineagepilot review` and `lineagepilot impact` read Dagster too: `--dagster-path` sets the folders, and `--no-dagster` leaves Dagster out.
 
+## Looker
+
+LineagePilot reads your LookML as text, to work out which views, explores and LookML dashboards read which dbt models and columns. Nothing in it is run, and LineagePilot never connects to Looker. It reads:
+
+- `.lkml` files: views, models, explores and refinements. It also reads LookML dashboards (`.dashboard.lookml`), and `manifest.lkml` for a project's constants and the local projects it imports.
+- `include:`, `extends:`, refinements (`view: +orders`) and `@{constants}` with literal values, as Looker applies them. An include from a project imported with `local_dependency` is followed when that project is in the workspace.
+- A view's table, from the first of these it has:
+  - its `sql_table_name`;
+  - its `derived_table: sql:`;
+  - for a native derived table, the views of its explore;
+  - else the table named like the view, as Looker does.
+
+  `${other_view.SQL_TABLE_NAME}` reads that view's table.
+- A view's fields: dimensions, dimension groups, measures, filters and parameters. They read through `${TABLE}.column`, bare columns, `${field}`, `${view.field}` and a measure's `filters`. A field with no SQL reads the column named like it. A derived table's columns are traced through its SQL, CTEs and subqueries included.
+- Explores, with the views they join, and LookML dashboards, with the fields their elements and filters use.
+
+A table's name is matched to the relations in your dbt manifest. A full name links as `inferred`. A partial name, such as `analytics.orders`, links as `heuristic`, and only when exactly one relation ends with it. A name that matches no relation reads nothing from dbt, and its view is not listed. A field reads a dbt column only if the manifest's docs or the catalog have it: run `dbt docs generate` for column-level links.
+
+SQL is parsed in the dbt project's dialect, from the adapter in its `manifest.json`, because the dialect of Looker's connection is not in the files. Set `lineagePilot.looker.sqlDialect` when Looker reads another database than dbt builds, or when the adapter's dialect reads your SQL wrongly.
+
+What cannot be read is listed as an unknown, at the line that caused it, rather than guessed:
+- Liquid, which Looker fills in when it runs a query. When Liquid stands only for the leading parts of a `sql_table_name`, such as `{{ _user_attributes['schema'] }}.orders`, the rest of the name is still matched as a partial name;
+- a constant that is not literal;
+- an include from a `remote_dependency`;
+- a partial table name that several relations end with;
+- SQL that cannot be parsed. A field whose SQL cannot be read is said to read its view's tables whole;
+- a name the reader cannot find, such as a view, a field or an explore;
+- a file that cannot be parsed, or one over a cap: 2 MB a file, 64 MB of LookML in all, 5,000 files.
+
+Answer them in the [annotation file](#the-annotation-file). **Looks and dashboards saved in the Looker instance are not in the files**, so they are not listed; the review says so whenever it lists Looker.
+
+[corpus/looker/README.md](https://github.com/arrufus/lineagepilot/blob/main/corpus/looker/README.md) says how often the reader gets it right on repositories it had never seen, and why it misses. On 493 links in 10 repositories, 452 were right, and 2 were links where there was none. **Your manifest has one target.** LookML that reads the same models in other databases, such as production while your manifest is built for development, does not match them.
+
+`lineagePilot.looker.paths` sets the folders to look in: by default the whole workspace. Includes are followed only to LookML files found in those folders. `lineagepilot review` and `lineagepilot impact` read LookML too: `--looker-path` sets the folders, `--looker-sql-dialect` the dialect, and `--no-looker` leaves Looker out.
+
+## Lightdash
+
+LineagePilot reads Lightdash from two places, and never connects to it. It reads tables, dimensions, metrics and joins from your dbt manifest's `meta`, as Lightdash builds them. It reads charts and dashboards from the YAML that `lightdash download` writes. It follows **Lightdash 3.240.3**, and reads:
+
+- **Tables.** A dbt model is a Lightdash table when its `meta` or `config.meta`, on the model or a column, sets a Lightdash key (`metrics`, `dimension`, `additional_dimensions` or `joins`), or when a downloaded chart is on it. Lightdash makes every model a table unless your project's settings in Lightdash say otherwise, and those settings are not in the files.
+- **Dimensions and metrics.** A plain dimension is the model's own column. A metric, an additional dimension, or a dimension with SQL of its own reads the columns its SQL names: `${TABLE}.column`, a bare column, `${dimension}`, and `${table.field}` of a joined table. Date and timestamp columns have interval dimensions, such as `order_date_month`, by `meta.dimension.type` or the catalog's type, and `time_intervals`.
+- **Joins** read the models they join, and the columns of their `sql_on`. `meta.explores` adds explores with joins of their own.
+- **Charts** read their dimensions, metrics, filters and sorts, their custom metrics and dimensions, the fields their table calculations name, and their merged queries. **Dashboards** read their chart tiles, the charts that name them, and their filters.
+
+What cannot be read is listed as an unknown, at the line that caused it, rather than guessed:
+- a SQL chart, or a chart on a virtual view;
+- SQL that cannot be read, such as a subquery. The field is said to read its explore's models whole;
+- a field the explore does not have, or a joined model the project does not have;
+- a file whose `version` is not 1, a file that cannot be parsed, or one over a cap: 2 MB a file, 64 MB in all, 10,000 files.
+
+Answer them in the [annotation file](#the-annotation-file). **Charts and dashboards that were not downloaded with `lightdash download` are not in the files**, so they are not listed; the review says so whenever it lists Lightdash. Not read: Lightdash's own YAML models (`type: model`), and the MetricFlow metrics Lightdash turns into its own.
+
+[corpus/lightdash/README.md](https://github.com/arrufus/lineagepilot/blob/main/corpus/lightdash/README.md) says how often the reader gets it right on repositories it had never seen, and why it misses. On 1,722 links in 11 repositories, 1,565 were right, and none was a link where there was none. Metrics and joins were nearly all right. Most misses were models with no Lightdash `meta`, which are not tables here, as above.
+
+`lineagePilot.lightdash.paths` sets the folders to look in: by default the whole workspace, where LineagePilot reads the `.yml` files directly in a folder named `charts` or `dashboards`, but not `*.space.yml` or `*.language.map.yml`. A chart in a subfolder of `charts`, which `lightdash download` can write by space, is not read yet. `lineagepilot review` and `lineagepilot impact` read Lightdash too: `--lightdash-path` sets the folders, and `--no-lightdash` leaves Lightdash out.
+
+## Power BI
+
+LineagePilot reads Power BI Projects (`.pbip`), the folders Power BI Desktop saves a report and its semantic model in. Power Query M is followed step by step and never run. DAX is read only for the names it gives. LineagePilot never connects to the Power BI service. It reads:
+
+- **The semantic model:** each `*.SemanticModel` folder (or `*.Dataset`), as TMDL in `definition/`, or as `model.bim`. That is its tables, columns, measures and partitions.
+- **Where a table's data comes from,** through the navigation of four connectors: `Snowflake.Databases`, `Databricks.Catalogs`, `GoogleBigQuery.Database` and `Sql.Database`. Native SQL in `Value.NativeQuery`, or in `Sql.Database`'s `Query` option, is parsed in the connector's dialect.
+- **The steps after the navigation:** steps that select, remove, rename or retype columns with literal lists; steps that change only rows or values; `Table.Group`'s keys; and a `Table.NestedJoin` that is expanded. Shared queries and other tables' queries are followed too. A Power Query parameter with a literal value is filled in, as `heuristic`, since a deployment can set another value.
+- **Columns and measures:** a data column reads the dbt column its `sourceColumn` names, through those steps. A calculated column, a measure or a calculated table reads what its DAX names: `'Table'[Column]`, `Table[Column]` and `[Measure]`. A table named alone, as in `COUNTROWS(Orders)`, reads its rows, not its columns.
+- **The report:** each `*.Report` folder, as PBIR in `definition/` or the older `report.json`, with the model its `definition.pbir` names by path. Each page reads the fields its visuals and filters use. PBIR is read up to the versions LineagePilot knows, and a newer minor version too.
+
+Tables are matched to your dbt relations as LookML's are: a full name is `inferred`, a partial name that exactly one relation ends with is `heuristic`. A column reads a dbt column only if the manifest's docs or the catalog have it.
+
+What cannot be read is listed as an unknown, at the line that caused it, rather than guessed:
+- a connector other than the four, such as `PostgreSQL.Database`, `AmazonAthena.Databases` or `Trino.Contents`. The unknown names it;
+- M built from a function, or from text joined when it runs, and a parameter with no literal value;
+- a step the reader does not follow, such as one that adds a column. The columns it may change are unknown, and read their table whole;
+- a dataflow, a model built on another model in the service, and a report bound to a model in the service;
+- native SQL that cannot be parsed, a file that cannot be parsed, a PBIR file of a newer major version, and a file over a cap (4 MB for a TMDL or PBIR file, 32 MB for `model.bim` or `report.json`, 64 MB and 20,000 files in all);
+- a `.pbix` file, which is binary: **save it as a Power BI Project (`.pbip`)** to include it.
+
+Answer them in the [annotation file](#the-annotation-file). **Reports in the Power BI service, and models published from `.pbix` files, are not in the files**, so they are not listed; the review says so whenever it lists Power BI. Not read: relationships, roles, perspectives, bookmarks, and the DAX of measures defined in a report.
+
+[corpus/powerbi/README.md](https://github.com/arrufus/lineagepilot/blob/main/corpus/powerbi/README.md) says how often the reader gets it right on repositories it had never seen, and why it misses. The sample is small: 646 links in 11 repositories. 437 were right, and 4 were links where there was none. Most misses were in the three repositories on PostgreSQL, Athena and Trino; without them, 425 of 495 were right.
+
+`lineagePilot.powerbi.paths` sets the folders to look in: by default the whole workspace. Keep a report's folder and its model's folder both in it. `lineagepilot review` and `lineagepilot impact` read Power BI Projects too: `--powerbi-path` sets the folders, and `--no-powerbi` leaves Power BI out.
+
 ## The annotation file
 
 What LineagePilot cannot read, you can declare in `.lineagepilot/lineage.yml` at the root of the dbt project: a path inside a container, what a task does, an unknown you have answered, and what reads your models from outside dbt.
@@ -176,10 +262,11 @@ acknowledged:                     # unknowns you have answered
 - **References** are a dbt node's ID, a table's name (`analytics.facts.gl`), or a model's name when only one model has it. A table found by part of its name is shown as `heuristic`.
 - **A consumer** is shown in the **Consumers** view, the lineage graph, CodeLens and **Review Changes**, under its tool. Start its `id` with the tool (`tableau:`), or give it a `tool:`. A consumer that names only columns is listed only when one of those columns changes; one that names a model is listed whenever the model changes.
 - **What cannot be used**, such as a name that matches no node or a column the model does not list, is shown as an unknown. Problems with the file itself, such as an entry with no `id`, are in the tooltip on **Airflow** in the **Pipelines** view.
+- **A Looker, Lightdash or Power BI consumer** is declared with the ID LineagePilot gives it, such as `looker:dashboard.revenue`, `lightdash:chart.weekly-sales` or `powerbi:table.Sales/Orders`. It takes the place of what the reader found for that ID, or is added if the reader found nothing: what it names is what it reads, and the reader's unknowns about it are answered. The IDs are in the Consumers view's tooltips. `acknowledged` answers any of these readers' unknowns by `file`, or `file` and `line`.
 - **A Dagster task** is declared with `tool: dagster`: its `pipeline_id` is the code location, and its `task_id` the asset or definition. `acknowledged` answers a Dagster unknown by `file` and `line`, by code location (`dag_id`) or by task (`task_id`).
 - **`.lineagepilot/airflow.yml`**, the file's name before 0.3.0, is still read. When both files exist, `lineage.yml` is read, and the status says the other was ignored.
 
-The file is read with the DAG files and the Dagster definitions, and read again whenever it changes.
+The file is read with the DAG files, the Dagster definitions and the BI files, and read again whenever it changes.
 
 ## Custom rules
 
@@ -206,6 +293,7 @@ In the editor:
 - **Refresh dbt Artifacts is unavailable**: the workspace is not trusted, and dbt never runs in Restricted Mode. Otherwise, when dbt is not on `PATH`, set `lineagePilot.dbt.executablePath` in your user settings. On Windows it must point at `dbt.exe`, not a batch file.
 - **The Pipelines view shows nothing under Airflow**: LineagePilot looks in folders called `dags`. Set `lineagePilot.airflow.dagFolders` if yours are elsewhere. DAG files over 2 MB are not read, nor more than 5,000 files. **No task in the DAG files read runs dbt** means it read them and found nothing that runs dbt: see [Airflow](#airflow) for what it understands, and use the [annotation file](#the-annotation-file) for the rest.
 - **The Pipelines view shows nothing under Dagster**: LineagePilot looks in the whole workspace, unless `lineagePilot.dagster.paths` says otherwise, for `defs.yaml` files, `pyproject.toml` files with `[tool.dg]` or `[tool.dagster]`, and Python files that import Dagster. A Dagster definition that no `Definitions` call or defs folder is found to load is shown in a code location named after its file, and the tooltip on **Dagster** says how many are.
+- **The Consumers view shows nothing under Looker, Lightdash or Power BI**: LineagePilot looks in the whole workspace, unless `lineagePilot.looker.paths`, `lineagePilot.lightdash.paths` or `lineagePilot.powerbi.paths` says otherwise. A view, chart or table whose tables are none of your dbt project's relations reads nothing from it and is not listed; the review counts them. Check that the database and schema your BI files name are the ones your manifest's target builds into: LookML that reads production does not match a manifest built for development. A Lightdash model is a table only when its `meta` sets a Lightdash key or a downloaded chart is on it. A Power BI table on a connector other than the four is an unknown, and a `.pbix` file is never read.
 
 In the review:
 
@@ -222,6 +310,8 @@ Open an issue at <https://github.com/arrufus/lineagepilot/issues>. Its forms ask
 - the dbt version and manifest schema, from **Show Status**.
 
 The output and the trace can contain model names, paths and SQL from your project. Read them, and remove anything you cannot share, before you paste them: issues are public.
+
+**A review that changed a decision** has a form of its own: tell us when a row made you hold a merge, fix a dashboard first or ask an owner. LineagePilot counts nothing and sends nothing, so that form is how we learn which parts of the review matter.
 
 **A security problem** does not go in an issue. Report it privately, as [SECURITY.md](https://github.com/arrufus/lineagepilot/blob/main/SECURITY.md) describes.
 

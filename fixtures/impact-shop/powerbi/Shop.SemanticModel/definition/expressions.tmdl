@@ -1,0 +1,4 @@
+expression Region = "EU" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7f3c2a10-5d4e-4b8a-9c21-0e6f5a4b3c2d
+
+	annotation PBI_ResultType = Text

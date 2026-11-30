@@ -157,6 +157,20 @@ def test_remove_edge(graph):
         graph.remove_edge(edge)
 
 
+def test_removing_a_node_takes_its_columns_and_their_edges(graph):
+    """A reader's consumer has columns: a Looker view's fields (task 9.4)."""
+    graph.add_node(Node("looker:view.v", NodeKind.CONSUMER, "v", tool="looker"))
+    graph.add_column(Column("looker:view.v#f", "looker:view.v", "f"))
+    graph.add_edge(EdgeKind.CONSUMES, "looker:view.v#f", "model.p.b#id", PARSED)
+    graph.add_edge(EdgeKind.CONSUMES, "looker:view.v", "model.p.b", PARSED)
+    graph.remove_node("looker:view.v")
+    assert "looker:view.v#f" not in graph.columns and graph.columns_of("looker:view.v") == []
+    assert graph.in_edges("model.p.b#id") == graph.in_edges("model.p.b#id", (EdgeKind.DERIVES,))
+    assert graph.in_edges("model.p.b", (EdgeKind.CONSUMES,)) == []
+    graph.add_node(Node("looker:view.v", NodeKind.CONSUMER, "v", tool="looker"))
+    graph.add_column(Column("looker:view.v#f", "looker:view.v", "f"))  # no duplicate left behind
+
+
 def test_remove_unresolved_by_subject_and_origin(graph):
     from_sql = Unresolved("model.p.b", "x", "r", PARSED)
     from_manifest = Unresolved("model.p.b", "y", "r", MANIFEST)

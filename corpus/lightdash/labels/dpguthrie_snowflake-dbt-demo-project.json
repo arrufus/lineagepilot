@@ -1,0 +1,1080 @@
+{
+ "repo": "dpguthrie/snowflake-dbt-demo-project",
+ "url": "https://github.com/dpguthrie/snowflake-dbt-demo-project",
+ "sha": "8e626c5bf41dd281a1e52b10641bd6ec8b411001",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "."
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "."
+ ],
+ "lightdash_content": [],
+ "out_of_scope": [
+  {
+   "file": "models/metrics/tpch_metrics.yml",
+   "what": "5 legacy dbt metrics (calculation_method/expression, the dbt-labs/metrics package spec). They are not Lightdash meta, and Lightdash 3.240.3 has no code that reads them; not labelled"
+  },
+  {
+   "file": "seeds/",
+   "what": "seeds country_codes and snowflake_contract_rates have YAML columns, so Lightdash compiles them as tables for joins, but a seed never gets an explore; no join uses them; not labelled as tables"
+  },
+  {
+   "file": "packages.yml",
+   "what": "installed packages (dbt_artifacts, the git packages instagram_module and facebook_module, and others) are not committed; their models would become tables but are not in the repository"
+  },
+  {
+   "file": "models/marts/aggregates/exposures.yml",
+   "what": "dbt exposures; Lightdash does not make them into units"
+  },
+  {
+   "file": "analyses/analysis.yml",
+   "what": "a models: entry naming an analysis, which has no model file; it carries no Lightdash meta"
+  },
+  {
+   "file": "prod/manifest.json",
+   "what": "a committed manifest (dbt 1.3.4, July 2023); labels follow the YAML at the pinned commit, whose table columns it matches"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:materialization_incremental",
+   "unit": "table",
+   "name": "materialization_incremental",
+   "file": "models/demo_examples/demo_examples.yml",
+   "line": 4,
+   "nodes": [
+    "materialization_incremental"
+   ],
+   "columns": [
+    "customer_key"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/demo_examples/materialization_incremental.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:use_variables",
+   "unit": "table",
+   "name": "use_variables",
+   "file": "models/demo_examples/demo_examples.yml",
+   "line": 12,
+   "nodes": [
+    "use_variables"
+   ],
+   "columns": [
+    "order_item_key"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/demo_examples/use_variables.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:agg_ship_modes_hardcoded_pivot",
+   "unit": "table",
+   "name": "agg_ship_modes_hardcoded_pivot",
+   "file": "models/marts/aggregates/aggregates.yml",
+   "line": 5,
+   "nodes": [
+    "agg_ship_modes_hardcoded_pivot"
+   ],
+   "columns": [
+    "order_year"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/aggregates/agg_ship_modes_hardcoded_pivot.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:agg_ship_modes_dynamic_pivot",
+   "unit": "table",
+   "name": "agg_ship_modes_dynamic_pivot",
+   "file": "models/marts/aggregates/aggregates.yml",
+   "line": 11,
+   "nodes": [
+    "agg_ship_modes_dynamic_pivot"
+   ],
+   "columns": [
+    "order_year"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/aggregates/agg_ship_modes_dynamic_pivot.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_customers",
+   "unit": "table",
+   "name": "dim_customers",
+   "file": "models/marts/core/core.yml",
+   "line": 4,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    "customer_key",
+    "region",
+    "name",
+    "address",
+    "nation",
+    "phone_number",
+    "account_balance",
+    "market_segment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_customers.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:dim_customers.total_unique_customers",
+   "unit": "metric",
+   "name": "total_unique_customers",
+   "file": "models/marts/core/core.yml",
+   "line": 14,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count) on column customer_key, no sql, so it aggregates the column's dimension sql; reads dim_customers.customer_key"
+  },
+  {
+   "id": "join:dim_customers.stg_tpch_customers",
+   "unit": "join",
+   "name": "stg_tpch_customers",
+   "file": "models/marts/core/core.yml",
+   "line": 36,
+   "nodes": [
+    "dim_customers",
+    "stg_tpch_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_key"
+    },
+    {
+     "node": "stg_tpch_customers",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_customers: joins stg_tpch_customers; sql_on reads dim_customers.customer_key, stg_tpch_customers.customer_key"
+  },
+  {
+   "id": "join:dim_customers.stg_tpch_nations",
+   "unit": "join",
+   "name": "stg_tpch_nations",
+   "file": "models/marts/core/core.yml",
+   "line": 38,
+   "nodes": [
+    "dim_customers",
+    "stg_tpch_nations"
+   ],
+   "columns": [
+    {
+     "node": "stg_tpch_customers",
+     "column": "nation_key"
+    },
+    {
+     "node": "stg_tpch_nations",
+     "column": "nation_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_customers: joins stg_tpch_nations; sql_on reads stg_tpch_customers.nation_key, stg_tpch_nations.nation_key; stg_tpch_customers is another table of the explore, so it is in columns but not in nodes"
+  },
+  {
+   "id": "table:dim_parts",
+   "unit": "table",
+   "name": "dim_parts",
+   "file": "models/marts/core/core.yml",
+   "line": 41,
+   "nodes": [
+    "dim_parts"
+   ],
+   "columns": [
+    "part_key",
+    "manufacturer",
+    "name",
+    "brand",
+    "type",
+    "size",
+    "container",
+    "retail_price"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_parts.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_suppliers",
+   "unit": "table",
+   "name": "dim_suppliers",
+   "file": "models/marts/core/core.yml",
+   "line": 64,
+   "nodes": [
+    "dim_suppliers"
+   ],
+   "columns": [
+    "supplier_key",
+    "supplier_name",
+    "supplier_address",
+    "nation",
+    "region",
+    "phone_number",
+    "account_balance"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/dim_suppliers.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "join:dim_suppliers.stg_tpch_suppliers",
+   "unit": "join",
+   "name": "stg_tpch_suppliers",
+   "file": "models/marts/core/core.yml",
+   "line": 86,
+   "nodes": [
+    "dim_suppliers",
+    "stg_tpch_suppliers"
+   ],
+   "columns": [
+    {
+     "node": "dim_suppliers",
+     "column": "supplier_key"
+    },
+    {
+     "node": "stg_tpch_suppliers",
+     "column": "supplier_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on dim_suppliers: joins stg_tpch_suppliers; sql_on reads dim_suppliers.supplier_key, stg_tpch_suppliers.supplier_key"
+  },
+  {
+   "id": "table:fct_order_items",
+   "unit": "table",
+   "name": "fct_order_items",
+   "file": "models/marts/core/core.yml",
+   "line": 89,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    "order_item_key",
+    "order_key",
+    "order_date",
+    "customer_key",
+    "part_key",
+    "supplier_key",
+    "order_item_status_code",
+    "return_flag",
+    "line_number",
+    "ship_date",
+    "commit_date",
+    "receipt_date",
+    "ship_mode",
+    "supplier_cost",
+    "base_price",
+    "discount_percentage",
+    "discounted_price",
+    "tax_rate",
+    "order_item_count",
+    "quantity",
+    "gross_item_sales_amount",
+    "discounted_item_sales_amount",
+    "item_discount_amount",
+    "item_tax_amount",
+    "net_item_sales_amount"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/fct_order_items.sql, enabled and not ephemeral, with 25 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_order_items.items_in_order",
+   "unit": "metric",
+   "name": "items_in_order",
+   "file": "models/marts/core/core.yml",
+   "line": 101,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "order_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column order_key, no sql, so it aggregates the column's dimension sql; reads fct_order_items.order_key"
+  },
+  {
+   "id": "metric:fct_order_items.total_revenue",
+   "unit": "metric",
+   "name": "total_revenue",
+   "file": "models/marts/core/core.yml",
+   "line": 143,
+   "nodes": [
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "gross_item_sales_amount"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column gross_item_sales_amount, no sql, so it aggregates the column's dimension sql; reads fct_order_items.gross_item_sales_amount"
+  },
+  {
+   "id": "join:fct_order_items.dim_customers",
+   "unit": "join",
+   "name": "dim_customers",
+   "file": "models/marts/core/core.yml",
+   "line": 160,
+   "nodes": [
+    "dim_customers",
+    "fct_order_items"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_key"
+    },
+    {
+     "node": "fct_order_items",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_order_items: joins dim_customers; sql_on reads dim_customers.customer_key, fct_order_items.customer_key"
+  },
+  {
+   "id": "join:fct_order_items.stg_tpch_suppliers",
+   "unit": "join",
+   "name": "stg_tpch_suppliers",
+   "file": "models/marts/core/core.yml",
+   "line": 162,
+   "nodes": [
+    "fct_order_items",
+    "stg_tpch_suppliers"
+   ],
+   "columns": [
+    {
+     "node": "fct_order_items",
+     "column": "supplier_key"
+    },
+    {
+     "node": "stg_tpch_suppliers",
+     "column": "supplier_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_order_items: joins stg_tpch_suppliers; sql_on reads fct_order_items.supplier_key, stg_tpch_suppliers.supplier_key"
+  },
+  {
+   "id": "table:fct_orders",
+   "unit": "table",
+   "name": "fct_orders",
+   "file": "models/marts/core/core.yml",
+   "line": 165,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    "order_key",
+    "customer_key",
+    "order_date",
+    "status_code",
+    "priority_code",
+    "clerk_name",
+    "ship_priority",
+    "order_count",
+    "gross_item_sales_amount",
+    "item_discount_amount",
+    "item_tax_amount",
+    "net_item_sales_amount"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/core/fct_orders.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:fct_orders.total_orders",
+   "unit": "metric",
+   "name": "total_orders",
+   "file": "models/marts/core/core.yml",
+   "line": 175,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "order_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column order_key, no sql, so it aggregates the column's dimension sql; reads fct_orders.order_key"
+  },
+  {
+   "id": "metric:fct_orders.total_unique_customers",
+   "unit": "metric",
+   "name": "total_unique_customers",
+   "file": "models/marts/core/core.yml",
+   "line": 186,
+   "nodes": [
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "fct_orders",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column customer_key, no sql, so it aggregates the column's dimension sql; reads fct_orders.customer_key"
+  },
+  {
+   "id": "join:fct_orders.dim_customers",
+   "unit": "join",
+   "name": "dim_customers",
+   "file": "models/marts/core/core.yml",
+   "line": 210,
+   "nodes": [
+    "dim_customers",
+    "fct_orders"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_key"
+    },
+    {
+     "node": "fct_orders",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_orders: joins dim_customers; sql_on reads dim_customers.customer_key, fct_orders.customer_key"
+  },
+  {
+   "id": "table:order_items",
+   "unit": "table",
+   "name": "order_items",
+   "file": "models/marts/intermediate/intermediate.yml",
+   "line": 4,
+   "nodes": [
+    "order_items"
+   ],
+   "columns": [
+    "order_item_key",
+    "order_key",
+    "customer_key",
+    "part_key",
+    "supplier_key",
+    "order_date",
+    "order_status_code",
+    "return_flag",
+    "line_number",
+    "order_item_status_code",
+    "ship_date",
+    "commit_date",
+    "receipt_date",
+    "ship_mode",
+    "extended_price",
+    "quantity",
+    "base_price",
+    "discount_percentage",
+    "discounted_price",
+    "gross_item_sales_amount",
+    "discounted_item_sales_amount",
+    "item_discount_amount",
+    "tax_rate",
+    "item_tax_amount",
+    "net_item_sales_amount"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/intermediate/order_items.sql, enabled and not ephemeral, with 25 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:part_suppliers",
+   "unit": "table",
+   "name": "part_suppliers",
+   "file": "models/marts/intermediate/intermediate.yml",
+   "line": 63,
+   "nodes": [
+    "part_suppliers"
+   ],
+   "columns": [
+    "part_supplier_key",
+    "part_key",
+    "part_name",
+    "manufacturer",
+    "brand",
+    "part_type",
+    "part_size",
+    "container",
+    "retail_price",
+    "supplier_key",
+    "supplier_name",
+    "supplier_address",
+    "phone_number",
+    "account_balance",
+    "nation_key",
+    "available_quantity",
+    "cost"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/intermediate/part_suppliers.sql, enabled and not ephemeral, with 17 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:int_segment__pages",
+   "unit": "table",
+   "name": "int_segment__pages",
+   "file": "models/marts/marketing/_models.yml",
+   "line": 4,
+   "nodes": [
+    "int_segment__pages"
+   ],
+   "columns": [
+    "anonymous_id",
+    "context_locale",
+    "context_page_referrer",
+    "url",
+    "uuid_ts",
+    "context_library_name",
+    "context_library_version",
+    "id",
+    "received_at",
+    "title",
+    "context_page_title",
+    "path",
+    "referrer",
+    "timestamp",
+    "original_timestamp",
+    "sent_at",
+    "context_ip",
+    "context_page_path",
+    "context_page_url",
+    "context_user_agent",
+    "src",
+    "device",
+    "device_category",
+    "page_url_host",
+    "referrer_host"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/marketing/int_segment__pages.sql, enabled and not ephemeral, with 25 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:int_segment__pages.number_of_unique_users",
+   "unit": "metric",
+   "name": "number_of_unique_users",
+   "file": "models/marts/marketing/_models.yml",
+   "line": 12,
+   "nodes": [
+    "int_segment__pages"
+   ],
+   "columns": [
+    {
+     "node": "int_segment__pages",
+     "column": "anonymous_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column anonymous_id, no sql, so it aggregates the column's dimension sql; reads int_segment__pages.anonymous_id"
+  },
+  {
+   "id": "metric:int_segment__pages.total_page_views",
+   "unit": "metric",
+   "name": "total_page_views",
+   "file": "models/marts/marketing/_models.yml",
+   "line": 50,
+   "nodes": [
+    "int_segment__pages"
+   ],
+   "columns": [
+    {
+     "node": "int_segment__pages",
+     "column": "id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column id, no sql, so it aggregates the column's dimension sql; reads int_segment__pages.id"
+  },
+  {
+   "id": "table:int_segment__tracks",
+   "unit": "table",
+   "name": "int_segment__tracks",
+   "file": "models/marts/marketing/_models.yml",
+   "line": 138,
+   "nodes": [
+    "int_segment__tracks"
+   ],
+   "columns": [
+    "event_text",
+    "context_library_version",
+    "context_page_referrer",
+    "context_page_url",
+    "event",
+    "context_ip",
+    "context_page_path",
+    "context_page_title",
+    "received_at",
+    "sent_at",
+    "timestamp",
+    "uuid_ts",
+    "context_locale",
+    "context_user_agent",
+    "id g",
+    "original_timestamp",
+    "anonymous_id",
+    "context_library_name",
+    "src"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/marketing/int_segment__tracks.sql, enabled and not ephemeral, with 19 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_tpch_customers",
+   "unit": "table",
+   "name": "stg_tpch_customers",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 4,
+   "nodes": [
+    "stg_tpch_customers"
+   ],
+   "columns": [
+    "customer_key",
+    "name",
+    "address",
+    "nation_key",
+    "phone_number",
+    "account_balance",
+    "market_segment",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_customers.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "join:stg_tpch_customers.stg_tpch_nations",
+   "unit": "join",
+   "name": "stg_tpch_nations",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 28,
+   "nodes": [
+    "stg_tpch_customers",
+    "stg_tpch_nations"
+   ],
+   "columns": [
+    {
+     "node": "stg_tpch_customers",
+     "column": "nation_key"
+    },
+    {
+     "node": "stg_tpch_nations",
+     "column": "nation_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on stg_tpch_customers: joins stg_tpch_nations; sql_on reads stg_tpch_customers.nation_key, stg_tpch_nations.nation_key"
+  },
+  {
+   "id": "table:stg_tpch_line_items",
+   "unit": "table",
+   "name": "stg_tpch_line_items",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 31,
+   "nodes": [
+    "stg_tpch_line_items"
+   ],
+   "columns": [
+    "order_item_key",
+    "order_key",
+    "part_key",
+    "supplier_key",
+    "line_number",
+    "quantity",
+    "extended_price",
+    "discount_percentage",
+    "tax_rate",
+    "return_flag",
+    "status_code",
+    "ship_date",
+    "commit_date",
+    "receipt_date",
+    "ship_instructions",
+    "ship_mode",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_line_items.sql, enabled and not ephemeral, with 17 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_tpch_nations",
+   "unit": "table",
+   "name": "stg_tpch_nations",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 72,
+   "nodes": [
+    "stg_tpch_nations"
+   ],
+   "columns": [
+    "nation_key",
+    "name",
+    "region_key",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_nations.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "join:stg_tpch_nations.stg_tpch_regions",
+   "unit": "join",
+   "name": "stg_tpch_regions",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 88,
+   "nodes": [
+    "stg_tpch_nations",
+    "stg_tpch_regions"
+   ],
+   "columns": [
+    {
+     "node": "stg_tpch_nations",
+     "column": "region_key"
+    },
+    {
+     "node": "stg_tpch_regions",
+     "column": "region_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on stg_tpch_nations: joins stg_tpch_regions; sql_on reads stg_tpch_nations.region_key, stg_tpch_regions.region_key"
+  },
+  {
+   "id": "table:stg_tpch_orders",
+   "unit": "table",
+   "name": "stg_tpch_orders",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 91,
+   "nodes": [
+    "stg_tpch_orders"
+   ],
+   "columns": [
+    "order_key",
+    "customer_key",
+    "status_code",
+    "total_price",
+    "order_date",
+    "priority_code",
+    "clerk_name",
+    "ship_priority",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_orders.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_tpch_part_suppliers",
+   "unit": "table",
+   "name": "stg_tpch_part_suppliers",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 116,
+   "nodes": [
+    "stg_tpch_part_suppliers"
+   ],
+   "columns": [
+    "part_supplier_key",
+    "part_key",
+    "supplier_key",
+    "available_quantity",
+    "cost",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_part_suppliers.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "join:stg_tpch_part_suppliers.stg_tpch_suppliers",
+   "unit": "join",
+   "name": "stg_tpch_suppliers",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 136,
+   "nodes": [
+    "stg_tpch_part_suppliers",
+    "stg_tpch_suppliers"
+   ],
+   "columns": [
+    {
+     "node": "stg_tpch_part_suppliers",
+     "column": "supplier_key"
+    },
+    {
+     "node": "stg_tpch_suppliers",
+     "column": "supplier_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on stg_tpch_part_suppliers: joins stg_tpch_suppliers; sql_on reads stg_tpch_part_suppliers.supplier_key, stg_tpch_suppliers.supplier_key"
+  },
+  {
+   "id": "table:stg_tpch_parts",
+   "unit": "table",
+   "name": "stg_tpch_parts",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 139,
+   "nodes": [
+    "stg_tpch_parts"
+   ],
+   "columns": [
+    "part_key",
+    "name",
+    "manufacturer",
+    "brand",
+    "type",
+    "size",
+    "container",
+    "retail_price",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_parts.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_tpch_regions",
+   "unit": "table",
+   "name": "stg_tpch_regions",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 164,
+   "nodes": [
+    "stg_tpch_regions"
+   ],
+   "columns": [
+    "region_key",
+    "name",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_regions.sql, enabled and not ephemeral, with 3 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:stg_tpch_suppliers",
+   "unit": "table",
+   "name": "stg_tpch_suppliers",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 177,
+   "nodes": [
+    "stg_tpch_suppliers"
+   ],
+   "columns": [
+    "supplier_key",
+    "supplier_name",
+    "supplier_address",
+    "nation_key",
+    "phone_number",
+    "account_balance",
+    "comment"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/tpch/stg_tpch_suppliers.sql, enabled and not ephemeral, with 7 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "join:stg_tpch_suppliers.stg_tpch_nations",
+   "unit": "join",
+   "name": "stg_tpch_nations",
+   "file": "models/staging/tpch/_tpch__models.yml",
+   "line": 199,
+   "nodes": [
+    "stg_tpch_nations",
+    "stg_tpch_suppliers"
+   ],
+   "columns": [
+    {
+     "node": "stg_tpch_nations",
+     "column": "nation_key"
+    },
+    {
+     "node": "stg_tpch_suppliers",
+     "column": "nation_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on stg_tpch_suppliers: joins stg_tpch_nations; sql_on reads stg_tpch_nations.nation_key, stg_tpch_suppliers.nation_key"
+  },
+  {
+   "id": "table:all_days",
+   "unit": "table",
+   "name": "all_days",
+   "file": "models/utils/utils.yml",
+   "line": 4,
+   "nodes": [
+    "all_days"
+   ],
+   "columns": [
+    "date_day"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/utils/all_days.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  }
+ ]
+}

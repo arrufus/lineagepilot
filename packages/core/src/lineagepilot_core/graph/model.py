@@ -54,6 +54,9 @@ TOOL_KINDS = PIPELINE_KINDS | {NodeKind.CONSUMER}
 
 AIRFLOW = "airflow"
 DAGSTER = "dagster"
+LOOKER = "looker"
+LIGHTDASH = "lightdash"
+POWERBI = "powerbi"
 # How protocol 1 wrote an Airflow DAG and task, before the generic kinds (task 7.5). A protocol 1
 # client still gets these, lineage/airflow always does, and they name the review's Airflow rows
 # until its sections are by tool (task 7.7).
@@ -99,6 +102,9 @@ class Origin(str, Enum):
     DAG_STATIC = "dag_static"
     ANNOTATION = "annotation"
     DAGSTER_DEFS = "dagster_defs"
+    LOOKML = "lookml"
+    LIGHTDASH = "lightdash"
+    POWERBI_PROJECT = "powerbi_project"
 
 
 class Confidence(str, Enum):
@@ -278,6 +284,8 @@ class ReaderSummary:
     unknowns: int = 0
     opaque_tasks: int = 0
     problems: tuple[str, ...] = ()
+    # Consumers whose tables are none of this dbt project's: counted, not listed (task 9.3)
+    unlinked: int = 0
 
 
 class GraphError(ValueError):
@@ -315,6 +323,10 @@ class MetadataGraph:
         self.consumer_lineage: dict[str, ColumnLineageStatus] = {}
         # What each reader's last scan found, by tool. Not part of a snapshot.
         self.readers: dict[str, AirflowSummary | ReaderSummary] = {}
+        # Where impact lists an unknown that is not only about its subject: None for every
+        # impact, as for an unknown that may hide a read of anything; or the nodes whose impact
+        # lists it, as well as its subject's (task 9.3). Set by readers; not part of a snapshot.
+        self.unknown_scope: dict[Unresolved, frozenset[str] | None] = {}
 
     @property
     def airflow(self) -> AirflowSummary | None:
@@ -404,19 +416,26 @@ class MetadataGraph:
         self._in[edge.downstream].remove(edge)
 
     def remove_node(self, node_id: str) -> None:
-        """Remove a node, with its edges. Its columns must be gone first."""
+        """Remove a node, with its columns and every edge of either (a reader's consumer has
+        columns: a Looker view's fields, task 9.4)."""
         node = self.nodes.pop(node_id)
-        for edge in (*self._out.pop(node_id, ()), *self._in.pop(node_id, ())):
-            key = (edge.kind, edge.upstream, edge.downstream)
-            self._evidence.pop(key, None)
-            if self._edges.pop(key, None) is not None:
-                other = edge.downstream if edge.upstream == node_id else edge.upstream
-                for side in (self._in, self._out):
-                    if other in side and edge in side[other]:
-                        side[other].remove(edge)
+        for column_id in self._columns_by_node.pop(node_id, ()):
+            self.columns.pop(column_id, None)
+            self._drop_edges(column_id)
+        self._drop_edges(node_id)
         for path in (node.file_path, node.patch_path):
             if path:
                 self._files[_normalise_path(path)].discard(node_id)
+
+    def _drop_edges(self, ref: str) -> None:
+        for edge in (*self._out.pop(ref, ()), *self._in.pop(ref, ())):
+            key = (edge.kind, edge.upstream, edge.downstream)
+            self._evidence.pop(key, None)
+            if self._edges.pop(key, None) is not None:
+                other = edge.downstream if edge.upstream == ref else edge.upstream
+                for side in (self._in, self._out):
+                    if other in side and edge in side[other]:
+                        side[other].remove(edge)
 
     def remove_unresolved(self, subjects: Iterable[str], origin: Origin | None = None) -> None:
         """Drop the unresolved records of these subjects, optionally only from one origin."""

@@ -55,7 +55,8 @@ suite('acceptance: rename a mart column', () => {
     review = await until('the review of the rename', 90_000, async () => {
       const latest = panel.latest;
       // Every reader analysed: a review taken while one is still reading says it was not
-      if (latest?.pipelines?.length && latest.pipelines.every((r) => r.analysed) && latest.changedNodes.some((n) => n.columns.removed.length > 0)) {
+      const read = (summaries: ReviewResult['pipelines']) => !!summaries?.length && summaries.every((r) => r.analysed);
+      if (read(latest?.pipelines) && read(latest?.consumers) && latest!.changedNodes.some((n) => n.columns.removed.length > 0)) {
         return latest;
       }
       await panel.run();
@@ -170,6 +171,47 @@ suite('acceptance: rename a mart column', () => {
     assert.match(unknown?.reason ?? '', /^dagster\/operations\/definitions\.py:42: snapshots\(\) runs dbt from Python/);
   });
 
+  // The Phase 9 exit: a LookML view and explore, a Power BI Project model and report, and a
+  // Lightdash chart, all on the mart. Renaming its column lists the dimension, the Power BI column
+  // and page, and the chart (task 9.9)
+  test('the review lists the BI consumers that read the renamed column, field by field', () => {
+    assert.deepEqual(review.consumers?.map((r) => [r.tool, r.analysed]), [['lightdash', true], ['looker', true], ['powerbi', true]]);
+    const rows = new Map(review.impacted.filter((n) => n.kind === 'consumer').map((n) => [n.id, n]));
+    const view = rows.get('looker:view.orders');
+    assert.deepEqual([view?.subkind, view?.reach, view?.columns], ['view', 'column', ['order_total', 'revenue']]);
+    assert.equal(rows.get('looker:explore.shop.orders')?.subkind, 'explore');
+    const table = rows.get('powerbi:table.Shop/Orders');
+    assert.deepEqual([table?.reach, table?.columns], ['column', ['Order Total', 'Revenue']]);
+    const page = rows.get('powerbi:page.Shop/a1b2c3d4e5f6a7b8c9d0');
+    assert.deepEqual([page?.name, page?.subkind, page?.reach, page?.columns], ['Revenue', 'page', 'column', ['Revenue']]);
+    const chart = rows.get('lightdash:chart.revenue-by-customer');
+    assert.deepEqual([chart?.reach, chart?.columns], ['column', ['order_total']]);
+    assert.match(review.markdown, /#### Looker \(2\)/);
+    assert.match(review.markdown, /\| `Revenue` \(page\) \| Field `Revenue` \| inferred \|/);
+    assert.match(review.markdown, /Reports in the Power BI service, and models published from \.pbix files/);
+  });
+
+  test('a Liquid-templated view and a parameterised M query are unknowns', () => {
+    const liquid = review.unknowns.find((u) => u.subject === 'looker:view.regional_orders');
+    assert.equal(liquid?.reference, 'Liquid');
+    assert.match(liquid?.reason ?? '', /^looker\/regional_orders\.view\.lkml:5: /);
+    const query = review.unknowns.find((u) => u.subject === 'powerbi:table.Shop/Targets');
+    assert.equal(query?.reference, 'value not known');
+    assert.match(query?.reason ?? '', /Targets\.tmdl:16: the step calls Text\.Lower/);
+  });
+
+  test('the Consumers view lists what reads the mart, by tool', async () => {
+    const { consumersTree } = await api();
+    // Without showing the file: an editor in the review's column would hide the review, and a
+    // hidden review does not run again, which the tests after this one need
+    await consumersTree.showFile(vscode.Uri.file(path.join(root(), 'models', 'marts', 'orders.sql')));
+    const tools = await until('the tools that read the mart', 30_000, () => {
+      const labels = consumersTree.items.filter((item) => item.type === 'tool').map((item) => consumersTree.getTreeItem(item).label);
+      return labels.length >= 4 ? labels : undefined;
+    });
+    assert.deepEqual(tools, ['dbt semantic layer', 'Lightdash', 'Looker', 'Power BI']);
+  });
+
   test('the task opens in its DAG file, at its line', async () => {
     const location = review.locations['airflow:daily_marts.marts'];
     await panel.handle({ type: 'openFile', location });
@@ -218,8 +260,9 @@ suite('acceptance: rename a mart column', () => {
       const found = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', orders);
       return found?.find((lens) => /Airflow \d+/.test(lens.command?.title ?? ''));
     });
-    // Several tools' tasks are counted together, by tool (task 7.6)
+    // Several tools' tasks are counted together, by tool (task 7.6), and so are consumers (task 9.9)
     assert.match(lenses.command?.title ?? '', /\d+ tasks \(Airflow \d+, Dagster \d+\)|\d+ tasks \(Dagster \d+, Airflow \d+\)/);
+    assert.match(lenses.command?.title ?? '', /\d+ consumers \((?=.*Looker \d+)(?=.*Lightdash \d+)(?=.*Power BI \d+)[^)]*\)/);
   });
 
   test('Copy as Markdown gives the review, ready for a pull request', async () => {
@@ -228,7 +271,9 @@ suite('acceptance: rename a mart column', () => {
     assert.equal(text, review.markdown);
     assert.match(text, /Removed: `order_total`/);
     assert.match(text, /\| `customer_revenue` \| Column `lifetime_value` \| inferred \| compiled SQL, from `orders\.order_total` \| `growth-analytics` \|/);
-    assert.match(text, /### Unknowns \(3\)/);
+    // The model that cannot be parsed, the DAG made in a loop, the Dagster asset that runs dbt,
+    // the Liquid view and the M query (task 9.9)
+    assert.match(text, /### Unknowns \(5\)/);
   });
 
   // Through VS Code's own file watchers, not a simulated event: the demo script relies on these

@@ -8,6 +8,8 @@ The file is read as JSON text with a size cap; nothing in it is executed.
 from __future__ import annotations
 
 import json
+import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,11 @@ from lineagepilot_core.readers.common.safe_io import (
 
 # As for the index: only stops a crafted file from exhausting memory
 DEFAULT_MANIFEST_CAP = 1 << 30
+# ``adapter_type`` reads a manifest in pieces of this size, and decodes the metadata from a window
+# of at most this size where it starts: dbt writes it first, or, sorted, after the macros
+_PIECE = 8 << 20
+_METADATA_WINDOW = 1 << 20
+_METADATA = re.compile(rb'"metadata"\s*:\s*\{')
 
 
 class ManifestError(Exception):
@@ -205,6 +212,49 @@ def load_manifest(
     except (OSError, ValueError) as exc:
         raise ManifestError(f"cannot read the manifest: {type(exc).__name__}") from exc
     return manifest_from_dict(data, path=path)
+
+
+def adapter_type(path: str | Path | None, size_cap: int = DEFAULT_MANIFEST_CAP) -> str | None:
+    """The manifest's ``metadata.adapter_type``, without decoding the whole file: a reader that
+    needs only this finds the metadata, which is small, and decodes just that. None if it is not
+    there."""
+    if path is None or not is_regular_file(str(path)):
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(str(path), flags)
+        with os.fdopen(fd, "rb") as f:
+            return _adapter_type(f, size_cap)
+    except (OSError, ValueError):
+        return None
+
+
+def _adapter_type(f: Any, size_cap: int) -> str | None:
+    """The first ``"metadata": {…}`` that is a manifest's, with its schema version: a node's
+    ``meta`` may hold a key of that name too."""
+    done = 0
+    carry = b""
+    while done < size_cap:
+        piece = f.read(_PIECE)
+        if not piece:
+            return None
+        text = carry + piece
+        base = done - len(carry)
+        done += len(piece)
+        for found in _METADATA.finditer(text):
+            f.seek(base + found.end() - 1)
+            window = f.read(_METADATA_WINDOW).decode("utf-8", errors="replace")
+            f.seek(done)
+            try:
+                metadata, _ = json.JSONDecoder().raw_decode(window)
+            except ValueError:  # cut off, or not JSON
+                continue
+            if isinstance(metadata, dict) and "dbt_schema_version" in metadata:
+                value = metadata.get("adapter_type")
+                return value if isinstance(value, str) and value else None
+        # A match cut in two by the piece's end is found in the next
+        carry = text[-64:]
+    return None
 
 
 def load_dbt_ls_file(

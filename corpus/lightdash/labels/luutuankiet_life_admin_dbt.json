@@ -1,0 +1,4014 @@
+{
+ "repo": "luutuankiet/life_admin_dbt",
+ "url": "https://github.com/luutuankiet/life_admin_dbt",
+ "sha": "1578daf02827394d1d948361c07339ee5ceb8f37",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "."
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "."
+ ],
+ "lightdash_content": [
+  "lightdash/charts",
+  "lightdash/dashboards"
+ ],
+ "out_of_scope": [
+  {
+   "file": "models/lightdash_exposures.yml",
+   "what": "dbt exposures written by `lightdash generate-exposures`; they describe charts and dashboards but are not units"
+  },
+  {
+   "file": "grafana/",
+   "what": "Grafana dashboards, not Lightdash"
+  },
+  {
+   "file": "models/raw/",
+   "what": "models enabled only when target.name == 'load_raw'; disabled for Lightdash (target prod); none has Lightdash meta"
+  },
+  {
+   "file": "models/intermediate/",
+   "what": "files renamed to .sql.txt and .yaml.txt, which dbt does not read"
+  },
+  {
+   "file": "packages.yml",
+   "what": "installed packages are not committed"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:fct_tasks",
+   "unit": "table",
+   "name": "fct_tasks",
+   "file": "models/marts/marts.yml",
+   "line": 3,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [
+    "childids",
+    "column_id",
+    "completed_time",
+    "due_date",
+    "etag",
+    "gtd_work_type",
+    "is_allday",
+    "kind",
+    "parent_id",
+    "priority",
+    "project_id",
+    "reminders",
+    "repeat_flag",
+    "sort_order",
+    "start_date",
+    "status",
+    "tags",
+    "task_id",
+    "timezone",
+    "title",
+    "updated_time"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_tasks.sql, enabled and not ephemeral, with 21 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "dimension:fct_tasks.url_metadata",
+   "unit": "dimension",
+   "name": "url_metadata",
+   "file": "models/marts/marts.yml",
+   "line": 188,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column task_id; its sql reads dim_folders.folder_id, dim_projects.project_id, fct_tasks.task_id"
+  },
+  {
+   "id": "dimension:fct_tasks.dynamic_grain_url",
+   "unit": "dimension",
+   "name": "dynamic_grain_url",
+   "file": "models/marts/marts.yml",
+   "line": 209,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column task_id; its sql reads dim_folders.folder_id, dim_projects.project_id, fct_tasks.task_id"
+  },
+  {
+   "id": "dimension:fct_tasks.dynamic_parent_grain_url",
+   "unit": "dimension",
+   "name": "dynamic_parent_grain_url",
+   "file": "models/marts/marts.yml",
+   "line": 216,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column task_id; its sql reads dim_folders.folder_id, dim_projects.project_id, fct_tasks.task_id"
+  },
+  {
+   "id": "dimension:fct_tasks.dimension_grain",
+   "unit": "dimension",
+   "name": "dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 258,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "title"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders.folder_name, dim_projects.project_name, fct_tasks.title"
+  },
+  {
+   "id": "dimension:fct_tasks.formatted_dimension_grain",
+   "unit": "dimension",
+   "name": "formatted_dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 275,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "title"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders.folder_name, dim_projects.project_name, fct_tasks.title"
+  },
+  {
+   "id": "dimension:fct_tasks.parent_dimension_grain",
+   "unit": "dimension",
+   "name": "parent_dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 294,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders.folder_name, dim_projects.project_name"
+  },
+  {
+   "id": "dimension:fct_tasks.formatted_parent_dimension_grain",
+   "unit": "dimension",
+   "name": "formatted_parent_dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 311,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders.folder_name, dim_projects.project_name"
+  },
+  {
+   "id": "metric:fct_tasks.total_task_instances",
+   "unit": "metric",
+   "name": "total_task_instances",
+   "file": "models/marts/marts.yml",
+   "line": 404,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count); reads fct_tasks.task_id"
+  },
+  {
+   "id": "metric:fct_tasks.completed_tasks",
+   "unit": "metric",
+   "name": "completed_tasks",
+   "file": "models/marts/marts.yml",
+   "line": 409,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks",
+     "column": "status"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads fct_tasks.status, fct_tasks.task_id"
+  },
+  {
+   "id": "metric:fct_tasks.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 414,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "dim_tags",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    {
+     "node": "dim_tags",
+     "column": "tag_id"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_folders.folder_id, dim_projects.project_id, dim_tags.tag_id, fct_tasks.task_id"
+  },
+  {
+   "id": "metric:fct_tasks.overdue_tasks",
+   "unit": "metric",
+   "name": "overdue_tasks",
+   "file": "models/marts/marts.yml",
+   "line": 427,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "status"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads fct_tasks.due_date, fct_tasks.status, fct_tasks.task_id"
+  },
+  {
+   "id": "metric:fct_tasks.completion_rate",
+   "unit": "metric",
+   "name": "completion_rate",
+   "file": "models/marts/marts.yml",
+   "line": 436,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks",
+     "column": "status"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (number); reads fct_tasks.status, fct_tasks.task_id"
+  },
+  {
+   "id": "join:fct_tasks.dim_projects",
+   "unit": "join",
+   "name": "dim_projects",
+   "file": "models/marts/marts.yml",
+   "line": 365,
+   "nodes": [
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "project_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks: joins dim_projects; sql_on reads dim_projects.project_id, dim_projects.project_name, fct_tasks.project_id"
+  },
+  {
+   "id": "join:fct_tasks.fct_task_tags_bridge",
+   "unit": "join",
+   "name": "fct_task_tags_bridge",
+   "file": "models/marts/marts.yml",
+   "line": 375,
+   "nodes": [
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "fct_task_tags_bridge",
+     "column": "task_id"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks: joins fct_task_tags_bridge; sql_on reads fct_task_tags_bridge.task_id, fct_tasks.task_id"
+  },
+  {
+   "id": "join:fct_tasks.dim_tags",
+   "unit": "join",
+   "name": "dim_tags",
+   "file": "models/marts/marts.yml",
+   "line": 380,
+   "nodes": [
+    "dim_tags",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_tags",
+     "column": "tag"
+    },
+    {
+     "node": "dim_tags",
+     "column": "tag_id"
+    },
+    {
+     "node": "fct_task_tags_bridge",
+     "column": "tag_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks: joins dim_tags; sql_on reads dim_tags.tag, dim_tags.tag_id, fct_task_tags_bridge.tag_id; fct_task_tags_bridge is another table of the explore, so it is in columns but not in nodes"
+  },
+  {
+   "id": "join:fct_tasks.dim_folders",
+   "unit": "join",
+   "name": "dim_folders",
+   "file": "models/marts/marts.yml",
+   "line": 390,
+   "nodes": [
+    "dim_folders",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects",
+     "column": "group_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks: joins dim_folders; sql_on reads dim_folders.folder_id, dim_folders.folder_name, dim_projects.group_id; dim_projects is another table of the explore, so it is in columns but not in nodes"
+  },
+  {
+   "id": "join:fct_tasks.dim_date_spine",
+   "unit": "join",
+   "name": "dim_date_spine",
+   "file": "models/marts/marts.yml",
+   "line": 399,
+   "nodes": [
+    "dim_date_spine",
+    "fct_tasks"
+   ],
+   "columns": [
+    {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_tasks",
+     "column": "due_date"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks: joins dim_date_spine; sql_on reads dim_date_spine.date_day, fct_tasks.due_date"
+  },
+  {
+   "id": "table:dim_projects",
+   "unit": "table",
+   "name": "dim_projects",
+   "file": "models/marts/marts.yml",
+   "line": 477,
+   "nodes": [
+    "dim_projects"
+   ],
+   "columns": [
+    "closed",
+    "color",
+    "completed_time",
+    "group_id",
+    "kind",
+    "last_pulse",
+    "permission",
+    "project_id",
+    "project_name",
+    "sort_order",
+    "view_mode"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_projects.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "dimension:dim_projects.project_name_formatted",
+   "unit": "dimension",
+   "name": "project_name_formatted",
+   "file": "models/marts/marts.yml",
+   "line": 591,
+   "nodes": [
+    "dim_projects"
+   ],
+   "columns": [
+    {
+     "node": "dim_projects",
+     "column": "project_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column project_name; its sql reads dim_projects.project_name"
+  },
+  {
+   "id": "metric:dim_projects.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 628,
+   "nodes": [
+    "dim_projects"
+   ],
+   "columns": [
+    {
+     "node": "dim_projects",
+     "column": "project_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_projects.project_id"
+  },
+  {
+   "id": "table:dim_tags",
+   "unit": "table",
+   "name": "dim_tags",
+   "file": "models/marts/marts.yml",
+   "line": 633,
+   "nodes": [
+    "dim_tags"
+   ],
+   "columns": [
+    "tag",
+    "tag_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_tags.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "metric:dim_tags.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 638,
+   "nodes": [
+    "dim_tags"
+   ],
+   "columns": [
+    {
+     "node": "dim_tags",
+     "column": "tag_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_tags.tag_id"
+  },
+  {
+   "id": "table:fct_task_tags_bridge",
+   "unit": "table",
+   "name": "fct_task_tags_bridge",
+   "file": "models/marts/marts.yml",
+   "line": 660,
+   "nodes": [
+    "fct_task_tags_bridge"
+   ],
+   "columns": [
+    "tag_id",
+    "task_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_task_tags_bridge.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:dim_folders",
+   "unit": "table",
+   "name": "dim_folders",
+   "file": "models/marts/marts.yml",
+   "line": 684,
+   "nodes": [
+    "dim_folders"
+   ],
+   "columns": [
+    "folder_id",
+    "folder_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_folders.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "metric:dim_folders.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 689,
+   "nodes": [
+    "dim_folders"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders",
+     "column": "folder_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_folders.folder_id"
+  },
+  {
+   "id": "table:dim_date_spine",
+   "unit": "table",
+   "name": "dim_date_spine",
+   "file": "models/marts/marts.yml",
+   "line": 714,
+   "nodes": [
+    "dim_date_spine"
+   ],
+   "columns": [
+    "date_day"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_date_spine.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:fct_habit",
+   "unit": "table",
+   "name": "fct_habit",
+   "file": "models/marts/marts.yml",
+   "line": 739,
+   "nodes": [
+    "fct_habit"
+   ],
+   "columns": [
+    "_dbt_source_relation",
+    "added_at",
+    "added_by_uid",
+    "assigned_by_uid",
+    "checked",
+    "child_order",
+    "cleaned_content",
+    "completed_at",
+    "content",
+    "day_order",
+    "deadline",
+    "description",
+    "due_date",
+    "due_is_recurring",
+    "due_lang",
+    "due_string",
+    "due_timezone",
+    "duration",
+    "id",
+    "is_collapsed",
+    "is_completed",
+    "is_deleted",
+    "item_object",
+    "labels",
+    "meta_data",
+    "note_count",
+    "notes",
+    "parent_id",
+    "priority",
+    "project_id",
+    "responsible_uid",
+    "scheduled_date",
+    "section_id",
+    "streak",
+    "surr_id",
+    "task_id",
+    "updated_at",
+    "user_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_habit.sql, enabled and not ephemeral, with 38 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "metric:fct_habit.total_task_instances",
+   "unit": "metric",
+   "name": "total_task_instances",
+   "file": "models/marts/marts.yml",
+   "line": 751,
+   "nodes": [
+    "fct_habit"
+   ],
+   "columns": [
+    {
+     "node": "fct_habit",
+     "column": "surr_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count); reads fct_habit.surr_id"
+  },
+  {
+   "id": "join:fct_habit.dim_project_todoist",
+   "unit": "join",
+   "name": "dim_project_todoist",
+   "file": "models/marts/marts.yml",
+   "line": 745,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [
+    {
+     "node": "dim_project_todoist",
+     "column": "id"
+    },
+    {
+     "node": "fct_habit",
+     "column": "project_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_habit: joins dim_project_todoist; sql_on reads dim_project_todoist.id, fct_habit.project_id"
+  },
+  {
+   "id": "table:dim_project_todoist",
+   "unit": "table",
+   "name": "dim_project_todoist",
+   "file": "models/marts/marts.yml",
+   "line": 1103,
+   "nodes": [
+    "dim_project_todoist"
+   ],
+   "columns": [
+    "can_assign_tasks",
+    "child_order",
+    "color",
+    "created_at",
+    "creator_uid",
+    "default_order",
+    "description",
+    "id",
+    "inbox_project",
+    "is_archived",
+    "is_collapsed",
+    "is_deleted",
+    "is_favorite",
+    "is_frozen",
+    "is_shared",
+    "name",
+    "parent_id",
+    "public_access",
+    "public_key",
+    "role",
+    "updated_at",
+    "view_style"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_project_todoist.sql, enabled and not ephemeral, with 22 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:fct_tasks_v3",
+   "unit": "table",
+   "name": "fct_tasks_v3",
+   "file": "models/marts/marts.yml",
+   "line": 1282,
+   "nodes": [
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    "childids",
+    "column_id",
+    "completed_time",
+    "due_date",
+    "gtd_work_type",
+    "is_allday",
+    "kind",
+    "parent_id",
+    "priority",
+    "project_id",
+    "reminders",
+    "repeat_flag",
+    "sort_order",
+    "start_date",
+    "status",
+    "tags",
+    "task_id",
+    "timezone",
+    "title",
+    "updated_time"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_tasks_v3.sql, enabled and not ephemeral, with 20 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.url_metadata",
+   "unit": "dimension",
+   "name": "url_metadata",
+   "file": "models/marts/marts.yml",
+   "line": 1403,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column task_id; its sql reads dim_folders_v3.folder_id, dim_projects_v3.project_id, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.dynamic_grain_url",
+   "unit": "dimension",
+   "name": "dynamic_grain_url",
+   "file": "models/marts/marts.yml",
+   "line": 1419,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column task_id; its sql reads dim_folders_v3.folder_id, dim_projects_v3.project_id, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.dynamic_parent_grain_url",
+   "unit": "dimension",
+   "name": "dynamic_parent_grain_url",
+   "file": "models/marts/marts.yml",
+   "line": 1426,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column task_id; its sql reads dim_folders_v3.folder_id, dim_projects_v3.project_id, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.dimension_grain",
+   "unit": "dimension",
+   "name": "dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 1454,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "title"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders_v3.folder_name, dim_projects_v3.project_name, fct_tasks_v3.title"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.formatted_dimension_grain",
+   "unit": "dimension",
+   "name": "formatted_dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 1471,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "title"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders_v3.folder_name, dim_projects_v3.project_name, fct_tasks_v3.title"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.parent_dimension_grain",
+   "unit": "dimension",
+   "name": "parent_dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 1490,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders_v3.folder_name, dim_projects_v3.project_name"
+  },
+  {
+   "id": "dimension:fct_tasks_v3.formatted_parent_dimension_grain",
+   "unit": "dimension",
+   "name": "formatted_parent_dimension_grain",
+   "file": "models/marts/marts.yml",
+   "line": 1507,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column title; its sql reads dim_folders_v3.folder_name, dim_projects_v3.project_name"
+  },
+  {
+   "id": "metric:fct_tasks_v3.total_task_instances",
+   "unit": "metric",
+   "name": "total_task_instances",
+   "file": "models/marts/marts.yml",
+   "line": 1568,
+   "nodes": [
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count); reads fct_tasks_v3.task_id"
+  },
+  {
+   "id": "metric:fct_tasks_v3.completed_tasks",
+   "unit": "metric",
+   "name": "completed_tasks",
+   "file": "models/marts/marts.yml",
+   "line": 1573,
+   "nodes": [
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks_v3",
+     "column": "status"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads fct_tasks_v3.status, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "metric:fct_tasks_v3.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 1578,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_folders_v3.folder_id, dim_projects_v3.project_id, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "metric:fct_tasks_v3.overdue_tasks",
+   "unit": "metric",
+   "name": "overdue_tasks",
+   "file": "models/marts/marts.yml",
+   "line": 1588,
+   "nodes": [
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "status"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads fct_tasks_v3.due_date, fct_tasks_v3.status, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "metric:fct_tasks_v3.completion_rate",
+   "unit": "metric",
+   "name": "completion_rate",
+   "file": "models/marts/marts.yml",
+   "line": 1599,
+   "nodes": [
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "fct_tasks_v3",
+     "column": "status"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (number); reads fct_tasks_v3.status, fct_tasks_v3.task_id"
+  },
+  {
+   "id": "join:fct_tasks_v3.dim_projects_v3",
+   "unit": "join",
+   "name": "dim_projects_v3",
+   "file": "models/marts/marts.yml",
+   "line": 1543,
+   "nodes": [
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "project_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks_v3: joins dim_projects_v3; sql_on reads dim_projects_v3.project_id, dim_projects_v3.project_name, fct_tasks_v3.project_id"
+  },
+  {
+   "id": "join:fct_tasks_v3.dim_folders_v3",
+   "unit": "join",
+   "name": "dim_folders_v3",
+   "file": "models/marts/marts.yml",
+   "line": 1553,
+   "nodes": [
+    "dim_folders_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_id"
+    },
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    {
+     "node": "dim_projects_v3",
+     "column": "group_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks_v3: joins dim_folders_v3; sql_on reads dim_folders_v3.folder_id, dim_folders_v3.folder_name, dim_projects_v3.group_id; dim_projects_v3 is another table of the explore, so it is in columns but not in nodes"
+  },
+  {
+   "id": "join:fct_tasks_v3.dim_date_spine",
+   "unit": "join",
+   "name": "dim_date_spine",
+   "file": "models/marts/marts.yml",
+   "line": 1563,
+   "nodes": [
+    "dim_date_spine",
+    "fct_tasks_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fct_tasks_v3: joins dim_date_spine; sql_on reads dim_date_spine.date_day, fct_tasks_v3.due_date"
+  },
+  {
+   "id": "table:dim_projects_v3",
+   "unit": "table",
+   "name": "dim_projects_v3",
+   "file": "models/marts/marts.yml",
+   "line": 1629,
+   "nodes": [
+    "dim_projects_v3"
+   ],
+   "columns": [
+    "closed",
+    "color",
+    "completed_time",
+    "group_id",
+    "kind",
+    "last_pulse",
+    "permission",
+    "project_id",
+    "project_name",
+    "sort_order",
+    "view_mode"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_projects_v3.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "dimension:dim_projects_v3.project_name_formatted",
+   "unit": "dimension",
+   "name": "project_name_formatted",
+   "file": "models/marts/marts.yml",
+   "line": 1700,
+   "nodes": [
+    "dim_projects_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column project_name; its sql reads dim_projects_v3.project_name"
+  },
+  {
+   "id": "metric:dim_projects_v3.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 1735,
+   "nodes": [
+    "dim_projects_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_projects_v3.project_id"
+  },
+  {
+   "id": "table:dim_folders_v3",
+   "unit": "table",
+   "name": "dim_folders_v3",
+   "file": "models/marts/marts.yml",
+   "line": 1741,
+   "nodes": [
+    "dim_folders_v3"
+   ],
+   "columns": [
+    "folder_id",
+    "folder_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/dim_folders_v3.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "metric:dim_folders_v3.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "models/marts/marts.yml",
+   "line": 1747,
+   "nodes": [
+    "dim_folders_v3"
+   ],
+   "columns": [
+    {
+     "node": "dim_folders_v3",
+     "column": "folder_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "model-level metric (count_distinct); reads dim_folders_v3.folder_id"
+  },
+  {
+   "id": "table:fct_tasks_v3_semantic_base",
+   "unit": "table",
+   "name": "fct_tasks_v3_semantic_base",
+   "file": "models/marts/semantic_marts.yml",
+   "line": 4,
+   "nodes": [
+    "fct_tasks_v3_semantic_base"
+   ],
+   "columns": [
+    "task_id",
+    "project_id",
+    "folder_id",
+    "scope_bucket",
+    "task_url_web",
+    "task_url_native"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_tasks_v3_semantic_base.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:fct_tasks_v3_due_workload_daily",
+   "unit": "table",
+   "name": "fct_tasks_v3_due_workload_daily",
+   "file": "models/marts/semantic_marts.yml",
+   "line": 45,
+   "nodes": [
+    "fct_tasks_v3_due_workload_daily"
+   ],
+   "columns": [
+    "due_workload_daily_id",
+    "due_date_day",
+    "scope_bucket",
+    "folder_id",
+    "project_id",
+    "open_task_count"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_tasks_v3_due_workload_daily.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:fct_tasks_v3_grain_rollup",
+   "unit": "table",
+   "name": "fct_tasks_v3_grain_rollup",
+   "file": "models/marts/semantic_marts.yml",
+   "line": 85,
+   "nodes": [
+    "fct_tasks_v3_grain_rollup"
+   ],
+   "columns": [
+    "grain_rollup_id",
+    "scope_bucket",
+    "grain_level",
+    "folder_id",
+    "project_id",
+    "grain_label",
+    "parent_grain_label",
+    "grain_url_web",
+    "grain_url_native",
+    "parent_grain_url_web",
+    "parent_grain_url_native",
+    "task_count"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_tasks_v3_grain_rollup.sql, enabled and not ephemeral, with 12 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:fct_tasks_v3_completed_activity",
+   "unit": "table",
+   "name": "fct_tasks_v3_completed_activity",
+   "file": "models/marts/semantic_marts.yml",
+   "line": 152,
+   "nodes": [
+    "fct_tasks_v3_completed_activity"
+   ],
+   "columns": [
+    "completed_activity_id",
+    "task_id",
+    "project_id",
+    "folder_id",
+    "scope_bucket",
+    "completed_time_day",
+    "task_url_web",
+    "task_url_native"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/marts/fct_tasks_v3_completed_activity.sql, enabled and not ephemeral, with 8 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick__tasks",
+   "unit": "table",
+   "name": "base__ticktick__tasks",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 3,
+   "nodes": [
+    "base__ticktick__tasks"
+   ],
+   "columns": [
+    "_completed_time",
+    "childids",
+    "column_id",
+    "due_date",
+    "etag",
+    "is_allday",
+    "kind",
+    "parent_id",
+    "priority",
+    "project_id",
+    "reminders",
+    "repeat_flag",
+    "sort_order",
+    "start_date",
+    "status",
+    "tags",
+    "task_id",
+    "timezone",
+    "title"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick__tasks.sql, enabled and not ephemeral, with 19 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick__tasks_snapshot",
+   "unit": "table",
+   "name": "base__ticktick__tasks_snapshot",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 130,
+   "nodes": [
+    "base__ticktick__tasks_snapshot"
+   ],
+   "columns": [
+    "_completed_time",
+    "childids",
+    "column_id",
+    "dbt_scd_id",
+    "dbt_updated_at",
+    "dbt_valid_from",
+    "dbt_valid_to",
+    "due_date",
+    "etag",
+    "is_allday",
+    "kind",
+    "parent_id",
+    "priority",
+    "project_id",
+    "reminders",
+    "repeat_flag",
+    "sort_order",
+    "start_date",
+    "status",
+    "tags",
+    "task_id",
+    "timezone",
+    "title"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick__tasks_snapshot.sql, enabled and not ephemeral, with 23 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick__projects",
+   "unit": "table",
+   "name": "base__ticktick__projects",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 287,
+   "nodes": [
+    "base__ticktick__projects"
+   ],
+   "columns": [
+    "closed",
+    "color",
+    "group_id",
+    "kind",
+    "permission",
+    "project_id",
+    "project_name",
+    "sort_order",
+    "view_mode"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick__projects.sql, enabled and not ephemeral, with 9 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick__projects_snapshot",
+   "unit": "table",
+   "name": "base__ticktick__projects_snapshot",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 346,
+   "nodes": [
+    "base__ticktick__projects_snapshot"
+   ],
+   "columns": [
+    "closed",
+    "color",
+    "dbt_scd_id",
+    "dbt_updated_at",
+    "dbt_valid_from",
+    "dbt_valid_to",
+    "group_id",
+    "kind",
+    "permission",
+    "project_id",
+    "project_name",
+    "sort_order",
+    "view_mode"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick__projects_snapshot.sql, enabled and not ephemeral, with 13 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick_v3__tasks",
+   "unit": "table",
+   "name": "base__ticktick_v3__tasks",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 436,
+   "nodes": [
+    "base__ticktick_v3__tasks"
+   ],
+   "columns": [
+    "task_id",
+    "account_id",
+    "project_id",
+    "sort_order",
+    "title",
+    "content",
+    "timezone",
+    "is_allday",
+    "priority",
+    "status",
+    "deleted",
+    "column_id",
+    "etag",
+    "kind",
+    "repeat_flag",
+    "start_date",
+    "due_date",
+    "_completed_time",
+    "completed_user_id",
+    "created_time",
+    "modified_time",
+    "updated_at",
+    "parent_id",
+    "tags",
+    "childids",
+    "reminders",
+    "raw_json"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick_v3__tasks.sql, enabled and not ephemeral, with 27 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick_v3__projects",
+   "unit": "table",
+   "name": "base__ticktick_v3__projects",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 522,
+   "nodes": [
+    "base__ticktick_v3__projects"
+   ],
+   "columns": [
+    "project_id",
+    "account_id",
+    "project_name",
+    "sort_order",
+    "group_id",
+    "kind",
+    "color",
+    "view_mode",
+    "permission",
+    "closed",
+    "etag",
+    "modified_time",
+    "updated_at",
+    "raw_json"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick_v3__projects.sql, enabled and not ephemeral, with 14 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__ticktick_v3__groups",
+   "unit": "table",
+   "name": "base__ticktick_v3__groups",
+   "file": "models/staging/ticktick/base/base.yml",
+   "line": 569,
+   "nodes": [
+    "base__ticktick_v3__groups"
+   ],
+   "columns": [
+    "group_id",
+    "account_id",
+    "group_name",
+    "deleted",
+    "sort_order",
+    "sort_type",
+    "view_mode",
+    "etag",
+    "updated_at",
+    "raw_json"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/base__ticktick_v3__groups.sql, enabled and not ephemeral, with 10 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:compat__ticktick_v3__tasks",
+   "unit": "table",
+   "name": "compat__ticktick_v3__tasks",
+   "file": "models/staging/ticktick/base/compat/compat.yml",
+   "line": 4,
+   "nodes": [
+    "compat__ticktick_v3__tasks"
+   ],
+   "columns": [
+    "task_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/compat/compat__ticktick_v3__tasks.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:compat__ticktick_v3__projects",
+   "unit": "table",
+   "name": "compat__ticktick_v3__projects",
+   "file": "models/staging/ticktick/base/compat/compat.yml",
+   "line": 16,
+   "nodes": [
+    "compat__ticktick_v3__projects"
+   ],
+   "columns": [
+    "project_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/compat/compat__ticktick_v3__projects.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:compat__ticktick_v3__groups",
+   "unit": "table",
+   "name": "compat__ticktick_v3__groups",
+   "file": "models/staging/ticktick/base/compat/compat.yml",
+   "line": 26,
+   "nodes": [
+    "compat__ticktick_v3__groups"
+   ],
+   "columns": [
+    "group_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/base/compat/compat__ticktick_v3__groups.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick__tasks",
+   "unit": "table",
+   "name": "stg__ticktick__tasks",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 3,
+   "nodes": [
+    "stg__ticktick__tasks"
+   ],
+   "columns": [
+    "childids",
+    "column_id",
+    "completed_time",
+    "due_date",
+    "etag",
+    "gtd_work_type",
+    "is_allday",
+    "kind",
+    "parent_id",
+    "priority",
+    "project_id",
+    "reminders",
+    "repeat_flag",
+    "sort_order",
+    "start_date",
+    "status",
+    "tags",
+    "task_id",
+    "timezone",
+    "title",
+    "updated_time"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick__tasks.sql, enabled and not ephemeral, with 21 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick__projects",
+   "unit": "table",
+   "name": "stg__ticktick__projects",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 153,
+   "nodes": [
+    "stg__ticktick__projects"
+   ],
+   "columns": [
+    "closed",
+    "color",
+    "completed_time",
+    "group_id",
+    "kind",
+    "last_pulse",
+    "permission",
+    "project_id",
+    "project_name",
+    "sort_order",
+    "view_mode"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick__projects.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick__task_tags",
+   "unit": "table",
+   "name": "stg__ticktick__task_tags",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 239,
+   "nodes": [
+    "stg__ticktick__task_tags"
+   ],
+   "columns": [
+    "tag",
+    "task_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick__task_tags.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick__project_folder",
+   "unit": "table",
+   "name": "stg__ticktick__project_folder",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 256,
+   "nodes": [
+    "stg__ticktick__project_folder"
+   ],
+   "columns": [
+    "folder_id",
+    "folder_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick__project_folder.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick_v3__tasks",
+   "unit": "table",
+   "name": "stg__ticktick_v3__tasks",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 280,
+   "nodes": [
+    "stg__ticktick_v3__tasks"
+   ],
+   "columns": [
+    "task_id",
+    "project_id",
+    "status",
+    "completed_time",
+    "updated_time",
+    "gtd_work_type"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick_v3__tasks.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick_v3__projects",
+   "unit": "table",
+   "name": "stg__ticktick_v3__projects",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 310,
+   "nodes": [
+    "stg__ticktick_v3__projects"
+   ],
+   "columns": [
+    "project_id",
+    "group_id",
+    "closed",
+    "completed_time",
+    "last_pulse"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick_v3__projects.sql, enabled and not ephemeral, with 5 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__ticktick_v3__project_folder",
+   "unit": "table",
+   "name": "stg__ticktick_v3__project_folder",
+   "file": "models/staging/ticktick/ticktick.yml",
+   "line": 333,
+   "nodes": [
+    "stg__ticktick_v3__project_folder"
+   ],
+   "columns": [
+    "folder_id",
+    "folder_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/ticktick/stg__ticktick_v3__project_folder.sql, enabled and not ephemeral, with 2 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__todoist__active_tasks",
+   "unit": "table",
+   "name": "base__todoist__active_tasks",
+   "file": "models/staging/todoist/base/base.yml",
+   "line": 3,
+   "nodes": [
+    "base__todoist__active_tasks"
+   ],
+   "columns": [
+    "added_at",
+    "added_by_uid",
+    "assigned_by_uid",
+    "checked",
+    "child_order",
+    "completed_at",
+    "content",
+    "day_order",
+    "deadline",
+    "description",
+    "due_date",
+    "due_is_recurring",
+    "due_lang",
+    "due_string",
+    "due_timezone",
+    "duration",
+    "id",
+    "is_collapsed",
+    "is_deleted",
+    "labels",
+    "note_count",
+    "parent_id",
+    "priority",
+    "project_id",
+    "responsible_uid",
+    "section_id",
+    "updated_at",
+    "user_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/todoist/base/base__todoist__active_tasks.sql, enabled and not ephemeral, with 28 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__todoist__completed_tasks",
+   "unit": "table",
+   "name": "base__todoist__completed_tasks",
+   "file": "models/staging/todoist/base/base.yml",
+   "line": 213,
+   "nodes": [
+    "base__todoist__completed_tasks"
+   ],
+   "columns": [
+    "completed_at",
+    "content",
+    "id",
+    "item_object",
+    "meta_data",
+    "note_count",
+    "notes",
+    "project_id",
+    "section_id",
+    "task_id",
+    "user_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/todoist/base/base__todoist__completed_tasks.sql, enabled and not ephemeral, with 11 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__todoist__active_projects",
+   "unit": "table",
+   "name": "base__todoist__active_projects",
+   "file": "models/staging/todoist/base/base.yml",
+   "line": 289,
+   "nodes": [
+    "base__todoist__active_projects"
+   ],
+   "columns": [
+    "can_assign_tasks",
+    "child_order",
+    "color",
+    "created_at",
+    "creator_uid",
+    "default_order",
+    "description",
+    "id",
+    "inbox_project",
+    "is_archived",
+    "is_collapsed",
+    "is_deleted",
+    "is_favorite",
+    "is_frozen",
+    "is_shared",
+    "name",
+    "parent_id",
+    "public_access",
+    "public_key",
+    "role",
+    "updated_at",
+    "view_style"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/todoist/base/base__todoist__active_projects.sql, enabled and not ephemeral, with 22 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:base__todoist__archived_projects",
+   "unit": "table",
+   "name": "base__todoist__archived_projects",
+   "file": "models/staging/todoist/base/base.yml",
+   "line": 432,
+   "nodes": [
+    "base__todoist__archived_projects"
+   ],
+   "columns": [
+    "json"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/todoist/base/base__todoist__archived_projects.sql, enabled and not ephemeral, with 1 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__todoist__tasks",
+   "unit": "table",
+   "name": "stg__todoist__tasks",
+   "file": "models/staging/todoist/todoist.yml",
+   "line": 3,
+   "nodes": [
+    "stg__todoist__tasks"
+   ],
+   "columns": [
+    "_dbt_source_relation",
+    "added_at",
+    "added_by_uid",
+    "assigned_by_uid",
+    "checked",
+    "child_order",
+    "cleaned_content",
+    "completed_at",
+    "content",
+    "day_order",
+    "deadline",
+    "description",
+    "due_date",
+    "due_is_recurring",
+    "due_lang",
+    "due_string",
+    "due_timezone",
+    "duration",
+    "id",
+    "is_collapsed",
+    "is_completed",
+    "is_deleted",
+    "item_object",
+    "labels",
+    "meta_data",
+    "note_count",
+    "notes",
+    "parent_id",
+    "priority",
+    "project_id",
+    "responsible_uid",
+    "scheduled_date",
+    "section_id",
+    "streak",
+    "surr_id",
+    "task_id",
+    "updated_at",
+    "user_id"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/todoist/stg__todoist__tasks.sql, enabled and not ephemeral, with 38 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "table:stg__todoist__projects",
+   "unit": "table",
+   "name": "stg__todoist__projects",
+   "file": "models/staging/todoist/todoist.yml",
+   "line": 274,
+   "nodes": [
+    "stg__todoist__projects"
+   ],
+   "columns": [
+    "can_assign_tasks",
+    "child_order",
+    "color",
+    "created_at",
+    "creator_uid",
+    "default_order",
+    "description",
+    "id",
+    "inbox_project",
+    "is_archived",
+    "is_collapsed",
+    "is_deleted",
+    "is_favorite",
+    "is_frozen",
+    "is_shared",
+    "name",
+    "parent_id",
+    "public_access",
+    "public_key",
+    "role",
+    "updated_at",
+    "view_style"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model models/staging/todoist/stg__todoist__projects.sql, enabled and not ephemeral, with 22 columns in its YAML entry; Lightdash makes each declared column a dimension; its +enabled in dbt_project.yml is Jinja on target.name; Lightdash's own dbt profile uses target prod (LIGHTDASH_TARGET_NAME in packages/backend/src/dbt/profiles.ts) and .github/workflows/CD.yml runs lightdash deploy with DBT_TARGET prod, so target.name != 'load_raw' holds"
+  },
+  {
+   "id": "chart:copy-of-distribution-by-parent-dimension-1762588095829",
+   "unit": "chart",
+   "name": "copy-of-distribution-by-parent-dimension-1762588095829",
+   "file": "lightdash/charts/copy-of-distribution-by-parent-dimension-1762588095829.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_parent_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     }
+    ],
+    "dim_date_spine_date_day_day_of_week_name": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_week": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_date_spine', 'dim_folders', 'dim_projects']"
+  },
+  {
+   "id": "chart:copy-of-drill-down-tasks-by-parent-grain-dimension-1762587764307",
+   "unit": "chart",
+   "name": "copy-of-drill-down-tasks-by-parent-grain-dimension-1762587764307",
+   "file": "lightdash/charts/copy-of-drill-down-tasks-by-parent-grain-dimension-1762587764307.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_due_date_day_of_week_name": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_due_date_month_num": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_due_date_day_of_month_num": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_formatted_parent_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     }
+    ],
+    "fct_tasks_parent_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     }
+    ],
+    "fct_tasks_title": {
+     "node": "fct_tasks",
+     "column": "title"
+    },
+    "fct_tasks_due_date_day": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_task_id": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "dim_projects_project_id": {
+     "node": "dim_projects",
+     "column": "project_id"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 9 field IDs from its dimensions, metrics, filters and sorts (table calculations ['concat_date'] are not dbt fields and are left out); uses joined tables ['dim_folders', 'dim_projects']"
+  },
+  {
+   "id": "chart:copy-of-tasks-lookahead-1762587681284",
+   "unit": "chart",
+   "name": "copy-of-tasks-lookahead-1762587681284",
+   "file": "lightdash/charts/copy-of-tasks-lookahead-1762587681284.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders",
+    "dim_projects",
+    "dim_tags",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_date_spine_date_day_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_day_of_week_name": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_week": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "fct_tasks_count": [
+     {
+      "node": "dim_folders",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_id"
+     },
+     {
+      "node": "dim_tags",
+      "column": "tag_id"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "task_id"
+     }
+    ]
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_date_spine', 'dim_folders', 'dim_projects', 'dim_tags', 'fct_task_tags_bridge']"
+  },
+  {
+   "id": "chart:data-freshness",
+   "unit": "chart",
+   "name": "data-freshness",
+   "file": "lightdash/charts/data-freshness.yml",
+   "line": 1,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_updated_time_minute": {
+     "node": "fct_tasks",
+     "column": "updated_time"
+    },
+    "fct_tasks_task_id": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:distribution-by-parent-dimension-v3",
+   "unit": "chart",
+   "name": "distribution-by-parent-dimension-v3",
+   "file": "lightdash/charts/distribution-by-parent-dimension-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_v3_parent_dimension_grain": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_name"
+     }
+    ],
+    "dim_date_spine_date_day_day_of_week_name": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_week": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "fct_tasks_v3_total_task_instances": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_date_spine', 'dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:distribution-by-parent-dimension",
+   "unit": "chart",
+   "name": "distribution-by-parent-dimension",
+   "file": "lightdash/charts/distribution-by-parent-dimension.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_parent_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     }
+    ],
+    "dim_date_spine_date_day_day_of_week_name": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_week": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_date_spine', 'dim_folders', 'dim_projects']"
+  },
+  {
+   "id": "chart:next-load-time",
+   "unit": "chart",
+   "name": "next-load-time",
+   "file": "lightdash/charts/next-load-time.yml",
+   "line": 1,
+   "nodes": [
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_title": {
+     "node": "fct_tasks",
+     "column": "title"
+    },
+    "fct_tasks_task_id": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 2 field IDs from its dimensions, metrics, filters and sorts"
+  },
+  {
+   "id": "chart:tasks-drill-down-by-grain-v3",
+   "unit": "chart",
+   "name": "tasks-drill-down-by-grain-v3",
+   "file": "lightdash/charts/tasks-drill-down-by-grain-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_v3_due_date_day_of_week_name": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_due_date_month_num": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_due_date_day_of_month_num": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_due_date_day": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "dim_projects_v3_project_id": {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    "fct_tasks_v3_dimension_grain": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_name"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "title"
+     }
+    ],
+    "fct_tasks_v3_dynamic_parent_grain_url": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_v3_dynamic_grain_url": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_v3_formatted_parent_dimension_grain": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_name"
+     }
+    ]
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 9 field IDs from its dimensions, metrics, filters and sorts (table calculations ['concat_date'] are not dbt fields and are left out); uses joined tables ['dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:tasks-drill-down-by-grain",
+   "unit": "chart",
+   "name": "tasks-drill-down-by-grain",
+   "file": "lightdash/charts/tasks-drill-down-by-grain.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_due_date_day_of_week_name": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_due_date_month_num": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_due_date_day_of_month_num": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_formatted_parent_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     }
+    ],
+    "fct_tasks_due_date_day": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "dim_projects_project_id": {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    "fct_tasks_formatted_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "title"
+     }
+    ],
+    "fct_tasks_dynamic_parent_grain_url": [
+     {
+      "node": "dim_folders",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_dynamic_grain_url": [
+     {
+      "node": "dim_folders",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "task_id"
+     }
+    ]
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 9 field IDs from its dimensions, metrics, filters and sorts (table calculations ['concat_date'] are not dbt fields and are left out); uses joined tables ['dim_folders', 'dim_projects']"
+  },
+  {
+   "id": "chart:tasks-lookahead-1",
+   "unit": "chart",
+   "name": "tasks-lookahead-1",
+   "file": "lightdash/charts/tasks-lookahead-1.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders",
+    "dim_projects",
+    "dim_tags",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_date_spine_date_day_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_day_of_week_name": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_week": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "fct_tasks_count": [
+     {
+      "node": "dim_folders",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_id"
+     },
+     {
+      "node": "dim_tags",
+      "column": "tag_id"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "task_id"
+     }
+    ]
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_date_spine', 'dim_folders', 'dim_projects', 'dim_tags', 'fct_task_tags_bridge']"
+  },
+  {
+   "id": "chart:tasks-lookahead-v3",
+   "unit": "chart",
+   "name": "tasks-lookahead-v3",
+   "file": "lightdash/charts/tasks-lookahead-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_date_spine_date_day_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_day_of_week_name": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "dim_date_spine_date_day_week": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    },
+    "fct_tasks_v3_count": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "task_id"
+     }
+    ]
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_date_spine', 'dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:ticktick-count-of-inbox-v3",
+   "unit": "chart",
+   "name": "ticktick-count-of-inbox-v3",
+   "file": "lightdash/charts/ticktick-count-of-inbox-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_folders_v3_folder_name": {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    "dim_projects_v3_project_name": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    "dim_projects_v3_project_id": {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    "dim_projects_v3_project_name_formatted": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    "fct_tasks_v3_total_task_instances": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    },
+    "fct_tasks_v3_status": {
+     "node": "fct_tasks_v3",
+     "column": "status"
+    },
+    "dim_projects_v3_closed": {
+     "node": "dim_projects_v3",
+     "column": "closed"
+    },
+    "fct_tasks_v3_kind": {
+     "node": "fct_tasks_v3",
+     "column": "kind"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 8 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:ticktick-count-of-inbox",
+   "unit": "chart",
+   "name": "ticktick-count-of-inbox",
+   "file": "lightdash/charts/ticktick-count-of-inbox.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "dim_tags",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_folders_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_projects_project_name": {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    "dim_projects_project_id": {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    "dim_projects_project_name_formatted": {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "fct_tasks_status": {
+     "node": "fct_tasks",
+     "column": "status"
+    },
+    "dim_projects_closed": {
+     "node": "dim_projects",
+     "column": "closed"
+    },
+    "fct_tasks_kind": {
+     "node": "fct_tasks",
+     "column": "kind"
+    },
+    "dim_tags_tag": {
+     "node": "dim_tags",
+     "column": "tag"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 9 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders', 'dim_projects', 'dim_tags', 'fct_task_tags_bridge']"
+  },
+  {
+   "id": "chart:ticktick-dynamic-grain-count-v3",
+   "unit": "chart",
+   "name": "ticktick-dynamic-grain-count-v3",
+   "file": "lightdash/charts/ticktick-dynamic-grain-count-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_v3_due_date_day_of_week_name": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_due_date_month_num": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_due_date_day_of_month_num": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_parent_dimension_grain": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_name"
+     }
+    ],
+    "fct_tasks_v3_due_date_day": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    },
+    "fct_tasks_v3_dimension_grain": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_name"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "title"
+     }
+    ],
+    "fct_tasks_v3_dynamic_grain_url": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_v3_dynamic_parent_grain_url": [
+     {
+      "node": "dim_folders_v3",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects_v3",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks_v3",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_v3_total_task_instances": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    },
+    "dim_date_spine_date_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 10 field IDs from its dimensions, metrics, filters and sorts (table calculations ['concat_date'] are not dbt fields and are left out); uses joined tables ['dim_date_spine', 'dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:ticktick-dynamic-grain-count",
+   "unit": "chart",
+   "name": "ticktick-dynamic-grain-count",
+   "file": "lightdash/charts/ticktick-dynamic-grain-count.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_due_date_day_of_week_name": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_due_date_month_num": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_due_date_day_of_month_num": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_formatted_parent_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     }
+    ],
+    "fct_tasks_due_date_day": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    },
+    "fct_tasks_formatted_dimension_grain": [
+     {
+      "node": "dim_folders",
+      "column": "folder_name"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_name"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "title"
+     }
+    ],
+    "fct_tasks_dynamic_grain_url": [
+     {
+      "node": "dim_folders",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_dynamic_parent_grain_url": [
+     {
+      "node": "dim_folders",
+      "column": "folder_id"
+     },
+     {
+      "node": "dim_projects",
+      "column": "project_id"
+     },
+     {
+      "node": "fct_tasks",
+      "column": "task_id"
+     }
+    ],
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "dim_date_spine_date_day": {
+     "node": "dim_date_spine",
+     "column": "date_day"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 10 field IDs from its dimensions, metrics, filters and sorts (table calculations ['concat_date'] are not dbt fields and are left out); uses joined tables ['dim_date_spine', 'dim_folders', 'dim_projects']"
+  },
+  {
+   "id": "chart:ticktick-empty-projects-to-be-cleaned-v3",
+   "unit": "chart",
+   "name": "ticktick-empty-projects-to-be-cleaned-v3",
+   "file": "lightdash/charts/ticktick-empty-projects-to-be-cleaned-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_folders_v3_folder_name": {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    "dim_projects_v3_project_name": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    "dim_projects_v3_project_id": {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    "fct_tasks_v3_total_task_instances": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    },
+    "dim_projects_v3_closed": {
+     "node": "dim_projects_v3",
+     "column": "closed"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:ticktick-empty-projects-to-be-cleaned",
+   "unit": "chart",
+   "name": "ticktick-empty-projects-to-be-cleaned",
+   "file": "lightdash/charts/ticktick-empty-projects-to-be-cleaned.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "dim_tags",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_folders_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_projects_project_name": {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    "dim_projects_project_id": {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "dim_tags_tag": {
+     "node": "dim_tags",
+     "column": "tag"
+    },
+    "dim_projects_closed": {
+     "node": "dim_projects",
+     "column": "closed"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 6 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders', 'dim_projects', 'dim_tags', 'fct_task_tags_bridge']"
+  },
+  {
+   "id": "chart:ticktick-inbox-distribution-1762589144902",
+   "unit": "chart",
+   "name": "ticktick-inbox-distribution-1762589144902",
+   "file": "lightdash/charts/ticktick-inbox-distribution-1762589144902.yml",
+   "line": 1,
+   "nodes": [
+    "dim_projects",
+    "dim_tags",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_tags_tag": {
+     "node": "dim_tags",
+     "column": "tag"
+    },
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "fct_tasks_status": {
+     "node": "fct_tasks",
+     "column": "status"
+    },
+    "dim_projects_closed": {
+     "node": "dim_projects",
+     "column": "closed"
+    },
+    "fct_tasks_kind": {
+     "node": "fct_tasks",
+     "column": "kind"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 5 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_projects', 'dim_tags', 'fct_task_tags_bridge']"
+  },
+  {
+   "id": "chart:ticktick-inbox-distribution-v3",
+   "unit": "chart",
+   "name": "ticktick-inbox-distribution-v3",
+   "file": "lightdash/charts/ticktick-inbox-distribution-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_v3_total_task_instances": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    },
+    "fct_tasks_v3_status": {
+     "node": "fct_tasks_v3",
+     "column": "status"
+    },
+    "dim_projects_v3_closed": {
+     "node": "dim_projects_v3",
+     "column": "closed"
+    },
+    "fct_tasks_v3_kind": {
+     "node": "fct_tasks_v3",
+     "column": "kind"
+    },
+    "dim_folders_v3_folder_name": {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    "dim_projects_v3_project_name": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 6 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:tmp-v3",
+   "unit": "chart",
+   "name": "tmp-v3",
+   "file": "lightdash/charts/tmp-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_folders_v3_folder_name": {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    "dim_projects_v3_project_name": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    "dim_projects_v3_last_pulse_day": {
+     "node": "dim_projects_v3",
+     "column": "last_pulse"
+    },
+    "dim_projects_v3_project_id": {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    "fct_tasks_v3_total_task_instances": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    },
+    "dim_projects_v3_closed": {
+     "node": "dim_projects_v3",
+     "column": "closed"
+    },
+    "fct_tasks_v3_status": {
+     "node": "fct_tasks_v3",
+     "column": "status"
+    },
+    "fct_tasks_v3_kind": {
+     "node": "fct_tasks_v3",
+     "column": "kind"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 8 field IDs from its dimensions, metrics, filters and sorts (table calculations ['date_human_readable'] are not dbt fields and are left out); uses joined tables ['dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:tmp",
+   "unit": "chart",
+   "name": "tmp",
+   "file": "lightdash/charts/tmp.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "dim_tags",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_folders_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_projects_project_name": {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    "dim_projects_last_pulse_day": {
+     "node": "dim_projects",
+     "column": "last_pulse"
+    },
+    "dim_projects_project_id": {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    "fct_tasks_total_task_instances": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "dim_tags_tag": {
+     "node": "dim_tags",
+     "column": "tag"
+    },
+    "dim_projects_closed": {
+     "node": "dim_projects",
+     "column": "closed"
+    },
+    "fct_tasks_status": {
+     "node": "fct_tasks",
+     "column": "status"
+    },
+    "fct_tasks_kind": {
+     "node": "fct_tasks",
+     "column": "kind"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 9 field IDs from its dimensions, metrics, filters and sorts (table calculations ['date_human_readable'] are not dbt fields and are left out); uses joined tables ['dim_folders', 'dim_projects', 'dim_tags', 'fct_task_tags_bridge']"
+  },
+  {
+   "id": "chart:todoist-completed-tasks",
+   "unit": "chart",
+   "name": "todoist-completed-tasks",
+   "file": "lightdash/charts/todoist-completed-tasks.yml",
+   "line": 1,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_habit_completed_at_day_of_week_name": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    },
+    "dim_project_todoist_name": {
+     "node": "dim_project_todoist",
+     "column": "name"
+    },
+    "fct_habit_cleaned_content": {
+     "node": "fct_habit",
+     "column": "cleaned_content"
+    },
+    "fct_habit_task_id": {
+     "node": "fct_habit",
+     "column": "task_id"
+    },
+    "fct_habit_completed_at_day_of_month_num": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    },
+    "fct_habit_completed_at_month_num": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    },
+    "fct_habit_completed_at_day": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    },
+    "fct_habit_completed_at_raw": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    },
+    "fct_habit_streak": {
+     "node": "fct_habit",
+     "column": "streak"
+    }
+   },
+   "explore": "fct_habit",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_habit; 9 field IDs from its dimensions, metrics, filters and sorts (table calculations ['concat_date'] are not dbt fields and are left out); uses joined tables ['dim_project_todoist']"
+  },
+  {
+   "id": "chart:todoist-completed-today-v0-2",
+   "unit": "chart",
+   "name": "todoist-completed-today-v0-2",
+   "file": "lightdash/charts/todoist-completed-today-v0-2.yml",
+   "line": 1,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_project_todoist_name": {
+     "node": "dim_project_todoist",
+     "column": "name"
+    },
+    "fct_habit_is_completed": {
+     "node": "fct_habit",
+     "column": "is_completed"
+    },
+    "fct_habit_scheduled_date_day": {
+     "node": "fct_habit",
+     "column": "scheduled_date"
+    },
+    "fct_habit_cleaned_content": {
+     "node": "fct_habit",
+     "column": "cleaned_content"
+    },
+    "fct_habit_streak": {
+     "node": "fct_habit",
+     "column": "streak"
+    },
+    "streak_count": {
+     "node": "fct_habit",
+     "column": "streak"
+    },
+    "fct_habit_task_id": {
+     "node": "fct_habit",
+     "column": "task_id"
+    },
+    "fct_habit_total_task_instances": {
+     "node": "fct_habit",
+     "column": "surr_id"
+    },
+    "fct_habit_due_date_day": {
+     "node": "fct_habit",
+     "column": "due_date"
+    },
+    "fct_habit_due_date": {
+     "node": "fct_habit",
+     "column": "due_date"
+    },
+    "fct_habit_completed_at": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    }
+   },
+   "explore": "fct_habit",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_habit; 11 field IDs from its dimensions, metrics, filters and sorts (table calculations ['status'] are not dbt fields and are left out); uses joined tables ['dim_project_todoist']; streak_count is a custom SQL dimension"
+  },
+  {
+   "id": "chart:todoist-done-tasks-breakdown-by-project",
+   "unit": "chart",
+   "name": "todoist-done-tasks-breakdown-by-project",
+   "file": "lightdash/charts/todoist-done-tasks-breakdown-by-project.yml",
+   "line": 1,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_project_todoist_name": {
+     "node": "dim_project_todoist",
+     "column": "name"
+    },
+    "fct_habit_is_completed": {
+     "node": "fct_habit",
+     "column": "is_completed"
+    },
+    "fct_habit_scheduled_date_day": {
+     "node": "fct_habit",
+     "column": "scheduled_date"
+    },
+    "fct_habit_total_task_instances": {
+     "node": "fct_habit",
+     "column": "surr_id"
+    }
+   },
+   "explore": "fct_habit",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_habit; 4 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_project_todoist']"
+  },
+  {
+   "id": "chart:todoist-due-today",
+   "unit": "chart",
+   "name": "todoist-due-today",
+   "file": "lightdash/charts/todoist-due-today.yml",
+   "line": 1,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_project_todoist_name": {
+     "node": "dim_project_todoist",
+     "column": "name"
+    },
+    "fct_habit_is_completed": {
+     "node": "fct_habit",
+     "column": "is_completed"
+    },
+    "fct_habit_scheduled_date_day": {
+     "node": "fct_habit",
+     "column": "scheduled_date"
+    },
+    "fct_habit_cleaned_content": {
+     "node": "fct_habit",
+     "column": "cleaned_content"
+    },
+    "fct_habit_streak": {
+     "node": "fct_habit",
+     "column": "streak"
+    },
+    "streak_count": {
+     "node": "fct_habit",
+     "column": "streak"
+    },
+    "fct_habit_task_id": {
+     "node": "fct_habit",
+     "column": "task_id"
+    },
+    "fct_habit_due_date_day": {
+     "node": "fct_habit",
+     "column": "due_date"
+    },
+    "fct_habit_due_date": {
+     "node": "fct_habit",
+     "column": "due_date"
+    },
+    "fct_habit_completed_at": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    }
+   },
+   "explore": "fct_habit",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_habit; 10 field IDs from its dimensions, metrics, filters and sorts (table calculations ['status'] are not dbt fields and are left out); uses joined tables ['dim_project_todoist']; streak_count is a custom SQL dimension"
+  },
+  {
+   "id": "chart:todoist-new-today-v0-2-1",
+   "unit": "chart",
+   "name": "todoist-new-today-v0-2-1",
+   "file": "lightdash/charts/todoist-new-today-v0-2-1.yml",
+   "line": 1,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [],
+   "fields": {
+    "dim_project_todoist_name": {
+     "node": "dim_project_todoist",
+     "column": "name"
+    },
+    "fct_habit_is_completed": {
+     "node": "fct_habit",
+     "column": "is_completed"
+    },
+    "fct_habit_scheduled_date_day": {
+     "node": "fct_habit",
+     "column": "scheduled_date"
+    },
+    "fct_habit_cleaned_content": {
+     "node": "fct_habit",
+     "column": "cleaned_content"
+    },
+    "fct_habit_streak": {
+     "node": "fct_habit",
+     "column": "streak"
+    },
+    "streak_count": {
+     "node": "fct_habit",
+     "column": "streak"
+    },
+    "fct_habit_task_id": {
+     "node": "fct_habit",
+     "column": "task_id"
+    },
+    "fct_habit_total_task_instances": {
+     "node": "fct_habit",
+     "column": "surr_id"
+    },
+    "fct_habit_due_date_day": {
+     "node": "fct_habit",
+     "column": "due_date"
+    },
+    "fct_habit_due_date": {
+     "node": "fct_habit",
+     "column": "due_date"
+    },
+    "fct_habit_completed_at": {
+     "node": "fct_habit",
+     "column": "completed_at"
+    }
+   },
+   "explore": "fct_habit",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_habit; 11 field IDs from its dimensions, metrics, filters and sorts (table calculations ['status'] are not dbt fields and are left out); uses joined tables ['dim_project_todoist']; streak_count is a custom SQL dimension"
+  },
+  {
+   "id": "chart:what-did-you-do-v3",
+   "unit": "chart",
+   "name": "what-did-you-do-v3",
+   "file": "lightdash/charts/what-did-you-do-v3.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders_v3",
+    "dim_projects_v3",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_v3_completed_time_day": {
+     "node": "fct_tasks_v3",
+     "column": "completed_time"
+    },
+    "fct_tasks_v3_completed_time_day_of_week_name": {
+     "node": "fct_tasks_v3",
+     "column": "completed_time"
+    },
+    "fct_tasks_v3_gtd_work_type": {
+     "node": "fct_tasks_v3",
+     "column": "gtd_work_type"
+    },
+    "dim_folders_v3_folder_name": {
+     "node": "dim_folders_v3",
+     "column": "folder_name"
+    },
+    "dim_projects_v3_project_name_formatted": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    "dim_projects_v3_project_name": {
+     "node": "dim_projects_v3",
+     "column": "project_name"
+    },
+    "fct_tasks_v3_title": {
+     "node": "fct_tasks_v3",
+     "column": "title"
+    },
+    "fct_tasks_v3_task_id": {
+     "node": "fct_tasks_v3",
+     "column": "task_id"
+    },
+    "dim_projects_v3_project_id": {
+     "node": "dim_projects_v3",
+     "column": "project_id"
+    },
+    "fct_tasks_v3_updated_time_raw": {
+     "node": "fct_tasks_v3",
+     "column": "updated_time"
+    },
+    "fct_tasks_v3_due_date_day": {
+     "node": "fct_tasks_v3",
+     "column": "due_date"
+    }
+   },
+   "explore": "fct_tasks_v3",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks_v3; 11 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders_v3', 'dim_projects_v3']"
+  },
+  {
+   "id": "chart:what-did-you-do",
+   "unit": "chart",
+   "name": "what-did-you-do",
+   "file": "lightdash/charts/what-did-you-do.yml",
+   "line": 1,
+   "nodes": [
+    "dim_folders",
+    "dim_projects",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {
+    "fct_tasks_completed_time_day": {
+     "node": "fct_tasks",
+     "column": "completed_time"
+    },
+    "fct_tasks_completed_time_day_of_week_name": {
+     "node": "fct_tasks",
+     "column": "completed_time"
+    },
+    "fct_tasks_gtd_work_type": {
+     "node": "fct_tasks",
+     "column": "gtd_work_type"
+    },
+    "dim_folders_folder_name": {
+     "node": "dim_folders",
+     "column": "folder_name"
+    },
+    "dim_projects_project_name_formatted": {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    "dim_projects_project_name": {
+     "node": "dim_projects",
+     "column": "project_name"
+    },
+    "fct_tasks_title": {
+     "node": "fct_tasks",
+     "column": "title"
+    },
+    "fct_tasks_task_id": {
+     "node": "fct_tasks",
+     "column": "task_id"
+    },
+    "dim_projects_project_id": {
+     "node": "dim_projects",
+     "column": "project_id"
+    },
+    "fct_tasks_updated_time_raw": {
+     "node": "fct_tasks",
+     "column": "updated_time"
+    },
+    "fct_tasks_due_date": {
+     "node": "fct_tasks",
+     "column": "due_date"
+    }
+   },
+   "explore": "fct_tasks",
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "chart on explore fct_tasks; 11 field IDs from its dimensions, metrics, filters and sorts; uses joined tables ['dim_folders', 'dim_projects']"
+  },
+  {
+   "id": "dashboard:gtd-dash-v1-0",
+   "unit": "dashboard",
+   "name": "gtd-dash-v1-0",
+   "file": "lightdash/dashboards/gtd-dash-v1-0.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders",
+    "dim_project_todoist",
+    "dim_projects",
+    "dim_tags",
+    "fct_habit",
+    "fct_task_tags_bridge",
+    "fct_tasks"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "ticktick-inbox-distribution-1762589144902",
+    "tasks-lookahead-1",
+    "todoist-new-today-v0-2-1",
+    "todoist-due-today",
+    "ticktick-count-of-inbox",
+    "tasks-drill-down-by-grain",
+    "ticktick-empty-projects-to-be-cleaned",
+    "todoist-completed-today-v0-2",
+    "distribution-by-parent-dimension",
+    "tmp",
+    "copy-of-tasks-lookahead-1762587681284",
+    "ticktick-dynamic-grain-count",
+    "what-did-you-do",
+    "copy-of-distribution-by-parent-dimension-1762588095829"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "14 chart tiles; nodes are the models its charts reach and its filters' tables ['dim_date_spine', 'fct_tasks']"
+  },
+  {
+   "id": "dashboard:gtd-dash-v2-0",
+   "unit": "dashboard",
+   "name": "gtd-dash-v2-0",
+   "file": "lightdash/dashboards/gtd-dash-v2-0.yml",
+   "line": 1,
+   "nodes": [
+    "dim_date_spine",
+    "dim_folders_v3",
+    "dim_project_todoist",
+    "dim_projects_v3",
+    "fct_habit",
+    "fct_tasks_v3"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "tasks-lookahead-v3",
+    "tasks-drill-down-by-grain-v3",
+    "distribution-by-parent-dimension-v3",
+    "what-did-you-do-v3",
+    "todoist-new-today-v0-2-1",
+    "todoist-due-today",
+    "todoist-completed-today-v0-2",
+    "ticktick-inbox-distribution-v3",
+    "ticktick-count-of-inbox-v3",
+    "ticktick-empty-projects-to-be-cleaned-v3",
+    "tmp-v3",
+    "ticktick-dynamic-grain-count-v3"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "12 chart tiles; nodes are the models its charts reach and its filters' tables ['dim_date_spine', 'fct_tasks_v3']"
+  },
+  {
+   "id": "dashboard:todoist-tracker",
+   "unit": "dashboard",
+   "name": "todoist-tracker",
+   "file": "lightdash/dashboards/todoist-tracker.yml",
+   "line": 1,
+   "nodes": [
+    "dim_project_todoist",
+    "fct_habit"
+   ],
+   "columns": [],
+   "fields": {},
+   "explore": null,
+   "charts": [
+    "todoist-new-today-v0-2-1",
+    "todoist-due-today",
+    "todoist-completed-today-v0-2",
+    "todoist-done-tasks-breakdown-by-project",
+    "todoist-completed-tasks"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "5 chart tiles; nodes are the models its charts reach and its filters' tables ['fct_habit']"
+  }
+ ]
+}

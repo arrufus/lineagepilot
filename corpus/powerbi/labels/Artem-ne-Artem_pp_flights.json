@@ -1,0 +1,1967 @@
+{
+ "repo": "Artem-ne-Artem/pp_flights",
+ "url": "https://github.com/Artem-ne-Artem/pp_flights",
+ "sha": "d4b231bc8d18cef48bb83454cb15e70d6306289c",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "pbi"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/1.4.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "dbt"
+ ],
+ "powerbi_projects": [
+  "pbi"
+ ],
+ "out_of_scope": [
+  {
+   "file": "pbi/Flights_ru.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "pbi/Flights_ru.Report/definition/bookmarks",
+   "what": "bookmarks: saved states of pages, not pages"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:Flights_ru/C - Calendar",
+   "unit": "table",
+   "name": "C - Calendar",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/C - Calendar.tmdl",
+   "line": 1,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Month Date": [],
+    "Week Start Date": [],
+    "Year Date": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. A calculated partition: CALENDAR(MIN('Q - Daily stats'[date]), MAX('Q - Daily stats'[date])). It reads no source itself; through the model tables it references it reaches daily_stats, through 'Q - Daily stats'[date]. Its columns are generated values (dates, labels, ranks) and read no dbt column."
+  },
+  {
+   "id": "table:Flights_ru/D - Metrics name",
+   "unit": "table",
+   "name": "D - Metrics name",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/D - Metrics name.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "ID": [],
+    "Name": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A calculated partition DATATABLE(\"ID\", INTEGER, \"Name\", STRING, {...}) of literal rows: it reads no dbt node."
+  },
+  {
+   "id": "table:Flights_ru/Dynamic Date Selection Order",
+   "unit": "table",
+   "name": "Dynamic Date Selection Order",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/Dynamic Date Selection Order.tmdl",
+   "line": 1,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Type": [],
+    "Axis date": [],
+    "Order": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Dynamic Date Selection, whose read is marked UNSURE. A calculated partition: SUMMARIZE('Dynamic Date Selection', ...). It reads no source itself; through the model tables it references it reaches daily_stats, through 'Dynamic Date Selection' and 'C - Calendar'. Its columns are generated values (dates, labels, ranks) and read no dbt column."
+  },
+  {
+   "id": "table:Flights_ru/Dynamic Date Selection",
+   "unit": "table",
+   "name": "Dynamic Date Selection",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/Dynamic Date Selection.tmdl",
+   "line": 1,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Axis date": [],
+    "Type": [],
+    "Order": [],
+    "Order_date": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through C - Calendar, whose read is marked UNSURE. A calculated partition: SELECTCOLUMNS(UNION(ADDCOLUMNS('C - Calendar', ...), ...)) over the calendar table. It reads no source itself; through the model tables it references it reaches daily_stats, through 'C - Calendar'. Its columns are generated values (dates, labels, ranks) and read no dbt column."
+  },
+  {
+   "id": "table:Flights_ru/M - Measures",
+   "unit": "table",
+   "name": "M - Measures",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A measures-only table: its M partition is an empty Table.FromRows(Json.Document(Binary.Decompress(...))) with its column removed. It reads no dbt node."
+  },
+  {
+   "id": "table:Flights_ru/P - City",
+   "unit": "table",
+   "name": "P - City",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/P - City.tmdl",
+   "line": 1,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "P - City": [],
+    "Поля: P - City": [
+     {
+      "node": "occupancy",
+      "column": "arrival_city"
+     },
+     {
+      "node": "occupancy",
+      "column": "departure_city"
+     }
+    ],
+    "Заказ P - City": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. A field parameter (ParameterMetadata): a calculated partition of NAMEOF(...) references to 'Q - Occupancy'[departure_city] and [arrival_city]. Its nodes are those the referenced fields reach; the fields column (Value2) is labelled with their dbt columns, the display column (Value1, literal names) and the order column (Value3) with none."
+  },
+  {
+   "id": "table:Flights_ru/P - Fields occupancy",
+   "unit": "table",
+   "name": "P - Fields occupancy",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/P - Fields occupancy.tmdl",
+   "line": 1,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "P - Fields": [],
+    "Поля: P - Fields": [
+     {
+      "node": "occupancy",
+      "column": "aircraft_model"
+     },
+     {
+      "node": "occupancy",
+      "column": "arrival_airport"
+     },
+     {
+      "node": "occupancy",
+      "column": "arrival_city"
+     },
+     {
+      "node": "occupancy",
+      "column": "departure_airport"
+     },
+     {
+      "node": "occupancy",
+      "column": "departure_city"
+     },
+     {
+      "node": "occupancy",
+      "column": "duration_hours"
+     },
+     {
+      "node": "occupancy",
+      "column": "flight_number"
+     },
+     {
+      "node": "occupancy",
+      "column": "hour_scheduled_arrival"
+     },
+     {
+      "node": "occupancy",
+      "column": "hour_scheduled_departure"
+     },
+     {
+      "node": "occupancy",
+      "column": "seats_business_cnt"
+     }
+    ],
+    "Заказ P - Fields": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. A field parameter (ParameterMetadata): a calculated partition of NAMEOF(...) references to ten 'Q - Occupancy' columns, among them the calculated column Is business. Its nodes are those the referenced fields reach; the fields column (Value2) is labelled with their dbt columns, the display column (Value1, literal names) and the order column (Value3) with none."
+  },
+  {
+   "id": "table:Flights_ru/P - Measures daily stats",
+   "unit": "table",
+   "name": "P - Measures daily stats",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/P - Measures daily stats.tmdl",
+   "line": 1,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "P - Measures daily stats": [],
+    "Поля: P - Measures daily stats": [
+     {
+      "node": "daily_stats",
+      "column": "book_amount"
+     },
+     {
+      "node": "daily_stats",
+      "column": "book_cnt"
+     }
+    ],
+    "Заказ P - Measures daily stats": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. A field parameter (ParameterMetadata): a calculated partition of NAMEOF(...) references to the measures 'M - Measures'[Book avg] and [Book amount]. Its nodes are those the referenced fields reach; the fields column (Value2) is labelled with their dbt columns, the display column (Value1, literal names) and the order column (Value3) with none."
+  },
+  {
+   "id": "table:Flights_ru/P - Measures occupancy",
+   "unit": "table",
+   "name": "P - Measures occupancy",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/P - Measures occupancy.tmdl",
+   "line": 1,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "P - Measures": [],
+    "Поля: P - Measures": [
+     {
+      "node": "occupancy",
+      "column": "flight_cnt"
+     },
+     {
+      "node": "occupancy",
+      "column": "seats_business_cnt"
+     },
+     {
+      "node": "occupancy",
+      "column": "seats_business_cnt_boarding"
+     },
+     {
+      "node": "occupancy",
+      "column": "seats_cnt"
+     },
+     {
+      "node": "occupancy",
+      "column": "seats_cnt_boarding"
+     }
+    ],
+    "Заказ P - Measures": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. A field parameter (ParameterMetadata): a calculated partition of NAMEOF(...) references to five 'M - Measures' measures (four more are commented out). Its nodes are those the referenced fields reach; the fields column (Value2) is labelled with their dbt columns, the display column (Value1, literal names) and the order column (Value3) with none."
+  },
+  {
+   "id": "table:Flights_ru/P - Occupancy",
+   "unit": "table",
+   "name": "P - Occupancy",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/P - Occupancy.tmdl",
+   "line": 1,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "P - Occupancy": [],
+    "Поля: P - Occupancy": [
+     {
+      "node": "occupancy",
+      "column": "aircraft_model"
+     },
+     {
+      "node": "occupancy",
+      "column": "duration_hours"
+     },
+     {
+      "node": "occupancy",
+      "column": "hour_scheduled_departure"
+     }
+    ],
+    "Заказ P - Occupancy": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. A field parameter (ParameterMetadata): a calculated partition of NAMEOF(...) references to 'Q - Occupancy'[duration_hours], [hour_scheduled_departure] and [aircraft_model]. Its nodes are those the referenced fields reach; the fields column (Value2) is labelled with their dbt columns, the display column (Value1, literal names) and the order column (Value3) with none."
+  },
+  {
+   "id": "table:Flights_ru/Q - Daily stats",
+   "unit": "table",
+   "name": "Q - Daily stats",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/Q - Daily stats.tmdl",
+   "line": 1,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "date": [
+     {
+      "node": "daily_stats",
+      "column": "date"
+     }
+    ],
+    "book_one_passenger_cnt": [
+     {
+      "node": "daily_stats",
+      "column": "book_one_passenger_cnt"
+     }
+    ],
+    "book_one_passenger_amount": [
+     {
+      "node": "daily_stats",
+      "column": "book_one_passenger_amount"
+     }
+    ],
+    "book_several_passenger_cnt": [
+     {
+      "node": "daily_stats",
+      "column": "book_several_passenger_cnt"
+     }
+    ],
+    "book_several_passenger_amount": [
+     {
+      "node": "daily_stats",
+      "column": "book_several_passenger_amount"
+     }
+    ],
+    "book_cnt": [
+     {
+      "node": "daily_stats",
+      "column": "book_cnt"
+     }
+    ],
+    "book_amount": [
+     {
+      "node": "daily_stats",
+      "column": "book_amount"
+     }
+    ],
+    "flights_cnt": [
+     {
+      "node": "daily_stats",
+      "column": "flights_cnt"
+     }
+    ],
+    "flights_amount": [
+     {
+      "node": "daily_stats",
+      "column": "flights_amount"
+     }
+    ],
+    "tickets_cnt": [
+     {
+      "node": "daily_stats",
+      "column": "tickets_cnt"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: PostgreSQL.Database(\"194.87.190.4:5432\", \"default_db\") then {[Schema=\"dbt_rep\",Item=\"daily_stats\"]} (an older, commented-out query read rep_bookings.daily_stats from database flights). dbt/models/rep/daily_stats.sql is a model of the dbt project; dbt_project.yml gives models/rep +schema: rep and the project does not override generate_schema_name, so dbt builds it in <target schema>_rep. The committed dbt/profiles.yml (target dev) says database demo and schema bookings, i.e. demo.bookings_rep.daily_stats, which is not what the M reads; dbt_rep is that rule with a target schema of dbt. The table name matches the model, and the three Q tables read exactly the three rep models, so the table is labelled as reading model daily_stats. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:Flights_ru/Q - Occupancy",
+   "unit": "table",
+   "name": "Q - Occupancy",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/Q - Occupancy.tmdl",
+   "line": 1,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "flight_number": [
+     {
+      "node": "occupancy",
+      "column": "flight_number"
+     }
+    ],
+    "departure_city": [
+     {
+      "node": "occupancy",
+      "column": "departure_city"
+     }
+    ],
+    "arrival_city": [
+     {
+      "node": "occupancy",
+      "column": "arrival_city"
+     }
+    ],
+    "departure_airport": [
+     {
+      "node": "occupancy",
+      "column": "departure_airport"
+     }
+    ],
+    "arrival_airport": [
+     {
+      "node": "occupancy",
+      "column": "arrival_airport"
+     }
+    ],
+    "aircraft_model": [
+     {
+      "node": "occupancy",
+      "column": "aircraft_model"
+     }
+    ],
+    "seats_cnt": [
+     {
+      "node": "occupancy",
+      "column": "seats_cnt"
+     }
+    ],
+    "seats_business_cnt": [
+     {
+      "node": "occupancy",
+      "column": "seats_business_cnt"
+     }
+    ],
+    "seats_cnt_boarding": [
+     {
+      "node": "occupancy",
+      "column": "seats_cnt_boarding"
+     }
+    ],
+    "seats_business_cnt_boarding": [
+     {
+      "node": "occupancy",
+      "column": "seats_business_cnt_boarding"
+     }
+    ],
+    "flight_cnt": [
+     {
+      "node": "occupancy",
+      "column": "flight_cnt"
+     }
+    ],
+    "Is business": [
+     {
+      "node": "occupancy",
+      "column": "seats_business_cnt"
+     }
+    ],
+    "hour_scheduled_departure": [
+     {
+      "node": "occupancy",
+      "column": "hour_scheduled_departure"
+     }
+    ],
+    "hour_scheduled_arrival": [
+     {
+      "node": "occupancy",
+      "column": "hour_scheduled_arrival"
+     }
+    ],
+    "duration_hours": [
+     {
+      "node": "occupancy",
+      "column": "duration_hours"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: PostgreSQL.Database(\"194.87.190.4:5432\", \"default_db\") then {[Schema=\"dbt_rep\",Item=\"occupancy\"]} (an older, commented-out query read rep_bookings.occupancy from database flights). dbt/models/rep/occupancy.sql is a model of the dbt project; dbt_project.yml gives models/rep +schema: rep and the project does not override generate_schema_name, so dbt builds it in <target schema>_rep. The committed dbt/profiles.yml (target dev) says database demo and schema bookings, i.e. demo.bookings_rep.occupancy, which is not what the M reads; dbt_rep is that rule with a target schema of dbt. The table name matches the model, and the three Q tables read exactly the three rep models, so the table is labelled as reading model occupancy. No M renames: each sourceColumn is the model's column. The calculated column Is business reads seats_business_cnt."
+  },
+  {
+   "id": "table:Flights_ru/Q - Pre booking",
+   "unit": "table",
+   "name": "Q - Pre booking",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/Q - Pre booking.tmdl",
+   "line": 1,
+   "nodes": [
+    "pre_booking"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "book_dt": [
+     {
+      "node": "pre_booking",
+      "column": "book_dt"
+     }
+    ],
+    "scheduled_departure_dt": [
+     {
+      "node": "pre_booking",
+      "column": "scheduled_departure_dt"
+     }
+    ],
+    "ticket_cnt": [
+     {
+      "node": "pre_booking",
+      "column": "ticket_cnt"
+     }
+    ],
+    "Book mon num": [
+     {
+      "node": "pre_booking",
+      "column": "book_dt"
+     }
+    ],
+    "Book mon name": [
+     {
+      "node": "pre_booking",
+      "column": "book_dt"
+     }
+    ],
+    "Departure mon num": [
+     {
+      "node": "pre_booking",
+      "column": "scheduled_departure_dt"
+     }
+    ],
+    "Departure mon name": [
+     {
+      "node": "pre_booking",
+      "column": "scheduled_departure_dt"
+     }
+    ],
+    "Generation": [
+     {
+      "node": "pre_booking",
+      "column": "book_dt"
+     },
+     {
+      "node": "pre_booking",
+      "column": "scheduled_departure_dt"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: PostgreSQL.Database(\"194.87.190.4:5432\", \"default_db\") then {[Schema=\"dbt_rep\",Item=\"pre_booking\"]} (an older, commented-out query read rep_bookings.pre_booking from database flights). dbt/models/rep/pre_booking.sql is a model of the dbt project; dbt_project.yml gives models/rep +schema: rep and the project does not override generate_schema_name, so dbt builds it in <target schema>_rep. The committed dbt/profiles.yml (target dev) says database demo and schema bookings, i.e. demo.bookings_rep.pre_booking, which is not what the M reads; dbt_rep is that rule with a target schema of dbt. The table name matches the model, and the three Q tables read exactly the three rep models, so the table is labelled as reading model pre_booking. No M renames: each sourceColumn is the model's column. Its calculated columns read book_dt and scheduled_departure_dt."
+  },
+  {
+   "id": "table:Flights_ru/Update",
+   "unit": "table",
+   "name": "Update",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/Update.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "now": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Value.NativeQuery(PostgreSQL.Database(\"localhost\", \"flights\"), \"select now()\", ...): the native SQL reads no relation, so no dbt node."
+  },
+  {
+   "id": "measure:Flights_ru/Tickets cnt",
+   "unit": "measure",
+   "name": "Tickets cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 4,
+   "nodes": [
+    "pre_booking"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Pre booking'[ticket_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "pre_booking",
+     "column": "ticket_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Pre booking, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Pre booking, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Occupancy business",
+   "unit": "measure",
+   "name": "Occupancy business",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 9,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Avg boarding business seats per flight]",
+    "[Seats business cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt_boarding"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Occupancy",
+   "unit": "measure",
+   "name": "Occupancy",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 14,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Avg boarding seats per flight]",
+    "[Seats cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_cnt_boarding"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Avg boarding seats per flight",
+   "unit": "measure",
+   "name": "Avg boarding seats per flight",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 27,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Seats boarding cnt]",
+    "[Flight cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_cnt_boarding"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Seats boarding cnt",
+   "unit": "measure",
+   "name": "Seats boarding cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 45,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[seats_cnt_boarding]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "seats_cnt_boarding"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Flight cnt",
+   "unit": "measure",
+   "name": "Flight cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 50,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[flight_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Seats cnt",
+   "unit": "measure",
+   "name": "Seats cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 55,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[seats_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "seats_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Seats business cnt",
+   "unit": "measure",
+   "name": "Seats business cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 63,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[seats_business_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Seats boarding business cnt",
+   "unit": "measure",
+   "name": "Seats boarding business cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 73,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[seats_business_cnt_boarding]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt_boarding"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Avg boarding business seats per flight",
+   "unit": "measure",
+   "name": "Avg boarding business seats per flight",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 78,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Seats boarding business cnt]",
+    "[Flight business cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt_boarding"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Flight business cnt",
+   "unit": "measure",
+   "name": "Flight business cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 96,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[flight_cnt]",
+    "'Q - Occupancy'[seats_business_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Flight share",
+   "unit": "measure",
+   "name": "Flight share",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 106,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Occupancy'[flight_cnt]",
+    "[Flight cnt]"
+   ],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/City chart name",
+   "unit": "measure",
+   "name": "City chart name",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 120,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'P - City'[P - City]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of P - City that read no dbt column or node."
+  },
+  {
+   "id": "measure:Flights_ru/Book amount",
+   "unit": "measure",
+   "name": "Book amount",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 124,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[book_amount]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Flights amount",
+   "unit": "measure",
+   "name": "Flights amount",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 129,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[flights_amount]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "flights_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book cnt",
+   "unit": "measure",
+   "name": "Book cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 134,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[book_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Flights cnt",
+   "unit": "measure",
+   "name": "Flights cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 139,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[flights_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "flights_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book one amount",
+   "unit": "measure",
+   "name": "Book one amount",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 144,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[book_one_passenger_amount]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book several amount",
+   "unit": "measure",
+   "name": "Book several amount",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 149,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[book_several_passenger_amount]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_several_passenger_amount"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book several cnt",
+   "unit": "measure",
+   "name": "Book several cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 154,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[book_several_passenger_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_several_passenger_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book one cnt",
+   "unit": "measure",
+   "name": "Book one cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 159,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[book_one_passenger_cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book one avg",
+   "unit": "measure",
+   "name": "Book one avg",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 164,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book one amount]",
+    "[Book one cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book several avg",
+   "unit": "measure",
+   "name": "Book several avg",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 169,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book several amount]",
+    "[Book several cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_several_passenger_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_several_passenger_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book avg",
+   "unit": "measure",
+   "name": "Book avg",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 174,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book amount]",
+    "[Book cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Books one cnt share",
+   "unit": "measure",
+   "name": "Books one cnt share",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 179,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book one cnt]",
+    "[Book cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book amount per day",
+   "unit": "measure",
+   "name": "Book amount per day",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 184,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book amount]",
+    "[Days cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Days cnt",
+   "unit": "measure",
+   "name": "Days cnt",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 195,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'Q - Daily stats'[date]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book cnt per day",
+   "unit": "measure",
+   "name": "Book cnt per day",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 200,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book cnt]",
+    "[Days cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "date"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Flights cnt per day",
+   "unit": "measure",
+   "name": "Flights cnt per day",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 211,
+   "nodes": [
+    "daily_stats",
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Flight cnt]",
+    "[Days cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "date"
+    },
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, Q - Occupancy, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, Q - Occupancy, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Previous measure",
+   "unit": "measure",
+   "name": "Previous measure",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 222,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'C - Calendar'[Date]",
+    "'C - Calendar'[Week Start Date]",
+    "'C - Calendar'[Month Date]",
+    "'C - Calendar'[Year Date]",
+    "'C - Calendar'",
+    "'Dynamic Date Selection Order'[Type]",
+    "[Selected measure]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "flights_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through C - Calendar, Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) C - Calendar, D - Metrics name, Dynamic Date Selection Order, Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Selected measure",
+   "unit": "measure",
+   "name": "Selected measure",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 245,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'D - Metrics name'[ID]",
+    "[Book cnt]",
+    "[Book amount]",
+    "[Book avg]",
+    "[Flights cnt]",
+    "[Books one cnt share]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "flights_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) D - Metrics name, Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/DateAdd",
+   "unit": "measure",
+   "name": "DateAdd",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 268,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book cnt]",
+    "'C - Calendar'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) C - Calendar, Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Colors",
+   "unit": "measure",
+   "name": "Colors",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 281,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Previous measure]",
+    "[Selected measure]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "flights_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through C - Calendar, Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) C - Calendar, D - Metrics name, Dynamic Date Selection Order, Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Books one cnt share card",
+   "unit": "measure",
+   "name": "Books one cnt share card",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 294,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book one cnt]",
+    "[Book cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:Flights_ru/Book avg card",
+   "unit": "measure",
+   "name": "Book avg card",
+   "file": "pbi/Flights_ru.SemanticModel/definition/tables/M - Measures.tmdl",
+   "line": 305,
+   "nodes": [
+    "daily_stats"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Book amount]",
+    "[Book cnt]"
+   ],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    }
+   ],
+   "report": null,
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Daily stats, whose read is marked UNSURE. Followed its DAX references (through measures to columns) to table(s) Q - Daily stats, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:Flights_ru/Ключевые метрики",
+   "unit": "page",
+   "name": "Ключевые метрики",
+   "file": "pbi/Flights_ru.Report/definition/pages/e80c815ba1be010d8a40/page.json",
+   "line": 1,
+   "nodes": [
+    "daily_stats",
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "300b487045508439e166": [
+     "M - Measures.Book cnt per day"
+    ],
+    "38610712dadb740a8c0e": [
+     "M - Measures.Book avg card"
+    ],
+    "4071e183e7c616ee3ab1": [
+     "M - Measures.Book amount per day"
+    ],
+    "664ebf13193e05936ca6": [
+     "Dynamic Date Selection.Type"
+    ],
+    "6b2e5c34906240a8ae71": [
+     "Dynamic Date Selection Order.Axis date",
+     "M - Measures.Colors",
+     "M - Measures.Selected measure"
+    ],
+    "7abda80e84a940d2aa73": [
+     "Update.now"
+    ],
+    "941a1066442adb223b2c": [
+     "D - Metrics name.Name"
+    ],
+    "b24fa6aa0a6b14811459": [
+     "M - Measures.Books one cnt share card"
+    ],
+    "b252e90bee28a6401869": [
+     "M - Measures.Flights cnt per day"
+    ],
+    "b897db5e99448dd0c85d": [
+     "C - Calendar.Date"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "daily_stats",
+     "column": "book_amount"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "book_one_passenger_cnt"
+    },
+    {
+     "node": "daily_stats",
+     "column": "date"
+    },
+    {
+     "node": "daily_stats",
+     "column": "flights_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    }
+   ],
+   "report": "pbi/Flights_ru.Report",
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through C - Calendar, Q - Daily stats, Q - Occupancy, whose read is marked UNSURE. Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) C - Calendar, D - Metrics name, Dynamic Date Selection, Dynamic Date Selection Order, Q - Daily stats, Q - Occupancy, Update and their dbt nodes."
+  },
+  {
+   "id": "page:Flights_ru/Бронирования",
+   "unit": "page",
+   "name": "Бронирования",
+   "file": "pbi/Flights_ru.Report/definition/pages/2b63e9b0b69eda5e6c09/page.json",
+   "line": 1,
+   "nodes": [
+    "pre_booking"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "1b09734911d778eeb0aa": [
+     "Q - Pre booking.book_dt"
+    ],
+    "3bc614a8ea3b696b3028": [
+     "Q - Pre booking.scheduled_departure_dt"
+    ],
+    "a1a067e633ea000c4830": [
+     "M - Measures.Tickets cnt",
+     "Q - Pre booking.Book mon name",
+     "Q - Pre booking.Generation"
+    ],
+    "bd53427e5079c229b75c": [
+     "Update.now"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "pre_booking",
+     "column": "book_dt"
+    },
+    {
+     "node": "pre_booking",
+     "column": "scheduled_departure_dt"
+    },
+    {
+     "node": "pre_booking",
+     "column": "ticket_cnt"
+    }
+   ],
+   "report": "pbi/Flights_ru.Report",
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through Q - Pre booking, whose read is marked UNSURE. Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) Q - Pre booking, Update and their dbt nodes. Left out of fields, as they name no field of the semantic model: V - Retention_report.generation_month, V - Retention_report.generation_week."
+  },
+  {
+   "id": "page:Flights_ru/Загрузка",
+   "unit": "page",
+   "name": "Загрузка",
+   "file": "pbi/Flights_ru.Report/definition/pages/b124228a8acb8466b5a9/page.json",
+   "line": 1,
+   "nodes": [
+    "occupancy"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "068efea605b6759723e7": [
+     "P - City.P - City",
+     "P - City.Поля: P - City"
+    ],
+    "11b52fcc677b849968a7": [
+     "M - Measures.Flight share"
+    ],
+    "1571c3640a3ae1af12db": [
+     "M - Measures.Flight business cnt",
+     "M - Measures.Flight cnt",
+     "M - Measures.Flight share",
+     "M - Measures.Occupancy",
+     "M - Measures.Occupancy business",
+     "P - Fields occupancy.P - Fields",
+     "P - Measures occupancy.P - Measures",
+     "Q - Occupancy.Is business",
+     "Q - Occupancy.arrival_city",
+     "Q - Occupancy.departure_city"
+    ],
+    "1f0aa57c04bcf9660f59": [
+     "M - Measures.Flight cnt",
+     "M - Measures.Flight share",
+     "M - Measures.Occupancy",
+     "P - Occupancy.P - Occupancy",
+     "Q - Occupancy.aircraft_model"
+    ],
+    "25a041f3f352ce399f45": [
+     "P - Measures occupancy.P - Measures",
+     "P - Measures occupancy.Поля: P - Measures"
+    ],
+    "39ec3e053c6cd8620cd0": [
+     "M - Measures.Occupancy"
+    ],
+    "3cbf5e66d7b4fd74b047": [
+     "M - Measures.City chart name",
+     "M - Measures.Flight cnt",
+     "M - Measures.Flight share",
+     "M - Measures.Occupancy",
+     "P - City.P - City",
+     "Q - Occupancy.arrival_city"
+    ],
+    "57005178d08c618ff381": [
+     "P - Fields occupancy.P - Fields",
+     "P - Fields occupancy.Поля: P - Fields"
+    ],
+    "762e1270e82c572783e4": [
+     "Q - Occupancy.arrival_city"
+    ],
+    "7999575217dff6f1ec0a": [
+     "Q - Occupancy.flight_number"
+    ],
+    "8374ed56010920f9e96e": [
+     "P - Occupancy.P - Occupancy",
+     "P - Occupancy.Поля: P - Occupancy"
+    ],
+    "8822080537d936b2759b": [
+     "Q - Occupancy.flight_number"
+    ],
+    "912b0d350fb87dd5bdb9": [
+     "Q - Occupancy.departure_airport"
+    ],
+    "a1242dceae7a9459855b": [
+     "Q - Occupancy.duration_hours"
+    ],
+    "a4f5a61b5e613e631c9b": [
+     "M - Measures.Occupancy business"
+    ],
+    "a835d0939f1c45dd4f75": [
+     "Q - Occupancy.Is business"
+    ],
+    "b53528377f1b45ccc5f4": [
+     "Q - Occupancy.aircraft_model"
+    ],
+    "be5ec124271cb2b05eb2": [
+     "Q - Occupancy.arrival_airport"
+    ],
+    "efdd3710b057e869584b": [
+     "Update.now"
+    ],
+    "fd3c3fc8fc07b00dc437": [
+     "Q - Occupancy.departure_city"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "occupancy",
+     "column": "aircraft_model"
+    },
+    {
+     "node": "occupancy",
+     "column": "arrival_airport"
+    },
+    {
+     "node": "occupancy",
+     "column": "arrival_city"
+    },
+    {
+     "node": "occupancy",
+     "column": "departure_airport"
+    },
+    {
+     "node": "occupancy",
+     "column": "departure_city"
+    },
+    {
+     "node": "occupancy",
+     "column": "duration_hours"
+    },
+    {
+     "node": "occupancy",
+     "column": "flight_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "flight_number"
+    },
+    {
+     "node": "occupancy",
+     "column": "hour_scheduled_arrival"
+    },
+    {
+     "node": "occupancy",
+     "column": "hour_scheduled_departure"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_business_cnt_boarding"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_cnt"
+    },
+    {
+     "node": "occupancy",
+     "column": "seats_cnt_boarding"
+    }
+   ],
+   "report": "pbi/Flights_ru.Report",
+   "semantic_model": "pbi/Flights_ru.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: its dbt nodes come through P - City, P - Fields occupancy, P - Measures occupancy, P - Occupancy, Q - Occupancy, whose read is marked UNSURE. Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) P - City, P - Fields occupancy, P - Measures occupancy, P - Occupancy, Q - Occupancy, Update and their dbt nodes. Left out of fields, as they name no field of the semantic model: V - Retention_report.generation_month, V - Retention_report.generation_week."
+  }
+ ]
+}

@@ -57,8 +57,11 @@ class ReaderRunner:
         directory: Path,
         on_change: Callable[[], None],
         python: str | None = None,
+        settings: dict[str, str] | None = None,
     ) -> None:
         self.reader = reader
+        # The reader's other settings, sent to its child process as they came (task 9.3)
+        self.settings = dict(settings or {})
         self.project = project
         self.workspace = workspace
         self.paths = paths
@@ -123,6 +126,7 @@ class ReaderRunner:
             "paths": self.paths,
             "manifest": str(self.project.manifest_path),
             "output": str(output),
+            **({"settings": self.settings} if self.settings else {}),
         }
 
     async def _run(self, generation: int) -> None:

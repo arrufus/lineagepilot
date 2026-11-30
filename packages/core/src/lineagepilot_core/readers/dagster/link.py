@@ -506,5 +506,6 @@ def reader_summary_json(summary: Any) -> dict[str, Any]:
         "links": summary.links,
         "unknowns": summary.unknowns,
         "opaqueTasks": summary.opaque_tasks,
+        "unlinked": summary.unlinked,
         "problems": [_clip(p) for p in summary.problems],
     }

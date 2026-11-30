@@ -1,0 +1,2857 @@
+{
+ "repo": "eric-data-ai/amazon-voc-pipeline",
+ "url": "https://github.com/eric-data-ai/amazon-voc-pipeline",
+ "sha": "065e9b09692ee7ed36511ce8c534d6a03d1f2cdb",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "PowerBI"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "amazon-voc-dbt"
+ ],
+ "powerbi_projects": [
+  "PowerBI"
+ ],
+ "out_of_scope": [
+  {
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/expressions.tmdl",
+   "what": "shared queries dCat, dParts, dPattern, ModelMapping (local Excel workbooks) and the function fxMatchType: not tables"
+  },
+  {
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/AsinProduct",
+   "unit": "table",
+   "name": "AsinProduct",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/AsinProduct.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_asinreview"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ASIN": [
+     {
+      "node": "dim_asinreview",
+      "column": "ASIN"
+     }
+    ],
+    "品牌": [],
+    "价格($)": [],
+    "价格区间": [],
+    "Model": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Source = fData (local Excel files), then Table.NestedJoin with ModelMapping (a local Excel workbook) and a JoinKind.RightOuter join on ASIN to the table query bAsinReview, whose partition reads model dim_asinreview; the joined column is removed and rows with a null ASIN dropped. So the table reads dim_asinreview through bAsinReview, by the join key ASIN only; 品牌, 价格($), 价格区间 come from fData and Model from ModelMapping, none from dbt."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/DateTableTemplate_905e64e4-d5d1-4996-8318-67cd329feb02",
+   "unit": "table",
+   "name": "DateTableTemplate_905e64e4-d5d1-4996-8318-67cd329feb02",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/DateTableTemplate_905e64e4-d5d1-4996-8318-67cd329feb02.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Power BI's date table template: Calendar(Date(2015,1,1), Date(2015,1,1)) with constant bounds; it reads no model field and no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/LocalDateTable_1f70c5fa-49cf-4936-9b89-4a0936cebed3",
+   "unit": "table",
+   "name": "LocalDateTable_1f70c5fa-49cf-4936-9b89-4a0936cebed3",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/LocalDateTable_1f70c5fa-49cf-4936-9b89-4a0936cebed3.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for fData[上架时间]: Calendar over MIN/MAX of 'fData'[上架时间]. fData reads local Excel files, so it reads no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/bAsinReview",
+   "unit": "table",
+   "name": "bAsinReview",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bAsinReview.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_asinreview"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "ASIN": [
+     {
+      "node": "dim_asinreview",
+      "column": "ASIN"
+     }
+    ],
+    "Review_ID": [
+     {
+      "node": "dim_asinreview",
+      "column": "Review_ID"
+     }
+    ],
+    "Review_Key": [
+     {
+      "node": "dim_asinreview",
+      "column": "Review_Key"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"dim_asinreview\",Kind=\"Table\"]}. dim_asinreview is a model of amazon-voc-dbt (models/marts). The project sets no +schema and commits no profile, so the dataset is the target's; amazon-voc-dbt/README.md says the models are built in the voc_features dataset, the dataset its source voc_features also names. Only one dbt node is named dim_asinreview. No M renames; each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/bFriction",
+   "unit": "table",
+   "name": "bFriction",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Review_ID": [],
+    "Friction_Sub": [],
+    "Friction_Main": [],
+    "Friction_Source": [],
+    "Friction_Score": [],
+    "Friction_Margin": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"friction_bridge\",Kind=\"Table\"]}. friction_bridge is not a dbt node: no model of amazon-voc-dbt has that name, and the source voc_features declares only review_features. The README lists the bridge tables as written by the Python NLP step. So it reads no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/bLocation",
+   "unit": "table",
+   "name": "bLocation",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bLocation.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Review_ID": [],
+    "Location": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"location_bridge\",Kind=\"Table\"]}. location_bridge is not a dbt node: no model of amazon-voc-dbt has that name, and the source voc_features declares only review_features. The README lists the bridge tables as written by the Python NLP step. So it reads no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/bMotivation",
+   "unit": "table",
+   "name": "bMotivation",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Review_ID": [],
+    "Motivation_Sub": [],
+    "Motivation_Main": [],
+    "Motivation_Source": [],
+    "Motivation_Score": [],
+    "Motivation_Margin": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"motivation_bridge\",Kind=\"Table\"]}. motivation_bridge is not a dbt node: no model of amazon-voc-dbt has that name, and the source voc_features declares only review_features. The README lists the bridge tables as written by the Python NLP step. So it reads no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/bScene",
+   "unit": "table",
+   "name": "bScene",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bScene.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Review_ID": [],
+    "Sub_Scene": [],
+    "Main_Scene": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"scene_bridge\",Kind=\"Table\"]}. scene_bridge is not a dbt node: no model of amazon-voc-dbt has that name, and the source voc_features declares only review_features. The README lists the bridge tables as written by the Python NLP step. So it reads no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/bTime",
+   "unit": "table",
+   "name": "bTime",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bTime.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Review_ID": [],
+    "Time_of_Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"time_bridge\",Kind=\"Table\"]}. time_bridge is not a dbt node: no model of amazon-voc-dbt has that name, and the source voc_features declares only review_features. The README lists the bridge tables as written by the Python NLP step. So it reads no dbt node."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/dDate",
+   "unit": "table",
+   "name": "dDate",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dDate.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year-Month": [],
+    "MY Order": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "UNSURE: a calculated partition CALENDARAUTO(), which spans the dates of every date column of the model's non-calculated tables. Of those only dReviews[Review_Date] (dim_review.Review_Date) comes from dbt; fData[上架时间] is from Excel. So it is labelled as reading dim_review; its columns are generated dates and DAX over them, reading no dbt column."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/dReviews",
+   "unit": "table",
+   "name": "dReviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Rating": [
+     {
+      "node": "dim_review",
+      "column": "Rating"
+     }
+    ],
+    "Helpful": [
+     {
+      "node": "dim_review",
+      "column": "Helpful"
+     }
+    ],
+    "Review_ID": [
+     {
+      "node": "dim_review",
+      "column": "Review_ID"
+     }
+    ],
+    "Keywords": [
+     {
+      "node": "dim_review",
+      "column": "Keywords"
+     }
+    ],
+    "Clean_Text": [
+     {
+      "node": "dim_review",
+      "column": "Clean_Text"
+     }
+    ],
+    "Review_Date": [
+     {
+      "node": "dim_review",
+      "column": "Review_Date"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "GoogleBigQuery.Database([Implementation=\"2.0\"]) then {[Name=\"amazon-voc-pipeline\",Kind=\"Database\"]}, {[Name=\"voc_features\",Kind=\"Schema\"]}, {[Name=\"dim_review\",Kind=\"Table\"]}. dim_review is a model of amazon-voc-dbt (models/marts). The project sets no +schema and commits no profile, so the dataset is the target's; amazon-voc-dbt/README.md says the models are built in the voc_features dataset, the dataset its source voc_features also names. Only one dbt node is named dim_review. No M renames; each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:MarketPlaceAnalysis_Infrared/fData",
+   "unit": "table",
+   "name": "fData",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "ASIN": [],
+    "品牌": [],
+    "商品标题": [],
+    "父ASIN": [],
+    "类目路径": [],
+    "大类目": [],
+    "大类BSR": [],
+    "大类BSR增长数": [],
+    "大类BSR增长率": [],
+    "小类目": [],
+    "小类BSR": [],
+    "月销量": [],
+    "月销量增长率": [],
+    "月销售额($)": [],
+    "子体销量": [],
+    "子体销售额($)": [],
+    "变体数": [],
+    "价格($)": [],
+    "Q&A数": [],
+    "评分数": [],
+    "月新增评分数": [],
+    "评分": [],
+    "留评率": [],
+    "FBA($)": [],
+    "毛利率": [],
+    "上架时间": [],
+    "上架天数": [],
+    "配送方式": [],
+    "买家运费($)": [],
+    "LQS": [],
+    "卖家数": [],
+    "卖家所属地": [],
+    "Best Seller标识": [],
+    "Amazon's Choice": [],
+    "CPF绿标": [],
+    "CPF绿标信息": [],
+    "New Release标识": [],
+    "A+页面": [],
+    "视频介绍": [],
+    "SP广告": [],
+    "品牌故事": [],
+    "品牌广告": [],
+    "7天促销": [],
+    "AC关键词": [],
+    "商品重量": [],
+    "商品重量（单位换算）": [],
+    "商品尺寸": [],
+    "商品尺寸（单位换算）": [],
+    "包装重量": [],
+    "包装重量（单位换算）": [],
+    "包装尺寸": [],
+    "包装尺寸（单位换算）": [],
+    "包装尺寸分段": [],
+    "Product": [],
+    "IsInfrared": [],
+    "Cat": [],
+    "Parts": [],
+    "Pattern": [],
+    "价格区间": [],
+    "产品卖点": [],
+    "TitleBullets": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Folder.Files(\"D:\\Data\\Amazon\\Market Analysis\\Data\\Sources\\SalesData\") then Excel.Workbook per file: local spreadsheets, with columns added in M (fxMatchType over the Excel tables dCat, dParts, dPattern). It reads no dbt node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Reviews",
+   "unit": "measure",
+   "name": "Friction Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 4,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'bFriction'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bFriction that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Avg Rating",
+   "unit": "measure",
+   "name": "Friction Avg Rating",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 8,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Rating]",
+    "'bFriction'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Rating StdDev",
+   "unit": "measure",
+   "name": "Friction Rating StdDev",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 21,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Rating StdDev]",
+    "'bFriction'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Votes",
+   "unit": "measure",
+   "name": "Friction Votes",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 34,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Votes]",
+    "'bFriction'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Rating CV",
+   "unit": "measure",
+   "name": "Friction Rating CV",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 46,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Rating StdDev]",
+    "[Friction Avg Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Vote per Review",
+   "unit": "measure",
+   "name": "Friction Vote per Review",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 50,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Votes]",
+    "[Friction Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Reviews Time",
+   "unit": "measure",
+   "name": "Friction Reviews Time",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 55,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Reviews]",
+    "'bTime'[Review_ID]",
+    "'bFriction'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bFriction, bTime that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Coverage%",
+   "unit": "measure",
+   "name": "Friction Coverage%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 67,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Reviews]",
+    "[All Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Rate%",
+   "unit": "measure",
+   "name": "Friction Rate%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 76,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Reviews]",
+    "[All Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction MoM%",
+   "unit": "measure",
+   "name": "Friction MoM%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 85,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Rate%]",
+    "'dDate'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dDate, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction YoY%",
+   "unit": "measure",
+   "name": "Friction YoY%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 104,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Rate%]",
+    "'dDate'[Date]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dDate, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction% Rolling18M",
+   "unit": "measure",
+   "name": "Friction% Rolling18M",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 123,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dDate'[Date]",
+    "[Friction Rate%]",
+    "[All Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dDate, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Negative Reviews",
+   "unit": "measure",
+   "name": "Friction Negative Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 143,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Reviews]",
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Friction Negative%",
+   "unit": "measure",
+   "name": "Friction Negative%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bFriction.tmdl",
+   "line": 152,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Negative Reviews]",
+    "[Friction Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Location Reviews",
+   "unit": "measure",
+   "name": "Location Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bLocation.tmdl",
+   "line": 4,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Reviews]",
+    "'bLocation'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bLocation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Location Friction%",
+   "unit": "measure",
+   "name": "Location Friction%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bLocation.tmdl",
+   "line": 16,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Friction Reviews]",
+    "[Location Reviews]",
+    "'bLocation'[Review_ID]",
+    "'bFriction'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, bLocation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Location Friction Reviews",
+   "unit": "measure",
+   "name": "Location Friction Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bLocation.tmdl",
+   "line": 28,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'bLocation'[Review_ID]",
+    "'bFriction'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bFriction, bLocation that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Votes",
+   "unit": "measure",
+   "name": "Motivation Votes",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 4,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Votes]",
+    "'bMotivation'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Reviews",
+   "unit": "measure",
+   "name": "Motivation Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 16,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'bMotivation'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bMotivation that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Rating StdDev",
+   "unit": "measure",
+   "name": "Motivation Rating StdDev",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 20,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Rating StdDev]",
+    "'bMotivation'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Avg Rating",
+   "unit": "measure",
+   "name": "Motivation Avg Rating",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 33,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Rating]",
+    "'bMotivation'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Rating CV",
+   "unit": "measure",
+   "name": "Motivation Rating CV",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 46,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Motivation Rating StdDev]",
+    "[Motivation Avg Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Vote per Review",
+   "unit": "measure",
+   "name": "Motivation Vote per Review",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 50,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Motivation Votes]",
+    "[Motivation Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Reviews Time Location",
+   "unit": "measure",
+   "name": "Motivation Reviews Time Location",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 55,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Motivation Reviews]",
+    "'bTime'[Review_ID]",
+    "'bLocation'[Review_ID]",
+    "'bMotivation'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bLocation, bMotivation, bTime that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Coverage%",
+   "unit": "measure",
+   "name": "Motivation Coverage%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 70,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Motivation Reviews]",
+    "[All Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Negative Reviews",
+   "unit": "measure",
+   "name": "Motivation Negative Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 79,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Motivation Reviews]",
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Negative%",
+   "unit": "measure",
+   "name": "Motivation Negative%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bMotivation.tmdl",
+   "line": 88,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Motivation Negative Reviews]",
+    "[Motivation Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bMotivation, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Votes",
+   "unit": "measure",
+   "name": "Scene Votes",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bScene.tmdl",
+   "line": 4,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Votes]",
+    "'bScene'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Negative Reviews",
+   "unit": "measure",
+   "name": "Scene Negative Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bScene.tmdl",
+   "line": 16,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Reviews]",
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Negative%",
+   "unit": "measure",
+   "name": "Scene Negative%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/bScene.tmdl",
+   "line": 25,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Negative Reviews]",
+    "[Scene Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Reviews",
+   "unit": "measure",
+   "name": "Scene Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 4,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'bScene'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bScene that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/All Reviews",
+   "unit": "measure",
+   "name": "All Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 8,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Avg Rating",
+   "unit": "measure",
+   "name": "Scene Avg Rating",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 12,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Rating]",
+    "'bScene'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Rating StdDev",
+   "unit": "measure",
+   "name": "Scene Rating StdDev",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 25,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Rating StdDev]",
+    "'bScene'[Review_ID]",
+    "'dReviews'[Review_ID]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Vote per Review",
+   "unit": "measure",
+   "name": "Scene Vote per Review",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 38,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Votes]",
+    "[Scene Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Rating CV",
+   "unit": "measure",
+   "name": "Scene Rating CV",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 43,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Rating StdDev]",
+    "[Scene Avg Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/All Rating",
+   "unit": "measure",
+   "name": "All Rating",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 47,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/All Votes",
+   "unit": "measure",
+   "name": "All Votes",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 52,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dReviews'[Helpful]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Reviews Time Location",
+   "unit": "measure",
+   "name": "Scene Reviews Time Location",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 56,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Reviews]",
+    "'bLocation'[Review_ID]",
+    "'bTime'[Review_ID]",
+    "'bScene'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bLocation, bScene, bTime that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/All Rating StdDev",
+   "unit": "measure",
+   "name": "All Rating StdDev",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 71,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Review Coverage%",
+   "unit": "measure",
+   "name": "Scene Review Coverage%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 76,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Reviews]",
+    "[All Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Friction Reviews",
+   "unit": "measure",
+   "name": "Scene Friction Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 85,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'bScene'[Review_ID]",
+    "'bFriction'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bFriction, bScene that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Motivation Friction Reviews",
+   "unit": "measure",
+   "name": "Motivation Friction Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 96,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'bMotivation'[Review_ID]",
+    "'bFriction'[Review_ID]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of bFriction, bMotivation that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/MRating",
+   "unit": "measure",
+   "name": "MRating",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 107,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Negative Reviews",
+   "unit": "measure",
+   "name": "Negative Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 111,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[All Reviews]",
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Negative Reviews Pct%",
+   "unit": "measure",
+   "name": "Negative Reviews Pct%",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 120,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Negative Reviews]",
+    "[All Reviews]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Scene Friction Negative Reviews",
+   "unit": "measure",
+   "name": "Scene Friction Negative Reviews",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/dReviews.tmdl",
+   "line": 124,
+   "nodes": [
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[Scene Friction Reviews]",
+    "'dReviews'[Rating]"
+   ],
+   "columns": [
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    }
+   ],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) bFriction, bScene, dReviews, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/月度销量",
+   "unit": "measure",
+   "name": "月度销量",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 4,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'",
+    "'fData'[品牌]",
+    "'fData'[父ASIN]",
+    "'fData'[月销量]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/月销售额",
+   "unit": "measure",
+   "name": "月销售额",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 26,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'",
+    "'fData'[品牌]",
+    "'fData'[父ASIN]",
+    "'fData'[月销售额($)]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/品牌数",
+   "unit": "measure",
+   "name": "品牌数",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 50,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/头部品牌销量占比",
+   "unit": "measure",
+   "name": "头部品牌销量占比",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 55,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月度销量]",
+    "'fData'[品牌]",
+    "[Is Top Brand Sales]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/销售额排名",
+   "unit": "measure",
+   "name": "销售额排名",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 78,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]",
+    "[月销售额]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/中位数价格",
+   "unit": "measure",
+   "name": "中位数价格",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 88,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[价格($)]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/% MoSales",
+   "unit": "measure",
+   "name": "% MoSales",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 95,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月度销量]",
+    "'fData'[品牌]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/% MoRevenue",
+   "unit": "measure",
+   "name": "% MoRevenue",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 108,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月销售额]",
+    "'fData'[品牌]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Is Top Brand Sales",
+   "unit": "measure",
+   "name": "Is Top Brand Sales",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 121,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]",
+    "[月度销量]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Top Brand Count",
+   "unit": "measure",
+   "name": "Top Brand Count",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 156,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]",
+    "[Is Top Brand Sales]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/头部品牌销售额占比",
+   "unit": "measure",
+   "name": "头部品牌销售额占比",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 166,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月销售额]",
+    "'fData'[品牌]",
+    "[Is Top Brand Rev]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Is Top Brand Rev",
+   "unit": "measure",
+   "name": "Is Top Brand Rev",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 189,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]",
+    "[月销售额]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/平均单价",
+   "unit": "measure",
+   "name": "平均单价",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 224,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[价格($)]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Brand Market Share",
+   "unit": "measure",
+   "name": "Brand Market Share",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 231,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月销售额]",
+    "'fData'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/价格段销售额占比",
+   "unit": "measure",
+   "name": "价格段销售额占比",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 242,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月销售额]",
+    "'fData'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/价格段销量占比",
+   "unit": "measure",
+   "name": "价格段销量占比",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 250,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月度销量]",
+    "'fData'"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/平均品牌月营收",
+   "unit": "measure",
+   "name": "平均品牌月营收",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 258,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月销售额]",
+    "[品牌数]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Header Color",
+   "unit": "measure",
+   "name": "Header Color",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 265,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]",
+    "[月销售额]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/累计销售额",
+   "unit": "measure",
+   "name": "累计销售额",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 273,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[品牌]",
+    "[月销售额]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/帕累托累计占比",
+   "unit": "measure",
+   "name": "帕累托累计占比",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 292,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "[月销售额]",
+    "'fData'",
+    "[累计销售额]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/平均评分",
+   "unit": "measure",
+   "name": "平均评分",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 301,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[评分]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/中位数评分",
+   "unit": "measure",
+   "name": "中位数评分",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 307,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[评分]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/上架时间M",
+   "unit": "measure",
+   "name": "上架时间M",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 313,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'",
+    "'fData'[品牌]",
+    "'fData'[父ASIN]",
+    "'fData'[上架时间]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/上架天数M",
+   "unit": "measure",
+   "name": "上架天数M",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 339,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'",
+    "'fData'[品牌]",
+    "'fData'[父ASIN]",
+    "'fData'[上架天数]",
+    "'fData'[IsInfrared]",
+    "'fData'[Product]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/评论数",
+   "unit": "measure",
+   "name": "评论数",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 364,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'",
+    "'fData'[品牌]",
+    "'fData'[父ASIN]",
+    "'fData'[评分数]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "measure:MarketPlaceAnalysis_Infrared/Bar Color",
+   "unit": "measure",
+   "name": "Bar Color",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel/definition/tables/fData.tmdl",
+   "line": 386,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'fData'[Parts]",
+    "[月销售额]",
+    "'fData'[品牌]"
+   ],
+   "columns": [],
+   "report": null,
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Its DAX references, followed through measures, reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "page:MarketPlaceAnalysis_Infrared/Market Share",
+   "unit": "page",
+   "name": "Market Share",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.Report/definition/pages/e6c765db79a7597622ea/page.json",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "0638cae06b607cc1647d": [
+     "fData.品牌数"
+    ],
+    "06bbad44d6127785e804": [
+     "fData.平均品牌月营收"
+    ],
+    "2b1a302f66700b62579a": [
+     "fData.月销售额"
+    ],
+    "35b2723f282c3078233d": [
+     "fData.IsInfrared",
+     "fData.Product"
+    ],
+    "38e0d76c36288606d074": [
+     "fData.Bar Color",
+     "fData.Parts",
+     "fData.品牌",
+     "fData.月销售额"
+    ],
+    "41fa253f0ed6048ca007": [
+     "fData.上架天数M",
+     "fData.品牌",
+     "fData.月销售额"
+    ],
+    "426de9e1107d3799e059": [
+     "fData.Pattern",
+     "fData.平均单价",
+     "fData.月销售额"
+    ],
+    "4f3624430dcd595b2c70": [
+     "fData.Brand Market Share",
+     "fData.Pattern",
+     "fData.卖家所属地",
+     "fData.月销售额"
+    ],
+    "59939bf65a3692433abc": [
+     "fData.ASIN",
+     "fData.Brand Market Share",
+     "fData.上架时间M",
+     "fData.中位数价格",
+     "fData.中位数评分",
+     "fData.品牌",
+     "fData.平均单价",
+     "fData.月度销量",
+     "fData.月销售额",
+     "fData.评论数",
+     "fData.销售额排名"
+    ],
+    "88218e6300a88909010a": [
+     "fData.Pattern",
+     "fData.平均单价",
+     "fData.月度销量"
+    ],
+    "888244360a5061a4c95e": [
+     "fData.品牌",
+     "fData.帕累托累计占比",
+     "fData.月销售额"
+    ],
+    "8ab88de9c0070916b0d0": [
+     "fData.Parts",
+     "fData.品牌",
+     "fData.月销售额"
+    ],
+    "8b01e77965542e811d90": [
+     "fData.品牌",
+     "fData.月度销量"
+    ],
+    "a8449c534b27965ac2a7": [
+     "fData.头部品牌销量占比"
+    ],
+    "aa2164da28ad04930746": [
+     "fData.价格区间",
+     "fData.价格段销售额占比",
+     "fData.价格段销量占比",
+     "fData.品牌数"
+    ],
+    "ba85f58226228d44d7e9": [
+     "fData.月度销量"
+    ],
+    "be7f2e3ed75db0ac670c": [
+     "fData.中位数评分",
+     "fData.价格区间",
+     "fData.月销售额"
+    ],
+    "d0ddde89ea442e00c58e": [
+     "fData.价格($)"
+    ],
+    "e01f02c7a70745dc854a": [
+     "fData.头部品牌销售额占比"
+    ],
+    "fe892f0fd4969d5d7700": [
+     "fData.Header Color",
+     "fData.品牌",
+     "fData.平均单价",
+     "fData.月度销量",
+     "fData.月销售额"
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": "PowerBI/MarketPlaceAnalysis_Infrared.Report",
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting); followed through measures, they reach fields of fData that read no dbt column or node."
+  },
+  {
+   "id": "page:MarketPlaceAnalysis_Infrared/Overview",
+   "unit": "page",
+   "name": "Overview",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.Report/definition/pages/2a732e5072a63ebe4692/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_asinreview",
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "00272b9183e07ee092e5": [
+     "dReviews.Negative Reviews"
+    ],
+    "060da103d80eda0eaa50": [
+     "dReviews.Scene Review Coverage%"
+    ],
+    "0816eeeb81e0deb65903": [
+     "bScene.Main_Scene",
+     "bScene.Scene Negative%",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Reviews"
+    ],
+    "32fc51bb0212a2b5b322": [
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub",
+     "dReviews.Motivation Friction Reviews"
+    ],
+    "524c2c96a6b61dd26bbc": [
+     "bFriction.Friction Negative%",
+     "bFriction.Friction Reviews",
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub"
+    ],
+    "6cb33e410c2d8c10ab81": [
+     "bMotivation.Motivation Negative%",
+     "bMotivation.Motivation Reviews",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub"
+    ],
+    "8219276000d71e07a3e0": [
+     "dReviews.All Reviews"
+    ],
+    "85a7bc28b97ec7d6e2ce": [
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub",
+     "bLocation.Location",
+     "bLocation.Location Friction Reviews"
+    ],
+    "877027777d2752319ad6": [
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub",
+     "bScene.Main_Scene",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Friction Reviews"
+    ],
+    "9e7f2eaecac58d8de3ad": [
+     "bMotivation.Motivation Coverage%"
+    ],
+    "9f913e7b8a21039e5d48": [
+     "bLocation.Location",
+     "bLocation.Location Friction%",
+     "bLocation.Location Reviews"
+    ],
+    "a1168b481e30b0cc3da1": [
+     "bFriction.Friction Coverage%"
+    ],
+    "a3353469fe1b54b8ad5d": [
+     "dReviews.Negative Reviews Pct%"
+    ],
+    "f6721d34cd86ebc36d14": [
+     "AsinProduct.ASIN",
+     "AsinProduct.Model",
+     "AsinProduct.品牌"
+    ],
+    "f79794d8cb280492c0eb": [
+     "dDate.Year-Month"
+    ],
+    "fd444990c1c23ad4429a": [
+     "bFriction.Friction MoM%",
+     "bFriction.Friction Rate%",
+     "bFriction.Friction YoY%",
+     "bFriction.Friction% Rolling18M",
+     "dDate.Year-Month"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_asinreview",
+     "column": "ASIN"
+    },
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": "PowerBI/MarketPlaceAnalysis_Infrared.Report",
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) AsinProduct, bFriction, bLocation, bMotivation, bScene, dDate, dReviews and their dbt nodes."
+  },
+  {
+   "id": "page:MarketPlaceAnalysis_Infrared/Scene Analysis",
+   "unit": "page",
+   "name": "Scene Analysis",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.Report/definition/pages/e942e54730d41101467e/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_asinreview",
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "0ae1675a183f465d8f0e": [
+     "bScene.Main_Scene",
+     "bScene.Scene Votes",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Avg Rating",
+     "dReviews.Scene Rating CV",
+     "dReviews.Scene Rating StdDev",
+     "dReviews.Scene Reviews",
+     "dReviews.Scene Vote per Review"
+    ],
+    "2049dfab700671580420": [
+     "bScene.Scene Negative%"
+    ],
+    "23454c280cae26cdf3e4": [
+     "bLocation.Location",
+     "bScene.Main_Scene",
+     "bScene.Sub_Scene",
+     "bTime.Time_of_Day",
+     "dReviews.Scene Reviews Time Location"
+    ],
+    "2f0600e9d64004629e15": [
+     "AsinProduct.ASIN",
+     "AsinProduct.价格($)",
+     "AsinProduct.品牌",
+     "bScene.Main_Scene",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Reviews"
+    ],
+    "4230e8736df183f0176e": [
+     "dReviews.Keywords",
+     "dReviews.Scene Reviews"
+    ],
+    "477c04203470816d915b": [
+     "dReviews.Scene Review Coverage%"
+    ],
+    "55db9bb57a381631f383": [
+     "bLocation.Location",
+     "bScene.Main_Scene",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Reviews Time Location"
+    ],
+    "664f6b8de42019fc926a": [
+     "bScene.Main_Scene",
+     "dDate.Year-Month",
+     "dReviews.Scene Reviews"
+    ],
+    "98d3c86a961e0b1587c2": [
+     "bScene.Scene Negative Reviews"
+    ],
+    "9c0849b440bb5b577d83": [
+     "bScene.Main_Scene",
+     "bScene.Scene Negative%",
+     "bScene.Scene Votes",
+     "bScene.Sub_Scene"
+    ],
+    "9d4d290a7cab40166087": [
+     "dReviews.Scene Reviews"
+    ],
+    "a9ca68d7d2c9a653300b": [
+     "bScene.Scene Votes",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Reviews",
+     "dReviews.Scene Vote per Review"
+    ],
+    "bac0f762470e5e2b8d59": [
+     "dDate.Year-Month"
+    ],
+    "bc0e0102f5820aaebc0d": [
+     "bScene.Main_Scene",
+     "bScene.Scene Negative%",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Reviews"
+    ],
+    "c14ca688b00997b55e3c": [
+     "AsinProduct.ASIN",
+     "AsinProduct.Model",
+     "AsinProduct.品牌"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_asinreview",
+     "column": "ASIN"
+    },
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Keywords"
+    },
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": "PowerBI/MarketPlaceAnalysis_Infrared.Report",
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) AsinProduct, bLocation, bScene, bTime, dDate, dReviews and their dbt nodes. Left out of fields, as they name no field of the semantic model: Asin_Bridge.价格($), Asin_Bridge.价格区间, Asin_Bridge.品牌."
+  },
+  {
+   "id": "page:MarketPlaceAnalysis_Infrared/Friction Analysis",
+   "unit": "page",
+   "name": "Friction Analysis",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.Report/definition/pages/f033a0dc50db890c6634/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_asinreview",
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "05246fa508010b302507": [
+     "bFriction.Friction Negative%",
+     "bFriction.Friction Reviews",
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub"
+    ],
+    "1ff16cdb651dbe0d80eb": [
+     "bFriction.Friction Reviews"
+    ],
+    "2b286c9eca6a9dae7106": [
+     "bFriction.Friction Negative%"
+    ],
+    "33927d7b31992e6e20b5": [
+     "bFriction.Friction Avg Rating",
+     "bFriction.Friction Rating CV",
+     "bFriction.Friction Rating StdDev",
+     "bFriction.Friction Reviews",
+     "bFriction.Friction Vote per Review",
+     "bFriction.Friction Votes",
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub"
+    ],
+    "3c55703ec6322c7a0a10": [
+     "dDate.Year-Month"
+    ],
+    "4a19c1b9d2dbc0d18064": [
+     "bFriction.Friction Reviews",
+     "dReviews.Keywords"
+    ],
+    "58aa41496cb44b0cb0d0": [
+     "AsinProduct.ASIN",
+     "AsinProduct.Model",
+     "AsinProduct.品牌"
+    ],
+    "60fa6ae7c74c877d73d0": [
+     "bFriction.Friction Reviews",
+     "bFriction.Friction_Main",
+     "dDate.Year-Month"
+    ],
+    "67c4d83ed08520006417": [
+     "bFriction.Friction Negative%",
+     "bFriction.Friction Votes",
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub"
+    ],
+    "6be9d32603c803ee5061": [
+     "bFriction.Friction Coverage%"
+    ],
+    "aa4a569aa7860378a167": [
+     "bFriction.Friction Reviews",
+     "bFriction.Friction Vote per Review",
+     "bFriction.Friction Votes",
+     "bFriction.Friction_Sub"
+    ],
+    "aceab1c2dbb2e774913c": [
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub",
+     "bScene.Main_Scene",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Friction Reviews"
+    ],
+    "b3c7c0040203d42e0aac": [
+     "AsinProduct.ASIN",
+     "AsinProduct.品牌",
+     "bFriction.Friction Avg Rating",
+     "bFriction.Friction Reviews",
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub"
+    ],
+    "d9751e5cde5ca904a6fd": [
+     "bFriction.Friction Negative Reviews"
+    ],
+    "e844ca171d1370c71b8c": [
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub",
+     "bScene.Main_Scene",
+     "bScene.Sub_Scene",
+     "dReviews.Scene Friction Reviews"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_asinreview",
+     "column": "ASIN"
+    },
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Keywords"
+    },
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": "PowerBI/MarketPlaceAnalysis_Infrared.Report",
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) AsinProduct, bFriction, bScene, dDate, dReviews and their dbt nodes. Left out of fields, as they name no field of the semantic model: Asin_Bridge.价格($), Asin_Bridge.价格区间, Asin_Bridge.品牌."
+  },
+  {
+   "id": "page:MarketPlaceAnalysis_Infrared/Motivation Analysis",
+   "unit": "page",
+   "name": "Motivation Analysis",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.Report/definition/pages/38b66c8ab00b5a905c08/page.json",
+   "line": 1,
+   "nodes": [
+    "dim_asinreview",
+    "dim_review"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "0707fdb50c837099950b": [
+     "dDate.Year-Month"
+    ],
+    "083cdde94a2557051d5e": [
+     "bMotivation.Motivation Reviews",
+     "bMotivation.Motivation Vote per Review",
+     "bMotivation.Motivation Votes",
+     "bMotivation.Motivation_Sub"
+    ],
+    "252772cbdae8d039883d": [
+     "bMotivation.Motivation Negative%",
+     "bMotivation.Motivation Votes",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub"
+    ],
+    "3070399662095d5a0597": [
+     "bMotivation.Motivation Reviews",
+     "bMotivation.Motivation_Main",
+     "dDate.Year-Month"
+    ],
+    "30cafcc97eb166e332ec": [
+     "AsinProduct.ASIN",
+     "AsinProduct.价格($)",
+     "AsinProduct.品牌",
+     "bMotivation.Motivation Votes",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub"
+    ],
+    "45eb741f1b2de116b3cb": [
+     "bFriction.Friction_Main",
+     "bFriction.Friction_Sub",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub",
+     "dReviews.Motivation Friction Reviews"
+    ],
+    "5933c1754623a1613736": [
+     "bMotivation.Motivation Negative%"
+    ],
+    "5bd43d3e72ceb81ba0e9": [
+     "bMotivation.Motivation Reviews"
+    ],
+    "70fecbdf381e46b9ca9c": [
+     "AsinProduct.ASIN",
+     "AsinProduct.Model",
+     "AsinProduct.品牌"
+    ],
+    "8a7555c80949424da699": [
+     "bMotivation.Motivation Negative%",
+     "bMotivation.Motivation Reviews",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub"
+    ],
+    "8c187910046db506a4e5": [
+     "bLocation.Location",
+     "bMotivation.Motivation Reviews Time Location",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub",
+     "bTime.Time_of_Day"
+    ],
+    "9daf0170f14f21f92cfd": [
+     "bMotivation.Motivation Negative Reviews"
+    ],
+    "b6559d1b9598ea6b332b": [
+     "bMotivation.Motivation Avg Rating",
+     "bMotivation.Motivation Rating CV",
+     "bMotivation.Motivation Rating StdDev",
+     "bMotivation.Motivation Reviews",
+     "bMotivation.Motivation Vote per Review",
+     "bMotivation.Motivation Votes",
+     "bMotivation.Motivation_Main",
+     "bMotivation.Motivation_Sub"
+    ],
+    "ca5f8cc78be07ecb15d9": [
+     "bMotivation.Motivation Reviews",
+     "dReviews.Keywords"
+    ],
+    "f5cc6524425da07ec648": [
+     "bMotivation.Motivation Coverage%"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "dim_asinreview",
+     "column": "ASIN"
+    },
+    {
+     "node": "dim_review",
+     "column": "Helpful"
+    },
+    {
+     "node": "dim_review",
+     "column": "Keywords"
+    },
+    {
+     "node": "dim_review",
+     "column": "Rating"
+    },
+    {
+     "node": "dim_review",
+     "column": "Review_ID"
+    }
+   ],
+   "report": "PowerBI/MarketPlaceAnalysis_Infrared.Report",
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) AsinProduct, bFriction, bLocation, bMotivation, bTime, dDate, dReviews and their dbt nodes. Left out of fields, as they name no field of the semantic model: Asin_Bridge.价格($), Asin_Bridge.价格区间, Asin_Bridge.品牌."
+  },
+  {
+   "id": "page:MarketPlaceAnalysis_Infrared/Brand Details",
+   "unit": "page",
+   "name": "Brand Details",
+   "file": "PowerBI/MarketPlaceAnalysis_Infrared.Report/definition/pages/5648cc94a216c092d56e/page.json",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "0d42996212cb5a4186a8": [
+     "fData.Parts",
+     "fData.月销售额"
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": "PowerBI/MarketPlaceAnalysis_Infrared.Report",
+   "semantic_model": "PowerBI/MarketPlaceAnalysis_Infrared.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting); followed through measures, they reach fields of fData that read no dbt column or node."
+  }
+ ]
+}

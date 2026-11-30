@@ -34,13 +34,19 @@ def project_config(name: str, catalog: bool = True) -> dict[str, str]:
     return config
 
 
-def copy_impact_shop(destination: Path, dagster: bool = False) -> Path:
+BI_FOLDERS = ("looker", "lightdash", "powerbi")
+
+
+def copy_impact_shop(destination: Path, dagster: bool = False, bi: bool = False) -> Path:
     """A working copy of the project as deployed, with target/ ignored as in a real repository.
 
-    Its Dagster code locations (task 8.9) only with ``dagster``: the Dagster reader's own tests
-    write the definitions each one needs, and read the whole workspace."""
+    Its Dagster code locations (task 8.9) only with ``dagster``, and its LookML, Lightdash chart
+    and Power BI Project (task 9.9) only with ``bi``: each reader's own tests write the files each
+    one needs, and read the whole workspace."""
     left_out = ("changes", "variants", "make_fixture.py", "PROVENANCE.json")
-    ignore = shutil.ignore_patterns(*left_out, *(() if dagster else ("dagster",)))
+    ignore = shutil.ignore_patterns(
+        *left_out, *(() if dagster else ("dagster",)), *(() if bi else BI_FOLDERS)
+    )
     shutil.copytree(IMPACT_SHOP, destination, ignore=ignore)
     (destination / ".gitignore").write_text("target/\n", encoding="utf-8")
     return destination
@@ -54,3 +60,11 @@ def apply_rename(root: Path, recompile: bool = True) -> None:
             target = root / path.relative_to(RENAME)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, target)
+
+
+def link_readers(graph: Any, root: Path) -> None:
+    """Every reader's read of ``root``, linked into ``graph``, as the server and the CLI do."""
+    from lineagepilot_core.readers.registry import READERS
+
+    for reader in READERS.values():
+        reader.link(graph, reader.read(root, root, list(reader.default_paths), None))

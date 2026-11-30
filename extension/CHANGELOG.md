@@ -2,6 +2,45 @@
 
 The versions of LineagePilot, newest first. Each release's entry is its release notes.
 
+## 0.5.0
+
+What a dbt change reaches now includes what reads your models in BI tools: Looker, Lightdash and Power BI, down to the field that reads a changed column. Their files are read as text, and LineagePilot never connects to the tools.
+
+- **Looker.** LineagePilot reads views, with the table their `sql_table_name`, derived table or native derived table reads. It reads their fields, through `${TABLE}`, `${field}`, `${view.field}` and a measure's `filters`; explores, with the views they join; and LookML dashboards, with the fields their elements and filters use. Includes, `extends`, refinements and literal `@{constants}` are applied as Looker applies them. SQL is parsed in the dbt project's dialect, or in the one `lineagePilot.looker.sqlDialect` sets.
+- **Lightdash.** Tables, dimensions, metrics and joins are read from the dbt manifest's `meta`, as Lightdash 3.240.3 builds them. Charts and dashboards are read from the YAML `lightdash download` writes. A model is a Lightdash table when its `meta` sets a Lightdash key, or a downloaded chart is on it.
+- **Power BI.** Power BI Projects (`.pbip`): the semantic model, as TMDL or `model.bim`, and the report, as PBIR or `report.json`. Power Query M is followed step by step, never run, through the navigation of `Snowflake.Databases`, `Databricks.Catalogs`, `GoogleBigQuery.Database` and `Sql.Database`, and native SQL. DAX is read for the names it gives. Each report page reads the fields its visuals and filters use. A `.pbix` file is binary: save it as a Power BI Project to include it.
+- **How they link to dbt.** A table's name is matched to your dbt relations: a full name as `inferred`, and a partial name as `heuristic`, when only one relation ends with it. A field reads a dbt column when the manifest's docs or the catalog have it, so run `dbt docs generate` for column-level links.
+- **Where they show.** In the **Consumers** view, CodeLens, the lineage graph and **Review Changes**. The review lists each tool's consumers with the fields that read a changed column. Each tool's part also says what is not in the files: Looks and dashboards saved in Looker, charts and dashboards not downloaded from Lightdash, and reports in the Power BI service.
+- **A dbt exposure and the dashboard its URL names are one row** in the review, with the fields that break and the exposure's owner. That works for a LookML dashboard, a Lightdash dashboard named by its slug, and a Power BI report page.
+- **What cannot be read is an unknown, at the line that caused it:**
+  - Liquid, which Looker fills in when it runs a query;
+  - a LookML constant that is not literal, or an include from a remote project;
+  - a Lightdash SQL chart or a chart on a virtual view;
+  - M built when it runs, a parameter with no literal value, a dataflow, a model or report in the Power BI service, and a connector other than the four;
+  - a file that cannot be parsed.
+
+  `.lineagepilot/lineage.yml` answers them, and declares a BI consumer by the ID LineagePilot gives it.
+- **Settings:** `lineagePilot.looker.paths`, `lineagePilot.looker.sqlDialect`, `lineagePilot.lightdash.paths` and `lineagePilot.powerbi.paths`. Each tool's folders default to the whole workspace.
+- **The command line:** `lineagepilot review` and `lineagepilot impact` read the three tools too. `--looker-path`, `--lightdash-path` and `--powerbi-path` set the folders, `--looker-sql-dialect` the dialect, and `--no-looker`, `--no-lightdash` and `--no-powerbi` leave a tool out.
+- **The sample project** has LookML, a Lightdash chart and a Power BI Project on its mart. **Review Changes** lists the Looker view and explore, the Lightdash chart, and the Power BI table and page that read the renamed column. A Liquid-templated view and an M query whose table is chosen when it runs are under Unknowns.
+- **The walkthrough** has a step for the **Consumers** view.
+- **A new issue form, "A review that changed a decision":** tell us when a row made you hold a merge, fix a dashboard first or ask an owner. LineagePilot counts nothing and sends nothing, so this is how we learn which rows matter.
+- **Fixed:** a new value of `lineagePilot.dagster.paths` was used only after a reload. Every setting the language server starts with now restarts it when it changes.
+
+**What to expect from the BI readers.** Each was measured once, frozen, on public repositories it had never seen, labelled blind:
+- **Looker:** 452 of 493 links right (8.3% missed), and 2 links where there was none. One repository holds 396 of the links.
+- **Lightdash:** 1,565 of 1,722 right (8.9% missed), and none where there was none. Most misses are models with no Lightdash `meta`, which are not tables here.
+- **Power BI:** 437 of 646 right (32.2% missed), and 4 where there was none. 139 of the misses are in three repositories that read through PostgreSQL, Athena and Trino, which it does not read yet; without them, 13.9% are missed. The sample is small.
+
+Each corpus's README says why the reader misses: [Looker](https://github.com/arrufus/lineagepilot/blob/main/corpus/looker/README.md), [Lightdash](https://github.com/arrufus/lineagepilot/blob/main/corpus/lightdash/README.md) and [Power BI](https://github.com/arrufus/lineagepilot/blob/main/corpus/powerbi/README.md).
+
+**If you read LineagePilot's output in a script:**
+- The BI tools' nodes have `"tool"` set to `looker`, `lightdash` or `powerbi`, and kind `consumer`. Their subkinds are `view`, `explore` and `dashboard` for Looker, `table`, `chart` and `dashboard` for Lightdash, and `semantic_model`, `table` and `page` for Power BI. Their fields are columns of their node.
+- A reader's summary counts `unlinked`: the consumers that read only tables outside the dbt project, which are not listed.
+- A review row for a dashboard a dbt exposure names gives the exposure in `sameAs`.
+
+**The first start after upgrading indexes each project again**, because the index cache's format changed.
+
 ## 0.4.0
 
 What a dbt change reaches now includes Dagster: the dbt asset definitions, jobs and schedules that run your models, and the assets that read them. LineagePilot is no longer marked **Preview**.

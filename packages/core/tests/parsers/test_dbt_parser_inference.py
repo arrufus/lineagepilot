@@ -303,3 +303,28 @@ class TestRuleInputs:
         assert by_name["orders"].primary_key == ["order_id", "location_id"]
         assert by_name["customers"].primary_key == ["customer_id"]
         assert by_name["stg_orders"].primary_key == []
+
+
+class TestColumnMeta:
+    """A column's meta is merged with its config.meta, the latter winning, as Lightdash reads them
+    (task 9.5): dbt 1.10 and later may write a column's meta under its config."""
+
+    def test_merged_deeply(self):
+        from lineagepilot_core.parsers.dbt_parser import _column_meta
+
+        column = {
+            "meta": {"owner": "a", "dimension": {"label": "L", "hidden": True}},
+            "config": {"meta": {"dimension": {"hidden": False}, "metrics": {"m": {"type": "sum"}}}},
+        }
+        assert _column_meta(column) == {
+            "owner": "a",
+            "dimension": {"label": "L", "hidden": False},
+            "metrics": {"m": {"type": "sum"}},
+        }
+
+    def test_either_alone(self):
+        from lineagepilot_core.parsers.dbt_parser import _column_meta
+
+        assert _column_meta({"meta": {"a": 1}}) == {"a": 1}
+        assert _column_meta({"config": {"meta": {"a": 1}}}) == {"a": 1}
+        assert _column_meta({"meta": None, "config": "x"}) == {}

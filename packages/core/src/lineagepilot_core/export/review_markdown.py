@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lineagepilot_core.readers.tools import (
+    BOUNDARIES,
     KIND_WORDS,
     ROW_WORDS,
     TOOL_LABELS,
@@ -61,6 +62,9 @@ _ORIGINS = {
     "dag_static": "DAG file",
     "annotation": "annotation",
     "dagster_defs": "Dagster definitions",
+    "lookml": "LookML",
+    "lightdash": "Lightdash",
+    "powerbi_project": "Power BI Project",
 }
 _BASELINES = {
     "baseline_manifest": "the baseline manifest",
@@ -463,16 +467,30 @@ def _consumer_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[s
         if not_analysed is not None:
             return not_analysed
         if nodes:
-            return table.lines(limit)
-        files = _count(summary["files"] if summary else 0, "file")
-        return [
-            f"#### {name}",
-            "",
-            f"No consumer in the {files} read uses a changed or downstream node.",
-            "",
-        ]
+            found = table.lines(limit)
+            if tool in BOUNDARIES:
+                found += [_plain(BOUNDARIES[tool]), ""]
+        else:
+            files = _count(summary["files"] if summary else 0, "file")
+            found = [
+                f"#### {name}",
+                "",
+                f"No consumer in the {files} read uses a changed or downstream node.",
+                "",
+            ]
+        unlinked = summary.get("unlinked", 0) if summary is not None else 0
+        if unlinked:
+            found += [_unlinked(unlinked), ""]
+        return found
 
     return _Part(lines)
+
+
+def _unlinked(count: int) -> str:
+    """The consumers a reader found that read nothing of this dbt project (task 9.3)."""
+    if count == 1:
+        return "1 consumer reads only tables outside this dbt project, so it is not listed."
+    return f"{count} consumers read only tables outside this dbt project, so they are not listed."
 
 
 def _owners(owners: list[dict[str, Any]], limit: int) -> list[str]:
@@ -507,9 +525,19 @@ def _impact_row(node: dict[str, Any]) -> str:
         about.append(f"exports {', '.join(_cell_code(e) for e in node['exports'][:3])}")
         if len(node["exports"]) > 3:
             about[-1] += f" and {len(node['exports']) - 3} more"
+    for same in node.get("sameAs") or []:  # a dbt exposure and the dashboard it names (task 9.8)
+        about.append(f"{_same_as(same)} {_cell_code(same['name'])}")
     if about:
         name += f" ({'; '.join(about)})"
     return f"| {name} | {reached} | {_plain(node['confidence'])} | {_evidence(node)} | {owner} |"
+
+
+def _same_as(node: dict[str, Any]) -> str:
+    """What a row's other self is: ``the dbt exposure``, or ``the Looker dashboard``."""
+    if node.get("tool") is None:
+        return f"the dbt {_plain(node['kind'], NAME_LIMIT)}"
+    what = _plain((node.get("subkind") or node["kind"]).replace("_", " "), NAME_LIMIT)
+    return f"the {_plain(tool_label(node['tool']), NAME_LIMIT)} {what}"
 
 
 def _evidence(node: dict[str, Any]) -> str:

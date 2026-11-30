@@ -37,6 +37,18 @@ from lineagepilot_core.readers.dagster.discovery import DEFAULT_PATHS as DEFAULT
 from lineagepilot_core.readers.dagster.link import link_dagster
 from lineagepilot_core.readers.dagster.link import mark_not_analysed as dagster_not_analysed
 from lineagepilot_core.readers.dagster.scan import scan_dagster
+from lineagepilot_core.readers.lightdash.discovery import DEFAULT_PATHS as DEFAULT_LIGHTDASH_PATHS
+from lineagepilot_core.readers.lightdash.link import link_lightdash
+from lineagepilot_core.readers.lightdash.link import mark_not_analysed as lightdash_not_analysed
+from lineagepilot_core.readers.lightdash.scan import scan_lightdash
+from lineagepilot_core.readers.looker.discovery import DEFAULT_PATHS as DEFAULT_LOOKER_PATHS
+from lineagepilot_core.readers.looker.link import link_looker
+from lineagepilot_core.readers.looker.link import mark_not_analysed as looker_not_analysed
+from lineagepilot_core.readers.looker.scan import scan_looker
+from lineagepilot_core.readers.powerbi.discovery import DEFAULT_PATHS as DEFAULT_POWERBI_PATHS
+from lineagepilot_core.readers.powerbi.link import link_powerbi
+from lineagepilot_core.readers.powerbi.link import mark_not_analysed as powerbi_not_analysed
+from lineagepilot_core.readers.powerbi.scan import scan_powerbi
 from lineagepilot_core.snapshot import SnapshotCache
 
 EXIT_OK, EXIT_UNKNOWN, EXIT_USAGE = 0, 1, 2
@@ -73,7 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument(
             "--workspace",
             type=Path,
-            help="the folder DAG files and Dagster definitions are read from; "
+            help="the folder DAG files, Dagster definitions and LookML are read from; "
             "default: the git repository, or the project",
         )
         command.add_argument(
@@ -95,6 +107,42 @@ def build_parser() -> argparse.ArgumentParser:
             "--no-dagster", action="store_true", help="do not read Dagster definitions"
         )
 
+    def looker_options(command: argparse.ArgumentParser) -> None:
+        command.add_argument(
+            "--looker-path",
+            action="append",
+            metavar="FOLDER",
+            help="a folder or pattern in the workspace holding LookML; "
+            "default: the whole workspace",
+        )
+        command.add_argument(
+            "--looker-sql-dialect",
+            metavar="DIALECT",
+            help="the SQL dialect of the LookML's SQL, such as bigquery; "
+            "default: the dbt adapter's",
+        )
+        command.add_argument("--no-looker", action="store_true", help="do not read LookML")
+        command.add_argument(
+            "--lightdash-path",
+            action="append",
+            metavar="FOLDER",
+            help="a folder or pattern in the workspace holding Lightdash charts and dashboards; "
+            "default: the whole workspace",
+        )
+        command.add_argument(
+            "--no-lightdash", action="store_true", help="do not read Lightdash's meta and files"
+        )
+        command.add_argument(
+            "--powerbi-path",
+            action="append",
+            metavar="FOLDER",
+            help="a folder or pattern in the workspace holding Power BI Projects; "
+            "default: the whole workspace",
+        )
+        command.add_argument(
+            "--no-powerbi", action="store_true", help="do not read Power BI semantic models"
+        )
+
     index = commands.add_parser("index", help="index the project and report its status")
     artifact_options(index)
 
@@ -112,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     airflow_options(impact_command)
     impact_command.add_argument("--no-airflow", action="store_true", help="do not read DAG files")
     dagster_options(impact_command)
+    looker_options(impact_command)
 
     review = commands.add_parser(
         "review", help="what the changes on this branch affect, as Markdown for a pull request"
@@ -133,6 +182,7 @@ def build_parser() -> argparse.ArgumentParser:
     airflow_options(review)
     review.add_argument("--no-airflow", action="store_true", help="do not read DAG files")
     dagster_options(review)
+    looker_options(review)
 
     airflow = commands.add_parser(
         "airflow",
@@ -207,6 +257,37 @@ def main(argv: list[str] | None = None, out: TextIO | None = None) -> int:
             manifest=result.manifest_path,
         )
         link_dagster(result.graph, dagster)
+    if args.no_looker:
+        looker_not_analysed(result.graph, "--no-looker was given")
+    else:
+        looker = scan_looker(
+            args.project_dir,
+            args.workspace or default_workspace(args.project_dir),
+            args.looker_path or DEFAULT_LOOKER_PATHS,
+            manifest=result.manifest_path,
+            sql_dialect=args.looker_sql_dialect,
+        )
+        link_looker(result.graph, looker)
+    if args.no_lightdash:
+        lightdash_not_analysed(result.graph, "--no-lightdash was given")
+    else:
+        lightdash = scan_lightdash(
+            args.project_dir,
+            args.workspace or default_workspace(args.project_dir),
+            args.lightdash_path or DEFAULT_LIGHTDASH_PATHS,
+            manifest=result.manifest_path,
+        )
+        link_lightdash(result.graph, lightdash)
+    if args.no_powerbi:
+        powerbi_not_analysed(result.graph, "--no-powerbi was given")
+    else:
+        powerbi = scan_powerbi(
+            args.project_dir,
+            args.workspace or default_workspace(args.project_dir),
+            args.powerbi_path or DEFAULT_POWERBI_PATHS,
+            manifest=result.manifest_path,
+        )
+        link_powerbi(result.graph, powerbi)
     if project is not None:
         return _review(args, project, result.graph, out)
     targets, problems = resolve_targets(result.graph, args.targets, args.project_dir)

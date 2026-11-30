@@ -120,6 +120,8 @@ class Options:
     reader_paths: dict[str, list[str]] = field(
         default_factory=lambda: {tool: list(r.default_paths) for tool, r in READERS.items()}
     )
+    # The other settings a reader takes, by tool: the client's option name to its value
+    reader_settings: dict[str, dict[str, str]] = field(default_factory=dict)
 
     @classmethod
     def from_json(cls, data: Any) -> Options:
@@ -144,6 +146,13 @@ class Options:
         for tool, reader in READERS.items():
             if isinstance(data.get(reader.option), list):
                 options.reader_paths[tool] = [f for f in data[reader.option] if isinstance(f, str)]
+            chosen = {
+                name: data[name]
+                for name in getattr(reader, "settings", ())
+                if isinstance(data.get(name), str)
+            }
+            if chosen:
+                options.reader_settings[tool] = chosen
         return options
 
 
@@ -328,6 +337,7 @@ class LineagePilotServer(LanguageServer):
             reader.clean_paths(paths),
             self.cache_dir() / tool,
             lambda: self.reader_changed(runner),
+            settings=self.options.reader_settings.get(tool),
         )
         return runner
 

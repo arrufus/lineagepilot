@@ -153,6 +153,39 @@ def test_unknowns_cover_targets_impacted_nodes_and_their_columns(graph):
     assert [u.subject for u in result.unknowns] == ["a", "b#other", "b#x", "d"]
 
 
+def test_a_reader_can_widen_where_an_unknown_is_listed(graph):
+    """``graph.unknown_scope`` (task 9.3): None is every impact; a set, any impact that reaches
+    one of its nodes; an unknown not in it, only an impact that reaches its subject."""
+    looked = Evidence(Origin.LOOKML, Confidence.HEURISTIC)
+    everywhere = Unresolved("looker:view.v", "liquid", "anything", looked)
+    either = Unresolved("looker:view.w", "value not known", "c or d", looked)
+    neither = Unresolved("looker:view.x", "liquid", "only x", looked)
+    for record in (everywhere, either, neither):
+        graph.add_unresolved(record)
+    graph.unknown_scope[everywhere] = None
+    graph.unknown_scope[either] = frozenset({"c", "d"})
+    assert [u.reason for u in impact(graph, ["e"]).unknowns] == ["anything"]
+    assert [u.reason for u in impact(graph, ["c"]).unknowns] == ["anything", "c or d"]
+    assert [u.reason for u in impact(graph, ["a"]).unknowns] == ["anything", "c or d"]
+
+
+def test_a_column_that_reads_a_node_whole(graph):
+    """A Looker field whose SQL cannot be read (task 9.4): any column of the node reaches it, and
+    the consumer's other columns are not reached."""
+    graph.add_node(Node("looker:view.v", NodeKind.CONSUMER, "v", tool="looker"))
+    graph.consumer_lineage["looker:view.v"] = RESOLVED
+    for name in ("known", "whole"):
+        graph.add_column(Column(f"looker:view.v#{name}", "looker:view.v", name))
+    graph.add_edge(EdgeKind.CONSUMES, "looker:view.v", "a", INFERRED)
+    graph.add_edge(EdgeKind.CONSUMES, "looker:view.v#known", "a#x", INFERRED)
+    graph.add_edge(EdgeKind.CONSUMES, "looker:view.v#whole", "a", GUESSED)
+    found = impact(graph, ["a#y"])
+    view = found.nodes["looker:view.v"]
+    assert view.columns == ["looker:view.v#whole"] and view.confidence is Confidence.HEURISTIC
+    found = impact(graph, ["a#x"])
+    assert found.nodes["looker:view.v"].columns == ["looker:view.v#known", "looker:view.v#whole"]
+
+
 def test_unknown_target(graph):
     with pytest.raises(KeyError, match="unknown node or column: nope"):
         impact(graph, ["nope"])

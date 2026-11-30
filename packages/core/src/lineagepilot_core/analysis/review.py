@@ -58,6 +58,7 @@ from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_TOOL
 from lineagepilot_core.project import PROJECT_FILE, DbtProject, relative_to
 from lineagepilot_core.readers.airflow.link import is_airflow
 from lineagepilot_core.readers.airflow.view import summary_json
+from lineagepilot_core.readers.exposures import match_exposures
 from lineagepilot_core.readers.views import reader_summaries
 
 # Free text from the workspace is cut to this many characters (design section 9)
@@ -240,6 +241,7 @@ def review_changes(
     by_column = _impact_of(graph, column_targets, status_of)
     by_node = _impact_of(graph, node_targets, status_of)
     impacted = _merge_impact(graph, by_column, by_node, set(touched), bool(column_targets))
+    impacted = _one_row(graph, impacted)
     unknowns += [
         _unknown(u.subject, u.reference, u.reason) for u in _all_unknowns(by_column, by_node)
     ]
@@ -584,6 +586,45 @@ def _impacted_json(
         "subkind": node.subkind,
         "pipeline": pipeline,
         "exports": _exports(node),
+        "sameAs": [],
+    }
+
+
+# The exposures one row lists, as the protocol bounds it
+MAX_SAME_AS = 50
+
+
+def _one_row(graph: MetadataGraph, impacted: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A dbt exposure and the dashboard, chart or page it names that a BI reader found are one
+    row (task 9.8, ``readers.exposures``): the reader's, which says which fields it reads, with the
+    exposure in its ``sameAs`` and the exposure's owner if it has none. An exposure whose consumer
+    the change does not reach keeps its row, with the consumer in its ``sameAs``."""
+    pairs = match_exposures(graph)
+    if not pairs:
+        return impacted
+    rows = {row["id"]: row for row in impacted}
+    folded: set[str] = set()
+    for exposure, consumer in sorted(pairs.items()):
+        exposure_row, consumer_row = rows.get(exposure), rows.get(consumer)
+        if consumer_row is not None:
+            node = graph.nodes[exposure]
+            if len(consumer_row["sameAs"]) < MAX_SAME_AS:
+                consumer_row["sameAs"].append(_same_as(node))
+            consumer_row["owner"] = consumer_row["owner"] or clip(node.owner or node.group)
+            if exposure_row is not None:
+                folded.add(exposure)
+        elif exposure_row is not None:
+            exposure_row["sameAs"].append(_same_as(graph.nodes[consumer]))
+    return [row for row in impacted if row["id"] not in folded]
+
+
+def _same_as(node: Node) -> dict[str, Any]:
+    return {
+        "id": node.id,
+        "name": clip(node.name),
+        "kind": node.kind_name,
+        "tool": node.tool,
+        "subkind": node.subkind,
     }
 
 

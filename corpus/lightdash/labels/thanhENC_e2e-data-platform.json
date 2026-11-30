@@ -1,0 +1,378 @@
+{
+ "repo": "thanhENC/e2e-data-platform",
+ "url": "https://github.com/thanhENC/e2e-data-platform",
+ "sha": "2f097d2116969030d2da84020a75b26580ca925c",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "dbt"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "dbt"
+ ],
+ "lightdash_content": [],
+ "out_of_scope": [
+  {
+   "file": "dbt/packages.yml",
+   "what": "installed packages (dbt_utils, dbt_expectations, dbt_date) are not committed; none of their models is in the repository"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:int_sales_customers",
+   "unit": "table",
+   "name": "int_sales_customers",
+   "file": "dbt/models/intermediate/sales/document.yml",
+   "line": 2,
+   "nodes": [
+    "int_sales_customers"
+   ],
+   "columns": [
+    "row_guid",
+    "store_id",
+    "person_id",
+    "customer_id",
+    "territory_id",
+    "modified_date"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/models/intermediate/sales/int_sales_customers.sql, enabled and not ephemeral, with 6 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_customers",
+   "unit": "table",
+   "name": "dim_customers",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 4,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    "customer_key",
+    "customer_id",
+    "customer_type",
+    "full_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/models/marts/sales/dim_customers.sql, enabled and not ephemeral, with 4 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:dim_customers.count_existing_customers",
+   "unit": "metric",
+   "name": "count_existing_customers",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 14,
+   "nodes": [
+    "dim_customers"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column customer_key, no sql, so it aggregates the column's dimension sql; reads dim_customers.customer_key"
+  },
+  {
+   "id": "table:dim_products",
+   "unit": "table",
+   "name": "dim_products",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 29,
+   "nodes": [
+    "dim_products"
+   ],
+   "columns": [
+    "product_key",
+    "product_id",
+    "product_name",
+    "product_number",
+    "make_flag",
+    "color",
+    "color_category",
+    "standard_cost",
+    "list_price",
+    "product_max_gross_profit",
+    "product_line",
+    "class",
+    "style",
+    "subcategory_name",
+    "category_name"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/models/marts/sales/dim_products.sql, enabled and not ephemeral, with 15 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:dim_date",
+   "unit": "table",
+   "name": "dim_date",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 66,
+   "nodes": [
+    "dim_date"
+   ],
+   "columns": [
+    "date_day",
+    "prior_date_day",
+    "next_date_day",
+    "prior_year_date_day",
+    "is_day_off",
+    "is_double_day",
+    "day_of_week_iso",
+    "day_of_week_name",
+    "day_of_week_name_short",
+    "day_of_month",
+    "day_of_year",
+    "week_of_year",
+    "month_of_year",
+    "month_name",
+    "month_name_short",
+    "quarter_of_year",
+    "year_number"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/models/marts/dim_date.sql, enabled and not ephemeral, with 17 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "table:fact_sales",
+   "unit": "table",
+   "name": "fact_sales",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 104,
+   "nodes": [
+    "fact_sales"
+   ],
+   "columns": [
+    "sales_key",
+    "sales_order_id",
+    "sales_order_detail_id",
+    "order_date",
+    "online_order_flag",
+    "customer_key",
+    "product_key",
+    "standard_cost",
+    "order_quantity",
+    "unit_price",
+    "unit_price_percent_discount",
+    "line_total",
+    "total_product_cost",
+    "tax_amount",
+    "sub_total",
+    "shipping_cost",
+    "total_due"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/models/marts/sales/fact_sales.sql, enabled and not ephemeral, with 17 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "dimension:fact_sales.line_profit",
+   "unit": "dimension",
+   "name": "line_profit",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 249,
+   "nodes": [
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "fact_sales",
+     "column": "line_total"
+    },
+    {
+     "node": "fact_sales",
+     "column": "total_product_cost"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column line_total; its sql reads fact_sales.line_total, fact_sales.total_product_cost"
+  },
+  {
+   "id": "metric:fact_sales.count_distinct_customer_key",
+   "unit": "metric",
+   "name": "count_distinct_customer_key",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 193,
+   "nodes": [
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "fact_sales",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column customer_key, no sql, so it aggregates the column's dimension sql; reads fact_sales.customer_key"
+  },
+  {
+   "id": "metric:fact_sales.total_due_sum",
+   "unit": "metric",
+   "name": "total_due_sum",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 299,
+   "nodes": [
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "fact_sales",
+     "column": "sales_order_detail_id"
+    },
+    {
+     "node": "fact_sales",
+     "column": "total_due"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (sum) on column total_due, no sql, so it aggregates the column's dimension sql; reads fact_sales.sales_order_detail_id, fact_sales.total_due; its filters read their dimensions' columns"
+  },
+  {
+   "id": "metric:fact_sales.avg_total_due",
+   "unit": "metric",
+   "name": "avg_total_due",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 307,
+   "nodes": [
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "fact_sales",
+     "column": "sales_order_detail_id"
+    },
+    {
+     "node": "fact_sales",
+     "column": "total_due"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column total_due, no sql, so it aggregates the column's dimension sql; reads fact_sales.sales_order_detail_id, fact_sales.total_due; its filters read their dimensions' columns"
+  },
+  {
+   "id": "join:fact_sales.dim_date",
+   "unit": "join",
+   "name": "dim_date",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 127,
+   "nodes": [
+    "dim_date",
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "dim_date",
+     "column": "date_day"
+    },
+    {
+     "node": "fact_sales",
+     "column": "order_date"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_sales: joins dim_date; sql_on reads dim_date.date_day, fact_sales.order_date"
+  },
+  {
+   "id": "join:fact_sales.dim_customers",
+   "unit": "join",
+   "name": "dim_customers",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 131,
+   "nodes": [
+    "dim_customers",
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "dim_customers",
+     "column": "customer_key"
+    },
+    {
+     "node": "fact_sales",
+     "column": "customer_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_sales: joins dim_customers; sql_on reads dim_customers.customer_key, fact_sales.customer_key"
+  },
+  {
+   "id": "join:fact_sales.dim_products",
+   "unit": "join",
+   "name": "dim_products",
+   "file": "dbt/models/marts/sales/sales_mart.yml",
+   "line": 135,
+   "nodes": [
+    "dim_products",
+    "fact_sales"
+   ],
+   "columns": [
+    {
+     "node": "dim_products",
+     "column": "product_key"
+    },
+    {
+     "node": "fact_sales",
+     "column": "product_key"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "meta.joins on fact_sales: joins dim_products; sql_on reads dim_products.product_key, fact_sales.product_key"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # The LineagePilot sample project
 
-A small dbt project written for LineagePilot, a VS Code extension that shows what a dbt change reaches: downstream models, exposures, the metrics of the dbt semantic layer, and the Airflow tasks and Dagster assets that run them. Everything here works with neither dbt, Airflow nor Dagster installed: the dbt artifacts in `target/` were built with dbt 1.12, and the DAG files and Dagster definitions are only ever read, never run.
+A small dbt project written for LineagePilot, a VS Code extension that shows what a dbt change reaches: downstream models, exposures, the metrics of the dbt semantic layer, the Airflow tasks and Dagster assets that run them, and the Looker, Lightdash and Power BI fields that read them. Everything here works with neither dbt, Airflow, Dagster nor any BI tool installed: the dbt artifacts in `target/` were built with dbt 1.12, and the DAG files, Dagster definitions, LookML, Lightdash charts and Power BI Project are only ever read, never run.
 
 ## What is in it
 
@@ -16,6 +16,9 @@ A small dbt project written for LineagePilot, a VS Code extension that shows wha
 | `dags/backfill.py` | Tasks built in a loop, so what they run cannot be known without running the file |
 | `dagster/analytics/` | A Dagster project whose `DbtProjectComponent`, in `defs/marts/defs.yaml`, makes the marts into assets |
 | `dagster/operations/definitions.py` | `@dbt_assets` over `order_counts`, a job and its hourly schedule, two assets that read dbt models, and one that runs dbt from Python, so what it builds cannot be known |
+| `looker/` | A LookML view on the mart, with the renamed column as a dimension and a measure on it, an explore, and a view whose table is chosen with Liquid, so what it reads cannot be known |
+| `lightdash/charts/` | A Lightdash chart on the mart, as `lightdash download` writes it, with a metric on the renamed column |
+| `powerbi/` | A Power BI Project: a semantic model whose `Orders` table reads the mart, with a measure on the renamed column, a table whose name is built when its query runs, so what it reads cannot be known, and a report with a page on that measure and a page on other columns |
 | `target/` | `manifest.json` and `catalog.json` from dbt 1.12 |
 | `changes/rename-order-total/` | The prepared change: `order_total` renamed to `total_usd` in the mart, and the manifest `dbt compile` writes after it |
 
@@ -23,10 +26,10 @@ A small dbt project written for LineagePilot, a VS Code extension that shows wha
 
 1. **Trust the folder** when VS Code asks. It holds only this sample, and the review needs Git, which VS Code turns off in Restricted Mode.
 2. Open `models/marts/orders.sql`. The CodeLens above it counts what is downstream. Hover over `ref('stg_orders')`, and over a column. Click the CodeLens, or run **LineagePilot: Show Lineage Graph**.
-3. Open the **Pipelines** view in the LineagePilot activity bar: the Airflow tasks and the Dagster assets, jobs and schedules that run the mart, how sure each link is and why, and what could not be read. The **Consumers** view shows the semantic model that reads the mart, and which of its columns.
+3. Open the **Pipelines** view in the LineagePilot activity bar: the Airflow tasks and the Dagster assets, jobs and schedules that run the mart, how sure each link is and why, and what could not be read. The **Consumers** view shows what reads the mart outside its models: the semantic model, the Looker view, the Lightdash chart and the Power BI table, and which of its columns each reads.
 4. Commit the sample: in **Source Control**, choose **Initialize Repository**, then commit everything. `.gitignore` leaves out `target/`, `changes/` and what dbt writes.
 5. Run **LineagePilot: Apply the Sample Change**. It copies the files in `changes/rename-order-total/` over the project's: the edited model and its properties, then the manifest, as an edit followed by `dbt compile` would leave them.
-6. Run **LineagePilot: Review Changes**. The rename reaches four models, the dashboard, the metrics whose measures and filters read the renamed column and the saved query built on them, four Airflow tasks, and the Dagster definitions, job and schedule that run the models, grouped by code location, with the two Dagster assets that read them. Each comes with its owner, how sure the link is and what says so. `order_count` counts orders and reads no renamed column, so it is listed only at model level. `broken_report`, the loop in `dags/backfill.py` and the Dagster asset that runs dbt from Python are under **Unknowns**, rather than left out. **Copy as Markdown** gives the text you would paste into a pull request.
+6. Run **LineagePilot: Review Changes**. The rename reaches four models, the dashboard, the metrics whose measures and filters read the renamed column and the saved query built on them, four Airflow tasks, and the Dagster definitions, job and schedule that run the models, grouped by code location, with the two Dagster assets that read them. Under **Consumers**, it lists the Looker view's dimension and measure on the renamed column and the explore they are in, the Lightdash chart, and the Power BI table's column and measure and the report page that shows the measure, field by field. The report's other page reads the mart but not the renamed column, so it is listed only at model level. Each comes with its owner, how sure the link is and what says so. `order_count` counts orders and reads no renamed column, so it is listed only at model level. `broken_report`, the loop in `dags/backfill.py`, the Dagster asset that runs dbt from Python, the Liquid in the Looker view and the Power BI table whose name is built at run time are under **Unknowns**, rather than left out. **Copy as Markdown** gives the text you would paste into a pull request.
 
 To start again, delete this folder and run **LineagePilot: Open Sample Project** again.
 

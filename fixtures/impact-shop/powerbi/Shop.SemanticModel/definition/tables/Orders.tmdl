@@ -1,0 +1,36 @@
+table Orders
+	lineageTag: 2b1f0e3d-4c5a-4f6e-8d7c-9a0b1c2d3e4f
+
+	measure Revenue = SUM(Orders[Order Total])
+		formatString: \$#,0.00
+		lineageTag: 3c2a1b0d-5e4f-4a6b-9c8d-0e1f2a3b4c5d
+
+	column 'Order ID'
+		dataType: int64
+		lineageTag: 4d3b2c1e-6f5a-4b7c-8d9e-1f2a3b4c5d6e
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column 'Customer ID'
+		dataType: int64
+		lineageTag: 5e4c3d2f-7a6b-4c8d-9e0f-2a3b4c5d6e7f
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Order Total'
+		dataType: decimal
+		lineageTag: 6f5d4e3a-8b7c-4d9e-8f1a-3b4c5d6e7f80
+		summarizeBy: sum
+		sourceColumn: Order Total
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("warehouse", "impact_shop"),
+				    main_orders = Source{[Schema="main",Item="orders"]}[Data],
+				    #"Renamed Columns" = Table.RenameColumns(main_orders,{{"order_total", "Order Total"}})
+				in
+				    #"Renamed Columns"
+
+	annotation PBI_ResultType = Table

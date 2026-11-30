@@ -42,7 +42,7 @@
       "enum": ["depends_on", "derives", "materialises", "orchestrates", "task_depends_on", "loads", "consumes", "part_of"]
     },
     "Confidence": { "enum": ["declared", "inferred", "heuristic"] },
-    "Origin": { "enum": ["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs"] },
+    "Origin": { "enum": ["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs", "lookml", "lightdash", "powerbi_project"] },
     "Direction": { "enum": ["upstream", "downstream", "both"] },
     "Side": { "enum": ["root", "upstream", "downstream"] },
     "Granularity": { "enum": ["model", "column"] },
@@ -372,6 +372,18 @@
       "required": ["source", "target", "confidence", "origins"],
       "additionalProperties": false
     },
+    "ReviewSameAs": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "name": { "$ref": "#/$defs/Name" },
+        "kind": { "$ref": "#/$defs/Name", "description": "exposure, or consumer" },
+        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
+        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] }
+      },
+      "required": ["id", "name", "kind", "tool", "subkind"],
+      "additionalProperties": false
+    },
     "ReviewImpacted": {
       "type": "object",
       "properties": {
@@ -392,7 +404,8 @@
         "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: the tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else. Never sent in protocol 1." },
         "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: what the tool calls it (dag, task, metric, view...). Never sent in protocol 1." },
         "pipeline": { "anyOf": [{ "$ref": "#/$defs/ImpactPipeline" }, { "type": "null" }], "description": "Protocol 2: for a pipeline or task of any tool, what it has to do with the change. Never sent in protocol 1." },
-        "exports": { "type": "array", "items": { "$ref": "#/$defs/Name" }, "maxItems": 20, "description": "Protocol 2: for a dbt saved query, the tables its exports write, as schema.table; empty for anything else. Never sent in protocol 1." }
+        "exports": { "type": "array", "items": { "$ref": "#/$defs/Name" }, "maxItems": 20, "description": "Protocol 2: for a dbt saved query, the tables its exports write, as schema.table; empty for anything else. Never sent in protocol 1." },
+        "sameAs": { "type": "array", "items": { "$ref": "#/$defs/ReviewSameAs" }, "maxItems": 50, "description": "Protocol 2: the other self of a row, as a dbt exposure and the dashboard, chart or page it names that a BI reader found are one thing (task 9.8). On the reader's row, the exposures; on an exposure's row, when the change does not reach the reader's node, that node. Never sent in protocol 1." }
       },
       "required": ["id", "kind", "name", "owner", "file", "depth", "reach", "confidence", "origins", "columns", "reason", "via", "viaMore", "airflow"],
       "additionalProperties": false
@@ -459,9 +472,10 @@
         "links": { "$ref": "#/$defs/Count" },
         "unknowns": { "$ref": "#/$defs/Count" },
         "opaqueTasks": { "$ref": "#/$defs/Count", "description": "Tasks whose commands cannot be read and do not mention dbt: counted, not listed." },
+        "unlinked": { "$ref": "#/$defs/Count", "description": "Consumers whose tables are none of this dbt project's, such as Looker views of other tables: counted, not listed." },
         "problems": { "type": "array", "items": { "$ref": "#/$defs/Text" } }
       },
-      "required": ["tool", "analysed", "reason", "paths", "files", "pipelines", "tasks", "consumers", "links", "unknowns", "opaqueTasks", "problems"],
+      "required": ["tool", "analysed", "reason", "paths", "files", "pipelines", "tasks", "consumers", "links", "unknowns", "opaqueTasks", "unlinked", "problems"],
       "additionalProperties": false
     },
     "ReaderStatus": {

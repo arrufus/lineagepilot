@@ -1,0 +1,44 @@
+table 'Sales Targets'
+	lineageTag: d4dec310-4535-4973-876c-64350b2a2df9
+
+	column Region
+		dataType: string
+		lineageTag: 12e4394a-8b44-4178-a63e-d9020fa96e58
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Fiscal Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 214e9d0d-d001-469c-aaa9-156248372b23
+		summarizeBy: none
+		sourceColumn: Fiscal Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Target Amount'
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 5b03fd5d-66ad-4ec2-a64f-d83380d0dd0d
+		summarizeBy: sum
+		sourceColumn: Target Amount
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Sales Targets' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    dbo_SalesTargets = Source{[Schema="dbo",Item="SalesTargets"]}[Data],
+				    #"Removed Other Columns" = Table.SelectColumns(dbo_SalesTargets,{"Region", "FiscalYear", "TargetAmount"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Removed Other Columns",{{"FiscalYear", "Fiscal Year"}, {"TargetAmount", "Target Amount"}})
+				in
+				    #"Renamed Columns"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

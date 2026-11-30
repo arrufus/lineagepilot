@@ -1,0 +1,514 @@
+{
+ "repo": "konamata/seismotracker",
+ "url": "https://github.com/konamata/seismotracker",
+ "sha": "607503a7d74f394fc10f94f4bc1244e93f97d0b8",
+ "license": "none found (read as data only)",
+ "scan": {
+  "paths": [
+   "dbt/lightdash_dbt"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "lightdash_pin": "3.240.3 (tag commit cc8c2da842558a9c99fcc9ec5d33108c2f96f4f6, published 2026-11-12T22:05:14Z)",
+ "dbt_projects": [
+  "dbt/lightdash_dbt"
+ ],
+ "lightdash_content": [],
+ "out_of_scope": [
+  {
+   "file": "dbt/lightdash_dbt/dbt_project.yml",
+   "what": "its models: configs sit under the key lightdash_dbt, not the project name seismotracker, so dbt applies none of them; they change nothing Lightdash reads"
+  },
+  {
+   "file": "dbt/lightdash_dbt/packages.yml",
+   "what": "installed packages are not committed"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:events",
+   "unit": "table",
+   "name": "events",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 3,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    "event_id",
+    "otime",
+    "lat",
+    "lon",
+    "agency",
+    "region",
+    "country_name",
+    "nearest_place",
+    "distance_km",
+    "depth",
+    "mag",
+    "alternate_names",
+    "updated_date",
+    "mag_type",
+    "etl_date"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/lightdash_dbt/models/marts/events.sql, enabled and not ephemeral, with 15 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "dimension:events.depth_tier",
+   "unit": "dimension",
+   "name": "depth_tier",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 137,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column depth; its sql reads events.depth"
+  },
+  {
+   "id": "dimension:events.mag_tier",
+   "unit": "dimension",
+   "name": "mag_tier",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 181,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "an additional dimension under column mag; its sql reads events.mag"
+  },
+  {
+   "id": "metric:events.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 12,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "event_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column event_id, no sql, so it aggregates the column's dimension sql; reads events.event_id"
+  },
+  {
+   "id": "metric:events.distance_avg",
+   "unit": "metric",
+   "name": "distance_avg",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 89,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "distance_km"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column distance_km, no sql, so it aggregates the column's dimension sql; reads events.distance_km"
+  },
+  {
+   "id": "metric:events.distance_min",
+   "unit": "metric",
+   "name": "distance_min",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 96,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "distance_km"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (min) on column distance_km, no sql, so it aggregates the column's dimension sql; reads events.distance_km"
+  },
+  {
+   "id": "metric:events.distance_max",
+   "unit": "metric",
+   "name": "distance_max",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 103,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "distance_km"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column distance_km, no sql, so it aggregates the column's dimension sql; reads events.distance_km"
+  },
+  {
+   "id": "metric:events.depth_avg",
+   "unit": "metric",
+   "name": "depth_avg",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 114,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column depth, no sql, so it aggregates the column's dimension sql; reads events.depth"
+  },
+  {
+   "id": "metric:events.depth_min",
+   "unit": "metric",
+   "name": "depth_min",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 120,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (min) on column depth, no sql, so it aggregates the column's dimension sql; reads events.depth"
+  },
+  {
+   "id": "metric:events.depth_max",
+   "unit": "metric",
+   "name": "depth_max",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 126,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column depth, no sql, so it aggregates the column's dimension sql; reads events.depth"
+  },
+  {
+   "id": "metric:events.mag_avg",
+   "unit": "metric",
+   "name": "mag_avg",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 158,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column mag, no sql, so it aggregates the column's dimension sql; reads events.mag"
+  },
+  {
+   "id": "metric:events.mag_min",
+   "unit": "metric",
+   "name": "mag_min",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 164,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (min) on column mag, no sql, so it aggregates the column's dimension sql; reads events.mag"
+  },
+  {
+   "id": "metric:events.mag_max",
+   "unit": "metric",
+   "name": "mag_max",
+   "file": "dbt/lightdash_dbt/models/marts/events.yml",
+   "line": 170,
+   "nodes": [
+    "events"
+   ],
+   "columns": [
+    {
+     "node": "events",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column mag, no sql, so it aggregates the column's dimension sql; reads events.mag"
+  },
+  {
+   "id": "table:events_stg",
+   "unit": "table",
+   "name": "events_stg",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 3,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    "event_id",
+    "otime",
+    "lat",
+    "lon",
+    "agency",
+    "region",
+    "country_name",
+    "nearest_place",
+    "distance_km",
+    "depth",
+    "mag",
+    "alternate_names",
+    "updated_date",
+    "mag_type",
+    "etl_date"
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "dbt model dbt/lightdash_dbt/models/stg/events_stg.sql, enabled and not ephemeral, with 15 columns in its YAML entry; Lightdash makes each declared column a dimension"
+  },
+  {
+   "id": "metric:events_stg.count",
+   "unit": "metric",
+   "name": "count",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 12,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "event_id"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (count_distinct) on column event_id, no sql, so it aggregates the column's dimension sql; reads events_stg.event_id"
+  },
+  {
+   "id": "metric:events_stg.depth_avg",
+   "unit": "metric",
+   "name": "depth_avg",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 68,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column depth, no sql, so it aggregates the column's dimension sql; reads events_stg.depth"
+  },
+  {
+   "id": "metric:events_stg.depth_min",
+   "unit": "metric",
+   "name": "depth_min",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 74,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (min) on column depth, no sql, so it aggregates the column's dimension sql; reads events_stg.depth"
+  },
+  {
+   "id": "metric:events_stg.depth_max",
+   "unit": "metric",
+   "name": "depth_max",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 80,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "depth"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column depth, no sql, so it aggregates the column's dimension sql; reads events_stg.depth"
+  },
+  {
+   "id": "metric:events_stg.mag_avg",
+   "unit": "metric",
+   "name": "mag_avg",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 94,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (average) on column mag, no sql, so it aggregates the column's dimension sql; reads events_stg.mag"
+  },
+  {
+   "id": "metric:events_stg.mag_min",
+   "unit": "metric",
+   "name": "mag_min",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 100,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (min) on column mag, no sql, so it aggregates the column's dimension sql; reads events_stg.mag"
+  },
+  {
+   "id": "metric:events_stg.mag_max",
+   "unit": "metric",
+   "name": "mag_max",
+   "file": "dbt/lightdash_dbt/models/stg/events_stg.yml",
+   "line": 106,
+   "nodes": [
+    "events_stg"
+   ],
+   "columns": [
+    {
+     "node": "events_stg",
+     "column": "mag"
+    }
+   ],
+   "fields": {},
+   "explore": null,
+   "charts": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "column-level metric (max) on column mag, no sql, so it aggregates the column's dimension sql; reads events_stg.mag"
+  }
+ ]
+}

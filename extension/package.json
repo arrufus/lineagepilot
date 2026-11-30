@@ -2,7 +2,7 @@
   "name": "lineagepilot",
   "displayName": "LineagePilot",
   "description": "Lineage and change impact for your project's models, exposures and Airflow tasks, from the artifacts already in your workspace. No server, no account.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "lineagepilot",
   "private": true,
   "preview": false,
@@ -105,6 +105,79 @@
           ],
           "scope": "resource",
           "markdownDescription": "Folders, relative to the workspace folder, that hold Dagster definitions. `.` is the whole workspace, where LineagePilot looks for `defs.yaml` files, `pyproject.toml` files with `[tool.dg]` or `[tool.dagster]`, and Python files that import Dagster. Dagster definitions are only ever parsed, never imported or run."
+        },
+        "lineagePilot.looker.paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "default": [
+            "."
+          ],
+          "scope": "resource",
+          "markdownDescription": "Folders, relative to the workspace folder, that hold LookML. `.` is the whole workspace, where LineagePilot looks for `.lkml` files, LookML dashboards (`.dashboard.lookml`) and `manifest.lkml`. Includes are followed only to LookML files found here. LookML is only ever parsed as text."
+        },
+        "lineagePilot.lightdash.paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "default": [
+            "."
+          ],
+          "scope": "resource",
+          "markdownDescription": "Folders, relative to the workspace folder, that hold Lightdash charts and dashboards as `lightdash download` writes them. `.` is the whole workspace, where LineagePilot reads the `.yml` files in a `charts/` or `dashboards/` folder. Lightdash's tables, dimensions and metrics are read from the dbt manifest's `meta`. The files are only ever parsed as text."
+        },
+        "lineagePilot.powerbi.paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "default": [
+            "."
+          ],
+          "scope": "resource",
+          "markdownDescription": "Folders, relative to the workspace folder, that hold Power BI Projects (`.pbip`). `.` is the whole workspace, where LineagePilot reads each `*.SemanticModel` folder's model, as TMDL (`definition/`) or `model.bim`, and each `*.Report` folder's pages, as PBIR (`definition/`) or `report.json`. A `.pbix` file is found and never read. Power Query M is followed step by step and never run, and DAX is only read for the names it gives."
+        },
+        "lineagePilot.looker.sqlDialect": {
+          "type": "string",
+          "enum": [
+            "",
+            "athena",
+            "bigquery",
+            "clickhouse",
+            "databricks",
+            "doris",
+            "dremio",
+            "drill",
+            "druid",
+            "duckdb",
+            "exasol",
+            "hive",
+            "mysql",
+            "oracle",
+            "postgres",
+            "presto",
+            "redshift",
+            "risingwave",
+            "snowflake",
+            "spark",
+            "spark2",
+            "sqlite",
+            "starrocks",
+            "teradata",
+            "trino",
+            "tsql"
+          ],
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The SQL dialect of the LookML's SQL, in `sql_table_name` and derived tables. Empty, the default, is the dbt project's adapter, from its `manifest.json`: the Looker connection's dialect is not in the files. Set it when Looker reads another database than dbt builds, or when the adapter's dialect reads the SQL wrongly."
         },
         "lineagePilot.trace.server": {
           "type": "string",
@@ -289,7 +362,7 @@
       {
         "id": "lineagePilot.gettingStarted",
         "title": "Get Started with LineagePilot",
-        "description": "See what a dbt change reaches, across models, exposures and Airflow tasks, from the artifacts already in your workspace.",
+        "description": "See what a dbt change reaches, across models, exposures, the pipelines that run them and what reads them, from the artifacts already in your workspace.",
         "steps": [
           {
             "id": "start",
@@ -316,7 +389,7 @@
           {
             "id": "sample",
             "title": "Or try the sample project",
-            "description": "A small dbt project with real artifacts, three Airflow DAG files and a prepared change. It needs neither dbt nor Airflow. LineagePilot copies it to a folder you choose and opens it.\n[Open Sample Project](command:lineagePilot.openSample)",
+            "description": "A small dbt project with real artifacts, Airflow DAG files, Dagster code locations, LookML, a Lightdash chart, a Power BI Project and a prepared change. It needs neither dbt, Airflow, Dagster nor any BI tool. LineagePilot copies it to a folder you choose and opens it.\n[Open Sample Project](command:lineagePilot.openSample)",
             "media": {
               "markdown": "media/walkthrough/sample.md"
             },
@@ -339,7 +412,7 @@
           {
             "id": "review",
             "title": "Review a change before you push",
-            "description": "**Review Changes** lists the models, exposures, Airflow tasks and owners your branch reaches, then what could not be checked. **Copy as Markdown** puts it in your pull request. In the sample, commit everything in Source Control first.\n[Apply the Sample Change](command:lineagePilot.applySampleChange)\n[Review Changes](command:lineagePilot.reviewChanges)",
+            "description": "**Review Changes** lists the models, exposures, pipelines, consumers and owners your branch reaches, then what could not be checked. **Copy as Markdown** puts it in your pull request. In the sample, commit everything in Source Control first.\n[Apply the Sample Change](command:lineagePilot.applySampleChange)\n[Review Changes](command:lineagePilot.reviewChanges)",
             "media": {
               "markdown": "media/walkthrough/review.md"
             },
@@ -356,6 +429,17 @@
             },
             "completionEvents": [
               "onView:lineagePilot.pipelines"
+            ]
+          },
+          {
+            "id": "consumers",
+            "title": "See what reads your models",
+            "description": "LineagePilot reads the dbt semantic layer from the manifest, and LookML, Lightdash charts and Power BI Projects from your workspace, as text, never connecting to the tools. The Consumers view lists what reads the open model, down to the column.\n[Open the Consumers View](command:lineagePilot.consumers.focus)",
+            "media": {
+              "markdown": "media/walkthrough/consumers.md"
+            },
+            "completionEvents": [
+              "onView:lineagePilot.consumers"
             ]
           }
         ]

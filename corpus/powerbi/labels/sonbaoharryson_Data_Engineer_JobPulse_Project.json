@@ -1,0 +1,1432 @@
+{
+ "repo": "sonbaoharryson/Data_Engineer_JobPulse_Project",
+ "url": "https://github.com/sonbaoharryson/Data_Engineer_JobPulse_Project",
+ "sha": "13c3fa529c8dc81e51cb8b92d6307121e79f57e0",
+ "license": "MIT",
+ "scan": {
+  "paths": [
+   "dashboard"
+  ],
+  "workspace": "."
+ },
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "formats": {
+  "model": "tmdl",
+  "report": "pbir",
+  "pbir_version": "4.0",
+  "pbism_version": "4.2",
+  "schemas": [
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.1.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json",
+   "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json"
+  ]
+ },
+ "dbt_projects": [
+  "airflow/dbt/job_warehouse"
+ ],
+ "powerbi_projects": [
+  "dashboard"
+ ],
+ "out_of_scope": [
+  {
+   "file": "dashboard/JobPulse.SemanticModel/definition/relationships.tmdl",
+   "what": "relationships between model tables"
+  },
+  {
+   "file": "dashboard/JobPulse.SemanticModel/.pbi/cache.abf",
+   "what": "a committed binary data cache: not read"
+  }
+ ],
+ "links": [
+  {
+   "id": "table:JobPulse/DateTableTemplate_0e848566-1914-42f7-bfb9-2ef580d0290d",
+   "unit": "table",
+   "name": "DateTableTemplate_0e848566-1914-42f7-bfb9-2ef580d0290d",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/DateTableTemplate_0e848566-1914-42f7-bfb9-2ef580d0290d.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "Power BI's date table template: Calendar(Date(2015,1,1), Date(2015,1,1)) with constant bounds; it reads no model field and no dbt node."
+  },
+  {
+   "id": "table:JobPulse/LocalDateTable_0c6f594b-6c98-43cc-9a7b-f848b6ffd45d",
+   "unit": "table",
+   "name": "LocalDateTable_0c6f594b-6c98-43cc-9a7b-f848b6ffd45d",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/LocalDateTable_0c6f594b-6c98-43cc-9a7b-f848b6ffd45d.tmdl",
+   "line": 1,
+   "nodes": [
+    "company_hiring_summary"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'company_hiring_summary'[first_posting_date]: a calculated partition Calendar over MIN/MAX of 'company_hiring_summary'[first_posting_date]. It reads that table's dbt node through the column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:JobPulse/LocalDateTable_13246d04-f5a5-4c79-bd7d-e5a6d6877339",
+   "unit": "table",
+   "name": "LocalDateTable_13246d04-f5a5-4c79-bd7d-e5a6d6877339",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/LocalDateTable_13246d04-f5a5-4c79-bd7d-e5a6d6877339.tmdl",
+   "line": 1,
+   "nodes": [
+    "master_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'date_master'[date]: a calculated partition Calendar over MIN/MAX of 'date_master'[date]. It reads that table's dbt node through the column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:JobPulse/LocalDateTable_899b1893-3c60-47e5-997b-c3cc499c3902",
+   "unit": "table",
+   "name": "LocalDateTable_899b1893-3c60-47e5-997b-c3cc499c3902",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/LocalDateTable_899b1893-3c60-47e5-997b-c3cc499c3902.tmdl",
+   "line": 1,
+   "nodes": [
+    "company_hiring_summary"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "Date": [],
+    "Year": [],
+    "MonthNo": [],
+    "Month": [],
+    "QuarterNo": [],
+    "Quarter": [],
+    "Day": []
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Power BI's auto date table for 'company_hiring_summary'[last_posting_date]: a calculated partition Calendar over MIN/MAX of 'company_hiring_summary'[last_posting_date]. It reads that table's dbt node through the column; its own columns are generated dates and DAX over them, so they read no dbt column."
+  },
+  {
+   "id": "table:JobPulse/Measure Table",
+   "unit": "table",
+   "name": "Measure Table",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 1,
+   "nodes": [],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "none",
+   "unknown_reason": null,
+   "reason": "A measures-only table: its M partition is an empty Table.FromRows(Json.Document(Binary.Decompress(...))) with its column removed. It reads no dbt node."
+  },
+  {
+   "id": "table:JobPulse/company_hiring_summary",
+   "unit": "table",
+   "name": "company_hiring_summary",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/company_hiring_summary.tmdl",
+   "line": 1,
+   "nodes": [
+    "company_hiring_summary"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "company_rank": [
+     {
+      "node": "company_hiring_summary",
+      "column": "company_rank"
+     }
+    ],
+    "company_name": [
+     {
+      "node": "company_hiring_summary",
+      "column": "company_name"
+     }
+    ],
+    "source_platform": [
+     {
+      "node": "company_hiring_summary",
+      "column": "source_platform"
+     }
+    ],
+    "total_job_postings": [
+     {
+      "node": "company_hiring_summary",
+      "column": "total_job_postings"
+     }
+    ],
+    "num_locations": [
+     {
+      "node": "company_hiring_summary",
+      "column": "num_locations"
+     }
+    ],
+    "discord_postings": [
+     {
+      "node": "company_hiring_summary",
+      "column": "discord_postings"
+     }
+    ],
+    "pct_discord_posted": [
+     {
+      "node": "company_hiring_summary",
+      "column": "pct_discord_posted"
+     }
+    ],
+    "active_days_range": [
+     {
+      "node": "company_hiring_summary",
+      "column": "active_days_range"
+     }
+    ],
+    "first_posting_date": [
+     {
+      "node": "company_hiring_summary",
+      "column": "first_posting_date"
+     }
+    ],
+    "last_posting_date": [
+     {
+      "node": "company_hiring_summary",
+      "column": "last_posting_date"
+     }
+    ],
+    "avg_salary_offered": [
+     {
+      "node": "company_hiring_summary",
+      "column": "avg_salary_offered"
+     }
+    ],
+    "unique_locations_hiring": [
+     {
+      "node": "company_hiring_summary",
+      "column": "unique_locations_hiring"
+     }
+    ],
+    "unique_job_titles": [
+     {
+      "node": "company_hiring_summary",
+      "column": "unique_job_titles"
+     }
+    ],
+    "work_models_offered": [
+     {
+      "node": "company_hiring_summary",
+      "column": "work_models_offered"
+     }
+    ],
+    "company_id": [
+     {
+      "node": "company_hiring_summary",
+      "column": "company_id"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"company_hiring_summary\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.company_hiring_summary is model company_hiring_summary. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/date_master",
+   "unit": "table",
+   "name": "date_master",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/date_master.tmdl",
+   "line": 1,
+   "nodes": [
+    "master_date"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "day_of_month": [
+     {
+      "node": "master_date",
+      "column": "day_of_month"
+     }
+    ],
+    "week_of_year": [
+     {
+      "node": "master_date",
+      "column": "week_of_year"
+     }
+    ],
+    "month_of_year": [
+     {
+      "node": "master_date",
+      "column": "month_of_year"
+     }
+    ],
+    "date": [
+     {
+      "node": "master_date",
+      "column": "date"
+     }
+    ],
+    "month": [
+     {
+      "node": "master_date",
+      "column": "month"
+     }
+    ],
+    "quarter": [
+     {
+      "node": "master_date",
+      "column": "quarter"
+     }
+    ],
+    "year": [
+     {
+      "node": "master_date",
+      "column": "year"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"master_date\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.master_date is model master_date. No M renames: each sourceColumn is the model's column. The table is named date_master in the model; it reads master_date (the M step names still say company_hiring_summary)."
+  },
+  {
+   "id": "table:JobPulse/dim_company_logo",
+   "unit": "table",
+   "name": "dim_company_logo",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/dim_company_logo.tmdl",
+   "line": 1,
+   "nodes": [
+    "dim_company_logo"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "logo_id": [
+     {
+      "node": "dim_company_logo",
+      "column": "logo_id"
+     }
+    ],
+    "logo_path": [
+     {
+      "node": "dim_company_logo",
+      "column": "logo_path"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"silver\",...]}, {[...,Catalog=\"iceberg\",Schema=\"silver\",Table=\"dim_company_logo\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/silver +schema: silver, and its generate_schema_name returns the custom schema as written, so iceberg.silver.dim_company_logo is model dim_company_logo. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/education_distribution",
+   "unit": "table",
+   "name": "education_distribution",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/education_distribution.tmdl",
+   "line": 1,
+   "nodes": [
+    "education_distribution"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "education_id": [
+     {
+      "node": "education_distribution",
+      "column": "education_id"
+     }
+    ],
+    "job_count": [
+     {
+      "node": "education_distribution",
+      "column": "job_count"
+     }
+    ],
+    "num_companies": [
+     {
+      "node": "education_distribution",
+      "column": "num_companies"
+     }
+    ],
+    "num_locations": [
+     {
+      "node": "education_distribution",
+      "column": "num_locations"
+     }
+    ],
+    "avg_salary": [
+     {
+      "node": "education_distribution",
+      "column": "avg_salary"
+     }
+    ],
+    "pct_of_total_jobs": [
+     {
+      "node": "education_distribution",
+      "column": "pct_of_total_jobs"
+     }
+    ],
+    "source_platforms": [
+     {
+      "node": "education_distribution",
+      "column": "source_platforms"
+     }
+    ],
+    "demand_rank": [
+     {
+      "node": "education_distribution",
+      "column": "demand_rank"
+     }
+    ],
+    "market_avg_salary": [
+     {
+      "node": "education_distribution",
+      "column": "market_avg_salary"
+     }
+    ],
+    "salary_vs_market": [
+     {
+      "node": "education_distribution",
+      "column": "salary_vs_market"
+     }
+    ],
+    "salary_vs_market_pct": [
+     {
+      "node": "education_distribution",
+      "column": "salary_vs_market_pct"
+     }
+    ],
+    "education_requirement": [
+     {
+      "node": "education_distribution",
+      "column": "education_requirement"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"education_distribution\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.education_distribution is model education_distribution. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/job_category_analysis",
+   "unit": "table",
+   "name": "job_category_analysis",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/job_category_analysis.tmdl",
+   "line": 1,
+   "nodes": [
+    "job_category_analysis"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "title_rank": [
+     {
+      "node": "job_category_analysis",
+      "column": "title_rank"
+     }
+    ],
+    "num_positions": [
+     {
+      "node": "job_category_analysis",
+      "column": "num_positions"
+     }
+    ],
+    "num_companies": [
+     {
+      "node": "job_category_analysis",
+      "column": "num_companies"
+     }
+    ],
+    "num_locations": [
+     {
+      "node": "job_category_analysis",
+      "column": "num_locations"
+     }
+    ],
+    "pct_of_all_jobs": [
+     {
+      "node": "job_category_analysis",
+      "column": "pct_of_all_jobs"
+     }
+    ],
+    "avg_salary": [
+     {
+      "node": "job_category_analysis",
+      "column": "avg_salary"
+     }
+    ],
+    "min_salary": [
+     {
+      "node": "job_category_analysis",
+      "column": "min_salary"
+     }
+    ],
+    "max_salary": [
+     {
+      "node": "job_category_analysis",
+      "column": "max_salary"
+     }
+    ],
+    "remote_positions": [
+     {
+      "node": "job_category_analysis",
+      "column": "remote_positions"
+     }
+    ],
+    "hybrid_positions": [
+     {
+      "node": "job_category_analysis",
+      "column": "hybrid_positions"
+     }
+    ],
+    "pct_bachelor_required": [
+     {
+      "node": "job_category_analysis",
+      "column": "pct_bachelor_required"
+     }
+    ],
+    "job_category_id": [
+     {
+      "node": "job_category_analysis",
+      "column": "job_category_id"
+     }
+    ],
+    "job_category": [
+     {
+      "node": "job_category_analysis",
+      "column": "job_category"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"job_category_analysis\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.job_category_analysis is model job_category_analysis. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/job_daily_snapshot",
+   "unit": "table",
+   "name": "job_daily_snapshot",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/job_daily_snapshot.tmdl",
+   "line": 1,
+   "nodes": [
+    "job_daily_snapshot"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "total_jobs": [
+     {
+      "node": "job_daily_snapshot",
+      "column": "total_jobs"
+     }
+    ],
+    "source_platform": [
+     {
+      "node": "job_daily_snapshot",
+      "column": "source_platform"
+     }
+    ],
+    "job_posted_date": [
+     {
+      "node": "job_daily_snapshot",
+      "column": "job_posted_date"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"job_daily_snapshot\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.job_daily_snapshot is model job_daily_snapshot. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/job_fact",
+   "unit": "table",
+   "name": "job_fact",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/job_fact.tmdl",
+   "line": 1,
+   "nodes": [
+    "job_fact"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "url": [
+     {
+      "node": "job_fact",
+      "column": "url"
+     }
+    ],
+    "job_category_id": [
+     {
+      "node": "job_fact",
+      "column": "job_category_id"
+     }
+    ],
+    "company_id": [
+     {
+      "node": "job_fact",
+      "column": "company_id"
+     }
+    ],
+    "job_id": [
+     {
+      "node": "job_fact",
+      "column": "job_id"
+     }
+    ],
+    "work_model_id": [
+     {
+      "node": "job_fact",
+      "column": "work_model_id"
+     }
+    ],
+    "location_id": [
+     {
+      "node": "job_fact",
+      "column": "location_id"
+     }
+    ],
+    "source_platform": [
+     {
+      "node": "job_fact",
+      "column": "source_platform"
+     }
+    ],
+    "job_title": [
+     {
+      "node": "job_fact",
+      "column": "job_title"
+     }
+    ],
+    "year_of_experiences": [
+     {
+      "node": "job_fact",
+      "column": "year_of_experiences"
+     }
+    ],
+    "tags": [
+     {
+      "node": "job_fact",
+      "column": "tags"
+     }
+    ],
+    "job_posted_date": [
+     {
+      "node": "job_fact",
+      "column": "job_posted_date"
+     }
+    ],
+    "education_id": [
+     {
+      "node": "job_fact",
+      "column": "education_id"
+     }
+    ],
+    "salary": [
+     {
+      "node": "job_fact",
+      "column": "salary"
+     }
+    ],
+    "logo_id": [
+     {
+      "node": "job_fact",
+      "column": "logo_id"
+     }
+    ],
+    "work_arrangement_normalized": [
+     {
+      "node": "job_fact",
+      "column": "work_arrangement_normalized"
+     }
+    ],
+    "experiences_level": [
+     {
+      "node": "job_fact",
+      "column": "experiences_level"
+     }
+    ],
+    "salary_avg_million": [
+     {
+      "node": "job_fact",
+      "column": "salary_avg_million"
+     }
+    ],
+    "salary_band_id": [
+     {
+      "node": "job_fact",
+      "column": "salary_band_id"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"job_fact\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.job_fact is model job_fact. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/job_market_daily",
+   "unit": "table",
+   "name": "job_market_daily",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/job_market_daily.tmdl",
+   "line": 1,
+   "nodes": [
+    "job_market_daily"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "job_posted_date": [
+     {
+      "node": "job_market_daily",
+      "column": "job_posted_date"
+     }
+    ],
+    "source_platform": [
+     {
+      "node": "job_market_daily",
+      "column": "source_platform"
+     }
+    ],
+    "daily_job_postings": [
+     {
+      "node": "job_market_daily",
+      "column": "daily_job_postings"
+     }
+    ],
+    "unique_companies_posting": [
+     {
+      "node": "job_market_daily",
+      "column": "unique_companies_posting"
+     }
+    ],
+    "unique_locations": [
+     {
+      "node": "job_market_daily",
+      "column": "unique_locations"
+     }
+    ],
+    "discord_posted_count": [
+     {
+      "node": "job_market_daily",
+      "column": "discord_posted_count"
+     }
+    ],
+    "pct_posted_to_discord": [
+     {
+      "node": "job_market_daily",
+      "column": "pct_posted_to_discord"
+     }
+    ],
+    "avg_salary_offered": [
+     {
+      "node": "job_market_daily",
+      "column": "avg_salary_offered"
+     }
+    ],
+    "max_salary_offered": [
+     {
+      "node": "job_market_daily",
+      "column": "max_salary_offered"
+     }
+    ],
+    "min_salary_offered": [
+     {
+      "node": "job_market_daily",
+      "column": "min_salary_offered"
+     }
+    ],
+    "remote_jobs": [
+     {
+      "node": "job_market_daily",
+      "column": "remote_jobs"
+     }
+    ],
+    "hybrid_jobs": [
+     {
+      "node": "job_market_daily",
+      "column": "hybrid_jobs"
+     }
+    ],
+    "fulltime_jobs": [
+     {
+      "node": "job_market_daily",
+      "column": "fulltime_jobs"
+     }
+    ],
+    "onsite_jobs": [
+     {
+      "node": "job_market_daily",
+      "column": "onsite_jobs"
+     }
+    ],
+    "bachelor_required_count": [
+     {
+      "node": "job_market_daily",
+      "column": "bachelor_required_count"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"job_market_daily\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.job_market_daily is model job_market_daily. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/location_salary_analysis",
+   "unit": "table",
+   "name": "location_salary_analysis",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/location_salary_analysis.tmdl",
+   "line": 1,
+   "nodes": [
+    "location_salary_analysis"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "salary_rank": [
+     {
+      "node": "location_salary_analysis",
+      "column": "salary_rank"
+     }
+    ],
+    "location_id": [
+     {
+      "node": "location_salary_analysis",
+      "column": "location_id"
+     }
+    ],
+    "job_location": [
+     {
+      "node": "location_salary_analysis",
+      "column": "job_location"
+     }
+    ],
+    "total_jobs": [
+     {
+      "node": "location_salary_analysis",
+      "column": "total_jobs"
+     }
+    ],
+    "num_companies": [
+     {
+      "node": "location_salary_analysis",
+      "column": "num_companies"
+     }
+    ],
+    "num_platforms": [
+     {
+      "node": "location_salary_analysis",
+      "column": "num_platforms"
+     }
+    ],
+    "pct_of_total_jobs": [
+     {
+      "node": "location_salary_analysis",
+      "column": "pct_of_total_jobs"
+     }
+    ],
+    "avg_salary_by_location": [
+     {
+      "node": "location_salary_analysis",
+      "column": "avg_salary_by_location"
+     }
+    ],
+    "remote_jobs": [
+     {
+      "node": "location_salary_analysis",
+      "column": "remote_jobs"
+     }
+    ],
+    "hybrid_jobs": [
+     {
+      "node": "location_salary_analysis",
+      "column": "hybrid_jobs"
+     }
+    ],
+    "onsite_jobs": [
+     {
+      "node": "location_salary_analysis",
+      "column": "onsite_jobs"
+     }
+    ],
+    "fulltime_jobs": [
+     {
+      "node": "location_salary_analysis",
+      "column": "fulltime_jobs"
+     }
+    ],
+    "pct_remote": [
+     {
+      "node": "location_salary_analysis",
+      "column": "pct_remote"
+     }
+    ],
+    "pct_hybrid": [
+     {
+      "node": "location_salary_analysis",
+      "column": "pct_hybrid"
+     }
+    ],
+    "education_requirements": [
+     {
+      "node": "location_salary_analysis",
+      "column": "education_requirements"
+     }
+    ],
+    "highest_salary": [
+     {
+      "node": "location_salary_analysis",
+      "column": "highest_salary"
+     }
+    ],
+    "lowest_salary": [
+     {
+      "node": "location_salary_analysis",
+      "column": "lowest_salary"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"location_salary_analysis\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.location_salary_analysis is model location_salary_analysis. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/salary_benchmark",
+   "unit": "table",
+   "name": "salary_benchmark",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/salary_benchmark.tmdl",
+   "line": 1,
+   "nodes": [
+    "salary_benchmark"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "num_positions": [
+     {
+      "node": "salary_benchmark",
+      "column": "num_positions"
+     }
+    ],
+    "salary_band": [
+     {
+      "node": "salary_benchmark",
+      "column": "salary_band"
+     }
+    ],
+    "salaried_positions": [
+     {
+      "node": "salary_benchmark",
+      "column": "salaried_positions"
+     }
+    ],
+    "avg_salary": [
+     {
+      "node": "salary_benchmark",
+      "column": "avg_salary"
+     }
+    ],
+    "salary_q1": [
+     {
+      "node": "salary_benchmark",
+      "column": "salary_q1"
+     }
+    ],
+    "salary_median": [
+     {
+      "node": "salary_benchmark",
+      "column": "salary_median"
+     }
+    ],
+    "salary_q3": [
+     {
+      "node": "salary_benchmark",
+      "column": "salary_q3"
+     }
+    ],
+    "min_salary": [
+     {
+      "node": "salary_benchmark",
+      "column": "min_salary"
+     }
+    ],
+    "max_salary": [
+     {
+      "node": "salary_benchmark",
+      "column": "max_salary"
+     }
+    ],
+    "remote_positions": [
+     {
+      "node": "salary_benchmark",
+      "column": "remote_positions"
+     }
+    ],
+    "hybrid_positions": [
+     {
+      "node": "salary_benchmark",
+      "column": "hybrid_positions"
+     }
+    ],
+    "on_site_positions": [
+     {
+      "node": "salary_benchmark",
+      "column": "on_site_positions"
+     }
+    ],
+    "salary_band_id": [
+     {
+      "node": "salary_benchmark",
+      "column": "salary_band_id"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"salary_benchmark\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.salary_benchmark is model salary_benchmark. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "table:JobPulse/work_model_analysis",
+   "unit": "table",
+   "name": "work_model_analysis",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/work_model_analysis.tmdl",
+   "line": 1,
+   "nodes": [
+    "work_model_analysis"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "work_model_id": [
+     {
+      "node": "work_model_analysis",
+      "column": "work_model_id"
+     }
+    ],
+    "work_model_normalized": [
+     {
+      "node": "work_model_analysis",
+      "column": "work_model_normalized"
+     }
+    ],
+    "job_count": [
+     {
+      "node": "work_model_analysis",
+      "column": "job_count"
+     }
+    ],
+    "num_companies": [
+     {
+      "node": "work_model_analysis",
+      "column": "num_companies"
+     }
+    ],
+    "num_locations": [
+     {
+      "node": "work_model_analysis",
+      "column": "num_locations"
+     }
+    ],
+    "avg_salary": [
+     {
+      "node": "work_model_analysis",
+      "column": "avg_salary"
+     }
+    ],
+    "pct_of_total_jobs": [
+     {
+      "node": "work_model_analysis",
+      "column": "pct_of_total_jobs"
+     }
+    ],
+    "num_platforms": [
+     {
+      "node": "work_model_analysis",
+      "column": "num_platforms"
+     }
+    ],
+    "demand_rank": [
+     {
+      "node": "work_model_analysis",
+      "column": "demand_rank"
+     }
+    ],
+    "market_avg_salary": [
+     {
+      "node": "work_model_analysis",
+      "column": "market_avg_salary"
+     }
+    ],
+    "salary_vs_market": [
+     {
+      "node": "work_model_analysis",
+      "column": "salary_vs_market"
+     }
+    ],
+    "salary_positioning": [
+     {
+      "node": "work_model_analysis",
+      "column": "salary_positioning"
+     }
+    ]
+   },
+   "model_fields": [],
+   "columns": [],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Trino.Contents(\"localhost\", 8081, ...) then the navigation records {[...,NameKey=\"iceberg\",...]}, {[...,Catalog=\"iceberg\",NameKey=\"gold\",...]}, {[...,Catalog=\"iceberg\",Schema=\"gold\",Table=\"work_model_analysis\",...]}. airflow/dbt/job_warehouse/dbt_project.yml sets +database: iceberg for the project and models/gold +schema: gold, and its generate_schema_name returns the custom schema as written, so iceberg.gold.work_model_analysis is model work_model_analysis. No M renames: each sourceColumn is the model's column."
+  },
+  {
+   "id": "measure:JobPulse/Avg Salary",
+   "unit": "measure",
+   "name": "Avg Salary",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 4,
+   "nodes": [
+    "job_fact"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'job_fact'[salary_avg_million]"
+   ],
+   "columns": [
+    {
+     "node": "job_fact",
+     "column": "salary_avg_million"
+    }
+   ],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) job_fact, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "measure:JobPulse/Avg Salary -",
+   "unit": "measure",
+   "name": "Avg Salary -",
+   "file": "dashboard/JobPulse.SemanticModel/definition/tables/Measure Table.tmdl",
+   "line": 10,
+   "nodes": [
+    "job_fact"
+   ],
+   "other_nodes": [],
+   "fields": {},
+   "model_fields": [
+    "'job_fact'[salary_avg_million]"
+   ],
+   "columns": [
+    {
+     "node": "job_fact",
+     "column": "salary_avg_million"
+    }
+   ],
+   "report": null,
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Followed its DAX references (through measures to columns) to table(s) job_fact, and their columns to dbt through each table's label."
+  },
+  {
+   "id": "page:JobPulse/Job Board",
+   "unit": "page",
+   "name": "Job Board",
+   "file": "dashboard/JobPulse.Report/definition/pages/4e93ee89243f131de46c/page.json",
+   "line": 1,
+   "nodes": [
+    "company_hiring_summary",
+    "dim_company_logo",
+    "job_fact",
+    "location_salary_analysis",
+    "salary_benchmark"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "030f6e9bf651395b56a6": [
+     "company_hiring_summary.company_name",
+     "dim_company_logo.logo_path",
+     "job_fact.job_id",
+     "job_fact.job_title",
+     "job_fact.salary",
+     "job_fact.tags",
+     "job_fact.url",
+     "job_fact.year_of_experiences",
+     "location_salary_analysis.job_location",
+     "salary_benchmark.salary_band"
+    ],
+    "0d657894d693546b9631": [
+     "job_fact.job_title"
+    ],
+    "1303aab74697b3f74183": [
+     "job_fact.experiences_level"
+    ],
+    "130b282312cfeed4deb2": [
+     "job_fact.source_platform"
+    ],
+    "189a0fa12635806dd5a9": [
+     "job_fact.job_id",
+     "location_salary_analysis.job_location"
+    ],
+    "3b8abae3c880b76e5e50": [
+     "location_salary_analysis.job_location"
+    ],
+    "fabb8abe14f40d005bfc": [
+     "job_fact.year_of_experiences"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "company_hiring_summary",
+     "column": "company_name"
+    },
+    {
+     "node": "dim_company_logo",
+     "column": "logo_path"
+    },
+    {
+     "node": "job_fact",
+     "column": "experiences_level"
+    },
+    {
+     "node": "job_fact",
+     "column": "job_id"
+    },
+    {
+     "node": "job_fact",
+     "column": "job_title"
+    },
+    {
+     "node": "job_fact",
+     "column": "salary"
+    },
+    {
+     "node": "job_fact",
+     "column": "source_platform"
+    },
+    {
+     "node": "job_fact",
+     "column": "tags"
+    },
+    {
+     "node": "job_fact",
+     "column": "url"
+    },
+    {
+     "node": "job_fact",
+     "column": "year_of_experiences"
+    },
+    {
+     "node": "location_salary_analysis",
+     "column": "job_location"
+    },
+    {
+     "node": "salary_benchmark",
+     "column": "salary_band"
+    }
+   ],
+   "report": "dashboard/JobPulse.Report",
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) company_hiring_summary, dim_company_logo, job_fact, location_salary_analysis, salary_benchmark and their dbt nodes."
+  },
+  {
+   "id": "page:JobPulse/Analysis",
+   "unit": "page",
+   "name": "Analysis",
+   "file": "dashboard/JobPulse.Report/definition/pages/66907e008ef2285fa43b/page.json",
+   "line": 1,
+   "nodes": [
+    "company_hiring_summary",
+    "education_distribution",
+    "job_category_analysis",
+    "job_fact",
+    "location_salary_analysis",
+    "master_date",
+    "work_model_analysis"
+   ],
+   "other_nodes": [],
+   "fields": {
+    "064bbc5b09e8814d5e34": [
+     "job_fact.experiences_level"
+    ],
+    "1fc82c148f725aef0618": [
+     "job_category_analysis.job_category",
+     "job_fact.job_id"
+    ],
+    "248afe61dbdc0a9892fc": [
+     "location_salary_analysis.job_location"
+    ],
+    "25dff34dbcbbfc5914e1": [
+     "education_distribution.education_requirement",
+     "job_category_analysis.job_category",
+     "job_fact.salary_avg_million",
+     "job_fact.year_of_experiences",
+     "location_salary_analysis.job_location",
+     "work_model_analysis.work_model_normalized"
+    ],
+    "3192483e09067712f6b9": [
+     "job_fact.job_id"
+    ],
+    "35cc1a0402ba04ef9e13": [
+     "date_master.date",
+     "job_category_analysis.job_category",
+     "job_fact.job_id"
+    ],
+    "7354c3eb00ccac4b81a0": [
+     "job_fact.work_arrangement_normalized"
+    ],
+    "7b8f4e3e8089c12dfe7e": [
+     "job_fact.year_of_experiences"
+    ],
+    "8c6710552deeaeaccbbb": [
+     "Measure Table.Avg Salary"
+    ],
+    "c0af875e9677e99b9314": [
+     "job_fact.source_platform"
+    ],
+    "ea6fe93c9b1dbe8109f8": [
+     "Measure Table.Avg Salary",
+     "job_category_analysis.job_category",
+     "job_fact.year_of_experiences"
+    ],
+    "f0c5855767e464dfb531": [
+     "company_hiring_summary.company_id"
+    ],
+    "page.json": [
+     "job_fact.year_of_experiences"
+    ]
+   },
+   "model_fields": [],
+   "columns": [
+    {
+     "node": "company_hiring_summary",
+     "column": "company_id"
+    },
+    {
+     "node": "education_distribution",
+     "column": "education_requirement"
+    },
+    {
+     "node": "job_category_analysis",
+     "column": "job_category"
+    },
+    {
+     "node": "job_fact",
+     "column": "experiences_level"
+    },
+    {
+     "node": "job_fact",
+     "column": "job_id"
+    },
+    {
+     "node": "job_fact",
+     "column": "salary_avg_million"
+    },
+    {
+     "node": "job_fact",
+     "column": "source_platform"
+    },
+    {
+     "node": "job_fact",
+     "column": "work_arrangement_normalized"
+    },
+    {
+     "node": "job_fact",
+     "column": "year_of_experiences"
+    },
+    {
+     "node": "location_salary_analysis",
+     "column": "job_location"
+    },
+    {
+     "node": "master_date",
+     "column": "date"
+    },
+    {
+     "node": "work_model_analysis",
+     "column": "work_model_normalized"
+    }
+   ],
+   "report": "dashboard/JobPulse.Report",
+   "semantic_model": "dashboard/JobPulse.SemanticModel",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "reason": "Fields from each visual.json (query, sort, filters, formatting), followed through measures and columns to table(s) company_hiring_summary, date_master, education_distribution, job_category_analysis, job_fact, location_salary_analysis, work_model_analysis and their dbt nodes."
+  }
+ ]
+}

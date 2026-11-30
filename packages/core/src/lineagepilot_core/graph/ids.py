@@ -115,3 +115,10 @@ def pipeline_task_id(tool: str, pipeline: str, task: str) -> str:
     """``<tool>:<pipeline>.<task>`` (design_next_phase section 7.1). For Airflow it is the same
     ID as ``airflow_task_id``, so saved views keep working."""
     return f"{tool}:{pipeline}.{task}"
+
+
+def bi_name(name: str) -> str:
+    """A name as a BI tool writes it, for a part of an ID (design_next_phase section 7.1, Phase 9):
+    ``%``, ``#`` and ``/`` are percent-encoded, so a name cannot split a column ID at its first
+    ``#``, or a Power BI ID at its ``/``."""
+    return name.replace("%", "%25").replace("#", "%23").replace("/", "%2F")

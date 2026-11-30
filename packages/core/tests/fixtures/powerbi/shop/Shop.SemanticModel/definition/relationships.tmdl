@@ -1,0 +1,4 @@
+relationship c873ea52-9981-49b6-9253-d7219e0ff01f
+	fromColumn: Orders.'Customer ID'
+	toColumn: Customers.'Customer ID'
+
