@@ -377,6 +377,21 @@ class TestTheSummaryAndTheRest:
         graph = linked(tmp_path, {"charts/c.yml": "version: 9\nslug: c\n"})
         assert not [u for u in graph.unresolved if u.reference == "format version"]
 
+    def test_what_linking_finds_is_answered_too(self, tmp_path):
+        """LP-zul: a chart's field, by the chart's file, and a table's field from the manifest's
+        meta, by the YAML file that documents its model."""
+        write(
+            tmp_path,
+            ".lineagepilot/lineage.yml",
+            "version: 1\nacknowledged:\n  - {file: charts/c.yml}\n  - {file: models/orders.yml}\n",
+        )
+        graph = linked(tmp_path, {"charts/c.yml": chart(query="  dimensions: [orders_nothing]\n")})
+        assert not [u for u in graph.unresolved if u.subject == "lightdash:chart.revenue"]
+        assert not [u for u in graph.unresolved if u.subject.startswith(f"{T}#")]
+        # Answering an unknown does not make what it hides known
+        assert graph.consumer_lineage["lightdash:chart.revenue"].state is LineageState.PARTIAL
+        assert graph.consumer_lineage[T].state is LineageState.PARTIAL
+
     def test_a_declared_consumer_takes_its_node_s_place(self, tmp_path):
         write(
             tmp_path,

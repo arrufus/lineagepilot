@@ -35,6 +35,16 @@ from lineagepilot_lsp.project import read_project
 DECLARED = Evidence(Origin.MANIFEST, Confidence.DECLARED)
 
 
+def test_lens_titles_name_the_readers_that_have_not_read():
+    """LP-vd1: until a reader has read, "nothing downstream" may not be true."""
+    assert features.lens_title({}, False, ["Looker"]) == (
+        "↓ nothing downstream · still reading Looker"
+    )
+    assert features.lens_title(
+        {("model", None): 1}, True, ["Looker", "Power BI"], ["Lightdash"]
+    ) == ("↓ 1 model · PII · still reading Looker, Power BI · could not read Lightdash")
+
+
 def test_lens_titles():
     assert features.lens_title({}, False) == "↓ nothing downstream"
     assert features.lens_title({("model", None): 1}, True) == "↓ 1 model · PII"

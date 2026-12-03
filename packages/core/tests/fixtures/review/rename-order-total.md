@@ -52,6 +52,10 @@ Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manif
 | `operations` | `export_orders` | reads: `orders` | heuristic | DAG file `dags/operations.py` | `operations-eng` |
 | `operations` | `refresh_counts` | dbt run: `order_counts` | heuristic | DAG file `dags/operations.py`: no project\_dir: dbt uses its working directory; assumed the only dbt project in the workspace | `operations-eng` |
 
+Problems:
+
+- the dbt project: the manifest may be stale: 1 model file(s) not in it
+
 #### Dagster (2 dbt asset definitions, 1 job, 1 schedule and 2 assets in 2 code locations)
 
 | Code location | Definition | What it has to do with this | Confidence | Evidence | Owner |
@@ -62,6 +66,10 @@ Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manif
 | `operations` | asset `order_counts_export` | reads, as a Dagster asset: `order_counts` | inferred | Dagster definitions `dagster/operations/definitions.py` | No owner |
 | `operations` | asset `revenue_forecast` | reads, as a Dagster asset: `customer_revenue` | inferred | Dagster definitions `dagster/operations/definitions.py` | No owner |
 | `shop-analytics` | dbt asset definition `marts` | dbt, through Dagster: `customer_revenue`, `orders`, `revenue_tiers` | inferred | Dagster definitions `dagster/analytics/src/shop_analytics/defs/marts/defs.yaml` | No owner |
+
+Problems:
+
+- the dbt project: the manifest may be stale: 1 model file(s) not in it
 
 ### Consumers
 

@@ -1,0 +1,444 @@
+# Implementation plan: the final phases (the G2 window, phases 10 to 12)
+
+**Status**: A draft for the product owner, 3 December 2026. Nothing in it is approved. Once approved, it replaces the Phase 10 and Phase 11 tables of [implementation_plan_next_phase.md](implementation_plan_next_phase.md). It keeps that plan's conventions: [How every reader phase runs](implementation_plan_next_phase.md#how-every-reader-phase-runs), and its [Definition of done](implementation_plan_next_phase.md#definition-of-done).
+**Date**: 3 December 2026
+**Companions**: [design_next_phase.md](design_next_phase.md) §6.6–6.8, §7 and §10; [design.md](design.md) §11 (budgets)
+
+A bare section reference such as §6.6 points into design_next_phase.md. Paths without a package are under `packages/core/src/lineagepilot_core/`.
+
+---
+
+## Where things stand, 3 December 2026
+
+- **Released:** phases 0 to 9 are done. 0.5.0 was released on 30 November 2026 with six readers: Airflow, the dbt semantic layer, Dagster, Looker, Lightdash and Power BI. CI on `main` is green.
+- **Gate G2:** its four weeks run from 30 November to 28 December 2026 (LP-254). Phases 10 and 11 (LP-255, LP-256) block on it.
+- **Not yet merged:** PR #55, which records 0.5.0 and closes Phase 9 in beads. It is mergeable.
+- **No G2 evidence yet:** the public repository has no issues, so nothing has been filed through the "A review that changed a decision" form since 0.5.0.
+- **What the code review found:** the code was read on 3 December 2026, the core, the server, the extension and the webview, and the most serious claims were checked against it.
+  - 0.5.0 has **ten bugs**. One is a denial of service from a hostile workspace, and one drops Power BI's unknowns.
+  - **Eight gaps** against the definition of done. The largest: the budgets have never been measured with every reader on.
+  - **Phase 10 cannot start cleanly:** `loads` edges, which its pipelines write first, would leak impact through every task that runs a model.
+
+  All of it is listed under [Gaps and pending steps](#gaps-and-pending-steps).
+
+## Timeline
+
+| Stage | Focus | Effort (one engineer) | Ends with |
+|---|---|---|---|
+| W | The G2 window: 0.5.1 with the shipped bugs fixed; the definition-of-done gaps; what phases 10 and 11 build on; Phase 10's corpora and mapping note; the first export route | Inside the window's 4 calendar weeks | 0.5.1; Gate G2 decided (LP-254) |
+| 10 | Databricks Asset Bundles with Spark Declarative Pipelines; GitHub Actions; the Upstream section | 4–5 weeks | Release 0.6.0 |
+| 11 | Upstream readers: Airflow 3 assets, dlt, Meltano, OpenLineage files | 3–4 weeks | Release 0.7.0 |
+| 12 | 1.0: the CI Action, protocol 1 retired, hardening (proposed) | 3–4 weeks | Release 1.0.0 |
+
+**Effort and dates**
+- The efforts are the plan's own ranges.
+- Phase 10 grows by a week, because the Upstream section and the shared reading pieces move into it from Phase 11 and from the readers (10.2, 10.3).
+- Phases 7, 8 and 9 took 3, 3 and 5 calendar days, against 3–6 weeks each. If that pace holds, the calendar is set by what cannot be hurried: G2's four weeks, the owner's decisions and releases, and the teams' answers.
+- **Targets at that pace, not commitments:**
+  - 0.5.1 by mid-December;
+  - G2 decided in the first week of January 2027 (the window ends over the holidays);
+  - 0.6.0 by the end of January;
+  - 0.7.0 by the end of February;
+  - 1.0.0 in March.
+
+**Order**
+- G2 can reorder phases 10 and 11 (Q1).
+- Phase 12 comes after both (Q3).
+- If G2 says stop widening, Phase 12 follows the [deepening work](#if-g2-says-deepen) instead.
+
+---
+
+## Gaps and pending steps
+
+Each item has an ID here so the tasks below can name it, and names its beads issue. Those without one already were filed on 3 December 2026.
+
+### The owner's steps
+
+| Item | Issue | Since | Needed by |
+|---|---|---|---|
+| Merge PR #55 (the 0.5.0 record and Phase 9's close) | LP-253 | 30 Nov | Now |
+| Gather G2's evidence from the teams, and record it | LP-254 | 30 Nov | 28 Dec |
+| Ask the teams which tools they run (Q1). It was due at the end of Phase 7, and phases 8 and 9 started without it. Asking it in the same conversations as G2 costs nothing extra. | LP-z6l (P1) | 20 Nov | G2 |
+| Decide whether the Power BI reader reads PostgreSQL, Athena and Trino navigation: 139 of its 208 corpus misses | LP-d6m | 30 Nov | The window |
+| Decide whether every model with YAML columns is a Lightdash table (D-i): 91 of its 153 misses | LP-bss | 30 Nov | The window |
+| Publish 0.5.1 (W.2), as for every release | — | — | Mid-December |
+| Open and save the hand-written Power BI fixtures in Power BI Desktop. 0.5.0 shipped them unconfirmed. | LP-253.17 | 26 Nov | 1.0 at the latest |
+| Turn on GitHub's email privacy settings | LP-iga | 13 Nov | Any time |
+| Q4 / D-12: is the no-network promise permanent? | design.md §15 | 16 Nov | 1.0, which states its promises |
+
+### Dated: these fail on their own
+
+- **D1. The npm audit gate's exception expires on 1 February 2027.** (LP-zl7) `GHSA-fc5q-39xc-vjpf` (picomatch, through vsce and ovsx) is accepted until then (`extension/scripts/npm_audit_gate.py`). After it, every push that touches `extension/` fails the build, likely during Phase 10 or its release. The gate's tests use fixed dates, so they will not warn.
+- **D2. The minimatch advisory**, through vscode-languageclient, open since 2 November (LP-dy1). The two-week rule has allowed the fix since 10 November.
+
+### Bugs in what 0.5.0 ships
+
+Most severe first.
+
+- **B1. A hostile workspace can hang the server or exhaust its memory.** (LP-o6t)
+  - **Where:** `project.py` and `rules/pack.py` check a file's size with `stat()`, then read it with `read_text()`, following links. They do not use `safe_io`.
+  - **Effect:** a `dbt_project.yml` or `.lineagepilot/rules.yml` that is a link to a FIFO blocks the server's main process for ever. The review reproduced this in a scratch test. A link to `/dev/zero` has a size of 0, so it is read without end.
+  - **Scope:** it happens in Restricted Mode too, and a target outside the workspace is not refused.
+  - This is the one finding for [SECURITY.md](../SECURITY.md)'s process.
+- **B2. Power BI's annotation unknowns are deleted when the Airflow reader links again.** (LP-otc)
+  - **Cause:** `OTHER_READERS` in `readers/airflow/link.py` lists `dagster:`, `looker:` and `lightdash:`. Power BI, added after Lightdash, is missing. So `_airflow_unknown` claims, and removes, the unknowns that `declared.link_owned` makes for Power BI consumers in `lineage.yml`.
+  - **Effect:** the server links each reader as its scan finishes, so a DAG edit, or simply Airflow finishing last, drops them. The CLI links Airflow first and keeps them, so the review page and the CLI can disagree.
+- **B3. One reader's link error drops all lineage.** (LP-os6)
+  - **Cause:** in the server, `apply_scan` calls `reader.link` with no error handling.
+  - **Effect:** on the path that links a held scan into the full graph, an error surfaces as "the indexer could not run", and the graph is dropped. On the path where a reader's files changed, the reader stays "being read" for ever.
+  - **Why now:** every new reader adds a linker that runs in the server's process.
+- **B4. An unread reader looks like "nothing is affected".** (LP-vd1)
+  - CodeLens says "↓ nothing downstream" while a reader is still reading or has failed (`packages/lsp/.../features.py`).
+  - The Consumers view says "Nothing outside dbt is known to read this." (`extension/src/views/consumersTree.ts`).
+  - **Why it is wrong:** the review page says "still being read" or "could not be read", and the client already has each reader's state in `status.readers`. The project's rule is that nothing unanalysed reads as nothing affected.
+- **B5. Problems never reach the review.** (LP-gi7)
+  - **What is not rendered:** a reader's `problems` and the project's `problems`. Only the Pipelines view shows them, five at most.
+  - **Silently dropped, as a result:**
+    - a `lineage.yml` pipeline whose tool is `looker`, `lightdash` or `powerbi` (`readers/airflow/scan.py`);
+    - a templated `macro-paths` (`project.py`), so a changed macro becomes an "other file" instead of an unknown;
+    - the annotation file's problems, under the CLI's `--no-airflow`.
+- **B6. A moved target path leaves the readers on the old manifest.** (LP-m2b)
+  - `reload_project` updates the index's project but not each reader runner's (`packages/lsp/.../server.py`, `readers.py`). So Airflow and Dagster evaluate selectors and asset keys against a stale or missing manifest.
+  - The file watchers are also registered a second time under the same ID, without the first being removed.
+- **B7. Airflow's folders are not bounded.** (LP-33j)
+  - **Unbounded:** `lineagePilot.airflow.dagFolders` has no `maxItems` or `maxLength`, and its `clean_paths` has no cap. The other four readers allow 50 folders of 200 characters.
+  - **Why it matters:** the setting is resource-scoped, so a workspace's own settings can give it thousands of patterns, each walked and watched. That fails the definition of done.
+  - **Also:** `.` becomes the watch glob `./**/*.py`, where the other readers write `**`. VS Code probably does not match it, which is not confirmed.
+- **B8. Lightdash ignores `acknowledged` for the unknowns it finds while linking** (LP-zul) (meta SQL, a missing field or join, a chart's field). Looker and Power BI pass the acknowledgements to their linkers. The README says `acknowledged` answers any reader's unknowns.
+- **B9. An exposure folded into a BI row can vanish** (LP-t6n) (`analysis/review.py`, `_one_row`).
+  - Past 50 matches it is neither listed in `sameAs` nor counted.
+  - When the row has an owner of its own, the exposure's owner is lost.
+  - LP-4fe is a different counting issue.
+- **B10. In the Markdown, an unknown whose subject is a path is listed under "dbt"** (LP-cwr) whenever several tools have unknowns. An Airflow file's unknowns are an example (`export/review_markdown.py`).
+
+### Gaps against the definition of done
+
+- **G1. The budgets with every reader on have never been measured.** (LP-rpj)
+  - **Coverage:** `server_budgets.py` has workloads for Airflow and the semantic layer only. Its `--readers none` does not turn the other readers off.
+  - **What it misses:**
+    - the warm start is timed before the readers link;
+    - CodeLens and impact are timed only once every reader has settled.
+  - **Dagster** has no scan budget at all, though 9.9's note says it does.
+  - **Headroom:** with two readers, the review of 100 models already used 85% of its 300 ms.
+- **G2. Dagster's unreadable files are summary problems, not unknowns:** (LP-26n) a Python syntax error, the evaluator's budget, and a malformed or oversized `defs.yaml` or `workspace.yaml`. Every other reader makes these `syntax_error` or `limit` unknowns at the file. Together with B5, they never reach the review.
+- **G3. Lightdash parses SQL with sqlglot in the server** (LP-1l6), on the event loop, outside the child process's time and memory limits (`readers/lightdash/link.py`). The design (§7.2) and the server's own note on sqlglot (LP-SEC-05) both rule that out.
+- **G4. The Python readers have no cap on total bytes.** (LP-3h5) Airflow and Dagster stop at 5,000 files of 2 MB; the BI readers stop at 64 MB in all. Over the limit, the whole reader is killed instead of each extra file being `limit`.
+- **G5. Hostile coverage is uneven.** (LP-lny)
+  - Lightdash's own tests have no deep-nesting or alias-bomb case.
+  - Its filter depth limit drops filters silently instead of `limit`.
+  - BI rows (consumers, `sameAs`, the boundary lines) are not in the Markdown injection tests.
+  - Hostile reader `paths` settings are not tried in a real VS Code.
+- **G6. The semantic layer's unknowns have no line and no category, and `acknowledged` cannot answer them.** (LP-xv6) A Fusion manifest's missing semantic layer is said only in the README, not at run time.
+- **G7. The Power BI fixtures are not checked against the PBIR schemas they name.** (LP-40d) That check is offline, and it narrows LP-253.17 without Power BI Desktop.
+- **G8. The corpus evidence has small holes.** (LP-5hw)
+  - The reader hashes leave out files the readers read: `_json.py`, `safe_yaml.py` and `data_flow_annotations.py` for Airflow, and `safe_yaml.py` for Power BI.
+  - `fixtures/impact-shop/PROVENANCE.json` does not mention the hand-written BI folders.
+  - 9.7 asked 9.8 to check Power BI's `logicalId`, and nothing records that check.
+
+### Debts that grow with each reader
+
+- **R1. Hard-coded lists of readers.** (LP-pd4) Each new reader must remember to update:
+  - `OTHER_READERS` in Airflow's linker, `OWNED` in `declared.py` and `_other_tools` in the DAG scan;
+  - `_PIPELINE_ORIGINS` in `analysis/impact.py`;
+  - `READERS` in `server_budgets.py`;
+  - the CLI's hand-written block per reader.
+
+  B2 and part of B5 come from them. They can all be derived from the registry.
+- **R2. The CLI does not run readers through the registry, or in a child process with limits** (LP-id8) (`cli.py`). That matters most for the CI Action (12.1), which runs on a pull request's code.
+- **R3. The server starts every reader's child at once, with no cap.** (LP-aua)
+  - The children are not given the user's artifact size setting, so their memory limit comes from the core's default.
+  - Each child walks the workspace, and the Airflow and Dagster children each parse the manifest again.
+  - Scans are not cached, so every warm start runs all of them.
+  - Phase 10 and 11 take this from five children to about nine.
+- **R4. A reader's scan, up to 128 MB of JSON, is decoded whole on a thread.** (LP-ey9) That holds the GIL, so the event loop stalls. It is also the peak in memory that snapshot format 3 was built to avoid. A scan held during a cold start is not released if a later scan fails.
+- **R5. With the default settings, editing any DAG file reads every reader again.** (LP-3wq) Dagster's `.` owns every `.py`, and a file with two owners restarts all of them (`packages/lsp/.../watch.py`). A deleted or renamed folder is a single event that no reader owns, so it is ignored. This may be behind LP-31y.
+- **R6. The annotation file is read by each reader** (LP-zng).
+- **R7. Tables and settings are kept twice.** (LP-m5a)
+  - Of the tables `kinds.ts` shares with `readers/tools.py`, only `BOUNDARIES` is held in step by a test.
+  - A reader's setting touches five places in the extension.
+  - The review page groups and orders rows by hand, apart from the Markdown, and already differs from it: "Tasks Cosmos should render", where the Markdown says "Derived".
+  - The readers repeat helpers (`clean_paths`, `_files_under`, `_answered`, `_records`, the summary's JSON).
+
+ 
+- **R8. Protocol 2 has changed in place seven times since it shipped.** (LP-qs3)
+  - There is no `protocol/v2/` snapshot, and no test that the core's enums match the schema's.
+  - The server's end-to-end tests still ask for protocol 1 by default, which no shipped client speaks. That includes the four that run on Windows.
+
+ 
+- **R9. Windows.**
+  - **LP-7t7:** the server's unit tests have not run on Windows CI since 2 November. The review found a likely cause:
+    - the tests start children with `sys.executable`, which in a uv environment on Windows is a launcher;
+    - from Python 3.12, asyncio's `wait()` waits for every pipe to close;
+    - so a surviving grandchild blocks it.
+  - **Not run on Windows:** the Airflow, BI-hostile, protocol-version and reader end-to-end tests.
+  - **Flaky there:** LP-264 and LP-31y.
+- **R10. Untested runner paths:** (LP-q9h) a reader's timeout, a child stopped for memory, and a link error (B3). The server's memory watch stops silently if its first reading fails, which on macOS and Windows removes the only memory limit.
+- **R11. No scheduled CI.** (LP-zzu) The conformance jobs, against dbt, Dagster and `lkml`, run only on a push, at pinned versions. So a tool release that changes its format is found by a user, not by CI, though the design rates that risk high (§12).
+- **R12. The extension's coverage gate counts total lines only,** (LP-el1) and nothing lints beyond `tsc --strict`.
+
+### What phases 10 and 11 need first
+
+- **Upstream.**
+  - **U1. `loads` would leak impact through control flow.** (LP-5d3) Downstream of a model, traversal reaches the task that runs it (`orchestrates`). From that task it always follows `loads` (`analysis/traversal.py`).
+    - In a scratch test, a change to a model run by one task marked a source loaded by a later task, and every model below that source, as `declared`. Upstream traversal leaks the same way.
+    - It must be fixed before any reader writes `loads`, or G2's 2% false-positive ceiling is at risk.
+  - **U2. Nothing writes `loads` yet, and `produces:` means `orchestrates`.** (LP-7yh) A `lineage.yml` task's `produces:` and an Airflow SQL task's writes become `orchestrates` edges. So a task that writes a source sits downstream of that source. Whether `produces:` of a source becomes `loads` changes what existing annotations mean: an owner's decision.
+  - **U3. Files beside the dbt project are lost.** (LP-0gs)
+    - The review counts changed files outside the dbt project and drops them (`gitdiff.py`, `packages/lsp/.../methods.py`). It maps changed files only to manifest nodes (`analysis/review.py`).
+    - The language client attaches only to `.sql` and `.yml` files under the project's root (`extension/src/server.ts`).
+    - Bundles, workflows, dlt and Meltano usually sit at the repository root. So do many DAG folders today (LP-o59).
+  - **U4. The review has no Upstream result** (LP-b1i) in its JSON, in the protocol's `ReviewResult`, in the Markdown's fixed list of parts, or on the page. The page also says a pipeline "runs" what it touches.
+  - **U5. The Pipelines view misses a load into a physical table** (LP-4mz) (`readers/views.py`), though traversal follows it.
+- **Confidence.** One issue for both: LP-sn4.
+  - **C1. Adding `observed` would crash three copies of the confidence order.** `graph/model.py`, `analysis/impact.py` and `readers/views.py` each rank with `.index` on a tuple of three, so a fourth value raises. A fourth copy, `CONFIDENCE_RANK`, would silently rank it weakest.
+  - **C2. The graph webview draws any confidence it does not know as `declared`.** Its styles, legend and screen-reader text know three.
+- **Wording.**
+  - **L1. Row wording is keyed by subkind alone** (LP-mwj) (`ROW_WORDS`, in both languages). A Databricks `job`, a GitHub Actions `schedule` or an Airflow 3 `asset` would take Dagster's labels, order and heading.
+  - **L2. A cron is shown only beside a `job`.** (LP-1wo)
+- **Protocol.**
+  - **P1. Every planned addition changes a closed list.** (LP-jsw) These are:
+    - `observed`;
+    - the origins `databricks_bundle`, `github_workflow`, `dlt_static`, `meltano`, `openlineage` and `export`;
+    - an export's date;
+    - an Upstream section.
+
+    The generated client checks strictly, so each needs a schema change. That is the moment for protocol 3, which retires protocol 1. The client speaks only 2, but its schema still requires protocol 1's `airflow` fields and leaves protocol 2's optional.
+- **Shared reading code.**
+  - **S1. Turning a dbt command into a project and a selection is inside the Airflow scanner** (LP-85x) (`readers/airflow/dag_static.py`), and Dagster has its own copy (`readers/dagster/selection.py`). Phase 10's two readers would make a third and fourth.
+  - **S2. The shell parser has gaps that GitHub Actions will hit.** (LP-nrk)
+    - It takes no starting directory.
+    - It does not see past `if … then` and `for … do`.
+    - It does not know these wrappers: `uvx`, `pipx run`, `pdm run`, `hatch run`, and OpenLineage's `dbt-ol`.
+    - It calls `${{ }}` "Jinja", and the category is chosen by matching that word.
+    - The selector does not run `state:modified+`, the usual CI selection, or `group:`, `access:` or `version:`.
+  - **S3. There is no shared `${var.x}` resolver.** (LP-96p) `**` include matching lives only in Looker's `includes.py`. PyYAML reads a workflow's `on:` key as `True`. `.databricks`, a bundle's deployment state, is not a folder scans skip. Task IDs are not escaped, so dotted workflow names are ambiguous.
+  - **S4. For Phase 11:** (LP-0v2)
+    - `import dlt` is either Databricks' pipelines or dlthub's library;
+    - JSON has no reader with depth and size budgets, as `safe_yaml` is for YAML;
+    - finding a JSON value's line is private to Power BI;
+    - the evaluator needs a dbt `ProjectIndex` even where there is none.
+- **The export route.** One issue for all five: LP-2aj.
+  - **E1. The reader contract cannot read a trusted file outside the workspace**, and a reader's `settings` are not part of the contract. There is no origin `export` and no field for an export's date.
+  - **E2. The server cannot watch the file.** Watchers and file routing are relative to the workspace.
+  - **E3. An export node's absolute path would reach the pull request's text** through the review's `file` fields.
+  - **E4. Looker's boundary line is fixed text,** and exposures cannot match a numeric Looker dashboard ID.
+  - **E5. The extension has no place for it yet.**
+    - There is no setting.
+    - `restrictedConfigurations` takes no wildcards.
+    - The panel refuses locations outside the workspace.
+    - The review page shows no artifact dates at all.
+
+### Clean-up before 1.0
+
+- **K1. Protocol 1's shims.** (LP-kex)
+  - In the core: legacy kinds, `AirflowSummary`, the review's `airflow` fields and `stats(legacy=)`.
+  - In the server: `legacy.py`.
+  - In the client: the `airflow_dag` and `airflow_task` kinds and styles, and `legacy.ts`, which only deleted 0.1.x's usage counts.
+  - **A bug:** protocol 1's review loses an exposure folded into a BI row.
+- **K2. Dead code.** (LP-s8k) `parsers/dbt_manifest_resolver.py`, which the shared selector replaced; `pii_exposure` and its kin; and a handful of functions only tests call.
+- **K3. Exports and `impact --json` carry no tool, subkind or origin.** (LP-5vm)
+- **K4. Version and limits.** (LP-16z) The server reports its version as `0.1.0.dev0`, and the indexer child has no time limit.
+- **K5. The Marketplace text names Airflow and not dbt.** (LP-6nc) The description says "Airflow tasks", and the keywords include `airflow` but not `dbt`. The Pipelines view's welcome text, the walkthrough's review step and the README's note on annotation-file problems speak only of Airflow.
+
+### The readers' known follow-ups
+
+These are filed and stay in the backlog, as candidates for the window or for deepening:
+- **Airflow**: LP-244 to LP-247, LP-2cd, LP-4aw, LP-x29, LP-nqk and LP-o59. The second corpus misses 57.1%.
+- **Dagster**: LP-3d5, LP-9kf, LP-ms8 and LP-8yt. In-sample after the fixes, 83.6% missed.
+- **Looker**: LP-idv, LP-v8n, LP-kta, LP-ngp and LP-vyq.
+- **Lightdash**: LP-jx5, LP-l76, LP-kpl and LP-zii, and the decision LP-bss.
+- **Power BI**: LP-ngf, LP-1mi, LP-hd1, LP-wl7, LP-f9r and LP-9r9, and the decision LP-d6m.
+- **The review**: LP-a04 (a changed macro), LP-07a, LP-60p, LP-85e and LP-4fe.
+
+---
+
+## Stage W: the G2 window (now to 28 December 2026)
+
+The window's rule is unchanged: work that pays off whichever way G2 goes. Phase 10's corpora and mapping note are the exception the plan already allows, because they are cheap to throw away.
+
+| ID | Task | Done when |
+|---|---|---|
+| W.1 | **Housekeeping.** Merge PR #55. The items above were filed in beads on 3 December 2026. | PR #55 merged. |
+| W.2 | **Release 0.5.1.** Fix B1 to B10, and the dated D1 and D2. For B1, read both files through `safe_io`'s regular-file check. For B4, CodeLens, the Consumers view, the status bar and **Show Status** show each reader's state. | Each bug has a test that failed before its fix; B1's also covers Restricted Mode. The acceptance golden file is unchanged unless a fix changes a row, which the CHANGELOG then says. 0.5.1 is on both registries. |
+| W.3 | **The definition-of-done gaps, G1 to G8.** For G1, `server_budgets.py` gets workloads for Dagster, Looker, Lightdash and Power BI; `--readers` maps to the server's paths options; and it measures the time until every reader has linked, CodeLens and impact while scans link, and peak memory. For G3, Lightdash's SQL moves into its child process. | The design.md §11 budgets are measured with all six readers on, three runs, and recorded in §11. A budget that fails is fixed, or reported to the owner before Phase 10. G2 to G8 are each closed. |
+| W.4 | **The server under more readers: R3, R4, R5 and R10.** A cap on concurrent reader children, and the user's memory setting passed to them; scans decoded a batch at a time and released on failure; a file with two owners re-read only by the reader whose patterns name it, and folder events routed; tests for a reader's timeout, memory stop and link error. | With all six readers on and a DAG file edited, only the readers that own it read again. The cold start with every reader on is measured before and after. |
+| W.5 | **One list of readers: R1, R2 and R7.** Every list in R1 derived from the registry. The CLI runs readers through the registry, in child processes with the server's limits. A sync test for the tables shared by `kinds.ts` and `readers/tools.py`, with `ROW_WORDS` keyed by tool and subkind (L1). One settings table in the extension that feeds the server's settings and the restart list. The readers' repeated helpers lifted into `readers/common/`. | Adding a reader touches the registry, its module, and one line in each language's tool table. A test fails when the two tables differ. |
+| W.6 | **The annotation file, read once** (LP-zng, R6). One read in the server and the CLI. Each linker gets its own tool's entries, and declared consumers stop depending on the Airflow reader. | LP-zng closed, and the acceptance golden file is unchanged. |
+| W.7 | **Files beside the dbt project (U3).** Changed files anywhere in the workspace reach the review, as workspace-relative paths. A file a reader read maps to that reader's nodes: a DAG file to its tasks (LP-o59), a LookML file to its views, a TMDL file to its tables. The language client and the views serve reader files outside the project. | A changed DAG file, LookML view and TMDL table each list their nodes and what is below them, in the CLI and on the review page. Opening a DAG file at the repository root shows its tasks. LP-o59 closed. |
+| W.8 | **Protocol 2, frozen (R8).** `protocol/v2/` holds protocol 2's schema as 0.5.0 shipped it; a test holds the core's enums to the schema's; the server's tests ask for protocol 2 by default, with protocol 1 kept to its own tests. | The next schema change is protocol 3 (10.2 or W.12, whichever comes first). |
+| W.9 | **A scheduled drift watch (R11).** A weekly workflow runs the conformance scripts, for dbt's selectors, Dagster's keys and LookML, against each tool's newest release rather than the pinned one, and opens an issue when one disagrees. | One run passes, and a run with a deliberately wrong pin opens an issue. |
+| W.10 | **Phase 10's corpora (10.0).** Two corpora, labelled blind as Phase 9's were: Databricks bundles that run dbt or define Spark Declarative Pipelines, in `corpus/databricks/`; GitHub workflows that run dbt, in `corpus/github_actions/`. | 10 or more repositories each, or fewer with the searches and stopping points recorded in `repos.json`. The labels are committed before any Phase 10 reader code. |
+| W.11 | **Phase 10's mapping note, drafted.** Its questions are under [Phase 10](#phase-10-declarative-orchestrators-and-the-upstream-section). | The draft is in §7.1 for the owner to read with G2's result. |
+| W.12 | **The first export route: the Looker content export** (§6.8, D-10; E1 to E5). A documented API call that the user runs with their own credentials. A machine-scoped setting, listed in `restrictedConfigurations`. The file read as untrusted JSON with the usual caps, through a new `safe_json` (S4), with origin `export`. The export's date in the review, in the Markdown and on the page, with the file's name and never its path. Looker's boundary line says what the export covers, and exposures match numeric dashboard IDs. | Saved Looks and dashboards from a fixture export are listed on a renamed column, with the export's date. A workspace setting cannot set the path. Editing the export file starts a new read. |
+| W.13 | **Windows (R9).** Start test children with `worker.interpreter()`, bound the wait after a kill, and kill the process tree; then put the server's whole suite back in the `lineagepilot-lsp` workflow on `windows-latest` (LP-7t7). Fix LP-264 and LP-31y. | The whole server suite, the reader end-to-end tests included, passes on Windows three times in a row. |
+| W.14 | **The Marketplace text (K5).** The description and keywords name dbt and the other tools, and the wording that names only Airflow is made general. | `release_check.py` passes. |
+| W.15 | **The owner's decisions** LP-d6m and LP-bss, and the reader work they lead to. | Both decided. If either is yes, the reader is changed and its corpus scored again, in-sample, with both runs kept. |
+
+**Order.**
+1. W.1 first.
+2. Then W.2, so the teams counting toward G2 use the fixed release.
+3. Then W.3, W.4 and W.5, because the readers to come build on them, and W.5 removes B2's cause.
+4. Then W.6 to W.9.
+5. W.10 and W.11 run beside any of them.
+6. W.12 is the largest. Start it once W.3 shows the budgets hold.
+
+If time runs short, W.12 moves to the deepening work or to Phase 12, and W.13 to Phase 12.
+
+**Not in the window:** the readers' known follow-ups, which are deepening work and wait for G2's answer.
+
+**Status, 3 December 2026: W.2, release 0.5.1, prepared** on the branch `fix/0.5.1`, under the epic LP-bm1. Each fix has a test that failed before it, and each is a commit of its own with its issue closed:
+- **B1 to B10:** LP-o6t, LP-otc, LP-os6, LP-vd1, LP-gi7, LP-m2b, LP-33j, LP-zul, LP-t6n and LP-cwr.
+- **D2 (LP-dy1):** the language client takes minimatch 11.0.9 through an npm override. `vscode-languageclient` 12, npm's own fix, is not two weeks old until 11 December.
+- **D1 (LP-zl7):** npm no longer reports the picomatch advisory, so its acceptance is gone.
+- **A new critical advisory, in `cross-spawn`,** would have failed every push to `extension/`. It reaches only the test tools. The gate now traces such an advisory through `package-lock.json`, and accepts it until 19 December, by when 7.1 is two weeks old (LP-dsv).
+- **Filed on the way:** LP-j5h, `relative_to` resolving links on Windows.
+- **What changed for users:**
+  - B4 adds `readers` to protocol 2's `ConsumersResult`;
+  - B10 names an Airflow file's unknown `airflow:<path>`;
+  - B5 adds two problem lines to the acceptance golden file.
+
+  The CHANGELOG's 0.5.1 section says each.
+- **Tested:** the core, server, unit, webview and scripts suites, and the trusted, restricted and review suites in VS Code. The packaged VSIX passes `check_vsix.py`, and `release_check.py --tag v0.5.1` passes.
+- **Still to do:** the owner's release steps. LP-bm1 closes when 0.5.1 is on both registries.
+
+---
+
+## Gate G2
+
+The owner decides after 28 December 2026, on the three criteria of §10, and records the decision in LP-254.
+
+| Criterion | Evidence on 3 December | Who gathers it |
+|---|---|---|
+| 1. Quality: at most 2% false positives | Met: Looker 0.4%, Lightdash 0%, Power BI 0.6%, Dagster 0% | Done (9.9) |
+| 2. Use: 3 or more teams with Dagster, Looker or Power BI paste reviews over four weeks | None yet | The owner, asking the teams directly |
+| 3. Value: one decision changed by a row from a tool other than dbt or Airflow | None filed | The `decision` issue form, and the owner |
+
+- **Criterion 1 stands.** B2 and B5 hide unknowns, but neither adds a false positive. Score again after 0.5.1 only if a fix changes a link.
+- **If G2 passes on judgment:** G1 passed on the owner's judgment, with no check-ins filed. If G2 passes the same way, LP-254 should record that, and what the judgment rested on, so the next gate can be measured.
+
+### If G2 says continue
+
+Phase 10, then Phase 11, then Phase 12. Q1's answer can swap 10 and 11.
+
+### If G2 says deepen
+
+Stop widening, and spend Phase 10's weeks on what exists:
+- the Airflow and Dagster miss rates, from the follow-ups above;
+- LP-d6m and LP-bss, if not done in the window;
+- column-level consumers;
+- the export route for a second tool.
+
+Then Phase 12. The Phase 10 corpora are kept for when widening resumes.
+
+### If G2 says reorder
+
+The teams' answers to Q1 set the order. Phase 11's ingestion tools could come first, or a tool from §6.9 could replace one of Phase 10's. If Phase 11 comes first, it starts with 10.2 and 10.3.
+
+---
+
+## Phase 10: declarative orchestrators, and the Upstream section
+
+Epic LP-255. The phase has the shape every reader phase has. One thing is new: a Spark Declarative Pipeline writes `loads` edges, which until now only Phase 11 was to write. So the Upstream section moves forward from 11.6 to this phase (10.2). The shared pieces that both of the phase's readers need come before either reader (10.3).
+
+| ID | Task | Done when |
+|---|---|---|
+| 10.0 | **The corpora.** Done in the window (W.10). | Labels committed before any reader code. |
+| 10.1 | **The mapping note** (§7.1), with pinned versions of the Databricks CLI's bundle schema and the GitHub workflow syntax. It settles the questions below. | Approved by the owner before any reader code. |
+| 10.2 | **Upstream, end to end (U1 to U5).** <br>• **Traversal:** `loads` is followed from a task only when that task is reached through what it reads, not through `orchestrates` or `task_depends_on` (U1). <br>• **`produces:`** means what the owner decides (U2). <br>• **Everywhere else:** `loads` through impact, the review, the Markdown, the review page, the Pipelines view (U5) and CodeLens. A changed source lists what loads it; a changed loader lists the models below it. <br>• **The Upstream section** (design_next_phase §7.5, item 5) is cut on its own, like the other sections. <br>• **Protocol 3,** with `upstream` in review results and the new origins; protocol 1 is retired with it (K1, P1). | A test reader that writes one `loads` edge shows it in every surface, in a golden file and in a real VS Code. U1's scratch case marks nothing past the task. |
+| 10.3 | **The shared pieces (S1 to S3).** <br>• **dbt commands:** turning a dbt command into a project and a selection is lifted into `readers/common/`, used by the Airflow and Dagster readers with their outputs unchanged. <br>• **The shell parser** takes a starting directory, sees past `if`/`for`, knows the wrappers in S2, and names the kind of template it met. <br>• **The selector** runs `group:`, `access:` and `version:`, and `state:modified+` becomes "the changed models". <br>• **Bundles:** a `${var.x}` resolver, `**` include matching in common, and `.databricks` skipped. | Both Airflow corpora and the Dagster corpus score as before, link for link, and the fixtures' output is unchanged byte for byte. |
+| 10.4 | **The bundle reader.** <br>• **Files:** `databricks.yml` (or `.yaml`), and the files its `include:` globs name, inside the workspace only, through `safe_yaml`. <br>• **Variables:** `${var.x}` is taken from the defaults and the default target where literal, and the review names that target. `${bundle.*}` and `${resources.*}` are followed within the bundle; `${workspace.*}` and lookups are unknowns. <br>• **Resources defined in Python** (`databricks-bundles`) are an unknown. <br>• **The setting:** `lineagePilot.databricks.paths`, bounded, defaulting to the whole workspace. | Fixture bundles validate in CI against the pinned bundle schema. The hostile fixtures pass. |
+| 10.5 | **Jobs.** `resources.jobs.<job>.tasks[]`. <br>• **`dbt_task`:** its commands go through the shared pieces, with `project_directory` as the starting directory. `source: GIT` is `remote_manifest`. <br>• **Order:** `depends_on` gives `task_depends_on`. <br>• **Other task types:** <br>&nbsp;&nbsp;– `sql_task` with a file is parsed by sqlglot in the Databricks dialect; one given by a query or dashboard ID is `service_object`; <br>&nbsp;&nbsp;– `notebook_task` is an unknown unless the notebook is SQL; <br>&nbsp;&nbsp;– `pipeline_task` links to its pipeline and `run_job_task` to its job; <br>&nbsp;&nbsp;– `for_each_task` is `loop_or_factory`. <br>• **Properties:** a job's schedule and trigger. | A fixture for each task type, and one for each unknown with the `lineage.yml` entry that answers it. |
+| 10.6 | **Spark Declarative Pipelines in SQL.** <br>• **What is read:** the pipeline's `libraries` (`file`, `notebook`, `glob`), with its `catalog` and `schema` (or `target`). <br>• **Statements:** `CREATE [OR REFRESH] MATERIALIZED VIEW` and `STREAMING TABLE … AS SELECT`, `LIVE.` and unqualified names inside the pipeline, and `STREAM(…)`, through sqlglot. <br>• **Links:** a table that dbt reads as a source gets `loads`; a table that reads a dbt model's relation `consumes` it. `read_files` reads nothing of dbt. | Renaming a column of a dbt model that a pipeline reads lists the pipeline's table. Changing a pipeline that loads a dbt source lists the models below the source. |
+| 10.7 | **Spark Declarative Pipelines in Python.** `@dp.table`, `@dp.materialized_view`, `@dlt.table` and `@dlt.view`, `create_streaming_table` with `append_flow`, and literal reads (`spark.read.table`, `spark.readStream.table`, `dlt.read`), through the shared evaluator. Parse failures are unknowns, not problems (G2). | The marker-file test covers the reader. |
+| 10.8 | **GitHub Actions.** <br>• **Files:** `.github/workflows/*.yml` and `*.yaml`. <br>• **Steps:** a step whose `run:` runs dbt goes through the shell parser, with `working-directory` and `defaults.run`. <br>• **Expressions:** `${{ }}` is an unknown, as Jinja is, except an `env:` value set as a literal in the same file, which is read as `heuristic`. <br>• **Schedule:** `on.schedule` gives the pipeline's cron (L2). <br>• **Calls:** a reusable workflow or a local composite action is followed one level, inside the workspace; any other action that runs dbt is `call_not_followed`. A `matrix` over dbt arguments is `loop_or_factory`. <br>• **The setting:** `lineagePilot.githubActions.paths`, bounded. | A fixture for each pattern and each unknown. |
+| 10.9 | **The review, fixtures and release.** <br>• **The review:** Databricks rows grouped by bundle and job, naming the target; GitHub rows by workflow and job. <br>• **The fixture:** `fixtures/impact-shop` gets a bundle with a dbt job and a pipeline that loads a source, and a workflow on a schedule. <br>• **Then:** budgets with all eight readers, through W.3's harness; freeze, score, and release 0.6.0. | The exit criteria below. |
+
+**The mapping note's questions** (proposed as D-n onwards; drafted in W.11):
+- **IDs.** Proposed:
+  - a job is `databricks:<bundle>/job/<job>`, and its tasks are `…/job/<job>.<task>`;
+  - a pipeline is `databricks:<bundle>/pipeline/<pipeline>`, and each table it defines is a task under it;
+  - a workflow is `github_actions:<workflow file>`, and each of its jobs is a task, `….<job>`. Steps have no stable ID, so a step is evidence, not a node.
+
+  Names are escaped in IDs, and each node sets its `pipeline` property (S3).
+- **Which bundle target.** The one marked `default: true`. If none is, a variable that only targets set is an unknown. The review names the target either way.
+- **Which workflows count.** A workflow that runs dbt only on `pull_request` is CI, not something a change breaks in production. Proposed: list the scheduled, dispatched and push-triggered workflows, and count the pull-request-only ones in the summary, without rows.
+- **`loads` and its confidence.** A pipeline's table matched to a dbt source by its full name is `inferred`, and by a unique partial name `heuristic`, as Looker's views are.
+- **Versions.** Which bundle schema, and which SDP syntax (`pyspark.pipelines` and the older `dlt` module), are pinned. A version the reader does not know is an unknown.
+
+**Exit** (§6.6):
+- The acceptance scenario passes with a Databricks job, a pipeline and a GitHub workflow.
+- A change to a pipeline that loads a source is reviewed through to the models below it.
+- Each reader's held-out miss rate and false positives are reported, with the sample size.
+- The design.md §11 budgets hold with every reader on.
+
+**Not scheduled, but cheap after 10.5:** Kestra flows, and dbt Cloud jobs defined in Terraform, by demand (§6.6).
+
+---
+
+## Phase 11: upstream readers
+
+Epic LP-256. By now the Upstream section, `loads`, files beside the dbt project, protocol 3 and the shared pieces exist (10.2, 10.3, W.7). So this phase is mostly readers.
+
+| ID | Task | Done when |
+|---|---|---|
+| 11.0 | **The corpora**, labelled during Phase 10: Airflow 3 assets, dlt and Meltano. Public OpenLineage files are rare, so that sample may be fixtures only; if so, the result says so. | Labels committed before any reader code. |
+| 11.1 | **The mapping note.** How each tool names a table, mapped to a dbt relation: <br>• Airflow's asset URIs; <br>• dlt's naming convention: snake case, and `parent__child` for nested tables; <br>• each Meltano loader's rule from stream to table; <br>• OpenLineage's dataset naming per platform: Snowflake, Databricks and BigQuery first (§4.5). <br>It also decides whether OpenLineage files are found in the workspace or through the export route (W.12's settings), and how to tell Databricks' `import dlt` from dlthub's (S4). | Approved before any reader code. |
+| 11.2 | **The confidence `observed`** (D-11). <br>• **One order:** a single confidence order in `graph/model.py`, used everywhere (C1). <br>• **Everywhere else:** in protocol 3 and the labels, with a style of its own in the graph's edges, legend and screen-reader text (C2). <br>• **The rule:** no rule and no traversal treats `observed` as `declared`. | A test for each surface, and one that no rule passes on `observed` alone. |
+| 11.3 | **Airflow 3 assets**, in the existing scanner. <br>• **What is read:** `outlets=[Asset(…)]` and `inlets` on tasks already scanned; the `@asset` decorator; a DAG scheduled on assets; and Airflow 2's `Dataset`. <br>• **Links:** an asset that names a dbt source's table gives `loads` from the task. | Both Airflow corpora score as before, and the new corpus is scored. |
+| 11.4 | **dlt.** <br>• **Through the shared evaluator:** `dlt.pipeline(pipeline_name=…, destination=…, dataset_name=…)`, and its resources' `name` or `table_name`. <br>• **Links:** tables are matched to dbt sources by schema and identifier, with `loads`. <br>• **Configurations:** `rest_api` and `sql_database` are read where literal. <br>• **dlt's own dbt runner** (`dlt.dbt.package`) `orchestrates`, as a DAG's dbt command does. <br>• **The evaluator** no longer needs a dbt `ProjectIndex` (S4). | The marker-file test covers the reader. |
+| 11.5 | **Meltano.** In `meltano.yml`: <br>• the extractors and their `select` patterns; <br>• each loader's schema setting; <br>• `jobs` and `schedules` whose tasks run a dbt utility, which `orchestrate`. | A fixture for each loader's naming rule. |
+| 11.6 | **OpenLineage files.** <br>• **Events:** run events are `observed`; static job and dataset events are `declared`. <br>• **Nodes:** jobs become pipeline and task nodes, and datasets map to dbt relations by 11.1's naming. <br>• **Reading:** origin `openlineage`, through `safe_json`, with a size cap per file and JSON Lines read a line at a time. URLs in facets are data, never followed. | A fixture for each platform's naming, and the hostile fixtures. |
+| 11.7 | **Fixtures and release.** `fixtures/impact-shop` gets a dlt pipeline and a Meltano project that load its sources, an Airflow 3 asset, and an OpenLineage file. Then freeze, score, and release 0.7.0. | The exit criteria below. |
+
+**Exit** (§6.7):
+- A changed dlt or Meltano file is reviewed through to the dbt models below it.
+- Each reader's held-out miss rate is reported.
+
+---
+
+## Phase 12 (proposed): 1.0
+
+Not in the approved design. Q3 put the CI Action after phases 7 to 11, and by then the readers have the breadth the design set out to build. This phase makes that a 1.0: it says what is stable, and it closes what was carried.
+
+| ID | Task | Done when |
+|---|---|---|
+| 12.1 | **The CI Action** (Q3), which runs `lineagepilot review` on a pull request and posts its Markdown. It runs readers in child processes with limits (W.5), because it reads the pull request's code. <br>It needs decisions first: <br>• how the CLI reaches CI: published to PyPI, or taken from the GitHub release's VSIX, with its checksums and attestation; <br>• where the base and head manifests come from; <br>• a comment or a check run; <br>• whether it is the paid tier. | The Action reviews a pull request on `fixtures/impact-shop`, and its comment equals the panel's Markdown. |
+| 12.2 | **Protocol 1 retired**, if 10.2 did not do it (K1). | An older client is told to update, and no `airflow_dag` or `airflow_task` remains in the extension. |
+| 12.3 | **A security review of every reader.** The audit before 0.2.0 saw one reader; there are now up to twelve. Each parser gets a Hypothesis test that any input either parses or raises a bounded error, as LookML's has. | Findings fixed or filed. |
+| 12.4 | **What 1.0 promises.** <br>• **Stable:** the setting names; `lineage.yml`'s schema, with a version; the CLI's JSON, with a published schema and with tool, subkind and origin (K3); and the protocol. <br>• **A deprecation policy,** and a table of supported tool versions. <br>• **The answer to Q4.** | Written in the README and design.md §15. |
+| 12.5 | **Carried items.** Whatever of W.12 and W.13 is not done. The Power BI fixtures confirmed (LP-253.17), or the README says plainly that they never were. K2 and K4. | Each closed. |
+| 12.6 | **Release 1.0.0.** | On both registries, with `verify_release.py` passing. |
+
+---
+
+## Decisions and questions, and when each is needed
+
+| Item | Needed before | Why |
+|---|---|---|
+| Merge PR #55 | Now | Until it is merged, the tracker says Phase 9 is still open. |
+| Publish 0.5.1 | Mid-December | The teams counting toward G2 should run without B1 to B10. |
+| LP-d6m, LP-bss | The window (W.15) | Together they are 230 of the 361 misses in the Power BI and Lightdash corpora. |
+| Q1 (LP-z6l) | G2 | It can reorder phases 10 and 11. |
+| G2 (LP-254) | Phase 10 | It decides whether to keep widening. |
+| The export route's setting: one object, `lineagePilot.exports`, or one setting per tool | W.12 | `restrictedConfigurations` takes no wildcards. |
+| What `produces:` of a source means: `loads`, or still `orchestrates` (U2) | 10.2 | It changes what existing annotation files mean. |
+| Phase 10's mapping note (D-n onwards) | 10.4 | IDs end up in golden files and saved views. |
+| Phase 12 at all | After Phase 11 | It is not in the approved design. |
+| The CI Action's distribution, inputs and tier | 12.1 | The CLI is published nowhere but inside the VSIX. |
+| Q4 / D-12 | 12.4 | 1.0 states the promises. |
+
+---
+
+## Tracking
+
+**Filed on 3 December 2026:** the gaps above, 48 issues, each named beside its item.
+- **Priorities:** B1 to B4, D1, G1 and U1 are at priority 1; most of the rest at 2; B10, G8, L2, S4, U5, R12 and K1 to K4 at 3.
+- **Grouping:** C1 and C2 are one issue, and so are E1 to E5.
+- **Under the epics:** the items for Phase 10 (U1, U2, U4, U5, L2, P1, S1 to S3) are children of LP-255, and those for Phase 11 (C, S4) of LP-256. The rest stand alone, so `bd ready` shows them while G2 runs.
+- **LP-7t7** has a note with the review's reading of the Windows hang (R9).
+- **B1 is in the private tracker only.** The copy to the public repository takes `.beads/issues.jsonl` and this plan with it, so the next copy must carry B1's fix: 0.5.1.
+
+Proposed, once this plan is approved:
+- **The window's tasks** W.2 to W.15 are filed as tasks that block nothing, each depending on the issues it closes. W.2 is an epic of its own for 0.5.1, holding B1 to B10, D1 and D2.
+- **Phase 10's and 11's tasks** are filed under LP-255 and LP-256 when each phase starts, as before. 10.2 and 10.3 are new, and Phase 11's Upstream section (the old 11.6) moves to 10.2.
+- **Phase 12** gets an epic, LP-257, if the owner approves it, blocked by LP-256.

@@ -51,15 +51,18 @@ class Accepted:
 
 
 ACCEPTED = {
-    # Added 17 November 2026. The ReDoS needs a glob pattern the attacker chooses. vsce and ovsx
-    # (through tinyglobby) glob only the patterns in this repository's .vscodeignore and
-    # package.json, and whoever can change those can change the build. No picomatch is patched:
-    # the advisory covers every version, to 4.0.7, and the newest vsce (4.1.1) still uses it.
-    "GHSA-fc5q-39xc-vjpf": Accepted(
-        packages=frozenset({"picomatch"}),
-        until=date(2027, 2, 1),
-        why="picomatch's ReDoS needs an attacker's glob; the release tools glob only this "
-        "repository's patterns, and no picomatch is patched yet",
+    # Added 3 December 2026. cross-spawn 7.0.6 can be made to run a command on Windows when it
+    # spawns a batch file. It reaches only the test tools: c8, the coverage tool, through
+    # foreground-child, spawns the test command this repository names, on Linux in CI. Nothing
+    # of it ships.
+    # 7.1.0 fixes it, but was published on 28 November 2026: the two-week rule allows it from
+    # 12 December (LP-dsv). (The picomatch advisory accepted from 17 November is no longer
+    # reported for picomatch 4.0.7, so its entry went: LP-zl7.)
+    "GHSA-ghv9-86vm-4v8m": Accepted(
+        packages=frozenset({"cross-spawn"}),
+        until=date(2026, 12, 19),
+        why="cross-spawn's command injection needs a batch file spawned on Windows; it reaches "
+        "only the test tools, and the fix is not two weeks old until 12 December (LP-dsv)",
     ),
 }
 
@@ -73,6 +76,33 @@ def reached(vulnerabilities: dict, name: str) -> set[str]:
             direct.add(node["name"])
         for parent in node.get("effects", []):
             if parent not in seen:
+                seen.add(parent)
+                queue.append(parent)
+    return direct
+
+
+def lock_parents(lock: dict) -> dict[str, set[str]]:
+    """From package-lock.json, what depends on each package, by name. The project itself is ""."""
+    parents: dict[str, set[str]] = {}
+    for path, entry in (lock.get("packages") or {}).items():
+        owner = path.rsplit("node_modules/", 1)[-1] if path else ""
+        for key in ("dependencies", "optionalDependencies", "peerDependencies", "devDependencies"):
+            for dependency in entry.get(key) or {}:
+                parents.setdefault(dependency, set()).add(owner)
+    return parents
+
+
+def reached_in_lock(parents: dict[str, set[str]], name: str) -> set[str]:
+    """The direct dependencies that `name` is under, by the lockfile. For an advisory npm reports
+    with no effects (a semver-compatible fix exists), where `reached` finds nothing. By name, so it
+    can find more than npm installed, never fewer: a stricter gate, and no wrong acceptance."""
+    seen, queue, direct = {name}, [name], set()
+    while queue:
+        node = queue.pop()
+        for parent in parents.get(node, ()):
+            if parent == "":
+                direct.add(node)
+            elif parent not in seen:
                 seen.add(parent)
                 queue.append(parent)
     return direct
@@ -100,9 +130,13 @@ def accepted(ident: str, name: str, direct: set[str], package: dict, today: date
     )
 
 
-def evaluate(report: dict, package: dict, today: date | None = None) -> tuple[list[str], list[str]]:
-    """(failures, every advisory as a line) for npm's JSON report."""
+def evaluate(
+    report: dict, package: dict, today: date | None = None, lock: dict | None = None
+) -> tuple[list[str], list[str]]:
+    """(failures, every advisory as a line) for npm's JSON report, with package-lock.json to trace
+    an advisory npm gives no effects for."""
     today = today or date.today()
+    parents = lock_parents(lock) if lock else {}
     if "error" in report or not isinstance(report.get("vulnerabilities"), dict):
         detail = report.get("error", {}).get("summary") if isinstance(report.get("error"), dict) else None
         return [f"no audit report from npm{': ' + detail if detail else ''}"], []
@@ -114,7 +148,7 @@ def evaluate(report: dict, package: dict, today: date | None = None) -> tuple[li
                 continue  # inherited from a dependency: that package's own entry reports it
             severity = advisory.get("severity", "critical")
             ident = str(advisory.get("url", "")).rsplit("/", 1)[-1] or str(advisory.get("source"))
-            direct = reached(vulnerabilities, name) or {name}
+            direct = reached(vulnerabilities, name) or reached_in_lock(parents, name) or {name}
             gate = min((gate_for(d, package) for d in direct), key=LEVELS.index)
             failed = LEVELS.index(severity) >= LEVELS.index(gate)
             mark = "FAIL" if failed else "ok  "
@@ -139,7 +173,9 @@ def main() -> None:
     except (OSError, ValueError) as error:
         sys.exit(f"npm audit gate: cannot read {args.report}: {error}")
     package = json.loads(args.package.read_text(encoding="utf-8"))
-    failures, lines = evaluate(report, package)
+    lock_path = args.package.with_name("package-lock.json")
+    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else None
+    failures, lines = evaluate(report, package, lock=lock)
     for line in lines:
         print(line)
     if failures:

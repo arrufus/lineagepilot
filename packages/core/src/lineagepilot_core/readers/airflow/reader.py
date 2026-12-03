@@ -25,6 +25,10 @@ from lineagepilot_core.readers.airflow.link import (
 )
 from lineagepilot_core.readers.airflow.scan import scan_airflow
 from lineagepilot_core.readers.airflow.view import reader_summary_json
+from lineagepilot_core.readers.common.folders import WORKSPACE
+
+# As for every reader's paths setting: the package.json bound, and what the server keeps
+MAX_PATHS = 50
 
 
 class AirflowReader:
@@ -36,10 +40,18 @@ class AirflowReader:
     origins = AIRFLOW_ORIGINS
 
     def clean_paths(self, paths: Iterable[Any]) -> list[str]:
-        return [f for f in (clean_dag_folder(folder) for folder in paths) if f]
+        """The setting's folders that are safe to use, each once, in order, and no more than
+        ``MAX_PATHS``, as for every reader: a workspace's own settings choose them, and each is
+        walked and watched (LP-33j)."""
+        cleaned = (clean_dag_folder(folder) for folder in paths)
+        return list(dict.fromkeys(f for f in cleaned if f))[:MAX_PATHS]
 
     def watch_globs(self, paths: Sequence[str]) -> list[str]:
-        return [f"{folder}/**/*.py" for folder in self.clean_paths(paths)]
+        # The whole workspace is **, as for the other readers: ./**/*.py may match nothing
+        return [
+            ("**" if folder == WORKSPACE else f"{folder}/**") + "/*.py"
+            for folder in self.clean_paths(paths)
+        ]
 
     def owns(self, relative: str, paths: Sequence[str]) -> bool:
         return relative.endswith(".py") and in_dag_folder(relative, self.clean_paths(paths))

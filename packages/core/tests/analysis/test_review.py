@@ -670,3 +670,16 @@ def test_project_paths_are_kept_per_key(root):
     assert not project.is_under("models/x.sql", "macro-paths")
     assert project.is_under("models/x.sql", "model-paths")
     assert not project.is_under("models/x.sql", "unknown-key")
+
+
+def test_dbt_project_problems_are_notes_without_this_machines_folder(tmp_path):
+    """LP-gi7: what dbt_project.yml could not give changes what the review follows."""
+    from lineagepilot_core.analysis.review import _notes
+    from lineagepilot_core.project import DbtProject
+
+    problems = (f"no dbt_project.yml in {tmp_path}", "macro-paths is not a list; using ['macros']")
+    project = DbtProject(tmp_path, "shop", "target", ("models",), problems)
+    assert _notes(set(), "done", project) == [
+        "no dbt_project.yml in the project's folder",
+        "dbt_project.yml: macro-paths is not a list; using ['macros']",
+    ]

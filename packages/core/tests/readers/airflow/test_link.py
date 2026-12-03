@@ -101,6 +101,27 @@ class TestAcceptanceFixture:
         assert ".lineagepilot/lineage.yml" in found[0].reason
         assert found[0].evidence.location.start_line == 11
 
+    def test_a_whole_files_unknown_is_named_with_its_tool(self, tmp_path):
+        """LP-cwr: as every reader names its own, so the review lists it under Airflow, not dbt."""
+        from lineagepilot_core.export.review_markdown import _unknown_groups
+
+        root = copy_impact_shop(tmp_path / "impact_shop")
+        (root / "dags" / "broken.py").write_text("from airflow import DAG\ndef (:\n")
+        graph = index_project(root).graph
+        link_airflow(graph, scan_airflow(root, root))
+        [found] = [u for u in graph.unresolved if "broken.py" in u.subject]
+        assert found.subject == "airflow:dags/broken.py"
+        review = {
+            "impacted": [],
+            "pipelines": [],
+            "consumers": [],
+            "unknowns": [
+                {"subject": found.subject, "reference": found.reference, "reason": "x"},
+                {"subject": ORDERS, "reference": "columns", "reason": "y"},
+            ],
+        }
+        assert [name for name, _ in _unknown_groups(review)] == ["dbt", "Airflow"]
+
     def test_every_impact_lists_the_unknowns_from_the_dag_files(self, linked):
         unknowns = impact(linked, ["model.impact_shop.stg_customers"]).unknowns
         assert any(u.subject == "airflow:backfill" for u in unknowns)

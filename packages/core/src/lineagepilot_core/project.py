@@ -1,7 +1,8 @@
 """A dbt project: where its artifacts and source files are.
 
-Read from ``dbt_project.yml``, which is untrusted input (design section 10): the file is
-size-capped and parsed with ``safe_yaml.load`` (no alias bombs, no deep nesting), and every
+Read from ``dbt_project.yml``, which is untrusted input (design section 10): the file is read
+only if it is a regular file inside the project, it is size-capped, it is parsed with
+``safe_yaml.load`` (no alias bombs, no deep nesting), and every
 path in it must stay inside the project. A value that cannot be used falls back to dbt's
 default and is reported, cut short.
 """
@@ -17,6 +18,7 @@ import yaml
 
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.parsers.safe_yaml import shown
+from lineagepilot_core.readers.common import safe_io
 
 PROJECT_FILE = "dbt_project.yml"
 MAX_PROJECT_FILE_BYTES = 1_000_000
@@ -95,20 +97,29 @@ def read_project(root: Path) -> DbtProject:
     root = Path(os.path.abspath(root))
     problems: list[str] = []
     data: dict[str, Any] = {}
-    path = root / PROJECT_FILE
-    try:
-        if path.stat().st_size > MAX_PROJECT_FILE_BYTES:
-            problems.append(f"{PROJECT_FILE} is larger than 1 MB; using dbt's defaults")
+    # A repository can make the file a link to a FIFO, which blocks for ever, to a device, which
+    # never ends, or to a file outside it: only a regular file inside the project is read
+    text, refused = safe_io.read_small(str(root / PROJECT_FILE), MAX_PROJECT_FILE_BYTES, str(root))
+    if refused == safe_io.MISSING:
+        problems.append(f"no {PROJECT_FILE} in {root}")
+    elif refused == safe_io.TOO_LARGE:
+        problems.append(f"{PROJECT_FILE} is larger than 1 MB; using dbt's defaults")
+    elif refused == safe_io.OUTSIDE:
+        problems.append(f"{PROJECT_FILE} leads outside the project; using dbt's defaults")
+    elif refused == safe_io.NOT_REGULAR:
+        problems.append(f"{PROJECT_FILE} is not a regular file; using dbt's defaults")
+    elif text is None:
+        problems.append(f"{PROJECT_FILE} cannot be read; using dbt's defaults")
+    else:
+        try:
+            loaded = safe_yaml.load(text.decode("utf-8"))
+        except (UnicodeDecodeError, yaml.YAMLError) as e:
+            problems.append(f"{PROJECT_FILE} cannot be read ({' '.join(str(e).split())[:200]})")
         else:
-            loaded = safe_yaml.load(path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 data = loaded
             else:
                 problems.append(f"{PROJECT_FILE} is not a mapping; using dbt's defaults")
-    except FileNotFoundError:
-        problems.append(f"no {PROJECT_FILE} in {root}")
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
-        problems.append(f"{PROJECT_FILE} cannot be read ({' '.join(str(e).split())[:200]})")
 
     name = data.get("name") if isinstance(data.get("name"), str) else None
     target = _inside(root, data.get("target-path", DEFAULT_TARGET_PATH), "target-path", problems)

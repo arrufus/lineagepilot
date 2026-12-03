@@ -4,7 +4,7 @@
 import * as vscode from 'vscode';
 
 import { subkindLabel, toolLabel } from '../kinds';
-import type { Consumer, ConsumerRead, GraphNode } from '../protocol';
+import type { Consumer, ConsumerRead, GraphNode, ReaderStatus } from '../protocol';
 import type { ProjectServer } from '../server';
 import { DBT_KINDS, escapeMarkdown, messageOf, ViewMessage } from './common';
 
@@ -27,15 +27,23 @@ export class ReadItem {
   constructor(readonly read: ConsumerRead, readonly name: string, readonly parent: ConsumerItem) {}
 }
 
-/** A group for each tool, by name; a message when nothing reads the nodes. Kept apart from VS
- * Code's tree so each case can be tested. */
-export function itemsOf(consumers: Consumer[]): ConsumersItem[] {
+/** A group for each tool, by name; a message when nothing reads the nodes. Then the readers of
+ * consumers that have not read yet, or could not: until they have, an empty list does not mean
+ * nothing reads the nodes (LP-vd1). Kept apart from VS Code's tree so each case can be tested. */
+export function itemsOf(consumers: Consumer[], readers: readonly ReaderStatus[] = []): ConsumersItem[] {
+  const byName = (a: ReaderStatus, b: ReaderStatus) => toolLabel(a.tool).localeCompare(toolLabel(b.tool));
+  const reading = readers.filter((r) => r.stage === 'pending' || r.stage === 'scanning').sort(byName);
+  const failed = readers.filter((r) => r.stage === 'failed').sort(byName);
+  const notes = [
+    ...(reading.length > 0 ? [new ViewMessage(`Still being read: ${reading.map((r) => toolLabel(r.tool)).join(', ')}`)] : []),
+    ...failed.map((r) => new ViewMessage(`${toolLabel(r.tool)} could not be read: ${r.message ?? 'see the output'}`)),
+  ];
   if (consumers.length === 0) {
-    return [new ViewMessage('Nothing outside dbt is known to read this.')];
+    return notes.length > 0 ? notes : [new ViewMessage('Nothing outside dbt is known to read this.')];
   }
   const tools = [...new Set(consumers.map((c) => c.tool))]
     .sort((a, b) => toolLabel(a).localeCompare(toolLabel(b)) || a.localeCompare(b));
-  return tools.map((tool) => new ConsumerToolItem(tool, consumers.filter((c) => c.tool === tool)));
+  return [...tools.map((tool) => new ConsumerToolItem(tool, consumers.filter((c) => c.tool === tool))), ...notes];
 }
 
 export class ConsumersTree implements vscode.TreeDataProvider<ConsumersItem> {
@@ -63,8 +71,8 @@ export class ConsumersTree implements vscode.TreeDataProvider<ConsumersItem> {
         this.setRoots([], new Map(), generation);
         return;
       }
-      const { consumers } = await server.request('lineage/consumers', { nodes: nodes.map((node) => node.id) });
-      this.setRoots(itemsOf(consumers), new Map(nodes.map((node) => [node.id, node.name])), generation);
+      const { consumers, readers } = await server.request('lineage/consumers', { nodes: nodes.map((node) => node.id) });
+      this.setRoots(itemsOf(consumers, readers ?? []), new Map(nodes.map((node) => [node.id, node.name])), generation);
     } catch (error) {
       this.setRoots([new ViewMessage(messageOf(error))], new Map(), generation);
     }

@@ -88,6 +88,11 @@ class ReaderRunner:
         self.scan = None
         self.manifest_key = None
 
+    def fail(self, message: str) -> None:
+        """The scan was read, but linking it failed: hold nothing more, and say why."""
+        self.stage, self.message = ReaderStage.FAILED, message
+        self.release()
+
     def invalidate(self) -> None:
         """The reader's files may have changed: the scan held no longer counts."""
         self.manifest_key = None

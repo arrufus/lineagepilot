@@ -7,7 +7,7 @@ import type {
   ChangedNode, ColumnDiff, ImpactPipeline, ReaderSummary, ReviewImpacted, ReviewResult,
 } from '../../src/protocol';
 import { ReviewHostMessage, ReviewWebviewMessage } from '../../src/reviewMessages';
-import ReviewApp, { shortRef, unknownGroups } from '../src/review/ReviewApp';
+import ReviewApp, { problemLines, shortRef, unknownGroups } from '../src/review/ReviewApp';
 import { ReviewTransport } from '../src/review/transport';
 
 class Host {
@@ -666,5 +666,30 @@ suite('review page', () => {
     } finally {
       window.addEventListener = original;
     }
+  });
+});
+
+suite('review: what a reader could not use (LP-gi7)', () => {
+  teardown(cleanup);
+
+  test('the first five of a reader\'s problems, then how many more, as the Markdown has them', () => {
+    const problems = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+    assert.deepEqual(problemLines(reader({ problems })), ['p0', 'p1', 'p2', 'p3', 'p4', 'and 2 more']);
+    assert.deepEqual(problemLines(reader()), []);
+    assert.deepEqual(problemLines(undefined), []);
+  });
+
+  test('each tool\'s part lists them, read or not', async () => {
+    await shown(review({
+      pipelines: [
+        reader({ problems: ['1 task with tool looker: Looker runs no pipelines; ignored'] }),
+        reader({ tool: 'dagster', analysed: false, reason: 'the files could not be read', problems: ['defs.yaml cannot be read'] }),
+      ],
+      consumers: [reader({ tool: 'looker', problems: ['<b>not</b> markup'] })],
+    }));
+    assert.ok(screen.getByText('1 task with tool looker: Looker runs no pipelines; ignored'));
+    assert.ok(screen.getByText('defs.yaml cannot be read'));
+    assert.ok(screen.getByText('<b>not</b> markup'));
+    assert.equal(screen.getAllByText('Problems:').length, 3);
   });
 });

@@ -45,7 +45,7 @@ from lineagepilot_core.readers.common.references import References
 AIRFLOW_ORIGINS = frozenset({Origin.DAG_STATIC, Origin.ANNOTATION})
 # The node IDs of readers that link what the annotation file declares for them: their tasks, or
 # their consumers (tasks 8.8 and 9.4)
-OTHER_READERS = ("dagster:", "looker:", "lightdash:")
+OTHER_READERS = ("dagster:", "looker:", "lightdash:", "powerbi:")
 _NOTES_KEPT = 8
 # A longer ID would not fit the protocol, and nobody names a DAG or task like this but on purpose
 MAX_NAME = 1000
@@ -408,7 +408,9 @@ class _Linker:
             if task_id:
                 self._task_node(dag_id, task_id, record.get("operator"), {"location": location})
         else:
-            subject = self._path(record["file"])
+            # A whole file's unknown is named with the tool, as every reader names its own:
+            # a bare path would be grouped under dbt in the review (LP-cwr)
+            subject = f"{AIRFLOW}:{self._path(record['file'])}"
         category = record.get("category") or "not_literal"
         where = f"{self._path(record['file'])}:{record['line']}"
         self.graph.add_unresolved(

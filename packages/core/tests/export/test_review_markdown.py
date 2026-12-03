@@ -36,6 +36,9 @@ FILES = [
 def root(tmp_path):
     root = copy_impact_shop(tmp_path / "impact_shop", dagster=True, bi=True)
     apply_rename(root)
+    # The untracked model FILES lists is there, as in the CLI's run of the same scenario: the
+    # readers say the manifest may be stale (LP-gi7)
+    (root / "models" / "marts" / "brand_new.sql").write_text("select 1 as a\n")
     return root
 
 
@@ -740,3 +743,37 @@ def test_an_exposure_and_the_dashboard_it_names_say_so():
     markdown = render_markdown(review)
     assert "| `Sales` (dashboard; the dbt exposure `sales`) |" in markdown
     assert "| `old` (the Lightdash dashboard `Sales`) |" in markdown
+
+
+def summary_with(tool: str, problems: list[str], analysed: bool = True) -> dict:
+    return {
+        "tool": tool,
+        "analysed": analysed,
+        "reason": None if analysed else "the files could not be read",
+        "files": 1,
+        "opaqueTasks": 0,
+        "unlinked": 0,
+        "problems": problems,
+    }
+
+
+def test_a_readers_problems_are_in_its_part():
+    """LP-gi7: what a reader could not use, which no unknown says; the first five of them."""
+    from lineagepilot_core.export.review_markdown import _consumers, _pipelines
+
+    def text(parts) -> str:
+        return "\n".join(line for part in parts for line in part.lines(100))
+
+    problems = [f"problem {i}" for i in range(7)]
+    airflow = text(_pipelines({"pipelines": [summary_with("airflow", problems)], "impacted": []}))
+    assert "Problems:\n\n- problem 0\n" in airflow and "- problem 4\n- and 2 more" in airflow
+    assert "problem 5" not in airflow
+    looker = text(_consumers({"consumers": [summary_with("looker", ["a *b*"])], "impacted": []}))
+    assert "Problems:\n\n- a \\*b\\*" in looker
+    unread = {"pipelines": [summary_with("dagster", ["c"], analysed=False)], "impacted": []}
+    assert "Not analysed: the files could not be read.\n\nProblems:\n\n- c" in text(
+        _pipelines(unread)
+    )
+    assert "Problems" not in text(
+        _pipelines({"pipelines": [summary_with("airflow", [])], "impacted": []})
+    )

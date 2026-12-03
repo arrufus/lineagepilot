@@ -41,6 +41,7 @@ An unknown key under ``require`` or ``when`` does not drop the rule: its results
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +52,7 @@ import yaml
 from lineagepilot_core.graph.model import Column, MetadataGraph, Node, NodeKind
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.parsers.safe_yaml import shown
+from lineagepilot_core.readers.common import safe_io
 from lineagepilot_core.rules.model import (
     NOT_APPLICABLE,
     PASS,
@@ -106,19 +108,30 @@ class RulePack:
     problems: list[str] = field(default_factory=list)
 
 
-def load_rule_pack(path: str | Path, builtin_ids: set[str] | None = None) -> RulePack:
-    """Read a rule pack. Problems are collected in ``RulePack.problems``, never raised."""
-    path = Path(path)
+def load_rule_pack(
+    path: str | Path, builtin_ids: set[str] | None = None, root: str | Path | None = None
+) -> RulePack:
+    """Read a rule pack. Problems are collected in ``RulePack.problems``, never raised.
+
+    Only a regular file inside ``root`` (by default the pack's own folder) is read: a workspace
+    can make the pack a link to a FIFO, which blocks for ever, or to a file outside it.
+    """
+    path = Path(os.path.abspath(path))
     pack = RulePack(path=str(path))
-    try:
-        size = path.stat().st_size
-        if size > MAX_PACK_BYTES:
-            pack.problems.append(f"{path}: larger than {MAX_PACK_BYTES // 1024} KB; not loaded")
-            return pack
-        data = safe_yaml.load(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
+    text, refused = safe_io.read_small(str(path), MAX_PACK_BYTES, str(root or path.parent))
+    if refused == safe_io.MISSING:
         return pack
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+    if refused is not None or text is None:
+        why = {
+            safe_io.TOO_LARGE: f"larger than {MAX_PACK_BYTES // 1024} KB",
+            safe_io.OUTSIDE: "leads outside the workspace",
+            safe_io.NOT_REGULAR: "not a regular file",
+        }.get(refused or "", "cannot be read")
+        pack.problems.append(f"{path}: {why}; not loaded")
+        return pack
+    try:
+        data = safe_yaml.load(text.decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError) as e:
         pack.problems.append(f"{path}: cannot be read: {' '.join(str(e).split())[:300]}")
         return pack
     return parse_rule_pack(data, str(path), builtin_ids or set(), pack)

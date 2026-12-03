@@ -134,7 +134,7 @@ def link_lightdash(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
     hashes = scan.get("hashes") if isinstance(scan.get("hashes"), dict) else {}
     annotations = scan.get("annotations") if isinstance(scan.get("annotations"), dict) else {}
     acknowledged = _records(annotations.get("acknowledged"))
-    linker = _Linker(graph, project, hashes)
+    linker = _Linker(graph, project, hashes, acknowledged)
     charts = [c for c in _records(scan.get("charts")) if _named(c, "slug")]
     linker.tables(charts)
     linker.charts(charts)
@@ -201,10 +201,19 @@ class _Unreadable(Exception):
 
 
 class _Linker:
-    def __init__(self, graph: MetadataGraph, project: str, hashes: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        graph: MetadataGraph,
+        project: str,
+        hashes: dict[str, Any],
+        acknowledged: list[dict[str, Any]] | None = None,
+    ) -> None:
         self.graph = graph
         self.project = project
         self.hashes = hashes
+        # The annotation file's answers: they answer what linking finds too, as for Looker and
+        # Power BI, not only what the read found (LP-zul)
+        self.acknowledged = acknowledged or []
         self.adapter = graph.adapter_type
         self.dialect = sqlglot_dialect(graph.adapter_type)
         self.references = References(graph)
@@ -729,6 +738,12 @@ class _Linker:
         if subject.startswith(f"{owner}#") or subject == owner:
             self.unresolved[owner] += 1
         path = table.node.patch_path or table.node.file_path
+        # Answered by the YAML file that documents the model, a path in the dbt project, which
+        # the annotation file names from the workspace
+        if path and self._answered(
+            path if self.project == "." else posixpath.join(self.project, path), None
+        ):
+            return
         self.graph.add_unresolved(
             Unresolved(
                 subject,
@@ -751,9 +766,11 @@ class _Linker:
     ) -> None:
         if partial:  # a field it reads that is not found: what it reads is partly known
             self.unresolved[node_id] += 1
+        line = place.get("line") if isinstance(place.get("line"), int) else record.get("line", 1)
+        if self._answered(record["file"], line):
+            return
         evidence = self._file_evidence(record, place, Confidence.HEURISTIC)
         path = evidence.location.path if evidence.location else record["file"]
-        line = place.get("line") if isinstance(place.get("line"), int) else record.get("line", 1)
         self.graph.add_unresolved(
             Unresolved(
                 node_id,
@@ -762,6 +779,9 @@ class _Linker:
                 evidence,
             )
         )
+
+    def _answered(self, file: str, line: int | None) -> bool:
+        return _answered({"file": file, "line": line}, self.acknowledged)
 
     # Graph
 

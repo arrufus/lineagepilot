@@ -78,6 +78,17 @@ class TestAirflowDiscovery:
     def test_its_globs_are_python_files_under_each_folder(self):
         assert self.AIRFLOW.watch_globs(["dags", "../escape"]) == ["dags/**/*.py"]
 
+    def test_the_whole_workspace_is_watched_as_the_other_readers_watch_it(self):
+        # LP-33j: ./**/*.py may match nothing
+        assert self.AIRFLOW.watch_globs(["."]) == ["**/*.py"]
+
+    def test_the_setting_is_bounded_as_every_readers_is(self):
+        # LP-33j: a workspace's own settings choose the folders, and each is walked and watched
+        many = [f"team{i}/**/dags" for i in range(1000)]
+        assert self.AIRFLOW.clean_paths(many) == many[:50]
+        assert self.AIRFLOW.clean_paths(["dags", "dags", "x", "dags"]) == ["dags", "x"]
+        assert len(self.AIRFLOW.watch_globs(many)) == 50
+
     @pytest.mark.parametrize(
         ("relative", "owned"),
         [

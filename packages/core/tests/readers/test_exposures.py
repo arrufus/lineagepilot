@@ -92,3 +92,30 @@ def test_the_review_makes_one_row_of_them():
         }
     ]
     assert _one_row(graph_with(LOOKER), both) == both
+
+
+def test_an_exposure_folded_into_a_row_is_never_lost():
+    """LP-t6n: its owner still owns what changed, and one the row has no room for keeps its own."""
+    from lineagepilot_core.analysis.review import MAX_SAME_AS, _one_row, _owners
+
+    url = "https://shop.looker.com/dashboards/shop::sales_overview"
+    graph = graph_with(LOOKER, url=url)
+    graph.nodes["exposure.shop.sales"].owner = "Sales"
+    exposure = {"id": "exposure.shop.sales", "owner": "Sales", "sameAs": []}
+    # The dashboard has an owner of its own: it keeps it, and Sales is listed with it too
+    also: list[tuple[str, str]] = []
+    rows = _one_row(graph, [{"id": LOOKER.id, "owner": "BI", "sameAs": []}, exposure], also)
+    assert [(r["id"], r["owner"]) for r in rows] == [(LOOKER.id, "BI")]
+    assert also == [("Sales", LOOKER.id)]
+    assert _owners(rows, also) == [
+        {"owner": "BI", "nodes": [LOOKER.id]},
+        {"owner": "Sales", "nodes": [LOOKER.id]},
+    ]
+    # The dashboard's row names as many as it can: the next keeps its row, which names it
+    full = [{"id": f"exposure.shop.e{i}"} for i in range(MAX_SAME_AS)]
+    rows = _one_row(
+        graph, [{"id": LOOKER.id, "owner": None, "sameAs": list(full)}, {**exposure, "sameAs": []}]
+    )
+    assert [r["id"] for r in rows] == [LOOKER.id, "exposure.shop.sales"]
+    assert len(rows[0]["sameAs"]) == MAX_SAME_AS and rows[0]["owner"] is None
+    assert [s["id"] for s in rows[1]["sameAs"]] == [LOOKER.id]

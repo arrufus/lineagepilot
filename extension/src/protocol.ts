@@ -480,8 +480,9 @@ export const Consumer = z.strictObject({
 });
 export type Consumer = z.infer<typeof Consumer>;
 
-/** Protocol 2. What reads some nodes, directly, and how (the Consumers view). */
+/** Protocol 2. What reads some nodes, directly, and how (the Consumers view), with each reader of consumers, so that one still reading or failed is not taken to mean that nothing reads them. */
 export const ConsumersResult = z.strictObject({
+  readers: z.array(ReaderStatus),
   consumers: z.array(Consumer),
 });
 export type ConsumersResult = z.infer<typeof ConsumersResult>;

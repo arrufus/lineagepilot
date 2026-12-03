@@ -246,6 +246,16 @@ def picomatch(*effects, ghsa=PICOMATCH, name="picomatch"):
     )
 
 
+@pytest.fixture
+def accepted(monkeypatch):
+    """picomatch's advisory accepted in the tools until 1 February 2027, as it was from 17 November
+    to 3 December 2026: the tests of ACCEPTED do not depend on what it holds today."""
+    monkeypatch.setattr(npm_audit_gate, "ACCEPTED", {
+        PICOMATCH: npm_audit_gate.Accepted(frozenset({"picomatch"}), date(2027, 2, 1), "a test"),
+    })
+
+
+@pytest.mark.usefixtures("accepted")
 def test_an_accepted_advisory_in_the_release_tools_passes_and_is_still_listed():
     failures, lines = npm_audit_gate.evaluate(picomatch("@vscode/vsce", "ovsx"), PACKAGE, BEFORE)
     assert failures == []
@@ -260,6 +270,7 @@ def test_an_accepted_advisory_in_the_release_tools_passes_and_is_still_listed():
     ("another advisory", BEFORE),
     ("another package", BEFORE),
 ])
+@pytest.mark.usefixtures("accepted")
 def test_an_accepted_advisory_fails_again_outside_what_was_accepted(case, today):
     tools = ("@vscode/vsce", "ovsx")
     found = {
@@ -291,3 +302,32 @@ def test_an_error_instead_of_a_report_fails(tmp_path, monkeypatch):
     path.write_text("")
     with pytest.raises(SystemExit, match="cannot read"):
         npm_audit_gate.main()
+
+
+# An advisory npm reports with no effects, traced through package-lock.json (LP-dsv)
+
+LOCK = {"packages": {
+    "": {"dependencies": {"vscode-languageclient": "10.1.2"}, "devDependencies": {"c8": "12.0.0", "@vscode/vsce": "4.0.0"}},
+    "node_modules/c8": {"version": "12.0.0", "dependencies": {"foreground-child": "^3.3.1"}},
+    "node_modules/foreground-child": {"version": "3.3.1", "dependencies": {"cross-spawn": "^7.0.6"}},
+    "node_modules/cross-spawn": {"version": "7.0.6"},
+    "node_modules/vscode-languageclient": {"version": "10.1.2", "dependencies": {"minimatch": "11.0.9"}},
+    "node_modules/vscode-languageclient/node_modules/minimatch": {"version": "11.0.9"},
+}}
+WITH_C8 = {**PACKAGE, "devDependencies": {**PACKAGE["devDependencies"], "c8": "12.0.0"}}
+
+
+def test_an_advisory_with_no_effects_is_traced_through_the_lockfile_to_the_tools():
+    found = report(vuln("cross-spawn", False, [], ("GHSA-new6", "high")))
+    failures, lines = npm_audit_gate.evaluate(found, WITH_C8, lock=LOCK)
+    assert failures == [] and lines[0].endswith("in cross-spawn, reaches c8 (gate: critical)")
+    # Without the lockfile it cannot be traced, so it is taken to ship, as before
+    failures, _ = npm_audit_gate.evaluate(found, WITH_C8)
+    assert len(failures) == 1
+
+
+def test_a_nested_package_is_traced_to_what_ships():
+    found = report(vuln("minimatch", False, [], ("GHSA-new7", "high")))
+    failures, lines = npm_audit_gate.evaluate(found, WITH_C8, lock=LOCK)
+    assert len(failures) == 1 and "reaches vscode-languageclient (gate: high)" in lines[0]
+

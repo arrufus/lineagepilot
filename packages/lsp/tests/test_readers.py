@@ -9,14 +9,16 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
 from lineagepilot_core.readers.registry import READERS
 
 from lineagepilot_lsp import worker
 from lineagepilot_lsp.project import read_project
-from lineagepilot_lsp.readers import ReaderRunner
-from lineagepilot_lsp.server import Options
+from lineagepilot_lsp.readers import ReaderRunner, ReaderStage
+from lineagepilot_lsp.server import LineagePilotServer, Options
 from lineagepilot_lsp.watch import ALL_READERS, Change, classify, watchers
 
 
@@ -169,6 +171,86 @@ class TestRunner:
             READERS["looker"], project, tmp_path, ["."], tmp_path / "out", lambda: None
         )
         assert "settings" not in runner.request_body(tmp_path / "scan.json")
+
+
+class RaisingReader(FakeReader):
+    """Its linker has a bug: it links part of the scan, then raises."""
+
+    tool = "raising"
+    files = "the raising files"
+
+    def __init__(self):
+        self.marked = []
+
+    def link(self, graph, scan):
+        graph.add_node(Node(id="raising:half", kind=NodeKind.TASK, name="half", tool="raising"))
+        raise KeyError("half")
+
+    def mark_not_analysed(self, graph, reason):
+        graph.nodes.pop("raising:half", None)
+        self.marked.append(reason)
+
+
+class RecordingReader(FakeReader):
+    tool = "recording"
+
+    def __init__(self):
+        self.linked = []
+
+    def link(self, graph, scan):
+        self.linked.append(graph)
+
+
+class TestLinking:
+    """LP-os6: a linker runs in the server, so one that raises costs its own reader only, never
+    the graph, which every other reader and dbt's own lineage share."""
+
+    def server(self, project, tmp_path, *readers):
+        server = LineagePilotServer()
+        server.project = project
+        server.index = SimpleNamespace(columns=None, indexing=False)
+        for reader in readers:
+            runner = ReaderRunner(reader, project, tmp_path, [], tmp_path / reader.tool, print)
+            runner.stage, runner.scan = ReaderStage.DONE, {"files": []}
+            server.readers[reader.tool] = runner
+        return server
+
+    async def test_a_link_that_raises_fails_only_its_own_reader(self, project, tmp_path):
+        broken, working = RaisingReader(), RecordingReader()
+        server = self.server(project, tmp_path, broken, working)
+        graph = MetadataGraph()
+        graph.add_node(Node(id="model.shop.orders", kind=NodeKind.MODEL, name="orders"))
+        server.link_readers(graph)
+        failed = server.readers["raising"]
+        assert failed.stage is ReaderStage.FAILED
+        assert failed.message == "linking them failed: KeyError"
+        assert failed.scan is None
+        assert broken.marked == ["the raising files could not be linked: KeyError"]
+        assert "raising:half" not in graph.nodes and "model.shop.orders" in graph.nodes
+        assert working.linked == [graph]
+        assert server.readers["recording"].stage is ReaderStage.DONE
+
+    async def test_a_moved_target_path_moves_every_readers_manifest(self, project, tmp_path):
+        """LP-m2b: each reader is sent its project's manifest, and dbt_project.yml can move it."""
+        server = self.server(project, tmp_path, READERS["airflow"], READERS["looker"])
+        server.index = SimpleNamespace(project=project, request=lambda: None)
+        server.spawn = lambda coroutine: coroutine.close()
+        (project.root / "dbt_project.yml").write_text("name: shop\ntarget-path: build\n")
+        server.reload_project()
+        for runner in server.readers.values():
+            sent = runner.request_body(tmp_path / "scan.json")["manifest"]
+            assert sent == str(project.root / "build" / "manifest.json")
+
+    def test_codelens_is_told_which_readers_have_not_read(self, project, tmp_path):
+        """LP-vd1: by tool name, sorted; a reader that has read is not named."""
+        server = self.server(
+            project, tmp_path, READERS["looker"], READERS["powerbi"], READERS["airflow"]
+        )
+        server.readers["powerbi"].stage = ReaderStage.SCANNING
+        server.readers["looker"].stage = ReaderStage.PENDING
+        assert server.unread_readers() == (["Looker", "Power BI"], [])
+        server.readers["looker"].stage = ReaderStage.FAILED
+        assert server.unread_readers() == (["Power BI"], ["Looker"])
 
 
 class TestWorker:

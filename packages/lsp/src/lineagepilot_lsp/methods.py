@@ -265,15 +265,20 @@ def pipelines(
 
 
 @_batched
-def consumers(ctx: GraphContext, params: protocol.ConsumersParams) -> dict[str, Any]:
-    """What reads some nodes directly, how, and where to open it (protocol 2)."""
+def consumers(
+    ctx: GraphContext, params: protocol.ConsumersParams, readers: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """What reads some nodes directly, how, and where to open it (protocol 2). With each reader
+    of consumers and how far it has got: one still reading, or that failed, has not said what
+    reads the nodes, so the view must not say nothing does (LP-vd1)."""
     for ref in params.nodes:
         if ref not in ctx.graph.nodes:
             raise unknown_node(ref)
     view = consumers_view(ctx.graph, params.nodes)
     for consumer in view["consumers"]:
         consumer["location"] = ctx.location(consumer["id"])
-    return view
+    of_consumers = {tool for tool, reader in READERS.items() if NodeKind.CONSUMER in reader.kinds}
+    return {"readers": [r for r in readers if r["tool"] in of_consumers], **view}
 
 
 def changed_files(

@@ -8,7 +8,7 @@ import { RestartPolicy } from '../../backoff';
 import { errorCode, isNotReady, parseNotification, ProtocolError, request } from '../../lineage';
 import { projectOf, projectsFrom } from '../../projects';
 import * as protocol from '../../protocol';
-import { age, describe as describeProject, readersKey, statusBar } from '../../status';
+import { age, describe as describeProject, readerDetail, readersKey, statusBar } from '../../status';
 import { which } from '../../which';
 
 const EXAMPLES = JSON.parse(fs.readFileSync(
@@ -132,6 +132,21 @@ suite('status bar', () => {
       'airflow:2:scanning,dagster:1:done');
     assert.equal(readersKey(status({ readers: undefined })), '');
     assert.equal(readersKey(undefined), '');
+  });
+
+  test('a reader still reading, or that failed, shows in the bar and in Show Status (LP-vd1)', () => {
+    const at = (tool: string, stage: protocol.ReaderStatus['stage'], message: string | null = null) =>
+      ({ tool, stage, generation: 1, message, summary: { ...AIRFLOW_READ, tool } });
+    const reading = status({ readers: [at('airflow', 'done'), at('powerbi', 'scanning'), at('looker', 'pending')] });
+    const bar = statusBar([{ root: '/w', status: reading }], now);
+    assert.equal(bar.text, '$(sync~spin) Lineage: 1,204 nodes · manifest 3 min old · reading Looker, Power BI');
+    assert.equal(bar.level, 'busy');
+    const failed = status({ readers: [at('powerbi', 'failed', 'reading them took longer than 120 s'), at('looker', 'scanning')] });
+    const warned = statusBar([{ root: '/w', status: failed }], now);
+    assert.equal(warned.text, '$(warning) Lineage: 1,204 nodes · manifest 3 min old · reading Looker · could not read Power BI');
+    assert.equal(warned.level, 'warning');
+    assert.equal(readerDetail(failed), ' · reading Looker · Power BI could not be read: reading them took longer than 120 s');
+    assert.equal(readerDetail(status()), '');
   });
 
   test('several projects add up, and the worst state shows', () => {

@@ -8,7 +8,7 @@ import type {
   Consumer, ConsumersResult, GraphNode, NodesForFileResult, Pipeline, PipelinesResult, PipelineTask, ReaderStatus,
 } from '../../protocol';
 import type { ProjectServer } from '../../server';
-import { ConsumersTree } from '../../views/consumersTree';
+import { ConsumersTree, itemsOf } from '../../views/consumersTree';
 import { PipelinesTree, type ToolItem } from '../../views/pipelinesTree';
 
 const FILE = vscode.Uri.file('/w/shop/models/orders.sql');
@@ -182,7 +182,7 @@ suite('Consumers view', () => {
   test("what reads the file's dbt nodes, by tool, and how", async () => {
     const { server, asked } = fakeServer({
       nodes: [graphNode(ORDERS), graphNode('model.shop.items'), graphNode('airflow:d.t', { kind: 'task', tool: 'airflow' })],
-      consumers: { consumers: [view, metric] },
+      consumers: { readers: [], consumers: [view, metric] },
     });
     const tree = new ConsumersTree(() => server);
     await tree.showFile(FILE);
@@ -208,8 +208,25 @@ suite('Consumers view', () => {
     assert.match((tree.getTreeItem(revenue).tooltip as vscode.MarkdownString).value, /dbt semantic layer/);
   });
 
+  test('a reader still reading, or that failed, is named, so nothing found is not taken for nothing (LP-vd1)', async () => {
+    const looker = reader('looker', { stage: 'scanning' });
+    const powerbi = reader('powerbi', { stage: 'failed', message: 'reading them took longer than 120 s' });
+    const lightdash = reader('lightdash', { stage: 'pending' });
+    const labels = (items: ReturnType<typeof itemsOf>) => items.map((item) => new ConsumersTree(() => undefined).getTreeItem(item).label);
+    assert.deepEqual(labels(itemsOf([], [powerbi, looker, lightdash, reader('airflow')])), [
+      'Still being read: Lightdash, Looker',
+      'Power BI could not be read: reading them took longer than 120 s',
+    ]);
+    assert.deepEqual(labels(itemsOf([view], [looker])), ['Looker', 'Still being read: Looker']);
+    assert.deepEqual(labels(itemsOf([], [reader('looker'), reader('powerbi')])), ['Nothing outside dbt is known to read this.']);
+    const scanning = fakeServer({ nodes: [graphNode(ORDERS)], consumers: { readers: [looker], consumers: [] } });
+    const tree = new ConsumersTree(() => scanning.server);
+    await tree.showFile(FILE);
+    assert.equal(tree.getTreeItem(tree.items[0]).label, 'Still being read: Looker');
+  });
+
   test('nothing reads it, no dbt node in the file, no project, and a failure', async () => {
-    const nobody = fakeServer({ nodes: [graphNode(ORDERS)], consumers: { consumers: [] } });
+    const nobody = fakeServer({ nodes: [graphNode(ORDERS)], consumers: { readers: [], consumers: [] } });
     const tree = new ConsumersTree(() => nobody.server);
     await tree.showFile(FILE);
     assert.equal(tree.getTreeItem(tree.items[0]).label, 'Nothing outside dbt is known to read this.');

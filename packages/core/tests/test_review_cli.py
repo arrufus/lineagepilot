@@ -279,6 +279,18 @@ class TestAirflowInTheCommands:
         assert code == EXIT_OK and "#### Airflow\n\nNot analysed: --no-airflow was given." in text
         assert "`daily_marts`" not in text
 
+    def test_no_airflow_still_says_what_the_annotation_file_could_not_use(self, repo):
+        """LP-gi7: its consumers are read all the same, and so are its problems."""
+        apply_rename(repo)
+        (repo / ".lineagepilot").mkdir(exist_ok=True)
+        (repo / ".lineagepilot" / "lineage.yml").write_text("consumers: 7\n")
+        code, text = run("--project-dir", str(repo), "--base", "main", "--no-airflow")
+        assert code == EXIT_OK
+        airflow = text[text.index("#### Airflow") :]
+        airflow = airflow[: airflow.index("\n###", 1)]
+        assert "Not analysed: --no-airflow was given." in airflow
+        assert "Problems:" in airflow and "- consumers is not a list; ignored" in airflow
+
     def test_dag_folders_and_the_workspace_can_be_named(self, repo):
         apply_rename(repo)
         args = ("--project-dir", str(repo), "--base", "main", "--workspace", str(repo))
