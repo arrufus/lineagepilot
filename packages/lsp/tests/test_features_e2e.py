@@ -19,10 +19,18 @@ async def ready(start, **kwargs):
     return client, status
 
 
-async def lenses(client, path) -> list[types.CodeLens]:
-    return await client.text_document_code_lens_async(
-        types.CodeLensParams(text_document=types.TextDocumentIdentifier(uri=path.as_uri()))
-    )
+async def lenses(client, path, timeout: float = 30.0) -> list[types.CodeLens]:
+    """The file's CodeLens once every reader has read. Until then a title names the readers still
+    reading (LP-vd1), and these tests check the final counts."""
+    deadline = time.monotonic() + timeout
+    while True:
+        found = await client.text_document_code_lens_async(
+            types.CodeLensParams(text_document=types.TextDocumentIdentifier(uri=path.as_uri()))
+        )
+        titles = [lens.command.title for lens in found if lens.command]
+        if not any("still reading" in title for title in titles) or time.monotonic() > deadline:
+            return found
+        await asyncio.sleep(0.1)
 
 
 def open_document(client, path, text: str | None = None) -> None:

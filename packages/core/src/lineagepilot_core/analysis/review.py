@@ -103,6 +103,8 @@ COMPUTING_NOTE = (
     "This review updates when it finishes."
 )
 COLUMNS_OFF_NOTE = "Column lineage is turned off, so impact is at model level throughout."
+# dbt_project.yml's problems shown as notes: one is usually the cause of the rest
+MAX_PROJECT_NOTES = 5
 STALE = "its file changed after the manifest was written; run dbt compile to compare its columns"
 
 
@@ -241,7 +243,8 @@ def review_changes(
     by_column = _impact_of(graph, column_targets, status_of)
     by_node = _impact_of(graph, node_targets, status_of)
     impacted = _merge_impact(graph, by_column, by_node, set(touched), bool(column_targets))
-    impacted = _one_row(graph, impacted)
+    also_owned: list[tuple[str, str]] = []
+    impacted = _one_row(graph, impacted, also_owned)
     unknowns += [
         _unknown(u.subject, u.reference, u.reason) for u in _all_unknowns(by_column, by_node)
     ]
@@ -258,14 +261,14 @@ def review_changes(
         "summary": _summary(files, changed_nodes, impacted, unknowns),
         "changedNodes": changed_nodes,
         "impacted": impacted,
-        "owners": _owners(impacted),
+        "owners": _owners(impacted, also_owned),
         "airflow": summary_json(graph.airflow),
         "pipelines": reader_summaries(graph, PIPELINE_KINDS),
         "consumers": reader_summaries(graph, {NodeKind.CONSUMER}),
         "unknowns": _deduplicated(unknowns),
         "otherFiles": other_files,
         "outsideProject": outside_project,
-        "notes": _notes(baselines_used, column_stage),
+        "notes": _notes(baselines_used, column_stage, project),
     }
     result["summary"]["unknowns"] = len(result["unknowns"])
     result["markdown"] = render_markdown(result)
@@ -594,11 +597,20 @@ def _impacted_json(
 MAX_SAME_AS = 50
 
 
-def _one_row(graph: MetadataGraph, impacted: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _one_row(
+    graph: MetadataGraph,
+    impacted: list[dict[str, Any]],
+    also_owned: list[tuple[str, str]] | None = None,
+) -> list[dict[str, Any]]:
     """A dbt exposure and the dashboard, chart or page it names that a BI reader found are one
     row (task 9.8, ``readers.exposures``): the reader's, which says which fields it reads, with the
     exposure in its ``sameAs`` and the exposure's owner if it has none. An exposure whose consumer
-    the change does not reach keeps its row, with the consumer in its ``sameAs``."""
+    the change does not reach keeps its row, with the consumer in its ``sameAs``.
+
+    Nothing is lost (LP-t6n): an exposure the consumer's ``sameAs`` has no room for keeps its own
+    row, and the owner of an exposure folded into a row with an owner of its own is added to
+    ``also_owned``, with the row, for the owners' table.
+    """
     pairs = match_exposures(graph)
     if not pairs:
         return impacted
@@ -606,11 +618,14 @@ def _one_row(graph: MetadataGraph, impacted: list[dict[str, Any]]) -> list[dict[
     folded: set[str] = set()
     for exposure, consumer in sorted(pairs.items()):
         exposure_row, consumer_row = rows.get(exposure), rows.get(consumer)
-        if consumer_row is not None:
+        if consumer_row is not None and len(consumer_row["sameAs"]) < MAX_SAME_AS:
             node = graph.nodes[exposure]
-            if len(consumer_row["sameAs"]) < MAX_SAME_AS:
-                consumer_row["sameAs"].append(_same_as(node))
-            consumer_row["owner"] = consumer_row["owner"] or clip(node.owner or node.group)
+            consumer_row["sameAs"].append(_same_as(node))
+            owner = clip(node.owner or node.group)
+            if not consumer_row["owner"]:
+                consumer_row["owner"] = owner
+            elif owner and owner != consumer_row["owner"] and also_owned is not None:
+                also_owned.append((owner, consumer))
             if exposure_row is not None:
                 folded.add(exposure)
         elif exposure_row is not None:
@@ -734,11 +749,16 @@ def _summary(
     }
 
 
-def _owners(impacted: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Impacted nodes by owner, named owners first; nobody's nodes are listed, not lost."""
-    by_owner: dict[str | None, list[str]] = {}
+def _owners(
+    impacted: list[dict[str, Any]], also_owned: Iterable[tuple[str, str]] = ()
+) -> list[dict[str, Any]]:
+    """Impacted nodes by owner, named owners first; nobody's nodes are listed, not lost. A row
+    is also listed under each owner in ``also_owned``: an exposure's, folded into it."""
+    by_owner: dict[str | None, set[str]] = {}
     for node in impacted:
-        by_owner.setdefault(node["owner"], []).append(node["id"])
+        by_owner.setdefault(node["owner"], set()).add(node["id"])
+    for owner, node_id in also_owned:
+        by_owner.setdefault(owner, set()).add(node_id)
     named = sorted(owner for owner in by_owner if owner is not None)
     order: list[str | None] = [*named, *([None] if None in by_owner else [])]
     return [{"owner": owner, "nodes": sorted(by_owner[owner])} for owner in order]
@@ -755,7 +775,9 @@ def _baseline_json(baseline: ManifestBaseline | None) -> dict[str, Any] | None:
     }
 
 
-def _notes(baselines_used: set[str], column_stage: str) -> list[str]:
+def _notes(
+    baselines_used: set[str], column_stage: str, project: DbtProject | None = None
+) -> list[str]:
     notes = []
     if "catalog" in baselines_used:
         notes.append(CATALOG_NOTE)
@@ -763,4 +785,10 @@ def _notes(baselines_used: set[str], column_stage: str) -> list[str]:
         notes.append(COMPUTING_NOTE)
     elif column_stage == "off":
         notes.append(COLUMNS_OFF_NOTE)
+    # What dbt_project.yml could not give, and the default used instead, changes what the review
+    # can follow: a templated macro-paths makes a changed macro an "other file" (LP-gi7). Never
+    # with the project's folder, which is this machine's, not the pull request's.
+    for problem in (project.problems if project is not None else ())[:MAX_PROJECT_NOTES]:
+        problem = problem.replace(str(project.root), "the project's folder")
+        notes.append(clip(problem if PROJECT_FILE in problem else f"{PROJECT_FILE}: {problem}"))
     return notes

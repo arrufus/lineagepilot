@@ -35,6 +35,7 @@ from lineagepilot_core.analysis.review import baseline_inputs
 from lineagepilot_core.graph.model import AIRFLOW, MetadataGraph
 from lineagepilot_core.readers.airflow.view import summary_json
 from lineagepilot_core.readers.registry import READERS
+from lineagepilot_core.readers.tools import tool_label
 from lineagepilot_core.rules import (
     Evaluation,
     RulePack,
@@ -70,6 +71,8 @@ from lineagepilot_lsp.watch import (
 )
 
 logger = logging.getLogger(__name__)
+# The ID of the server's one registration of file watchers with the client
+WATCH_REGISTRATION = "lineagepilot-watch"
 
 # The lineage/* protocol versions this server speaks (design section 9). It builds every answer in
 # the newest, and ``legacy`` turns it into protocol 1 for a client that negotiated that.
@@ -183,6 +186,7 @@ class LineagePilotServer(LanguageServer):
         self._background: set[asyncio.Task[Any]] = set()
         # The last baseline manifest read, by what it was read for
         self._baseline: tuple[Any, ManifestBaseline] | None = None
+        self._watching = False  # whether the client holds this server's file watchers
 
     # Lifecycle
 
@@ -268,11 +272,24 @@ class LineagePilotServer(LanguageServer):
         options = types.DidChangeWatchedFilesRegistrationOptions(
             watchers=watchers(self.project, self.workspace_root, self.options.reader_paths)
         )
+        if self._watching:
+            # The client keeps a registration until it is taken back: registering again under
+            # the same ID would leave the old watchers running beside the new (LP-m2b)
+            await self.client_unregister_capability_async(
+                types.UnregistrationParams(
+                    unregisterations=[
+                        types.Unregistration(
+                            id=WATCH_REGISTRATION, method=types.WORKSPACE_DID_CHANGE_WATCHED_FILES
+                        )
+                    ]
+                )
+            )
+        self._watching = True
         await self.client_register_capability_async(
             types.RegistrationParams(
                 registrations=[
                     types.Registration(
-                        id="lineagepilot-watch",
+                        id=WATCH_REGISTRATION,
                         method=types.WORKSPACE_DID_CHANGE_WATCHED_FILES,
                         register_options=options,
                     )
@@ -311,6 +328,9 @@ class LineagePilotServer(LanguageServer):
             self.project.source_paths,
         )
         self.project = self.index.project = project
+        # Each reader is sent its project's manifest path: a moved target path moves it (LP-m2b)
+        for runner in self.readers.values():
+            runner.project = project
         if moved:
             self.spawn(self.register_watchers())
             self.index.request()
@@ -366,9 +386,23 @@ class LineagePilotServer(LanguageServer):
                 runner.start(key)
 
     def apply_scan(self, runner: ReaderRunner, graph: MetadataGraph) -> None:
-        """Link the scan, and let it go unless the full graph of this manifest is still to come."""
+        """Link the scan, and let it go unless the full graph of this manifest is still to come.
+
+        A linker runs in this process, so its failure must cost its own reader only: not the
+        graph, which every other reader and dbt's own lineage share (LP-os6).
+        """
         assert runner.scan is not None and self.index is not None
-        runner.reader.link(graph, runner.scan)
+        try:
+            runner.reader.link(graph, runner.scan)
+        except Exception as e:
+            logger.exception("%s could not be linked", runner.reader.files.capitalize())
+            runner.fail(f"linking them failed: {type(e).__name__}")
+            reason = f"{runner.reader.files} could not be linked: {type(e).__name__}"
+            try:
+                runner.reader.mark_not_analysed(graph, reason)  # takes out what it linked
+            except Exception:
+                logger.exception("%s could not be taken out", runner.reader.files.capitalize())
+            return
         if self.index.columns is not ColumnStage.COMPUTING and not self.index.indexing:
             runner.release()
 
@@ -443,10 +477,15 @@ class LineagePilotServer(LanguageServer):
     def load_rules(self) -> None:
         """The workspace's rule pack, in a trusted workspace only (design section 10)."""
         path = self.rules_path()
-        if not self.options.trusted or not path.is_file():
+        # lexists, not is_file: is_file follows a link to wherever it leads before the pack's
+        # own checks refuse it
+        if not self.options.trusted or not os.path.lexists(path):
             self.rule_pack = None
             return
-        self.rule_pack = load_rule_pack(path, {rule.id for rule in builtin_rules()})
+        assert self.project is not None
+        self.rule_pack = load_rule_pack(
+            path, {rule.id for rule in builtin_rules()}, root=self.project.root
+        )
         for problem in self.rule_pack.problems:
             self.log(f"Rule pack: {problem}", types.MessageType.Warning)
 
@@ -571,6 +610,21 @@ class LineagePilotServer(LanguageServer):
     def reader_stage(self, tool: str) -> str:
         runner = self.readers.get(tool)
         return runner.stage.value if runner else ReaderStage.PENDING.value
+
+    def unread_readers(self) -> tuple[list[str], list[str]]:
+        """The tools whose readers are still reading, and those whose readers failed, by name.
+        Until they have read, what CodeLens counts downstream may be short (LP-vd1)."""
+        reading = [
+            tool_label(tool)
+            for tool, runner in self.readers.items()
+            if runner.stage in (ReaderStage.PENDING, ReaderStage.SCANNING)
+        ]
+        failed = [
+            tool_label(tool)
+            for tool, runner in self.readers.items()
+            if runner.stage is ReaderStage.FAILED
+        ]
+        return sorted(reading), sorted(failed)
 
     def reader_statuses(self) -> list[dict[str, Any]]:
         """Every reader: whether it is reading, why it failed if it did, and what it found in the
@@ -808,7 +862,7 @@ def create_server() -> LineagePilotServer:
         found = _document(ls, params.text_document.uri)
         if ls.context is None or found is None:
             return []
-        return features.code_lenses(ls.context, *found)
+        return features.code_lenses(ls.context, *found, *ls.unread_readers())
 
     @server.feature(types.TEXT_DOCUMENT_HOVER)
     def on_hover(ls: LineagePilotServer, params: types.HoverParams) -> Any:
@@ -867,7 +921,7 @@ def create_server() -> LineagePilotServer:
     @server.feature("lineage/consumers")
     def on_consumers(ls: LineagePilotServer, params: Any) -> dict[str, Any]:
         checked = _params(ls, "lineage/consumers", protocol.ConsumersParams, params)
-        return methods.consumers(ls.ready_context(), checked)
+        return methods.consumers(ls.ready_context(), checked, ls.reader_statuses())
 
     @server.feature("lineage/nodesForFile")
     def on_nodes_for_file(ls: LineagePilotServer, params: Any) -> dict[str, Any]:

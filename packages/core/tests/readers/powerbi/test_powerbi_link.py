@@ -28,6 +28,8 @@ from lineagepilot_core.graph.model import (
     Origin,
     ReaderSummary,
 )
+from lineagepilot_core.readers.airflow.link import OTHER_READERS, link_airflow
+from lineagepilot_core.readers.airflow.scan import scan_airflow
 from lineagepilot_core.readers.powerbi.link import (
     link_powerbi,
     mark_not_analysed,
@@ -35,6 +37,7 @@ from lineagepilot_core.readers.powerbi.link import (
     unlink_powerbi,
 )
 from lineagepilot_core.readers.powerbi.scan import scan_powerbi
+from lineagepilot_core.readers.registry import READERS
 
 MODEL = "powerbi:model.Shop"
 PAGES = ("powerbi:page.Shop/6c1a3e9b2d4f8a7c5e01", "powerbi:page.Shop/9d4e2b7a1c3f5e8b6a02")
@@ -319,6 +322,30 @@ class TestUnknowns:
         assert not graph.unresolved  # the declaration answers the reader's unknowns
         assert graph.nodes["powerbi:model.Finance"].subkind == "semantic_model"
         assert summary.analysed and summary.reason is None
+
+
+class TestBesideAirflow:
+    """LP-otc: the Airflow linker removes the annotation file's unknowns that are its own. Power
+    BI's, about a declared consumer, are not, whichever reader links last."""
+
+    def test_the_airflow_linker_keeps_power_bis_annotation_unknowns(self, tmp_path):
+        write_model(tmp_path, {"R": table("R", column("A"), partition("R", PARTIAL))})
+        (tmp_path / ".lineagepilot").mkdir()
+        (tmp_path / ".lineagepilot" / "lineage.yml").write_text(
+            "consumers:\n  - id: powerbi:table.Shop/Gone\n    name: Gone\n    tool: powerbi\n"
+            "    consumes: [model.shop.not_a_model]\n",
+            encoding="utf-8",
+        )
+        graph, _ = linked(tmp_path)
+        before = sorted(u.subject for u in graph.unresolved if u.subject.startswith("powerbi:"))
+        assert "powerbi:table.Shop/Gone" in before
+        link_airflow(graph, scan_airflow(tmp_path, tmp_path, ["dags"]))
+        after = sorted(u.subject for u in graph.unresolved if u.subject.startswith("powerbi:"))
+        assert after == before
+
+    def test_every_other_reader_is_named(self):
+        others = {f"{tool}:" for tool in READERS if tool != "airflow"}
+        assert others <= set(OTHER_READERS)
 
 
 class TestSummary:

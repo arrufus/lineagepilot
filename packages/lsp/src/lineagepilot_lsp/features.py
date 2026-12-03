@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -78,14 +78,33 @@ def _range(span: Span | None, line: int = 0) -> dict[str, Any]:
 # CodeLens
 
 
-def lens_title(counts: Mapping[tuple[str, str | None], int], pii: bool) -> str:
-    """``counts`` by kind and tool, as ``Impact.counts_by_tool`` gives them."""
+def lens_title(
+    counts: Mapping[tuple[str, str | None], int],
+    pii: bool,
+    reading: Sequence[str] = (),
+    failed: Sequence[str] = (),
+) -> str:
+    """``counts`` by kind and tool, as ``Impact.counts_by_tool`` gives them. ``reading`` and
+    ``failed`` name the tools whose readers have not read yet, or could not: until they have,
+    the count may be short, and "nothing downstream" may not be true (LP-vd1)."""
     parts = counted(counts)
     title = "↓ " + " · ".join(parts) if parts else "↓ nothing downstream"
-    return f"{title} · PII" if pii else title
+    if pii:
+        title += " · PII"
+    if reading:
+        title += " · still reading " + ", ".join(reading)
+    if failed:
+        title += " · could not read " + ", ".join(failed)
+    return title
 
 
-def code_lenses(ctx: GraphContext, path: Path, text: str) -> list[dict[str, Any]]:
+def code_lenses(
+    ctx: GraphContext,
+    path: Path,
+    text: str,
+    reading: Sequence[str] = (),
+    failed: Sequence[str] = (),
+) -> list[dict[str, Any]]:
     # dbt's nodes, and the semantic layer's in its YAML (task 7.8)
     nodes = [n for n in ctx.nodes_for_file(path) if n.kind in LENS_KINDS or n.tool == SEMANTIC_TOOL]
     if not nodes:
@@ -105,7 +124,9 @@ def code_lenses(ctx: GraphContext, path: Path, text: str) -> list[dict[str, Any]
             {
                 "range": {"start": position, "end": position},
                 "command": {
-                    "title": lens_title(ctx.downstream_counts(node.id), ctx.has_pii(node.id)),
+                    "title": lens_title(
+                        ctx.downstream_counts(node.id), ctx.has_pii(node.id), reading, failed
+                    ),
                     "command": SHOW_IMPACT_COMMAND,
                     # The project root tells the extension which server to ask
                     "arguments": [node.id, str(ctx.project.root)],

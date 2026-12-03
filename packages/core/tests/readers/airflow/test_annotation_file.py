@@ -98,6 +98,26 @@ class TestWhichFile:
         assert "airflow:loader.from_airflow" not in graph.nodes
         assert IGNORED in graph.airflow.problems
 
+    def test_tasks_for_a_tool_that_runs_no_pipelines_are_said_to_be_ignored(self, project):
+        """LP-gi7: Looker's reader reads no pipelines, so its tasks were dropped without a word."""
+        write(
+            project,
+            LINEAGE,
+            """\
+            pipelines:
+              - pipeline_id: dashboards
+                tool: looker
+                tasks:
+                  - task_id: refresh
+                    consumes: [model.impact_shop.orders]
+            """,
+        )
+        graph, _ = scanned(project)
+        assert (
+            "1 task with tool looker: Looker runs no pipelines; declare what it reads under "
+            "consumers; ignored"
+        ) in graph.airflow.problems
+
     def test_a_lineage_yml_that_cannot_be_read_does_not_fall_back(self, project):
         write(project, LINEAGE, "pipelines: [\n")
         write(project, AIRFLOW, declares("from_airflow", REVENUE))

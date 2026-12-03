@@ -68,10 +68,14 @@ suite('LineagePilot features', () => {
     assert.equal(item.command?.command, 'lineagePilot.openNode');
     const [read] = consumersTree.getChildren(consumer);
     assert.equal(consumersTree.getTreeItem(read).description, 'customer_id, order_id, order_total, ordered_at · declared');
-    // Nothing reads a staging model from outside dbt
+    // Nothing reads a staging model from outside dbt, once every reader of consumers has read
+    // (before, the view names those still reading: LP-vd1)
     await showInViews(uri('models', 'staging', 'stg_orders.sql'), consumersTree);
-    const [message] = await until('the message for a model', 30_000,
-      () => (consumersTree.items[0]?.type === 'message' ? consumersTree.items : undefined));
+    const nothing = 'Nothing outside dbt is known to read this.';
+    const [message] = await until('the message for a model', 30_000, () => {
+      const [first] = consumersTree.items;
+      return first?.type === 'message' && consumersTree.getTreeItem(first).label === nothing ? consumersTree.items : undefined;
+    });
     assert.equal(consumersTree.getTreeItem(message).label, 'Nothing outside dbt is known to read this.');
     await showInViews(undefined, consumersTree);
     await until('the welcome for no file', 30_000, () => consumersTree.items.length === 0);

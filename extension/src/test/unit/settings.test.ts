@@ -10,6 +10,15 @@ const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION, 'package.json')
 const properties = manifest.contributes.configuration.properties;
 
 suite('reader settings', () => {
+  test('the DAG folders are per folder, and bounded as every reader\'s are (LP-33j)', () => {
+    const paths = properties['lineagePilot.airflow.dagFolders'];
+    assert.deepEqual(paths.default, ['**/dags']);
+    assert.equal(paths.scope, 'resource');
+    assert.equal(paths.items.type, 'string');
+    assert.equal(paths.items.maxLength, 200);
+    assert.equal(paths.maxItems, 50);
+  });
+
   test('the Dagster paths are the whole workspace by default, per folder, and bounded', () => {
     const paths = properties['lineagePilot.dagster.paths'];
     assert.deepEqual(paths.default, ['.']);

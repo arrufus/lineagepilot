@@ -7,7 +7,8 @@ How a version of the extension reaches users (task 6.2, LP-7er.2). Releases are 
 - [`arrufus/lineagepilot`](https://github.com/arrufus/lineagepilot) is public. A release reaches it as one commit that carries the private tree, never its history, and is tagged there ([Copying the private line](#copying-the-private-line)).
 
 **Releases.** Since Gate G1, which passed on 13 November 2026, a release goes to the VS Code Marketplace and Open VSX as well as to GitHub releases.
-- **0.4.0**, released on 22 November 2026, is the latest. It added Dagster, and is the first not marked Preview.
+- **0.5.0**, released on 30 November 2026, is the latest. It added consumers in Looker, Lightdash and Power BI.
+- **0.4.0**, released on 22 November 2026, added Dagster, and was the first not marked Preview.
 - **0.3.0**, released on 18 November 2026, was the first copied from the private line, and the first published to the Marketplace with Trusted Publishing.
 - **0.2.0**, on both registries since 15 November 2026, was the first public release ([Before the first public release](#before-the-first-public-release-after-gate-g1)).
 - **0.1.1** was the closed beta's. Then a release was only a `.vsix` attached to a GitHub release, in what is now the private repository, where it still is ([beta.md](beta.md)).

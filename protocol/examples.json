@@ -59,7 +59,7 @@
       ] }
     ], "unknowns": [] } },
     { "type": "ConsumersParams", "value": { "nodes": ["model.shop.orders"] } },
-    { "type": "ConsumersResult", "value": { "consumers": [
+    { "type": "ConsumersResult", "value": { "readers": [{ "tool": "looker", "stage": "scanning", "generation": 1, "message": null, "summary": { "tool": "looker", "analysed": false, "reason": "the LookML files are still being read", "paths": ["."], "files": 0, "pipelines": 0, "tasks": 0, "consumers": 0, "links": 0, "unknowns": 0, "opaqueTasks": 0, "unlinked": 0, "problems": [] } }], "consumers": [
       { "id": "tableau:finance/gl", "tool": "tableau", "subkind": null, "name": "finance/gl", "owner": "finance", "location": null, "reads": [
         { "node": "model.shop.orders", "columns": ["amount"], "confidence": "declared", "origins": ["annotation"] }
       ] }

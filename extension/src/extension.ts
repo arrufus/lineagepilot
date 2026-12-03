@@ -17,7 +17,7 @@ import { ReviewPanel } from './reviewPanel';
 import { applySampleChange, type ApplyOutcome, copySample, isSample } from './sample';
 import type { ProjectServer } from './server';
 import { restartsServers } from './settings';
-import { readersKey, statusBar } from './status';
+import { readerDetail, readersKey, statusBar } from './status';
 import { ConsumersTree } from './views/consumersTree';
 import { LineageTree, NodeItem } from './views/lineageTree';
 import { PipelinesTree } from './views/pipelinesTree';
@@ -335,6 +335,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
         detail: server.status
           ? `${server.status.counts?.nodes ?? 0} nodes · Python ${server.status.server.python} · `
             + `rules ${server.status.rules.restricted ? 'built-in only (Restricted Mode)' : 'built-in and pack'}`
+            + readerDetail(server.status)
           : server.project.root,
       }));
       await vscode.window.showQuickPick(

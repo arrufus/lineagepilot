@@ -144,6 +144,45 @@ def read_capped(path: str, cap: int, root: str) -> bytes | None:
     return None if len(data) > st.st_size else data  # it grew while it was read
 
 
+# Why ``read_small`` read nothing
+MISSING = "missing"
+OUTSIDE = "outside"  # the path, or a link on the way, leads out of the root
+NOT_REGULAR = "not regular"  # a FIFO, a device, a folder
+TOO_LARGE = "too large"
+UNREADABLE = "unreadable"
+
+
+def read_small(path: str, cap: int, root: str) -> tuple[bytes | None, str | None]:
+    """A file the workspace names, read as ``read_capped`` reads it, or why it was not read.
+
+    ``path`` and ``root`` are absolute and spelled alike: both as the editor gave them, say.
+    ``root`` is trusted, and resolved here, so a root under a symlink (macOS's ``/var``) is fine.
+    ``path`` is placed under it as a string first, so nothing outside is touched.
+    """
+    base = os.path.realpath(root)
+    try:
+        relative = os.path.relpath(os.path.abspath(path), os.path.abspath(root))
+    except ValueError:  # on another drive
+        return None, OUTSIDE
+    if relative == os.pardir or relative.startswith(os.pardir + os.sep) or os.path.isabs(relative):
+        return None, OUTSIDE
+    real = resolve_inside(os.path.join(base, relative), base)
+    if real is None:
+        return None, OUTSIDE
+    try:
+        st = os.stat(real)  # inside the root with its links resolved, so safe to touch
+    except FileNotFoundError:
+        return None, MISSING
+    except (OSError, ValueError):
+        return None, UNREADABLE
+    if not stat.S_ISREG(st.st_mode):
+        return None, NOT_REGULAR
+    if st.st_size > cap:
+        return None, TOO_LARGE
+    data = read_capped(real, cap, base)
+    return (data, None) if data is not None else (None, UNREADABLE)
+
+
 def walk_inside(top: str, root: str) -> Iterator[tuple[str, list[str], list[str]]]:
     """``os.walk(top)``, never going into a folder that leads out of ``root``. On POSIX os.walk
     does not follow a link to a folder, but on Windows it goes into a directory junction. A

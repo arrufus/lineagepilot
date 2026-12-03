@@ -47,6 +47,7 @@ ROW_LIMITS = (100, 50, 25, 10, 5, 2, 1, 0)
 NAME_LIMIT = 120
 TEXT_LIMIT = 300
 CELL_TEXT_LIMIT = 120  # the Unknowns section has the whole reason
+PROBLEMS_SHOWN = 5  # of a reader's problems, in its part
 SHORT_COMMIT = 12
 
 _KIND_WORDS = {kind: (one, many) for kind, one, many in KIND_WORDS}
@@ -306,7 +307,20 @@ def _not_analysed(name: str, summary: dict[str, Any] | None, files: str) -> list
     if summary is None or summary["analysed"]:
         return None
     reason = _sentence(_plain(summary["reason"] or f"the {files}s were not read"))
-    return [f"#### {name}", "", f"Not analysed: {reason}", ""]
+    return [f"#### {name}", "", f"Not analysed: {reason}", "", *_problems(summary)]
+
+
+def _problems(summary: dict[str, Any] | None) -> list[str]:
+    """What a reader could not use, which no unknown says: an annotation entry it ignored, a
+    file it could not parse (LP-gi7). The first few: one is usually the cause of the rest."""
+    problems = (summary or {}).get("problems") or []
+    if not problems:
+        return []
+    lines = ["Problems:", ""]
+    lines += [f"- {_plain(problem, CELL_TEXT_LIMIT)}" for problem in problems[:PROBLEMS_SHOWN]]
+    if len(problems) > PROBLEMS_SHOWN:
+        lines.append(f"- and {len(problems) - PROBLEMS_SHOWN} more")
+    return [*lines, ""]
 
 
 def _pipelines(review: dict[str, Any]) -> list[_Part]:
@@ -356,7 +370,7 @@ def _pipeline_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[s
                 "",
                 f"{tasks} could not be read and do not mention dbt, so they are not listed.",
             ]
-        return [title, *rows, ""]
+        return [title, *rows, "", *_problems(summary)]
 
     return _Part(lines)
 
@@ -481,7 +495,7 @@ def _consumer_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[s
         unlinked = summary.get("unlinked", 0) if summary is not None else 0
         if unlinked:
             found += [_unlinked(unlinked), ""]
-        return found
+        return [*found, *_problems(summary)]
 
     return _Part(lines)
 

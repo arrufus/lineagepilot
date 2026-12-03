@@ -592,12 +592,13 @@
       "additionalProperties": false
     },
     "ConsumersResult": {
-      "description": "Protocol 2. What reads some nodes, directly, and how (the Consumers view).",
+      "description": "Protocol 2. What reads some nodes, directly, and how (the Consumers view), with each reader of consumers, so that one still reading or failed is not taken to mean that nothing reads them.",
       "type": "object",
       "properties": {
+        "readers": { "type": "array", "items": { "$ref": "#/$defs/ReaderStatus" } },
         "consumers": { "type": "array", "items": { "$ref": "#/$defs/Consumer" } }
       },
-      "required": ["consumers"],
+      "required": ["readers", "consumers"],
       "additionalProperties": false
     },
     "AirflowSummary": {

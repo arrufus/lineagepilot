@@ -236,6 +236,8 @@ def _drift(name: str, project_dir: str, manifest: Manifest) -> list[str]:
                 path = os.path.relpath(os.path.join(dirpath, file), project_dir)
                 on_disk.add(to_posix(path))
     in_manifest = {n.original_file_path for n in manifest.of_type("model") if not n.external}
+    # The review shows these (LP-gi7), where ".: the manifest..." would read as a typo
+    name = "the dbt project" if name == "." else name
     notes = []
     if on_disk - in_manifest:
         notes.append(

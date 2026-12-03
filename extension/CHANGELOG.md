@@ -2,6 +2,30 @@
 
 The versions of LineagePilot, newest first. Each release's entry is its release notes.
 
+## 0.5.1
+
+Fixes for what 0.5.0 shipped. There is nothing new to set up.
+
+- **A repository could stop the language server.** A `dbt_project.yml` or `.lineagepilot/rules.yml` that was a link to a FIFO blocked it for ever, and a link to a device read without end, in Restricted Mode too. Both files are now read only when they are regular files inside the project.
+- **One tool's failure no longer takes the others with it.** An error while linking one reader's files dropped all lineage, with "the indexer could not run". Now that reader alone is marked as failed, and **Show Status** says why.
+- **A reader still reading, or that failed, is named, not taken for "nothing".**
+  - CodeLens says "still reading Looker" or "could not read Power BI", where it said "nothing downstream".
+  - The **Consumers** view names the readers still reading, and each that failed, where it said nothing reads the file.
+  - The status bar and **Show Status** show them too.
+- **What a reader could not use is in the review.** Each tool's part of **Review Changes** lists its reader's problems, such as an annotation entry it ignored or a manifest that may be stale. `dbt_project.yml`'s problems are among the review's notes. A pipeline that `.lineagepilot/lineage.yml` declares for a tool that runs no pipelines, such as Looker, is said to be ignored.
+- **Power BI's unknowns from `.lineagepilot/lineage.yml` stay.** When the Airflow reader read its files again, it removed them, so the review page and `lineagepilot review` could disagree.
+- **A moved `target-path`** in `dbt_project.yml` is followed by every reader, and the file watchers are no longer registered twice.
+- **`lineagePilot.airflow.dagFolders`** is bounded as the other readers' folders are: at most 50 folders of 200 characters. With `.`, DAG files anywhere in the workspace are watched.
+- **`acknowledged` answers what the Lightdash reader finds** in charts and in dbt's `meta`, as it does for the other readers.
+- **A dbt exposure folded into a dashboard's row is never lost.** Past 50 on one row it keeps its own row, and its owner stays in the Owners table.
+- **A DAG file that cannot be read** is listed under Airflow among the unknowns, not under dbt.
+- **Dependencies:** the language client uses minimatch 11.0.9, which has neither of minimatch's two advisories.
+
+**If you read LineagePilot's output in a script:**
+- `lineage/consumers` answers with `readers`: each reader of consumers, and how far it has got.
+- An unknown about a whole Airflow DAG file has the subject `airflow:<path>`, as the other tools' have theirs.
+- A review's `notes` include `dbt_project.yml`'s problems.
+
 ## 0.5.0
 
 What a dbt change reaches now includes what reads your models in BI tools: Looker, Lightdash and Power BI, down to the field that reads a changed column. Their files are read as text, and LineagePilot never connects to the tools.

@@ -10,6 +10,7 @@ cannot be found or git cannot say what changed, 2 for usage errors.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import logging
 import sys
@@ -236,9 +237,14 @@ def main(argv: list[str] | None = None, out: TextIO | None = None) -> int:
     # After the index, which has cached its snapshot: a DAG scan is never part of one
     if args.no_airflow:
         mark_not_analysed(result.graph, "--no-airflow was given")
-        # The annotation file's consumers are not in the DAG files: they are read all the same
+        # The annotation file's consumers are not in the DAG files: they are read all the same,
+        # and its problems are said where the DAG scan would say them (LP-gi7)
         declared = read_declared(args.project_dir, args.workspace)
         link_declared(result.graph, declared["consumers"], declared["file"])
+        if declared["problems"] and result.graph.airflow is not None:
+            result.graph.airflow = dataclasses.replace(
+                result.graph.airflow, problems=tuple(declared["problems"])
+            )
     else:
         scan = scan_airflow(
             args.project_dir,

@@ -197,7 +197,10 @@ async def test_a_moved_target_path_is_followed(start, workspace):
     status = await client.ready(2)
     assert status["state"] == "ready"
     assert status["artifacts"]["manifest"]["path"] == str(workspace / "build" / "manifest.json")
-    assert len(client.registrations) == 2
+    # The watchers moved with it, and the old ones were taken back (LP-m2b)
+    [registration] = client.registrations
+    patterns = [w["globPattern"]["pattern"] for w in registration.register_options["watchers"]]
+    assert any(p.startswith("build/") for p in patterns), patterns
 
 
 async def test_dag_changes_are_read_again(start, workspace):

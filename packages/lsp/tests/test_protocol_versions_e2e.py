@@ -115,6 +115,8 @@ class TestProtocol2:
         client = await ready(start, shop, [2])
         result = await client.request("lineage/consumers", {"nodes": [ORDERS]})
         protocol.validate("ConsumersResult", result)
+        # Each reader of consumers, with how far it has got (LP-vd1); readers of pipelines are not
+        assert sorted(r["tool"] for r in result["readers"]) == ["lightdash", "looker", "powerbi"]
         # The semantic model on the mart reads it, field by field (task 7.8), and so do the
         # acceptance scenario's BI consumers (task 9.9)
         assert sorted(c["id"] for c in result["consumers"]) == [

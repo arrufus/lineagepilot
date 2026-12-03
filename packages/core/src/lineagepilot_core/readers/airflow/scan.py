@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from lineagepilot_core.graph.model import PIPELINE_KINDS
 from lineagepilot_core.parsers.data_flow_annotations import (
     DEFAULT_TOOL,
     DataFlowAnnotationLoader,
@@ -21,6 +22,7 @@ from lineagepilot_core.readers.common.workspace import (
     project_and_workspace,
     resolve_path_map,
 )
+from lineagepilot_core.readers.tools import tool_label
 
 
 def scan_workspace(
@@ -58,14 +60,23 @@ def scan_airflow(
 
 def _other_tools(loader: DataFlowAnnotationLoader) -> list[str]:
     """Tasks declared for a tool with no reader yet are kept out of the graph, and said so. A
-    tool that has a reader, such as Dagster (task 8.8), links its own."""
+    tool whose reader reads pipelines, such as Dagster (task 8.8), links its own. One whose reader
+    reads none, such as Looker, would drop them silently, so that is said too (LP-gi7)."""
     from lineagepilot_core.readers.registry import READERS  # the registry imports this reader
 
     counts: dict[str, int] = {}
     for annotation in loader.get_all_annotations().values():
-        if annotation.tool not in READERS:
+        reader = READERS.get(annotation.tool)
+        if reader is None or not reader.kinds & PIPELINE_KINDS:
             counts[annotation.tool] = counts.get(annotation.tool, 0) + 1
-    return [
-        f"{n} task{'s' if n > 1 else ''} with tool {tool}: no reader for {tool} yet; ignored"
-        for tool, n in sorted(counts.items())
-    ]
+    found = []
+    for tool, n in sorted(counts.items()):
+        tasks = f"{n} task{'s' if n > 1 else ''} with tool {tool}"
+        if tool in READERS:
+            found.append(
+                f"{tasks}: {tool_label(tool)} runs no pipelines; declare what it reads under "
+                "consumers; ignored"
+            )
+        else:
+            found.append(f"{tasks}: no reader for {tool} yet; ignored")
+    return found

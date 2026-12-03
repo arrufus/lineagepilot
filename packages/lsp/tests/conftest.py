@@ -118,6 +118,11 @@ class Client(LanguageClient):
         def on_register(client: Client, params: types.RegistrationParams) -> None:
             client.registrations.extend(params.registrations)
 
+        @self.feature(types.CLIENT_UNREGISTER_CAPABILITY)
+        def on_unregister(client: Client, params: types.UnregistrationParams) -> None:
+            gone = {u.id for u in params.unregisterations}
+            client.registrations[:] = [r for r in client.registrations if r.id not in gone]
+
         @self.feature(types.WORKSPACE_CODE_LENS_REFRESH)
         def on_lens_refresh(client: Client, params: None) -> None:
             client.lens_refreshes += 1

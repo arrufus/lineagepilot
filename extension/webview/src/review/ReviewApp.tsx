@@ -327,6 +327,31 @@ function toolsOf(summaries: ReaderSummary[], nodes: ReviewImpacted[]): string[] 
 }
 
 /** One tool's tasks, by pipeline; or why there are none. */
+/** How many of a reader's problems its part shows, as the review's Markdown does. */
+export const PROBLEMS_SHOWN = 5;
+
+/** What a reader could not use, which no unknown says: an annotation entry it ignored, a file it
+ * could not parse (LP-gi7). The first few, then how many more. */
+export function problemLines(summary: ReaderSummary | undefined): string[] {
+  const problems = summary?.problems ?? [];
+  return problems.length > PROBLEMS_SHOWN
+    ? [...problems.slice(0, PROBLEMS_SHOWN), `and ${problems.length - PROBLEMS_SHOWN} more`]
+    : problems;
+}
+
+function Problems({ summary }: { summary: ReaderSummary | undefined }) {
+  const lines = problemLines(summary);
+  if (lines.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      <p className="lp-muted">Problems:</p>
+      <ul className="lp-problems">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
+    </>
+  );
+}
+
 function PipelineTool({ tool, summary, nodes, actions }: {
   tool: string; summary: ReaderSummary | undefined; nodes: ReviewImpacted[]; actions: NodeActions;
 }) {
@@ -337,6 +362,7 @@ function PipelineTool({ tool, summary, nodes, actions }: {
       <>
         <h3>{name}</h3>
         <p className="lp-muted">Not analysed: {sentence(summary.reason ?? `the ${files}s were not read`)}</p>
+        <Problems summary={summary} />
       </>
     );
   }
@@ -360,6 +386,7 @@ function PipelineTool({ tool, summary, nodes, actions }: {
         </table>
       )}
       {summary && summary.opaqueTasks > 0 && <p className="lp-muted">{plural(summary.opaqueTasks, 'task')} could not be read and do not mention dbt, so they are not listed.</p>}
+      <Problems summary={summary} />
     </>
   );
 }
@@ -402,6 +429,7 @@ function ConsumersSection({ result, actions }: { result: ReviewResult; actions: 
             <div key={tool}>
               <h3>{toolLabel(tool)}</h3>
               <p className="lp-muted">Not analysed: {sentence(summary.reason ?? 'its files were not read')}</p>
+              <Problems summary={summary} />
             </div>
           );
         }
@@ -422,6 +450,7 @@ function ConsumersSection({ result, actions }: { result: ReviewResult; actions: 
                 </>
               )}
             {unlinked > 0 && <p className="lp-muted">{unlinkedText(unlinked)}</p>}
+            <Problems summary={summary} />
           </div>
         );
       })}
