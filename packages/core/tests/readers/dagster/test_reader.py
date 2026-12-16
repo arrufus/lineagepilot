@@ -8,6 +8,7 @@ import pytest
 from support import copy_impact_shop
 
 from lineagepilot_core.graph.model import (
+    AIRFLOW,
     DAGSTER,
     PIPELINE_KINDS,
     Confidence,
@@ -37,7 +38,15 @@ def write(root: Path, relative: str, text: str) -> None:
 class TestRegistry:
     def test_dagster_is_the_second_reader(self):
         assert isinstance(reader(DAGSTER), DagsterReader) and isinstance(DAGSTER_READER, Reader)
-        assert sorted(READERS) == ["airflow", DAGSTER, "lightdash", "looker", "powerbi"]
+        assert sorted(READERS) == [
+            "airflow",
+            DAGSTER,
+            "databricks",
+            "github_actions",
+            "lightdash",
+            "looker",
+            "powerbi",
+        ]
         assert DAGSTER_READER.option == "dagsterPaths"
         assert DAGSTER_READER.default_paths == (".",) and DAGSTER_READER.kinds == PIPELINE_KINDS
         assert DAGSTER_READER.origins == frozenset({Origin.DAGSTER_DEFS})
@@ -176,6 +185,7 @@ class TestSummaryJson:
             "opaqueTasks": 0,
             "unlinked": 0,
             "problems": ["p"],
+            "export": None,
         }
 
     def test_before_any_read(self):
@@ -198,7 +208,8 @@ class TestInTheReview:
 
     def test_a_reader_is_listed_once_it_has_read_or_been_marked(self):
         graph = MetadataGraph()
-        assert [s["tool"] for s in reader_summaries(graph, PIPELINE_KINDS)] == ["airflow"]
+        assert reader_summaries(graph, PIPELINE_KINDS) == []
         DAGSTER_READER.mark_not_analysed(graph, "not yet")
-        assert [s["tool"] for s in reader_summaries(graph, PIPELINE_KINDS)] == ["airflow", DAGSTER]
-        assert [s["tool"] for s in reader_summaries(None, PIPELINE_KINDS)] == ["airflow"]
+        assert [s["tool"] for s in reader_summaries(graph, PIPELINE_KINDS)] == [DAGSTER]
+        READERS[AIRFLOW].mark_not_analysed(graph, "not yet")
+        assert [s["tool"] for s in reader_summaries(graph, PIPELINE_KINDS)] == [AIRFLOW, DAGSTER]

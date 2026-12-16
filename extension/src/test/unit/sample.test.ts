@@ -1,45 +1,12 @@
-// The sample project's files (task 6.1), and forgetting what 0.1.x counted, without VS Code.
+// The sample project's files (task 6.1), without VS Code.
 import { strict as assert } from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { forgetOldCounts, OLD_COUNTS_KEY } from '../../legacy';
 import {
   applySampleChange, copySample, filesBelow, freeFolder, isSample, SAMPLE_CHANGE, SAMPLE_FOLDER, SAMPLE_MARKER,
 } from '../../sample';
-
-class MemoryStore {
-  readonly values = new Map<string, unknown>();
-  writes = 0;
-  get<T>(key: string): T | undefined {
-    return this.values.get(key) as T | undefined;
-  }
-  update(key: string, value: unknown): Promise<void> {
-    this.writes += 1;
-    if (value === undefined) {
-      this.values.delete(key);
-    } else {
-      this.values.set(key, JSON.parse(JSON.stringify(value)));  // as Memento stores it
-    }
-    return Promise.resolve();
-  }
-}
-
-suite('what 0.1.x counted', () => {
-  test('is deleted once, and nothing else is touched', async () => {
-    const store = new MemoryStore();
-    store.values.set(OLD_COUNTS_KEY, { version: 1, weeks: { '2026-W45': { days: ['2026-11-03'], opened: 2, copied: 1 } } });
-    store.values.set('lineagePilot.other', 'kept');
-    assert.equal(await forgetOldCounts(store), true);
-    assert.equal(store.get(OLD_COUNTS_KEY), undefined);
-    assert.equal(store.get('lineagePilot.other'), 'kept');
-    assert.equal(store.writes, 1);
-    // Nothing left: no write at all
-    assert.equal(await forgetOldCounts(store), false);
-    assert.equal(store.writes, 1);
-  });
-});
 
 suite('sample project', () => {
   let work: string;

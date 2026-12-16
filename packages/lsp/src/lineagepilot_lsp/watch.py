@@ -10,18 +10,27 @@ by kind and debounced, because dbt writes several artifacts in a row:
 - **rules**: ``.lineagepilot/rules.yml``; re-run the rules.
 - **readers**: each reader's files, found by its globs (the Airflow DAG folders' Python files), and
   the annotation file, ``.lineagepilot/lineage.yml`` or ``.lineagepilot/airflow.yml``, which
-  every reader reads; read them again. A module a DAG file imports from elsewhere is not watched:
+  every reader reads; read them again. A file is read again by the readers that own it, and the
+  annotation file by all of them. A module a DAG file imports from elsewhere is not watched:
   **Reindex** picks that up.
+- **the folders read**: each folder that holds a file a reader read, each folder above it, and
+  what is created or deleted in them and at the workspace's root. The editor reports a deleted
+  or renamed folder as one event, for the folder alone, and only to a watcher whose glob matches
+  the folder itself, so a reader's globs never see it (LP-3wq). On Linux it may report a new
+  folder and miss the files written into it at once, as a checkout writes them (LP-4uf). A
+  deleted folder is read again by the readers that read a file in it; a new one by the readers
+  whose folders it is in, if it is in a folder they read files in, or at the root.
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from enum import Enum
 from pathlib import Path
 
 from lineagepilot_core.parsers.data_flow_annotations import ANNOTATION_FILES
+from lineagepilot_core.readers.common.folders import SKIP_SCAN_DIRS, in_folders
 from lineagepilot_core.readers.registry import reader
 from lsprotocol import types
 
@@ -30,6 +39,11 @@ from lineagepilot_lsp.project import PROJECT_FILE, DbtProject, relative_to
 RULES_FILE = ".lineagepilot/rules.yml"
 # A change that every reader reads again for: the annotation file
 ALL_READERS = "*"
+# The most folders read that are watched, the shallowest first: the editor matches every file
+# event in the workspace against their pattern
+MAX_WATCHED_FOLDERS = 2_000
+# The editor's globs have no escape, so a folder with one of these in its name is not watched
+GLOB_CHARACTERS = frozenset("*?[]{},")
 
 
 class Change(str, Enum):
@@ -71,35 +85,101 @@ def watchers(
     return found
 
 
+def folders_of(files: Iterable[str]) -> frozenset[str]:
+    """Each folder that holds one of these files, relative to the workspace, and each folder
+    above it: deleting any of them deletes the file."""
+    found: set[str] = set()
+    for relative in files:
+        folder = relative.rpartition("/")[0]
+        while folder and folder not in found:  # a folder found already has its parents
+            found.add(folder)
+            folder = folder.rpartition("/")[0]
+    return frozenset(found)
+
+
+def folder_watchers(workspace: Path, folders: Iterable[str]) -> list[types.FileSystemWatcher]:
+    """One watcher for what is created or deleted in the folders the readers read files in, and
+    at the workspace's root: each folder read is in the one above it, or at the root. Not for
+    changes: a folder's own are not its files'. One pattern of them all, since the editor watches
+    the workspace again for each pattern with a ``/`` in it."""
+    wanted = sorted(
+        (f for f in folders if f and not GLOB_CHARACTERS.intersection(f)),
+        key=lambda f: (f.count("/"), f),
+    )[:MAX_WATCHED_FOLDERS]
+    if not wanted:
+        return []
+    pattern = "{" + ",".join(["*", *(f"{f}/*" for f in wanted)]) + "}"
+    return [
+        types.FileSystemWatcher(
+            glob_pattern=types.RelativePattern(base_uri=workspace.as_uri(), pattern=pattern),
+            kind=types.WatchKind.Create | types.WatchKind.Delete,
+        )
+    ]
+
+
 def classify(
-    project: DbtProject, workspace: Path | None, readers: ReaderPaths, path: Path
-) -> tuple[Change, str] | None:
-    """The kind of a changed file, and its path relative to the project. For a reader's file it
-    is the reader's tool instead, or ``ALL_READERS``: what the debouncer collects is what to read
-    again."""
+    project: DbtProject,
+    workspace: Path | None,
+    readers: ReaderPaths,
+    path: Path,
+    folders: Mapping[str, Collection[str]] | None = None,
+    created: bool = False,
+) -> tuple[Change, list[str]] | None:
+    """The kind of a changed file, and what the debouncer collects for it: its path relative to
+    the project, or for a reader's file, the tools of the readers to read again.
+
+    A file is read again by every reader that owns it, and the annotation file by all of them
+    (``ALL_READERS``). ``folders``, given when the path was created or deleted, are the folders
+    each reader read files in: such a path is read again by the readers that read a file in it.
+    A new folder in one of them, or at the root, is read again by the readers whose folders it
+    is in, since its files may not be reported.
+    """
     relative = project.relative(path)
     if relative is not None:
         if relative in (
             f"{project.target_path}/manifest.json",
             f"{project.target_path}/catalog.json",
         ):
-            return Change.ARTIFACTS, relative
+            return Change.ARTIFACTS, [relative]
         if relative == RULES_FILE:
-            return Change.RULES, relative
+            return Change.RULES, [relative]
         if relative in ANNOTATION_FILES:
-            return Change.READERS, ALL_READERS
+            return Change.READERS, [ALL_READERS]
         if relative == PROJECT_FILE:
-            return Change.PROJECT, relative
+            return Change.PROJECT, [relative]
         if project.is_source_file(relative) and not relative.startswith(f"{project.target_path}/"):
-            return Change.SOURCES, relative
+            return Change.SOURCES, [relative]
     if workspace is not None:
         in_workspace = relative_to(path, workspace)
         if in_workspace is None:
             return None
-        owners = [tool for tool, paths in readers.items() if reader(tool).owns(in_workspace, paths)]
+        read = folders or {}
+        owners = [
+            tool
+            for tool, paths in readers.items()
+            if reader(tool).owns(in_workspace, paths) or in_workspace in read.get(tool, ())
+        ]
+        if not owners and created and folders is not None:
+            owners = _new_folder_owners(workspace, readers, read, in_workspace)
         if owners:
-            return Change.READERS, owners[0] if len(owners) == 1 else ALL_READERS
+            return Change.READERS, owners
     return None
+
+
+def _new_folder_owners(
+    workspace: Path, readers: ReaderPaths, read: Mapping[str, Collection[str]], relative: str
+) -> list[str]:
+    """The readers to read a new folder: those whose folders it is in, if it is in a folder they
+    read files in, or at the root. ``relative`` is inside the workspace, its links read."""
+    parent, _, name = relative.rpartition("/")
+    if name in SKIP_SCAN_DIRS or not (workspace / relative).is_dir():
+        return []
+    return [
+        tool
+        for tool, paths in readers.items()
+        if (not parent or parent in read.get(tool, ()))
+        and in_folders(f"{relative}/-", reader(tool).clean_paths(paths))
+    ]
 
 
 class Debouncer:

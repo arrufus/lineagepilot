@@ -27,7 +27,6 @@ from lineagepilot_core.graph.model import (
     Origin,
     Unresolved,
     kind_name,
-    legacy_kind,
 )
 
 __all__ = [
@@ -53,7 +52,6 @@ __all__ = [
     "build_dbt_graph",
     "column_id",
     "kind_name",
-    "legacy_kind",
     "normalise_identifier",
     "relation_id",
     "split_column_id",

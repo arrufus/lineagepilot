@@ -8,7 +8,14 @@ import shutil
 import sys
 
 import pytest
-from support import DBT_FIXTURES, IMPACT_SHOP, RENAME, apply_rename, copy_impact_shop
+from support import (
+    DBT_FIXTURES,
+    IMPACT_SHOP,
+    RENAME,
+    apply_rename,
+    copy_impact_shop,
+    link_readers,
+)
 
 from lineagepilot_core.analysis.baseline import ManifestBaseline, load_baseline_manifest
 from lineagepilot_core.analysis.review import (
@@ -21,6 +28,7 @@ from lineagepilot_core.analysis.review import (
     baseline_inputs,
     review_changes,
 )
+from lineagepilot_core.graph.ids import pipeline_node_id, pipeline_property, task_node_id
 from lineagepilot_core.graph.model import (
     AirflowSummary,
     ColumnLineageStatus,
@@ -34,6 +42,7 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.project import read_project
+from lineagepilot_core.readers.registry import READERS
 
 S = "model.impact_shop"
 SEMANTIC = "semantic_model.impact_shop"
@@ -145,9 +154,10 @@ class TestAcceptanceScenario:
         assert "could not be parsed" in found[0]["reason"]
         assert "\x1b" not in found[0]["reason"], "sqlglot's terminal escapes must not get through"
 
-    def test_airflow_is_said_not_to_be_analysed(self, renamed):
-        assert renamed["airflow"]["analysed"] is False
-        assert renamed["airflow"]["reason"] == "the DAG files were not analysed"
+    def test_a_reader_that_was_never_asked_to_read_is_not_listed(self, renamed):
+        """Airflow too: a review says "not analysed" only where a reader was left out (LP-kex)."""
+        assert renamed["pipelines"] == [] and renamed["consumers"] == []
+        assert "airflow" not in renamed, "protocol 2's, which the server adds for it (LP-jsw)"
 
     def test_the_summary_adds_up(self, renamed):
         summary = renamed["summary"]
@@ -288,8 +298,8 @@ class TestFilesToNodes:
         result = review(root, changed("target/manifest.json", "target/compiled/x.sql"))
         assert result["otherFiles"] == [] and result["summary"]["changedFiles"] == 0
 
-    def test_files_outside_the_project_are_counted(self, root):
-        assert review(root, [], outside_project=3)["outsideProject"] == 3
+    def test_files_outside_the_workspace_are_counted(self, root):
+        assert review(root, [], outside_workspace=3)["outsideWorkspace"] == 3
 
     def test_a_renamed_file_maps_through_its_old_path_on_an_old_manifest(self, root):
         moved = "models/marts/orders_mart.sql"
@@ -313,6 +323,145 @@ class TestFilesToNodes:
         node = result["changedNodes"][0]
         assert node["status"] == "deleted" and node["columns"]["state"] == "not_compared"
         assert f"{S}.customer_revenue" in by_id(result["impacted"])
+
+
+@pytest.fixture
+def shop(tmp_path):
+    """impact-shop with its DAG files, its LookML, its Lightdash chart and its Power BI Project,
+    and every reader's read of them linked."""
+    root = copy_impact_shop(tmp_path / "impact_shop", bi=True)
+    graph = graph_of(root)
+    link_readers(graph, root)
+    return root, graph
+
+
+DAILY = "dags/daily_marts.py"
+ORDERS_VIEW = "looker/orders.view.lkml"
+ORDERS_TABLE = "powerbi/Shop.SemanticModel/definition/tables/Orders.tmdl"
+
+
+class TestFilesAReaderRead:
+    """A file no dbt node maps to maps to what a reader read in it, and is followed (U3, LP-o59)."""
+
+    def test_a_changed_dag_file_lists_its_dag_and_tasks(self, shop):
+        root, graph = shop
+        result = review(root, changed(DAILY), graph=graph)
+        nodes = by_id(result["changedNodes"])
+        assert set(nodes) == {
+            "airflow:daily_marts",
+            "airflow:daily_marts.marts",
+            "airflow:daily_marts.notify_finance",
+        }
+        marts = nodes["airflow:daily_marts.marts"]
+        assert (marts["kind"], marts["tool"], marts["subkind"]) == ("task", "airflow", "task_group")
+        assert marts["files"] == [{"path": DAILY, "status": "modified", "role": "definition"}]
+        assert marts["status"] == "modified" and marts["owner"] == "data-platform"
+        assert marts["columns"]["state"] == "not_compared"
+        assert marts["columns"]["reason"] == "a change to Airflow's files is followed as a whole"
+        assert result["otherFiles"] == [] and result["summary"]["changedNodes"] == 3
+
+    def test_a_changed_task_says_what_it_runs_follows_and_loads(self, shop):
+        root, graph = shop
+        result = review(root, changed(DAILY, "dags/ingest.py"), graph=graph)
+        nodes = by_id(result["changedNodes"])
+        marts = nodes["airflow:daily_marts.marts"]["pipeline"]
+        assert marts["pipeline"] == "daily_marts" and marts["how"] == ["dbt, through Cosmos"]
+        assert marts["runs"] == ["customer_revenue", "order_counts", "orders", "revenue_tiers"]
+        assert "marts.orders.run" in marts["tasks"] and marts["loads"] == []
+        assert nodes["airflow:daily_marts.notify_finance"]["pipeline"]["after"] == ["marts"]
+        assert nodes["airflow:ingest.load_orders"]["pipeline"]["loads"] == ["raw_orders"]
+        dag = nodes["airflow:daily_marts"]["pipeline"]
+        assert (dag["runs"], dag["after"], dag["loads"]) == ([], [], [])
+
+    def test_what_is_below_a_changed_task_is_impacted_and_the_task_is_not(self, shop):
+        root, graph = shop
+        result = review(root, changed(DAILY, "dags/ingest.py"), graph=graph)
+        impacted = by_id(result["impacted"])
+        # What load_orders loads, and everything below it
+        assert {"source.impact_shop.shop.raw_orders", f"{S}.stg_orders", f"{S}.orders"} <= set(
+            impacted
+        )
+        assert impacted["source.impact_shop.shop.raw_orders"]["reach"] == "model"
+        # A task that changed itself is listed as changed, not again as impacted
+        assert "airflow:daily_marts.notify_finance" not in impacted
+        assert "airflow:operations.export_orders" in impacted
+
+    def test_a_changed_lookml_view_lists_the_view_and_the_explore_below_it(self, shop):
+        root, graph = shop
+        result = review(root, changed(ORDERS_VIEW), graph=graph)
+        [view] = result["changedNodes"]
+        assert (view["id"], view["kind"], view["tool"]) == (
+            "looker:view.orders",
+            "consumer",
+            "looker",
+        )
+        assert view["pipeline"] is None and view["subkind"] == "view"
+        assert "looker:explore.shop.orders" in by_id(result["impacted"])
+
+    def test_a_changed_tmdl_table_lists_the_table_and_what_reads_it(self, shop):
+        root, graph = shop
+        result = review(root, changed(ORDERS_TABLE), graph=graph)
+        assert [n["id"] for n in result["changedNodes"]] == ["powerbi:table.Shop/Orders"]
+        assert {
+            "powerbi:model.Shop",
+            "powerbi:page.Shop/a1b2c3d4e5f6a7b8c9d0",
+            "powerbi:page.Shop/f0e9d8c7b6a5f4e3d2c1",
+        } <= set(by_id(result["impacted"]))
+
+    def test_a_models_yaml_is_dbt_s_alone(self, shop):
+        """It also defines a Lightdash table, which the model's change reaches anyway."""
+        root, graph = shop
+        assert "lightdash:table.orders" in [n.id for n in graph.nodes_for_file(ORDERS_YML)]
+        result = review(root, changed(ORDERS_YML), graph=graph)
+        assert [n["id"] for n in result["changedNodes"]] == [f"{S}.orders"]
+
+    def test_a_renamed_dag_file_maps_through_where_it_was_until_it_is_read_again(self, shop):
+        root, graph = shop
+        moved = [ChangedFile("dags/marts.py", FileStatus.RENAMED, DAILY)]
+        nodes = review(root, moved, graph=graph)["changedNodes"]
+        assert {n["id"] for n in nodes} >= {"airflow:daily_marts.marts"}
+        assert {n["status"] for n in nodes} == {"renamed"}
+
+    def test_a_baseline_manifest_is_never_asked_for_a_readers_node(self, shop):
+        root, graph = shop
+        assert baseline_inputs(graph, changed(DAILY), read_project(root)) == ([], [DAILY])
+
+
+class TestFilesBesideTheProject:
+    """A project in a folder of the workspace, with its DAG files beside it (U3)."""
+
+    @pytest.fixture
+    def mono(self, tmp_path):
+        project = copy_impact_shop(tmp_path / "mono" / "analytics")
+        shutil.move(project / "dags", tmp_path / "mono" / "dags")
+        dag = tmp_path / "mono" / "dags" / "daily_marts.py"
+        text = dag.read_text(encoding="utf-8")
+        dag.write_text(text.replace("parent.parent\n", 'parent.parent / "analytics"\n'), "utf-8")
+        graph = graph_of(project)
+        workspace = tmp_path / "mono"
+        reader = READERS["airflow"]
+        reader.link(graph, reader.read(project, workspace, list(reader.default_paths), None))
+        return project, graph
+
+    def test_a_dag_file_beside_the_project_lists_its_tasks(self, mono):
+        project, graph = mono
+        result = review(project, changed(f"../{DAILY}"), graph=graph)
+        marts = by_id(result["changedNodes"])["airflow:daily_marts.marts"]
+        assert marts["files"][0]["path"] == f"../{DAILY}"
+        assert "orders" in marts["pipeline"]["runs"]
+
+    @pytest.mark.parametrize("path", ["../README.md", "../macros/helper.sql", "../dbt_project.yml"])
+    def test_any_other_file_beside_it_is_another_file_never_a_dbt_one(self, mono, path):
+        """However the project's folders are set: macro-paths of . holds every file in it."""
+        project, graph = mono
+        (project / "dbt_project.yml").write_text(
+            (project / "dbt_project.yml").read_text(encoding="utf-8") + 'macro-paths: ["."]\n',
+            encoding="utf-8",
+        )
+        assert read_project(project).paths["macro-paths"] == (".",)
+        result = review(project, changed(path), graph=graph)
+        assert result["otherFiles"] == [{"path": path, "status": "modified"}]
+        assert result["unknowns"] == [] and result["changedNodes"] == []
 
 
 class TestColumnComparison:
@@ -623,19 +772,44 @@ class TestStages:
             Evidence(Origin.DAG_STATIC, Confidence.HEURISTIC),
         )
         result = review(root, changed(ORDERS_SQL), graph=graph)
-        assert result["airflow"]["analysed"] is True
+        assert result["pipelines"][0]["analysed"] is True
         hit = by_id(result["impacted"])["airflow:d.t"]
         assert (
             hit["kind"] == "task" and hit["tool"] == "airflow" and hit["confidence"] == "heuristic"
         )
         assert hit["pipeline"]["tool"] == "airflow" and hit["pipeline"]["pipeline"] is None
-        assert hit["airflow"] == {
-            "dag": None,
-            **{k: v for k, v in hit["pipeline"].items() if k not in ("tool", "pipeline")},
-        }
+        assert hit["pipeline"]["loads"] == [] and hit["pipeline"]["loadsMore"] == 0
+        assert "airflow" not in hit and result["upstream"] == []
         assert [s["tool"] for s in result["pipelines"]] == ["airflow"]
         assert result["pipelines"][0]["files"] == 1 and result["consumers"] == []
         assert {"owner": "etl", "nodes": ["airflow:d.t"]} in result["owners"]
+
+    def test_a_row_reached_more_than_one_way_lists_each_and_every_origin_once(self, root):
+        """Most rows are reached one way, by an edge with one piece of evidence, which the row
+        is built from directly (LP-6ny); these rows are built in full."""
+        graph = graph_of(root)
+        task = graph.add_node(Node("airflow:d.t", NodeKind.TASK, "t", tool="airflow"))
+        guessed = Evidence(Origin.DAG_STATIC, Confidence.HEURISTIC)
+        graph.add_edge(EdgeKind.ORCHESTRATES, task.id, f"{S}.order_counts", guessed)
+        graph.add_edge(EdgeKind.ORCHESTRATES, task.id, f"{S}.customer_revenue", guessed)
+        stated = Evidence(Origin.ANNOTATION, Confidence.DECLARED)
+        graph.add_edge(EdgeKind.ORCHESTRATES, task.id, f"{S}.customer_revenue", stated)
+        hit = by_id(review(root, changed(ORDERS_SQL), graph=graph)["impacted"])[task.id]
+        assert hit["via"] == [  # in order of where each comes from
+            {
+                "source": f"{S}.customer_revenue",
+                "target": task.id,
+                "confidence": "declared",  # the edge's strongest evidence
+                "origins": ["annotation", "dag_static"],
+            },
+            {
+                "source": f"{S}.order_counts",
+                "target": task.id,
+                "confidence": "heuristic",
+                "origins": ["dag_static"],
+            },
+        ]
+        assert hit["origins"] == ["annotation", "dag_static"] and hit["viaMore"] == 0
 
 
 def test_the_source_hash_means_the_same_on_dbt_core_and_fusion():
@@ -683,3 +857,232 @@ def test_dbt_project_problems_are_notes_without_this_machines_folder(tmp_path):
         "no dbt_project.yml in the project's folder",
         "dbt_project.yml: macro-paths is not a list; using ['macros']",
     ]
+
+
+# Upstream (LP-b1i, design_next_phase section 7.5, item 5)
+
+SOURCES_YML = "models/staging/__sources.yml"
+RAW_ORDERS = "source.impact_shop.shop.raw_orders"
+LOADER = "airflow:ingest.load_orders"
+
+
+def loader(graph, task_id=LOADER, target=RAW_ORDERS, confidence=Confidence.DECLARED, **fields):
+    """A task that writes ``target``, as an annotation's ``produces:`` of a source does (U2)."""
+    fields = {"owner": "platform", "tool": "airflow", "subkind": "task", **fields}
+    node = graph.add_node(Node(task_id, NodeKind.TASK, task_id.rsplit(".", 1)[1], **fields))
+    node.properties["dag"] = task_id.split(":", 1)[1].split(".", 1)[0]
+    graph.add_edge(EdgeKind.LOADS, node.id, target, Evidence(Origin.ANNOTATION, confidence))
+    return node
+
+
+class TestUpstream:
+    def test_a_changed_source_lists_what_loads_it(self, root):
+        graph = graph_of(root)
+        loader(graph)
+        result = review(root, changed(SOURCES_YML), graph=graph)
+        assert result["impacted"] == []
+        [row] = result["upstream"]
+        assert (row["id"], row["kind"], row["tool"], row["owner"]) == (
+            LOADER,
+            "task",
+            "airflow",
+            "platform",
+        )
+        # What it is known to do, not an assumed impact: not capped at inferred
+        assert row["confidence"] == "declared" and row["reason"] is None
+        assert row["via"] == [
+            {
+                "source": RAW_ORDERS,
+                "target": LOADER,
+                "confidence": "declared",
+                "origins": ["annotation"],
+            }
+        ]
+        detail = row["pipeline"]
+        assert detail["pipeline"] == "ingest"
+        assert (detail["loads"], detail["loadsMore"], detail["runs"], detail["after"]) == (
+            ["raw_orders"],
+            0,
+            [],
+            [],
+        )
+        assert all(LOADER not in group["nodes"] for group in result["owners"])
+        assert "### Upstream" in result["markdown"]
+
+    def test_a_task_that_loads_the_sources_table_is_listed(self, root):
+        graph = graph_of(root)
+        table = graph.nodes[RAW_ORDERS].relation_id
+        assert table in graph.nodes
+        loader(graph, target=table, confidence=Confidence.HEURISTIC)
+        [row] = review(root, changed(SOURCES_YML), graph=graph)["upstream"]
+        assert row["id"] == LOADER and row["pipeline"]["loads"] == ["raw_orders"]
+        assert row["confidence"] == "heuristic"
+        assert row["origins"] == ["annotation", "manifest"]
+
+    def test_one_loader_of_two_changed_sources_is_one_row(self, root):
+        graph = graph_of(root)
+        task = loader(graph)
+        graph.add_edge(
+            EdgeKind.LOADS,
+            task.id,
+            "source.impact_shop.shop.raw_customers",
+            Evidence(Origin.ANNOTATION, Confidence.HEURISTIC),
+        )
+        [row] = review(root, changed(SOURCES_YML), graph=graph)["upstream"]
+        assert row["pipeline"]["loads"] == ["raw_customers", "raw_orders"]
+        assert row["confidence"] == "declared"  # the strongest of its two
+        assert [v["source"] for v in row["via"]] == [
+            "source.impact_shop.shop.raw_customers",
+            RAW_ORDERS,
+        ]
+
+    def test_what_a_loader_waits_for_is_not_listed(self, root):
+        """The path upstream ends at the loader (LP-5d3)."""
+        graph = graph_of(root)
+        loader(graph)
+        before = graph.add_node(
+            Node("airflow:ingest.extract", NodeKind.TASK, "extract", tool="airflow")
+        )
+        graph.add_edge(
+            EdgeKind.TASK_DEPENDS_ON,
+            before.id,
+            LOADER,
+            Evidence(Origin.DAG_STATIC, Confidence.DECLARED),
+        )
+        graph.add_edge(
+            EdgeKind.ORCHESTRATES,
+            before.id,
+            f"{S}.orders",
+            Evidence(Origin.DAG_STATIC, Confidence.HEURISTIC),
+        )
+        result = review(root, changed(SOURCES_YML), graph=graph)
+        assert [row["id"] for row in result["upstream"]] == [LOADER]
+
+    def test_a_change_to_no_source_lists_nothing_upstream(self, root):
+        graph = graph_of(root)
+        loader(graph)
+        result = review(root, changed(ORDERS_SQL), graph=graph)
+        assert result["upstream"] == []
+        assert "### Upstream" not in result["markdown"]
+
+    def test_a_changed_source_nothing_loads_says_so(self, root):
+        result = review(root, changed(SOURCES_YML))
+        assert result["upstream"] == []
+        assert "### Upstream\n\nNo task read loads a changed source.\n" in result["markdown"]
+
+
+class TestWhatATaskLoads:
+    """A task row's ``loads``: what the change reaches through it (LP-b1i)."""
+
+    def graph(self, root, kind):
+        graph = graph_of(root)
+        task = loader(graph, "dagster:nightly.publish", tool="dagster")
+        graph.add_edge(
+            kind, task.id, f"{S}.orders", Evidence(Origin.ANNOTATION, Confidence.DECLARED)
+        )
+        return graph
+
+    def test_a_task_that_reads_a_changed_model_loads_what_it_writes(self, root):
+        graph = self.graph(root, EdgeKind.CONSUMES)
+        result = review(root, changed(ORDERS_SQL), graph=graph)
+        row = by_id(result["impacted"])["dagster:nightly.publish"]
+        assert row["pipeline"]["runs"] == ["orders"]
+        assert row["pipeline"]["loads"] == ["raw_orders"]
+        assert RAW_ORDERS in by_id(result["impacted"])
+
+    def test_a_task_that_runs_a_changed_model_loads_nothing_the_change_reaches(self, root):
+        """It writes nothing the model made (LP-5d3)."""
+        graph = self.graph(root, EdgeKind.ORCHESTRATES)
+        result = review(root, changed(ORDERS_SQL), graph=graph)
+        row = by_id(result["impacted"])["dagster:nightly.publish"]
+        assert row["pipeline"]["runs"] == ["orders"] and row["pipeline"]["loads"] == []
+        assert RAW_ORDERS not in by_id(result["impacted"])
+
+    def test_a_task_that_runs_after_one_is_after_it_and_runs_nothing(self, root):
+        graph = graph_of(root)
+        first = graph.add_node(Node("airflow:d.first", NodeKind.TASK, "first", tool="airflow"))
+        then = graph.add_node(Node("airflow:d.then", NodeKind.TASK, "then", tool="airflow"))
+        evidence = Evidence(Origin.DAG_STATIC, Confidence.DECLARED)
+        graph.add_edge(EdgeKind.ORCHESTRATES, first.id, f"{S}.orders", evidence)
+        graph.add_edge(EdgeKind.TASK_DEPENDS_ON, first.id, then.id, evidence)
+        row = by_id(review(root, changed(ORDERS_SQL), graph=graph)["impacted"])[then.id]
+        assert (row["pipeline"]["after"], row["pipeline"]["runs"], row["pipeline"]["loads"]) == (
+            ["first"],
+            [],
+            [],
+        )
+
+
+class TestWhenARowRuns:
+    """A row's cron, whatever its subkind (LP-1wo, the final phases' L2): its own, as a Dagster
+    schedule's, or its pipeline's, as a GitHub Actions workflow's or a Databricks job's is. Built
+    as tasks 10.5 and 10.8's readers will build them (D-n): the pipeline holds the schedule, and
+    the rows are its jobs or tasks."""
+
+    def pipeline(self, graph, tool, names, subkind, **properties):
+        pipeline = pipeline_node_id(tool, *names)
+        node = Node(pipeline, NodeKind.PIPELINE, names[-1], tool=tool, subkind=subkind)
+        node.properties.update(pipeline=pipeline_property(pipeline), **properties)
+        return graph.add_node(node)
+
+    def task(self, graph, pipeline, name, subkind, **properties):
+        node = Node(
+            task_node_id(pipeline.id, name),
+            NodeKind.TASK,
+            name,
+            tool=pipeline.tool,
+            subkind=subkind,
+        )
+        node.properties.update(pipeline=pipeline.properties["pipeline"], **properties)
+        return graph.add_node(node)
+
+    def test_a_workflow_s_jobs_show_its_crons(self, root):
+        """A workflow may have several, which are one name, joined (10.8's on.schedule)."""
+        graph = graph_of(root)
+        crons = ["0 6 * * *", "", 7, "30 1,13 * * 1-5"]  # what is not a cron is passed over
+        workflow = self.pipeline(graph, "github_actions", ["dbt.yml"], "workflow", cron=crons)
+        build = self.task(graph, workflow, "build", "job")
+        then = self.task(graph, workflow, "notify", "job")
+        evidence = Evidence(Origin.ANNOTATION, Confidence.DECLARED)
+        graph.add_edge(EdgeKind.ORCHESTRATES, build.id, f"{S}.orders", evidence)
+        graph.add_edge(EdgeKind.TASK_DEPENDS_ON, build.id, then.id, evidence)
+        result = review(root, changed(ORDERS_SQL), graph=graph)
+        rows = by_id(result["impacted"])
+        for task in (build, then):
+            detail = rows[task.id]["pipeline"]
+            assert (detail["pipeline"], detail["cron"]) == ("dbt.yml", "0 6 * * *; 30 1,13 * * 1-5")
+            assert "job" not in detail
+        assert workflow.id not in rows  # the workflow itself runs nothing
+        assert "cron `0 6 * * *; 30 1,13 * * 1-5`" in result["markdown"]
+
+    def test_a_task_s_own_cron_is_shown_before_its_job_s(self, root):
+        graph = graph_of(root)
+        job = self.pipeline(
+            graph, "databricks", ["shop", "job", "nightly"], "job", cron="0 0 3 * * ?"
+        )
+        run = self.task(graph, job, "run_dbt", "dbt_task")
+        own = self.task(graph, job, "refresh", "dbt_task", cron="0 0 4 * * ?")
+        evidence = Evidence(Origin.ANNOTATION, Confidence.DECLARED)
+        for task in (run, own):
+            graph.add_edge(EdgeKind.ORCHESTRATES, task.id, f"{S}.orders", evidence)
+        rows = by_id(review(root, changed(ORDERS_SQL), graph=graph)["impacted"])
+        assert rows[run.id]["pipeline"]["cron"] == "0 0 3 * * ?"
+        assert rows[own.id]["pipeline"]["cron"] == "0 0 4 * * ?"
+
+    def test_a_row_with_no_cron_has_none(self, root):
+        """A DAG's schedule is not read; and a task takes its pipeline's cron, not another
+        task's that its pipeline property happens to name."""
+        graph = graph_of(root)
+        graph.add_node(Node("airflow:d", NodeKind.PIPELINE, "d", tool="airflow", subkind="dag"))
+        first = graph.add_node(Node("airflow:d.first", NodeKind.TASK, "first", tool="airflow"))
+        first.properties["dag"] = "d"
+        other = graph.add_node(Node("x:t", NodeKind.TASK, "t", tool="x"))
+        other.properties["cron"] = "@daily"
+        odd = graph.add_node(Node("x:t.u", NodeKind.TASK, "u", tool="x"))
+        odd.properties["pipeline"] = "t"
+        evidence = Evidence(Origin.ANNOTATION, Confidence.DECLARED)
+        for task in (first, odd):
+            graph.add_edge(EdgeKind.ORCHESTRATES, task.id, f"{S}.orders", evidence)
+        rows = by_id(review(root, changed(ORDERS_SQL), graph=graph)["impacted"])
+        assert "cron" not in rows[first.id]["pipeline"]
+        assert "cron" not in rows[odd.id]["pipeline"]

@@ -1,0 +1,246 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 16 December 2026 from each repository's own files, before the reader was run on it. The labels are node IDs, so a target changes no score: only the projects' names, files and configs do. Each manifest is the one dbt parse writes with no variable set, as in the user's editor: a var or an env var that a config uses has the project's value or else its own default, also where a workflow sets another. Where a profile takes a value from the environment and nothing gives it, the variable's name stands in.",
+ "1ambda/lakehouse": {
+  "dbts": {
+   "adapter": "trino",
+   "database": "iceberg",
+   "schema": "default",
+   "schema_rule": "custom",
+   "source": "profiles.yml's default target, local. dbt-macro/generate_schema_name.sql uses a custom schema as it is."
+  }
+ },
+ "C00ldudeNoonan/simple-dbt-runner": {
+  "project_goes_here": {
+   "adapter": "bigquery",
+   "database": "PROJECT_NAME",
+   "schema": "DATASET",
+   "schema_rule": "default",
+   "source": "profiles.yml takes both from the environment variables of these names."
+  }
+ },
+ "bqbooster/dbt-bigquery-monitoring": {
+  ".": {
+   "adapter": "bigquery",
+   "database": "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT",
+   "schema": "dbt_bigquery_monitoring",
+   "schema_rule": "default",
+   "source": "A dbt package for BigQuery, with no profile of its own: its integration tests' project, and the package's name for the schema.",
+   "jinja": {
+    "{{ dbt_bigquery_monitoring_variable_enable_gcp_bigquery_audit_logs() }}": false,
+    "{{ dbt_bigquery_monitoring_variable_enable_gcp_bigquery_audit_logs() and should_combine_audit_logs_and_information_schema() }}": false,
+    "{{ dbt_bigquery_monitoring_variable_enable_gcp_billing_export() }}": false
+   }
+  },
+  "integration_tests": {
+   "adapter": "bigquery",
+   "database": "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT",
+   "schema": "dbt_bigquery_monitoring_test",
+   "schema_rule": "default",
+   "source": "profiles.yml: the project is the environment variable of this name, and the dataset dbt_bigquery_monitoring_test_commit_ and the commit. packages.yml installs the repository's own package. The package's variable macros read the vars enable_gcp_bigquery_audit_logs and enable_gcp_billing_export, which dbt_project.yml does not set under these names, and default to false.",
+   "jinja": {
+    "{{ dbt_bigquery_monitoring_variable_enable_gcp_bigquery_audit_logs() }}": false,
+    "{{ dbt_bigquery_monitoring_variable_enable_gcp_bigquery_audit_logs() and should_combine_audit_logs_and_information_schema() }}": false,
+    "{{ dbt_bigquery_monitoring_variable_enable_gcp_billing_export() }}": false
+   }
+  }
+ },
+ "bruno-szdl/dbt-ci-cd": {
+  ".": {
+   "adapter": "snowflake",
+   "database": "SNOWFLAKE_DATABASE",
+   "schema": "DEV_SCHEMA",
+   "schema_rule": "default",
+   "source": "profiles.yml's default target, dev: the database from the environment variable of this name, and the schema's default."
+  }
+ },
+ "dataforgoodfr/quotaclimat": {
+  "my_dbt_project": {
+   "adapter": "postgres",
+   "database": "POSTGRES_DB",
+   "schema": "public",
+   "schema_rule": "custom",
+   "source": "dbt/profiles.yml's default target, docker. macros/generate_schema_name.sql uses a custom schema as it is.",
+   "jinja": {
+    "{{ env_var('DBT_ENABLE_FIXTURE_SEEDS', 'false') == 'true' }}": false
+   }
+  },
+  "my_dbt_project_print_media": {
+   "adapter": "postgres",
+   "database": "POSTGRES_DB",
+   "schema": "public",
+   "schema_rule": "default",
+   "source": "dbt/profiles.yml's default target, docker."
+  }
+ },
+ "everpeace/dbt-models-metadata": {
+  ".": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "integration_tests",
+   "schema_rule": "default",
+   "source": "A dbt package with macros only, so it has no node: its integration tests' target stands in."
+  },
+  "integration_tests/insert-and-update/assert": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "integration_tests",
+   "schema_rule": "default",
+   "source": "integration_tests/.profiles/profiles.yml's default target, postgres."
+  },
+  "integration_tests/insert-and-update/test": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "integration_tests",
+   "schema_rule": "default",
+   "source": "integration_tests/.profiles/profiles.yml's default target, postgres."
+  },
+  "integration_tests/update-additional-columns/assert": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "integration_tests",
+   "schema_rule": "default",
+   "source": "integration_tests/.profiles/profiles.yml's default target, postgres."
+  },
+  "integration_tests/update-additional-columns/test": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "integration_tests",
+   "schema_rule": "default",
+   "source": "integration_tests/.profiles/profiles.yml's default target, postgres."
+  }
+ },
+ "jzavala-gonzalez/calcula-apagones": {
+  "calcula_apagones": {
+   "adapter": "duckdb",
+   "database": "calcula_apagones",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "profiles.yml: DuckDB in the file calcula_apagones.db, which names the database; dbt-duckdb's default schema."
+  }
+ },
+ "microsoft/dbt-fabricspark": {
+  "tests/fixtures/dbt-jaffle-shop": {
+   "adapter": "fabricspark",
+   "database": null,
+   "schema": "dbo",
+   "schema_rule": "custom",
+   "source": "No profile is committed beside the fixture: the README's example profile. macros/generate_schema_name.sql uses a custom schema as it is."
+  },
+  "tests/functional/fixtures/ws2_seed": {
+   "adapter": "fabricspark",
+   "database": null,
+   "schema": "dbo",
+   "schema_rule": "default",
+   "source": "profiles.yml."
+  },
+  "src/dbt/include/fabricspark": {
+   "adapter": "fabricspark",
+   "database": null,
+   "schema": "dbo",
+   "schema_rule": "default",
+   "source": "The adapter's own macros, with no node: the README's example profile stands in."
+  }
+ },
+ "mlegall-ippon/deploy-dbt-github-actions": {
+  ".": {
+   "adapter": "snowflake",
+   "database": "MLEGALL_DB",
+   "schema": "DEV_SCHEMA_NAME",
+   "schema_rule": "default",
+   "source": ".dbt_profiles/profiles.yml's default target, dev: the schema from the environment variable of this name."
+  }
+ },
+ "tuva-health/tuva-core": {
+  ".": {
+   "adapter": "duckdb",
+   "database": "tuva_core",
+   "schema": "main",
+   "schema_rule": "custom",
+   "source": "integration_tests/profiles/duckdb/profiles.yml, the local profile the README gives: DuckDB in the file tuva_core.duckdb, which names the database. macros/generate_schema_name.sql uses a custom schema as it is.",
+   "jinja": {
+    "{{ the_tuva_project.tuva_boolean_var('claims_enabled', false) }}": false,
+    "{{ the_tuva_project.tuva_boolean_var('provider_attribution_enabled', false) and the_tuva_project.tuva_boolean_var('claims_enabled', false) }}": false,
+    "{{ the_tuva_project.tuva_boolean_var('clinical_enabled', false) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('claims_enabled', false)) or (the_tuva_project.tuva_boolean_var('clinical_enabled', false)) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('clinical_enabled', false)) }}": false,
+    "{{ ( var('tuva_schema_prefix', None) ~ '_data_quality' if var('tuva_schema_prefix', None) is not none else 'data_quality' ) }}": "data_quality",
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('claims_enabled', false)) }}": false,
+    "{{ the_tuva_project.tuva_boolean_var('data_quality_enabled', false) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('enable_data_quality_failure_keys', false)) and ((the_tuva_project.tuva_boolean_var('claims_enabled', false)) or (the_tuva_project.tuva_boolean_var('clinical_enabled', false))) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and ((the_tuva_project.tuva_boolean_var('claims_enabled', false)) or (the_tuva_project.tuva_boolean_var('clinical_enabled', false))) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('claims_enabled', false)) and (the_tuva_project.tuva_boolean_var('provider_attribution_enabled', false)) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('parity_enabled', false)) and (the_tuva_project.tuva_boolean_var('claims_enabled', false)) }}": false,
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing {%- else -%}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_core {% else %}core{%- endif -%}": "core",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_data_quality {% else %}data_quality{%- endif -%}": "data_quality",
+    "{%- if var('tuva_schema_prefix', None) != None -%} {{ var('tuva_schema_prefix') }}_claims_preprocessing {%- else -%} claims_preprocessing {%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_input_layer{% else %}input_layer{%- endif -%}": "input_layer",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_intermediate {% else %}intermediate{%- endif -%}": "intermediate",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_intermediate {%- else -%}intermediate{%- endif -%}": "intermediate",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing{% else %}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix', None) is not none -%}{{ var('tuva_schema_prefix') }}_metadata {%- else -%}metadata{%- endif -%}": "metadata",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_normalized_layer {% else %}normalized_layer{%- endif -%}": "normalized_layer",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_normalized_layer {%- else -%}normalized_layer{%- endif -%}": "normalized_layer",
+    "{%- if var('tuva_schema_prefix', None) is not none -%}{{ var('tuva_schema_prefix') }}_parity {%- else -%}parity{%- endif -%}": "parity",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing {% else %}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix', None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing{%- else %}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_value_sets{% else %}value_sets{%- endif -%}": "value_sets",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_provider_data{% else %}provider_data{%- endif -%}": "provider_data",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_synthetic_data{% else %}synthetic_data{%- endif -%}": "synthetic_data",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_terminology{% else %}terminology{%- endif -%}": "terminology",
+    "{%- if var('tuva_schema_prefix', None) != None -%}{{ var('tuva_schema_prefix') }}_terminology{% else %}terminology{%- endif -%}": "terminology",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_terminology {% else %}terminology{%- endif -%}": "terminology",
+    "{{ (var('parity_enabled', false) is sameas true) and (var('claims_enabled', false) is sameas true) }}": false,
+    "{{ target.type not in ('fabric', 'sqlserver') }}": true,
+    "{{ (the_tuva_project.tuva_boolean_var('claims_enabled', false)) and (the_tuva_project.tuva_boolean_var('clinical_enabled', false)) }}": false
+   }
+  },
+  "integration_tests": {
+   "adapter": "duckdb",
+   "database": "tuva_core",
+   "schema": "main",
+   "schema_rule": "custom",
+   "source": "profiles/duckdb/profiles.yml, the local profile its README gives. macros/generate_schema_name.sql uses a custom schema as it is. packages.yml installs the repository's own package, and eight others from GitHub that the repository does not hold, so their nodes are not written.",
+   "jinja": {
+    "{{ the_tuva_project.tuva_boolean_var('clinical_enabled', false) }}": true,
+    "{{ the_tuva_project.tuva_boolean_var('claims_enabled', false) }}": true,
+    "{{ the_tuva_project.tuva_boolean_var('provider_attribution_enabled', false) == True and the_tuva_project.tuva_boolean_var('claims_enabled', false) }}": true,
+    "{%- if var('tuva_schema_prefix', none) is not none and var('tuva_schema_prefix', none) | trim != '' -%}{{ var('tuva_schema_prefix') }}_input_layer{%- else -%}input_layer{%- endif -%}": "input_layer",
+    "{{ the_tuva_project.tuva_boolean_var('provider_attribution_enabled', false) and the_tuva_project.tuva_boolean_var('claims_enabled', false) }}": true,
+    "{{ (the_tuva_project.tuva_boolean_var('claims_enabled', false)) or (the_tuva_project.tuva_boolean_var('clinical_enabled', false)) }}": true,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('clinical_enabled', false)) }}": false,
+    "{{ ( var('tuva_schema_prefix', None) ~ '_data_quality' if var('tuva_schema_prefix', None) is not none else 'data_quality' ) }}": "data_quality",
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('claims_enabled', false)) }}": false,
+    "{{ the_tuva_project.tuva_boolean_var('data_quality_enabled', false) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('enable_data_quality_failure_keys', false)) and ((the_tuva_project.tuva_boolean_var('claims_enabled', false)) or (the_tuva_project.tuva_boolean_var('clinical_enabled', false))) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and ((the_tuva_project.tuva_boolean_var('claims_enabled', false)) or (the_tuva_project.tuva_boolean_var('clinical_enabled', false))) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('data_quality_enabled', false)) and (the_tuva_project.tuva_boolean_var('claims_enabled', false)) and (the_tuva_project.tuva_boolean_var('provider_attribution_enabled', false)) }}": false,
+    "{{ (the_tuva_project.tuva_boolean_var('parity_enabled', false)) and (the_tuva_project.tuva_boolean_var('claims_enabled', false)) }}": false,
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing {%- else -%}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_core {% else %}core{%- endif -%}": "core",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_data_quality {% else %}data_quality{%- endif -%}": "data_quality",
+    "{%- if var('tuva_schema_prefix', None) != None -%} {{ var('tuva_schema_prefix') }}_claims_preprocessing {%- else -%} claims_preprocessing {%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_input_layer{% else %}input_layer{%- endif -%}": "input_layer",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_intermediate {% else %}intermediate{%- endif -%}": "intermediate",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_intermediate {%- else -%}intermediate{%- endif -%}": "intermediate",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing{% else %}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix', None) is not none -%}{{ var('tuva_schema_prefix') }}_metadata {%- else -%}metadata{%- endif -%}": "metadata",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_normalized_layer {% else %}normalized_layer{%- endif -%}": "normalized_layer",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_normalized_layer {%- else -%}normalized_layer{%- endif -%}": "normalized_layer",
+    "{%- if var('tuva_schema_prefix', None) is not none -%}{{ var('tuva_schema_prefix') }}_parity {%- else -%}parity{%- endif -%}": "parity",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing {% else %}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix', None) != None -%}{{var('tuva_schema_prefix')}}_claims_preprocessing{%- else %}claims_preprocessing{%- endif -%}": "claims_preprocessing",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_value_sets{% else %}value_sets{%- endif -%}": "value_sets",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_provider_data{% else %}provider_data{%- endif -%}": "provider_data",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_synthetic_data{% else %}synthetic_data{%- endif -%}": "synthetic_data",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_terminology{% else %}terminology{%- endif -%}": "terminology",
+    "{%- if var('tuva_schema_prefix', None) != None -%}{{ var('tuva_schema_prefix') }}_terminology{% else %}terminology{%- endif -%}": "terminology",
+    "{%- if var('tuva_schema_prefix',None) != None -%}{{var('tuva_schema_prefix')}}_terminology {% else %}terminology{%- endif -%}": "terminology",
+    "{{ (the_tuva_project.tuva_boolean_var('claims_enabled', false)) and (the_tuva_project.tuva_boolean_var('clinical_enabled', false)) }}": true,
+    "{{ (var('parity_enabled', false) is sameas true) and (var('claims_enabled', false) is sameas true) }}": false,
+    "{{ target.type not in ('fabric', 'sqlserver') }}": true,
+    "{{ (the_tuva_project.tuva_boolean_var('claims_enabled', false)) and strip_prefix and (extension_prefix | lower) in ['x_', 'ext_'] }}": false
+   }
+  }
+ }
+}

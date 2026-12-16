@@ -78,6 +78,18 @@ CASES: list[tuple[str, list[str], list[str], str | None]] = [
     ("yaml selector children", [], [], "finance_and_children"),
     ("yaml selector intersection", [], [], "core_not_python"),
     ("yaml selector parents depth", [], [], "upstream_of_ltv"),
+    # Task 10.3 (S2): what the manifest answers for groups, access and versions
+    ("group", ["group:finance"], [], None),
+    ("group wildcard + children", ["group:fin*+"], [], None),
+    ("access public", ["access:public"], [], None),
+    ("access protected", ["access:protected"], [], None),
+    ("access private", ["access:private"], [], None),
+    ("access intersect group", ["access:public,group:finance"], [], None),
+    ("version latest", ["version:latest"], [], None),
+    ("version old", ["version:old"], [], None),
+    ("version prerelease", ["version:prerelease"], [], None),
+    ("version none + exclude group", ["version:none"], ["group:finance"], None),
+    ("yaml selector group and access", [], [], "finance_group_public"),
     ("UNSUPPORTED exposure method", ["+exposure:weekly_report"], [], None),
     ("UNSUPPORTED test_name method", ["1+test_name:relationships"], [], None),
 ]

@@ -27,10 +27,11 @@ from typing import Any
 from lineagepilot_core.analysis.impact import weakest
 from lineagepilot_core.analysis.traversal import Direction, Granularity, Step, steps
 from lineagepilot_core.graph.ids import split_column_id
-from lineagepilot_core.graph.model import Edge, LineageState, Node, NodeKind
+from lineagepilot_core.graph.model import TOOL_KINDS, Edge, LineageState, Node, NodeKind
 from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_TOOL
 from lineagepilot_core.readers.tools import counted
 from lineagepilot_core.rules import Category, Evaluation, Result, RulePack, Severity
+from lineagepilot_core.steps import Steps, finish
 
 from lineagepilot_lsp.context import GraphContext
 from lineagepilot_lsp.locate import Span, entry_key, yaml_entries
@@ -125,7 +126,7 @@ def code_lenses(
                 "range": {"start": position, "end": position},
                 "command": {
                     "title": lens_title(
-                        ctx.downstream_counts(node.id), ctx.has_pii(node.id), reading, failed
+                        ctx.downstream_counts(node.id), ctx.pii_badge(node.id), reading, failed
                     ),
                     "command": SHOW_IMPACT_COMMAND,
                     # The project root tells the extension which server to ask
@@ -343,8 +344,25 @@ def diagnostics(
 ) -> dict[str, list[dict[str, Any]]]:
     """Diagnostics by file URI. ``restricted``: the workspace is not trusted, so a rule
     pack at ``pack_path`` was not loaded, and says so on the file."""
+    return finish(diagnostics_in_steps(ctx, evaluation, pack, pack_path, restricted))
+
+
+def diagnostics_in_steps(
+    ctx: GraphContext,
+    evaluation: Evaluation,
+    pack: RulePack | None,
+    pack_path: Path | None,
+    restricted: bool = False,
+) -> Steps[dict[str, list[dict[str, Any]]]]:
+    """``diagnostics``, a step at a time (``lineagepilot_core.steps``): a step is a finding,
+    and then a file's sort. Each file is placed once, not once for each of its findings: at
+    5,000 models, 25,856 findings are in 218 files. What is placed is kept for this run only,
+    as ``Locator.batch`` keeps it for one request, so a file that becomes a link is checked
+    afresh the next time."""
     by_file: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    placed: dict[tuple[str | None, bool, str], Path | None] = {}
     for finding in evaluation.findings:
+        yield
         location = finding.evidence.location
         node_id, _ = (
             split_column_id(finding.subject) if "#" in finding.subject else (finding.subject, "")
@@ -352,7 +370,12 @@ def diagnostics(
         node = ctx.graph.nodes.get(node_id)
         if location is None or node is None:
             continue
-        path = ctx.locator.file(node, location.path)
+        # What Locator.file's answer depends on: the node's package, whether it is a tool's
+        # node, and the path
+        key = (node.package, node.kind in TOOL_KINDS, location.path)
+        if key not in placed:
+            placed[key] = ctx.locator.file(node, location.path)
+        path = placed[key]
         if path is None:
             continue
         span = None
@@ -410,5 +433,6 @@ def diagnostics(
             }
         )
     for found in by_file.values():
+        yield
         found.sort(key=lambda d: (d["range"]["start"]["line"], d["code"], d["message"]))
     return dict(by_file)

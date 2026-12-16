@@ -1,0 +1,12 @@
+# Called by nightly.yml, so what it runs is listed under the job that calls it
+name: Build customer revenue
+on:
+  workflow_call:
+    inputs:
+      target: { type: string, required: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: dbt run --select customer_revenue --target ${{ inputs.target }}

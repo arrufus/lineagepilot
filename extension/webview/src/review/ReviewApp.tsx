@@ -5,18 +5,23 @@
 //
 // Its sections follow design_next_phase section 7.5 (task 7.6): what changed; dbt's own nodes,
 // with the semantic layer; the pipelines that run them, by tool and then by pipeline; the
-// consumers that read them, by tool; the owners across tools; and the unknowns, by tool.
+// consumers that read them, by tool; what loads a changed source, by tool; the owners across
+// tools; and the unknowns, by tool.
 
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, GitCompare, Loader2, Network, RefreshCw } from 'lucide-react';
 
-import { boundaryOf, groupWord, isKnownTool, pipelineWord, ROW_WORDS, subkindLabel, toolOfId, withoutTool } from '../../../src/kinds';
+import {
+  boundaryOf, bundleTarget, DERIVED_TASKS, fileWord, inWords, isKnownTool, notListed, pullRequestOnly, subkindLabel, toolOfId,
+  wholeWord, withoutTool,
+} from '../../../src/kinds';
 import type {
-  ChangedNode, ColumnDiff, Confidence, Location, NodeKind, Origin, ReaderSummary, ReviewImpacted, ReviewResult, ReviewSameAs,
-  Unknown,
+  ChangedNode, ColumnDiff, Confidence, ImpactPipeline, Location, NodeKind, Origin, ReaderBundle, ReaderSummary, ReviewImpacted,
+  ReviewResult, ReviewSameAs, Unknown,
 } from '../../../src/protocol';
 import type { ReviewHostMessage, ReviewProblem } from '../../../src/reviewMessages';
-import { KIND_LABELS, plural, toolLabel } from '../labels';
+import { KIND_LABELS, kindLabel, plural, toolLabel } from '../labels';
+import { compareRows, groupsOf, headings, listed, rowWord, whatRows } from './rows';
 import type { ReviewTransport } from './transport';
 
 const COPIED_MS = 2000;
@@ -31,7 +36,9 @@ const DBT_TOOLS = new Set(['dbt_semantic']);
 const ORIGIN_LABELS: Record<Origin, string> = {
   manifest: 'the manifest', compiled_sql: 'compiled SQL', catalog: 'the catalog', dag_static: 'the DAG file', annotation: 'an annotation',
   dagster_defs: 'the Dagster definitions', lookml: 'the LookML files', lightdash: 'the Lightdash files',
-  powerbi_project: 'the Power BI Project files',
+  powerbi_project: 'the Power BI Project files', databricks_bundle: 'the Databricks bundle',
+  github_workflow: 'the GitHub Actions workflow', dlt_static: 'the dlt pipeline code', meltano: 'the Meltano project',
+  openlineage: 'the OpenLineage events', export: 'an export',
 };
 const BASELINE_LABELS: Record<ColumnDiff['baseline'], string> = {
   baseline_manifest: 'the baseline manifest', catalog: 'catalog.json', none: 'no baseline',
@@ -131,24 +138,46 @@ function ColumnChanges({ diff }: { diff: ColumnDiff }) {
   );
 }
 
+/** What a changed node is: ``model``; for a tool's, ``Airflow task group`` or ``Looker view``, as
+ * the review's Markdown says it. The semantic layer's are dbt's own. */
+export function changedKind(node: ChangedNode): string {
+  return node.tool && !DBT_TOOLS.has(node.tool) ? kindLabel(node) : KIND_LABELS[node.kind];
+}
+
 function ChangedSection({ nodes, actions }: { nodes: ChangedNode[]; actions: NodeActions }) {
   return (
     <section aria-labelledby="lp-changed">
       <h2 id="lp-changed">Changed</h2>
       {nodes.length === 0 && <p className="lp-muted">No changed file maps to a node.</p>}
       {nodes.map((node) => (
-        <article key={node.id} className="lp-changed" aria-label={`${KIND_LABELS[node.kind]} ${node.name}`}>
+        <article key={node.id} className="lp-changed" aria-label={`${changedKind(node)} ${node.name}`}>
           <h3>
             <NodeName id={node.id} name={node.name} actions={actions} />
             <span className="lp-muted lp-changed-meta">
-              {KIND_LABELS[node.kind]}, {STATUS_LABELS[node.status]}{node.owner ? `, owned by ${node.owner}` : ''}
+              {changedKind(node)}, {STATUS_LABELS[node.status]}{node.owner ? `, owned by ${node.owner}` : ''}
             </span>
           </h3>
           <div className="lp-muted lp-identifier lp-files">{node.files.map((file) => file.path).join(', ')}</div>
           <ColumnChanges diff={node.columns} />
+          {node.pipeline && <ChangedTask node={node} detail={node.pipeline} />}
         </article>
       ))}
     </section>
+  );
+}
+
+/** A changed task's DAG or Dagster's code location, as its tool's rows are grouped, and what it
+ * runs, follows and loads, from its own edges (LP-o59). A DAG is not said to be in itself. */
+function ChangedTask({ node, detail }: { node: ChangedNode; detail: ImpactPipeline }) {
+  const group = detail.pipeline;
+  return (
+    <div className="lp-changed-task">
+      {group && !(node.kind === 'pipeline' && group === node.name) && (
+        <div>{inWords(node.tool, node.subkind)[2][0]} <span className="lp-identifier">{group}</span></div>
+      )}
+      <Doings detail={detail} />
+      <Derived detail={detail} />
+    </div>
   );
 }
 
@@ -249,21 +278,11 @@ function TaskRow({ node, actions }: { node: ReviewImpacted; actions: NodeActions
         {rowWord(node)
           ? <span>{rowWord(node)} <NodeName id={node.id} name={node.name} actions={actions} /></span>
           : node.kind === 'pipeline'
-            ? <span>The whole {pipelineWord(node.tool, 1)}</span>
+            ? <span>The whole {wholeWord(node.tool, node.subkind)}</span>
             : <NodeName id={node.id} name={node.name} actions={actions} />}
-        {detail && detail.tasks.length > 0 && (
-          <div className="lp-muted">
-            Tasks Cosmos should render: <span className="lp-identifier">{detail.tasks.join(', ')}</span>{moreOf(detail.tasks.length, detail.tasksMore)}
-          </div>
-        )}
+        {detail && <Derived detail={detail} />}
       </th>
-      <td>
-        {detail && detail.runs.length > 0 && (
-          <div>{detail.how.join(', ') || 'Runs'}: <span className="lp-identifier">{detail.runs.join(', ')}</span>{moreOf(detail.runs.length, detail.runsMore)}</div>
-        )}
-        {detail && detail.after.length > 0 && <div>Runs after <span className="lp-identifier">{detail.after.join(', ')}</span></div>}
-        {detail?.job && <div>Job <span className="lp-identifier">{detail.job}</span>{detail.cron && <>, <span className="lp-identifier">{detail.cron}</span></>}</div>}
-      </td>
+      <td>{detail && <Doings detail={detail} />}</td>
       <td><ConfidenceMark confidence={node.confidence} /></td>
       <td>
         {node.origins.map((origin) => ORIGIN_LABELS[origin] ?? origin).join(', ')}
@@ -275,48 +294,41 @@ function TaskRow({ node, actions }: { node: ReviewImpacted; actions: NodeActions
   );
 }
 
-/** What a row is, for a tool whose rows are of several kinds, as Dagster's are. */
-function rowWord(node: ReviewImpacted): string | undefined {
-  return node.subkind ? ROW_WORDS.get(node.subkind)?.[1] : undefined;
+/** The task IDs Cosmos should render for what a task runs. */
+function Derived({ detail }: { detail: ImpactPipeline }) {
+  if (detail.tasks.length === 0) {
+    return null;
+  }
+  return (
+    <div className="lp-muted">
+      {DERIVED_TASKS}: <span className="lp-identifier">{detail.tasks.join(', ')}</span>{moreOf(detail.tasks.length, detail.tasksMore)}
+    </div>
+  );
 }
 
-/** By pipeline; Dagster's by definitions, then each job with its schedules, then assets. */
-function rowOrder(node: ReviewImpacted): [string, number, string, number, string] {
-  const pipeline = node.pipeline?.pipeline ?? '';
-  const row = node.subkind ? ROW_WORDS.get(node.subkind) : undefined;
-  if (!row) {
-    return [pipeline, 0, node.kind, 0, node.name];
-  }
-  if (node.subkind === 'job' || node.subkind === 'schedule') {
-    const job = node.subkind === 'job' ? node.name : node.pipeline?.job ?? node.name;
-    return [pipeline, 1, job, row[0], node.name];
-  }
-  return [pipeline, node.subkind === 'dbt_assets' ? 0 : 2, '', 0, node.name];
+/** What a task does that matters here: what it runs, how, what it runs after, what it loads, a
+ * schedule's job, and when it runs: a cron whatever the row's subkind, as a workflow's job has its
+ * workflow's (L2). */
+function Doings({ detail }: { detail: ImpactPipeline }) {
+  return (
+    <>
+      {detail.runs.length > 0 && (
+        <div>{detail.how.join(', ') || 'Runs'}: <span className="lp-identifier">{detail.runs.join(', ')}</span>{moreOf(detail.runs.length, detail.runsMore)}</div>
+      )}
+      {detail.after.length > 0 && <div>Runs after <span className="lp-identifier">{detail.after.join(', ')}</span></div>}
+      {detail.loads.length > 0 && (
+        <div>Loads <span className="lp-identifier">{detail.loads.join(', ')}</span>{moreOf(detail.loads.length, detail.loadsMore)}</div>
+      )}
+      {detail.job
+        ? <div>Job <span className="lp-identifier">{detail.job}</span>{detail.cron && <>, <span className="lp-identifier">{detail.cron}</span></>}</div>
+        : detail.cron && <div>Cron <span className="lp-identifier">{detail.cron}</span></div>}
+    </>
+  );
 }
 
-function compareRows(a: ReviewImpacted, b: ReviewImpacted): number {
-  if (!rowWord(a) && !rowWord(b)) {  // as every tool's were before Dagster's (task 8.9)
-    return (a.pipeline?.pipeline ?? '').localeCompare(b.pipeline?.pipeline ?? '') || a.name.localeCompare(b.name);
-  }
-  const [x, y] = [rowOrder(a), rowOrder(b)];
-  for (let i = 0; i < x.length; i++) {
-    if (x[i] !== y[i]) {
-      return x[i] < y[i] ? -1 : 1;
-    }
-  }
-  return 0;
-}
-
-/** How many rows there are, by what each is when every one is labelled, as Dagster's are. */
-function whatRows(nodes: ReviewImpacted[]): string {
-  if (!nodes.every((n) => n.subkind && ROW_WORDS.has(n.subkind))) {
-    return plural(nodes.length, 'task');
-  }
-  const counts = [...ROW_WORDS.entries()]
-    .map(([subkind, [, one, many]]) => [nodes.filter((n) => n.subkind === subkind).length, one, many] as const)
-    .filter(([found]) => found > 0)
-    .map(([found, one, many]) => `${found} ${found === 1 ? one : many}`);
-  return counts.length === 1 ? counts[0] : `${counts.slice(0, -1).join(', ')} and ${counts[counts.length - 1]}`;
+/** ``other `` when a node of ``tool`` changed itself, which its part does not list again. */
+function otherOf(result: ReviewResult, tool: string): string {
+  return result.changedNodes.some((node) => node.tool === tool) ? 'other ' : '';
 }
 
 /** The tools in some reader summaries and rows, by name: a tool with rows and no reader too. */
@@ -326,7 +338,6 @@ function toolsOf(summaries: ReaderSummary[], nodes: ReviewImpacted[]): string[] 
   return [...tools].sort((a, b) => toolLabel(a).localeCompare(toolLabel(b)) || a.localeCompare(b));
 }
 
-/** One tool's tasks, by pipeline; or why there are none. */
 /** How many of a reader's problems its part shows, as the review's Markdown does. */
 export const PROBLEMS_SHOWN = 5;
 
@@ -352,11 +363,50 @@ function Problems({ summary }: { summary: ReaderSummary | undefined }) {
   );
 }
 
-function PipelineTool({ tool, summary, nodes, actions }: {
-  tool: string; summary: ReaderSummary | undefined; nodes: ReviewImpacted[]; actions: NodeActions;
+/** How many rows a tool has, in how many of its pipelines, for its heading. */
+function counted(sorted: ReviewImpacted[]): string {
+  return sorted.length === 0 ? '' : ` (${whatRows(sorted)} in ${groupsOf(sorted)})`;
+}
+
+/** A tool's tasks, sorted by pipeline, one row each. */
+function TaskTable({ label, nodes, actions }: { label: string; nodes: ReviewImpacted[]; actions: NodeActions }) {
+  const { group, row } = headings(nodes);
+  return (
+    <table className="lp-impact lp-impact-pipeline" aria-label={label}>
+      <thead>
+        <tr><th scope="col">{group}</th><th scope="col">{row}</th><th scope="col">What it has to do with this</th><th scope="col">Confidence</th><th scope="col">Evidence</th><th scope="col">Owner</th></tr>
+      </thead>
+      <tbody>
+        {nodes.map((node) => <TaskRow key={node.id} node={node} actions={actions} />)}
+      </tbody>
+    </table>
+  );
+}
+
+/** How many Databricks bundles a review names the target of, as the review's Markdown does. */
+export const BUNDLES_SHOWN = 5;
+
+/** Which target each Databricks bundle was read with, or why with none (design_next_phase section
+ * 7.1, D-o). */
+function Bundles({ bundles }: { bundles: ReaderBundle[] }) {
+  const more = bundles.length - BUNDLES_SHOWN;
+  return (
+    <>
+      {bundles.slice(0, BUNDLES_SHOWN).map((bundle) => (
+        <p key={bundle.name} className="lp-muted">{bundleTarget(bundle.name, bundle.target, bundle.reason)}</p>
+      ))}
+      {more > 0 && <p className="lp-muted">...and {more} more {more === 1 ? 'bundle' : 'bundles'}.</p>}
+    </>
+  );
+}
+
+/** One tool's tasks, by pipeline; or why there are none. */
+function PipelineTool({ tool, summary, nodes, other, actions }: {
+  tool: string; summary: ReaderSummary | undefined; nodes: ReviewImpacted[]; other: string; actions: NodeActions;
 }) {
   const name = toolLabel(tool);
-  const files = `${pipelineWord(tool, 1)} file`;
+  const files = `${fileWord(tool)} file`;
+  const [, [one]] = inWords(tool, null);
   if (summary && !summary.analysed) {
     return (
       <>
@@ -367,25 +417,15 @@ function PipelineTool({ tool, summary, nodes, actions }: {
     );
   }
   const sorted = [...nodes].sort(compareRows);
-  const pipelines = new Set(sorted.map((node) => node.pipeline?.pipeline));
-  const counted = sorted.length > 0 ? ` (${whatRows(sorted)} in ${pipelines.size} ${groupWord(tool, pipelines.size)})` : '';
-  const labelled = sorted.length > 0 && sorted.every((n) => n.subkind && ROW_WORDS.has(n.subkind));
-  const column = groupWord(tool, 1);
+  const checks = pullRequestOnly(tool, summary?.pullRequestOnly);
   return (
     <>
-      <h3>{name}{counted}</h3>
-      {sorted.length === 0 && summary && <p className="lp-muted">No task in the {plural(summary.files, files)} read runs a changed or downstream node.</p>}
-      {sorted.length > 0 && (
-        <table className="lp-impact lp-impact-pipeline" aria-label={`Impacted ${name} tasks`}>
-          <thead>
-            <tr><th scope="col">{column[0].toUpperCase() + column.slice(1)}</th><th scope="col">{labelled ? 'Definition' : 'Task'}</th><th scope="col">What it has to do with this</th><th scope="col">Confidence</th><th scope="col">Evidence</th><th scope="col">Owner</th></tr>
-          </thead>
-          <tbody>
-            {sorted.map((node) => <TaskRow key={node.id} node={node} actions={actions} />)}
-          </tbody>
-        </table>
-      )}
-      {summary && summary.opaqueTasks > 0 && <p className="lp-muted">{plural(summary.opaqueTasks, 'task')} could not be read and do not mention dbt, so they are not listed.</p>}
+      <h3>{name}{counted(sorted)}</h3>
+      {sorted.length === 0 && summary && !summary.pullRequestOnly?.runs && <p className="lp-muted">No {other}{one} in the {plural(summary.files, files)} read runs a changed or downstream node.</p>}
+      {sorted.length > 0 && <TaskTable label={`Impacted ${name} ${listed(sorted)}`} nodes={sorted} actions={actions} />}
+      {checks && <p className="lp-muted">{checks}</p>}
+      <Bundles bundles={summary?.bundles ?? []} />
+      {summary && summary.opaqueTasks > 0 && <p className="lp-muted">{notListed(tool, summary.opaqueTasks)}</p>}
       <Problems summary={summary} />
     </>
   );
@@ -403,8 +443,33 @@ function PipelinesSection({ result, actions }: { result: ReviewResult; actions: 
       <h2 id="lp-pipelines">Pipelines</h2>
       {tools.map((tool) => (
         <PipelineTool key={tool} tool={tool} summary={summaries.find((s) => s.tool === tool)}
-          nodes={nodes.filter((node) => node.tool === tool)} actions={actions} />
+          nodes={nodes.filter((node) => node.tool === tool)} other={otherOf(result, tool)} actions={actions} />
       ))}
+    </section>
+  );
+}
+
+/** What loads the changed sources, by tool, each task with the sources it loads (design_next_phase
+ * section 7.5, item 5). Shown when a source changed, or something loads one. */
+function UpstreamSection({ result, actions }: { result: ReviewResult; actions: NodeActions }) {
+  const nodes = result.upstream;
+  if (nodes.length === 0 && !result.changedNodes.some((node) => node.kind === 'source')) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="lp-upstream">
+      <h2 id="lp-upstream">Upstream</h2>
+      {nodes.length === 0 && <p className="lp-muted">No task read loads a changed source.</p>}
+      {toolsOf([], nodes).map((tool) => {
+        const found = nodes.filter((node) => node.tool === tool).sort(compareRows);
+        const name = toolLabel(tool);
+        return (
+          <div key={tool}>
+            <h3>{name}{counted(found)}</h3>
+            <TaskTable label={`${name} ${listed(found)} that load a changed source`} nodes={found} actions={actions} />
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -446,7 +511,7 @@ function ConsumersSection({ result, actions }: { result: ReviewResult; actions: 
               : (
                 <>
                   <h3>{toolLabel(tool)}</h3>
-                  <p className="lp-muted">No consumer in the {plural(summary?.files ?? 0, 'file')} read uses a changed or downstream node.</p>
+                  <p className="lp-muted">No {otherOf(result, tool)}consumer in the {plural(summary?.files ?? 0, 'file')} read uses a changed or downstream node.</p>
                 </>
               )}
             {unlinked > 0 && <p className="lp-muted">{unlinkedText(unlinked)}</p>}
@@ -509,7 +574,7 @@ function OwnersSection({ result }: { result: ReviewResult }) {
 export function unknownGroups(result: ReviewResult): [string, Unknown[]][] {
   const tools = new Set([
     ...[...(result.pipelines ?? []), ...(result.consumers ?? [])].map((s) => s.tool),
-    ...result.impacted.map((n) => n.tool ?? ''),
+    ...[...result.impacted, ...result.upstream].map((n) => n.tool ?? ''),
   ]);
   const groups = new Map<string, Unknown[]>();
   for (const unknown of result.unknowns) {
@@ -552,7 +617,7 @@ function UnknownsSection({ result }: { result: ReviewResult }) {
 }
 
 function OtherFiles({ result }: { result: ReviewResult }) {
-  const total = result.otherFiles.length + result.outsideProject;
+  const total = result.otherFiles.length + result.outsideWorkspace;
   if (total === 0) {
     return null;
   }
@@ -561,7 +626,7 @@ function OtherFiles({ result }: { result: ReviewResult }) {
       <summary>Other changed files ({total})</summary>
       <ul>
         {result.otherFiles.map((file) => <li key={file.path}><span className="lp-identifier">{file.path}</span> <span className="lp-muted">{file.status}</span></li>)}
-        {result.outsideProject > 0 && <li className="lp-muted">{plural(result.outsideProject, 'file')} outside this dbt project</li>}
+        {result.outsideWorkspace > 0 && <li className="lp-muted">{plural(result.outsideWorkspace, 'file')} outside the workspace</li>}
       </ul>
     </details>
   );
@@ -574,12 +639,13 @@ function headline(result: ReviewResult): string {
     plural(summary.changedNodes, 'changed node'),
     plural(summary.changedColumns, 'changed column'),
     impacted === 0 ? 'nothing downstream' : `${impacted} impacted, ${summary.impactedByColumn} of them traced by column`,
+    ...(result.upstream.length > 0 ? [`${result.upstream.length} upstream`] : []),
     plural(summary.unknowns, 'unknown'),
   ].join(', ');
 }
 
 function nothingChanged(result: ReviewResult): boolean {
-  return result.summary.changedFiles === 0 && result.outsideProject === 0;
+  return result.summary.changedFiles === 0 && result.outsideWorkspace === 0;
 }
 
 const FAILURE_ACTIONS: Partial<Record<ReviewProblem, 'manageTrust' | 'pickBase'>> = {
@@ -693,6 +759,7 @@ export default function ReviewApp({ transport }: { transport: ReviewTransport })
             <DownstreamSection result={result} actions={actions} />
             <PipelinesSection result={result} actions={actions} />
             <ConsumersSection result={result} actions={actions} />
+            <UpstreamSection result={result} actions={actions} />
             <OwnersSection result={result} />
             <UnknownsSection result={result} />
             <OtherFiles result={result} />

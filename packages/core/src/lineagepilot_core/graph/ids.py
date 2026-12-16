@@ -9,6 +9,9 @@
 | Declared task    | ``<tool>:<pipeline>.<task>``                          |
 | Declared consumer| ``<tool>:<name>``                                     |
 
+A name in a Phase 10 ID is escaped (``id_name``), and its dots are kept, so a task's pipeline is
+its ``pipeline`` property, never a split of its ID (design_next_phase section 7.1, D-s).
+
 Physical names and column names are normalised to the adapter's case rules, so the same
 table or column reconciles across the manifest, the catalog, compiled SQL and DAG files
 (review finding F09). Snowflake folds unquoted identifiers to upper case and keeps quoted
@@ -112,13 +115,35 @@ def airflow_task_id(dag_id: str, task_id: str) -> str:
 
 
 def pipeline_task_id(tool: str, pipeline: str, task: str) -> str:
-    """``<tool>:<pipeline>.<task>`` (design_next_phase section 7.1). For Airflow it is the same
-    ID as ``airflow_task_id``, so saved views keep working."""
+    """``<tool>:<pipeline>.<task>`` (design_next_phase section 7.1), with the parts as they are in
+    the ID. For Airflow it is the same ID as ``airflow_task_id``, so saved views keep working."""
     return f"{tool}:{pipeline}.{task}"
 
 
-def bi_name(name: str) -> str:
-    """A name as a BI tool writes it, for a part of an ID (design_next_phase section 7.1, Phase 9):
-    ``%``, ``#`` and ``/`` are percent-encoded, so a name cannot split a column ID at its first
-    ``#``, or a Power BI ID at its ``/``."""
+def id_name(name: str) -> str:
+    """A name as its tool writes it, for a part of an ID (design_next_phase section 7.1: D-f for
+    the BI readers, D-s for Phase 10's): ``%``, ``#`` and ``/`` are percent-encoded, so a name
+    cannot split a column ID at its first ``#``, or an ID at a ``/`` between its parts. A dot is
+    kept, as it is in Airflow's and Dagster's IDs."""
     return name.replace("%", "%25").replace("#", "%23").replace("/", "%2F")
+
+
+def pipeline_node_id(tool: str, *names: str) -> str:
+    """A pipeline's ID: ``<tool>:`` and its names, each one escaped, between ``/`` (D-n, D-s). A
+    GitHub Actions workflow is ``github_actions:dbt.ci.yml``, a bundle's job
+    ``databricks:shop/job/nightly``."""
+    return f"{tool}:" + "/".join(id_name(name) for name in names)
+
+
+def task_node_id(pipeline: str, task: str) -> str:
+    """A task's ID: its pipeline's ID, a dot and its name, escaped (D-s). The dot is in names too,
+    as in ``github_actions:dbt.ci.yml.build``, so a task's ``pipeline`` property says which
+    pipeline it is in (``pipeline_property``), and nothing reads that from the ID."""
+    return f"{pipeline}.{id_name(task)}"
+
+
+def pipeline_property(pipeline: str) -> str:
+    """What the ``pipeline`` property of a node in a pipeline holds: the pipeline's ID after its
+    ``<tool>:``, as an Airflow task's ``dag`` holds its DAG's ID. The review and the Pipelines view
+    group the node by it."""
+    return pipeline.partition(":")[2]

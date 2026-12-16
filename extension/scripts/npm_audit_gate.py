@@ -50,21 +50,9 @@ class Accepted:
     why: str
 
 
-ACCEPTED = {
-    # Added 3 December 2026. cross-spawn 7.0.6 can be made to run a command on Windows when it
-    # spawns a batch file. It reaches only the test tools: c8, the coverage tool, through
-    # foreground-child, spawns the test command this repository names, on Linux in CI. Nothing
-    # of it ships.
-    # 7.1.0 fixes it, but was published on 28 November 2026: the two-week rule allows it from
-    # 12 December (LP-dsv). (The picomatch advisory accepted from 17 November is no longer
-    # reported for picomatch 4.0.7, so its entry went: LP-zl7.)
-    "GHSA-ghv9-86vm-4v8m": Accepted(
-        packages=frozenset({"cross-spawn"}),
-        until=date(2026, 12, 19),
-        why="cross-spawn's command injection needs a batch file spawned on Windows; it reaches "
-        "only the test tools, and the fix is not two weeks old until 12 December (LP-dsv)",
-    ),
-}
+# None is accepted now. The last two went once their fixes were in the lock: picomatch's (LP-zl7),
+# and cross-spawn's GHSA-ghv9-86vm-4v8m, fixed by 7.1.2 (LP-dsv).
+ACCEPTED: dict[str, Accepted] = {}
 
 
 def reached(vulnerabilities: dict, name: str) -> set[str]:

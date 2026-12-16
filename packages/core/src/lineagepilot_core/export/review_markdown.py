@@ -6,7 +6,8 @@ adds nothing about the machine or the time, so the same inputs give the same byt
 
 Its sections are in the order of design_next_phase section 7.5: what changed; dbt's nodes, with
 the semantic layer; the pipelines that run them, by tool and then by pipeline; the consumers that
-read them, by tool; the owners, across tools; the unknowns, by tool; then the other files.
+read them, by tool; what loads a changed source, by tool; the owners, across tools; the unknowns,
+by tool; then the other files.
 
 Almost everything here comes from the workspace, and the text is pasted where other people read
 it and where GitHub renders it. So a name never reaches the page as Markdown: names and paths are
@@ -29,15 +30,23 @@ from typing import Any
 
 from lineagepilot_core.readers.tools import (
     BOUNDARIES,
+    DERIVED_TASKS,
     KIND_WORDS,
     ROW_WORDS,
     TOOL_LABELS,
+    bundle_target,
     count_key,
     counted,
-    group_word,
-    pipeline_word,
+    file_word,
+    in_words,
+    kind_label,
+    not_listed,
+    pull_request_only,
+    row_words,
+    subkind_label,
     tool_label,
     tool_of_id,
+    whole_word,
 )
 
 # GitHub refuses a comment over 65,536 characters; leave room for what a person adds
@@ -48,6 +57,7 @@ NAME_LIMIT = 120
 TEXT_LIMIT = 300
 CELL_TEXT_LIMIT = 120  # the Unknowns section has the whole reason
 PROBLEMS_SHOWN = 5  # of a reader's problems, in its part
+BUNDLES_SHOWN = 5  # of the Databricks bundles whose target is named
 SHORT_COMMIT = 12
 
 _KIND_WORDS = {kind: (one, many) for kind, one, many in KIND_WORDS}
@@ -66,6 +76,12 @@ _ORIGINS = {
     "lookml": "LookML",
     "lightdash": "Lightdash",
     "powerbi_project": "Power BI Project",
+    "databricks_bundle": "Databricks bundle",
+    "github_workflow": "GitHub Actions workflow",
+    "dlt_static": "dlt pipeline code",
+    "meltano": "Meltano project",
+    "openlineage": "OpenLineage events",
+    "export": "export",
 }
 _BASELINES = {
     "baseline_manifest": "the baseline manifest",
@@ -153,6 +169,7 @@ def _parts(review: dict[str, Any]) -> list[_Part]:
     parts += _downstream(review)
     parts += _pipelines(review)
     parts += _consumers(review)
+    parts += _upstream(review)
     if review["owners"]:
         parts.append(_Part(lambda limit: _owners(review["owners"], limit)))
     parts += _unknowns(review)
@@ -215,6 +232,9 @@ def _headline(review: dict[str, Any]) -> str:
         parts.append(f"{len(impacted)} impacted ({names})")
     else:
         parts.append("nothing downstream")
+    upstream = review.get("upstream") or []
+    if upstream:
+        parts.append(f"{len(upstream)} upstream")
     parts.append(_count(summary["unknowns"], "unknown"))
     return "**" + " · ".join(parts) + "**"
 
@@ -228,11 +248,40 @@ def _changed(review: dict[str, Any], row_limit: int) -> list[str]:
         files = _codes([f["path"] for f in node["files"]], row_limit)
         owner = f"; owner {_code(node['owner'])}" if node["owner"] else ""
         status = _label(_STATUSES, node["status"])
-        lines.append(f"- {_code(node['name'])} ({_title(node['kind'])}, {status}): {files}{owner}")
+        lines.append(f"- {_code(node['name'])} ({_what_it_is(node)}, {status}): {files}{owner}")
         lines += [f"  - {line}" for line in _column_lines(node["columns"], row_limit)]
+        lines += [f"  - {line}" for line in _own_detail(node)]
     lines += _more(len(nodes), row_limit, "changed nodes")
     lines.append("")
     return lines
+
+
+def _what_it_is(node: dict[str, Any]) -> str:
+    """``model``; for a tool's node, the tool and what it calls it, as the review page says it:
+    ``Airflow DAG``, ``Airflow task group``, ``Looker view``. The semantic layer's are dbt's own.
+    A tool or subkind comes from the workspace when no reader knows it."""
+    tool = node.get("tool")
+    if tool is None or tool in _DBT_TOOLS:
+        return _title(node["kind"])
+    return _plain(kind_label(node["kind"], tool, node.get("subkind")), NAME_LIMIT)
+
+
+def _own_detail(node: dict[str, Any]) -> list[str]:
+    """A changed task's line: what its rows are grouped by, its DAG or Dagster's code location,
+    then what it runs, follows and loads (LP-o59). A DAG is not said to be in itself."""
+    detail = node.get("pipeline")
+    if detail is None:
+        return []
+    parts = []
+    group = detail["pipeline"]
+    if group and not (node["kind"] == "pipeline" and group == node["name"]):
+        _, _, (word, _) = in_words(node.get("tool"), node.get("subkind"))
+        parts.append(f"{word} {_code(group)}")
+    parts += _doings(detail, _code)
+    tasks = _derived(detail, _code)
+    if tasks:
+        parts.append(tasks)
+    return ["; ".join(parts)] if parts else []
 
 
 def _column_lines(diff: dict[str, Any], row_limit: int) -> list[str]:
@@ -281,14 +330,28 @@ def _downstream(review: dict[str, Any]) -> list[_Part]:
 
 def _table_part(title: str, what: str, nodes: list[dict[str, Any]]) -> _Part:
     """A table of impacted nodes: how each is reached, how sure that is, and whose it is."""
+    first = _first(nodes, _impact_row)
 
     def lines(limit: int) -> list[str]:
         rows = [f"#### {title} ({len(nodes)})", ""]
         rows += ["| Name | Reached | Confidence | Evidence | Owner |", "|---|---|---|---|---|"]
-        rows += [_impact_row(node) for node in nodes[:limit]]
-        return [*rows, *_more(len(nodes), limit, what), ""]
+        return [*rows, *first(limit), *_more(len(nodes), limit, what), ""]
 
     return _Part(lines)
+
+
+def _first(
+    nodes: list[dict[str, Any]], write: Callable[[dict[str, Any]], str]
+) -> Callable[[int], list[str]]:
+    """The first rows of a table, for a number of them. A review that is too long is tried with
+    fewer and fewer rows, and each row is written once."""
+    written: list[str] = []
+
+    def rows(limit: int) -> list[str]:
+        written.extend(write(node) for node in nodes[len(written) : limit])
+        return written[:limit]
+
+    return rows
 
 
 def _tools(summaries: list[dict[str, Any]], nodes: list[dict[str, Any]]) -> list[str]:
@@ -334,45 +397,91 @@ def _pipelines(review: dict[str, Any]) -> list[_Part]:
     parts = [_heading("### Pipelines")]
     for tool in tools:
         found = [n for n in nodes if n.get("tool") == tool]
-        parts.append(_pipeline_part(tool, _summary(summaries, tool), found))
+        parts.append(_pipeline_part(tool, _summary(summaries, tool), found, _other(review, tool)))
     return parts
 
 
-def _pipeline_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[str, Any]]) -> _Part:
+def _other(review: dict[str, Any], tool: str) -> str:
+    """``other `` when a node of ``tool`` changed itself, which its part does not list again."""
+    changed = review.get("changedNodes") or ()
+    return "other " if any(n.get("tool") == tool for n in changed) else ""
+
+
+def _pipeline_part(
+    tool: str, summary: dict[str, Any] | None, nodes: list[dict[str, Any]], other: str = ""
+) -> _Part:
     name = _plain(tool_label(tool), NAME_LIMIT)
-    word = pipeline_word(tool, 1)
+    word = file_word(tool)
+    _, (one, _), _ = in_words(tool, None)
     nodes = sorted(nodes, key=_row_order)
+    checks = (summary or {}).get("pullRequestOnly") or {"runs": 0, "mayRun": 0}
+    counted = pull_request_only(tool, checks["runs"], checks["mayRun"])
+    table = _task_table(name, nodes) if nodes else None
 
     def lines(limit: int) -> list[str]:
         not_analysed = _not_analysed(name, summary, f"{word} file")
         if not_analysed is not None:
             return not_analysed
-        title = f"#### {name}"
-        rows: list[str] = []
-        if nodes:
-            pipelines = len({_detail(n)["pipeline"] for n in nodes})
-            in_pipelines = f"{pipelines} {group_word(tool, pipelines)}"
-            title += f" ({_what(nodes)} in {in_pipelines})"
-            group = group_word(tool, 1)
-            column = group[0].upper() + group[1:]
-            labelled = all(n.get("subkind") in _ROWS for n in nodes)
-            task = "Definition" if labelled else "Task"
-            header = f"{task} | What it has to do with this | Confidence | Evidence | Owner"
-            rows += ["", f"| {column} | {header} |", "|---|---|---|---|---|---|"]
-            rows += [_task_row(node, word) for node in nodes[:limit]]
-            rows += _more(len(nodes), limit, f"{name} tasks")
-        elif summary is not None:
+        rows = [f"#### {name}"]
+        if table is not None:
+            rows = table(limit)
+        elif summary is not None and not checks["runs"]:
             files = _count(summary["files"], f"{word} file")
-            rows += ["", f"No task in the {files} read runs a changed or downstream node."]
+            rows += ["", f"No {other}{one} in the {files} read runs a changed or downstream node."]
+        if counted is not None:
+            rows += ["", counted]
+        rows += _bundles((summary or {}).get("bundles") or [])
         if summary is not None and summary["opaqueTasks"]:
-            tasks = _count(summary["opaqueTasks"], "task")
-            rows += [
-                "",
-                f"{tasks} could not be read and do not mention dbt, so they are not listed.",
-            ]
-        return [title, *rows, "", *_problems(summary)]
+            rows += ["", not_listed(tool, summary["opaqueTasks"])]
+        return [*rows, "", *_problems(summary)]
 
     return _Part(lines)
+
+
+def _bundles(bundles: list[dict[str, Any]]) -> list[str]:
+    """Which target each Databricks bundle was read with, or why with none (design D-o)."""
+    lines = []
+    for bundle in bundles[:BUNDLES_SHOWN]:
+        target = None if bundle["target"] is None else _code(bundle["target"])
+        reason = _plain(bundle["reason"]) or None
+        lines += ["", bundle_target(_code(bundle["name"]), target, reason)]
+    if len(bundles) > BUNDLES_SHOWN:
+        more = len(bundles) - BUNDLES_SHOWN
+        lines += ["", f"...and {more} more {'bundle' if more == 1 else 'bundles'}."]
+    return lines
+
+
+def _task_table(name: str, nodes: list[dict[str, Any]]) -> Callable[[int], list[str]]:
+    """A tool's tasks for a number of rows: a heading, with how many there are in how many of its
+    pipelines, then a row each, by pipeline. The words are the same however many rows are shown,
+    so they are worked out once, not for each number tried."""
+    group, row = _headings(nodes)
+    head = [
+        f"#### {name} ({_what(nodes)} in {_groups(nodes)})",
+        "",
+        f"| {group} | {row} | What it has to do with this | Confidence | Evidence | Owner |",
+        "|---|---|---|---|---|---|",
+    ]
+    listed = f"{name} {_listed(nodes)}"
+    first = _first(nodes, _task_row)
+
+    def lines(limit: int) -> list[str]:
+        return [*head, *first(limit), *_more(len(nodes), limit, listed)]
+
+    return lines
+
+
+def _headings(nodes: list[dict[str, Any]]) -> tuple[str, str]:
+    """The headings of a table of rows: ``Job or pipeline`` and ``Task or dataset``."""
+    words = _words(nodes)
+    group = " or ".join(dict.fromkeys(one for _, (one, _) in words))
+    row = " or ".join(dict.fromkeys(one for (one, _), _ in words))
+    return _capital(group), "Definition" if _labelled(nodes) else _capital(row)
+
+
+def _listed(nodes: list[dict[str, Any]]) -> str:
+    """What a table of rows lists: ``tasks and datasets``."""
+    return " and ".join(dict.fromkeys(many for (_, many), _ in _words(nodes)))
 
 
 _NO_DETAIL: dict[str, Any] = {
@@ -384,6 +493,8 @@ _NO_DETAIL: dict[str, Any] = {
     "tasksMore": 0,
     "after": [],
     "notes": [],
+    "loads": [],
+    "loadsMore": 0,
 }
 
 
@@ -391,59 +502,99 @@ def _detail(node: dict[str, Any]) -> dict[str, Any]:
     return node.get("pipeline") or _NO_DETAIL
 
 
-_ROWS = {subkind: (rank, one, many) for rank, (subkind, one, many) in enumerate(ROW_WORDS)}
+# The review page orders and counts the rows as these do (extension/webview/src/review/rows.ts):
+# both are checked against the cases in tests/fixtures/review/rows.json (LP-m5a)
+
+
+def _row(node: dict[str, Any]) -> tuple[int, str, str] | None:
+    """How a row is labelled, by its tool and subkind (LP-mwj), and its place among them."""
+    return row_words(node.get("tool"), node.get("subkind"))
+
+
+def _labelled(nodes: list[dict[str, Any]]) -> bool:
+    """Whether every row is labelled with what it is, as Dagster's are."""
+    return bool(nodes) and all(_row(n) is not None for n in nodes)
 
 
 def _row_order(node: dict[str, Any]) -> tuple[Any, ...]:
     """By pipeline; Dagster's by definitions, then each job with its schedules, then assets."""
     detail = _detail(node)
-    subkind = node.get("subkind")
-    if subkind not in _ROWS:
-        return (detail["pipeline"] or "", 0, node["kind"], "", node["name"])
-    if subkind in ("job", "schedule"):
-        job = node["name"] if subkind == "job" else detail.get("job") or node["name"]
-        return (detail["pipeline"] or "", 1, job, _ROWS[subkind][0], node["name"])
-    return (detail["pipeline"] or "", 0 if subkind == "dbt_assets" else 2, "", 0, node["name"])
+    pipeline = detail["pipeline"] or ""
+    row = _row(node)
+    if row is None:
+        return (pipeline, 0, node["kind"], 0, node["name"])
+    job = row_words(node.get("tool"), "job")
+    if job is not None and node.get("subkind") in ("job", "schedule"):
+        # A job, then each schedule that runs it
+        name = node["name"] if node["subkind"] == "job" else detail.get("job") or node["name"]
+        return (pipeline, job[0], name, row[0], node["name"])
+    return (pipeline, row[0], "", 0, node["name"])
+
+
+def _in(node: dict[str, Any]) -> tuple[int, tuple[str, str], tuple[str, str]]:
+    """What a row is called and counted as, and what it is in, by its tool and subkind."""
+    return in_words(node.get("tool"), node.get("subkind"))
+
+
+def _words(nodes: list[dict[str, Any]]) -> list[tuple[tuple[str, str], tuple[str, str]]]:
+    """What a tool's rows are called, each with what those are in, in the tool's order."""
+    return [(row, group) for _, row, group in sorted({_in(n) for n in nodes})]
 
 
 def _what(nodes: list[dict[str, Any]]) -> str:
-    """How many rows there are, by what each is when every one is labelled, as Dagster's are."""
-    if not all(n.get("subkind") in _ROWS for n in nodes):
-        return _count(len(nodes), "task")
+    """How many rows there are, by what each is: ``2 tasks and 3 datasets``; by each one's label
+    when every one has one, as Dagster's do."""
     counts = []
-    for subkind, (_, one, many) in sorted(_ROWS.items(), key=lambda kv: kv[1][0]):
-        found = sum(n.get("subkind") == subkind for n in nodes)
-        if found:
+    if not _labelled(nodes):
+        for one, many in dict.fromkeys(row for row, _ in _words(nodes)):
+            found = sum(_in(n)[1] == (one, many) for n in nodes)
             counts.append(f"{found} {one if found == 1 else many}")
-    return counts[0] if len(counts) == 1 else f"{', '.join(counts[:-1])} and {counts[-1]}"
+        return _and(counts)
+    for tool in dict.fromkeys(n.get("tool") for n in nodes):
+        for subkind, one, many in ROW_WORDS[tool]:
+            found = sum(n.get("tool") == tool and n.get("subkind") == subkind for n in nodes)
+            if found:
+                counts.append(f"{found} {one if found == 1 else many}")
+    return _and(counts)
 
 
-def _task_row(node: dict[str, Any], word: str) -> str:
+def _groups(nodes: list[dict[str, Any]]) -> str:
+    """How many of a tool's pipelines the rows are in: ``1 job and 1 pipeline``."""
+    counts = []
+    for one, many in dict.fromkeys(group for _, group in _words(nodes)):
+        found = len({_detail(n)["pipeline"] for n in nodes if _in(n)[2] == (one, many)})
+        counts.append(f"{found} {one if found == 1 else many}")
+    return _and(counts)
+
+
+def _and(parts: list[str]) -> str:
+    return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
+
+
+def _capital(text: str) -> str:
+    return text[0].upper() + text[1:]
+
+
+def _row_word(node: dict[str, Any]) -> str | None:
+    """What a row says it is, before its name: a labelled one, as Dagster's are, and a Databricks
+    pipeline's dataset, ``streaming table`` (design D-n). None for a row that is a name alone."""
+    row = _row(node)
+    if row is not None:
+        return row[1]
+    return subkind_label(node["subkind"]) if node["kind"] != "pipeline" and _in(node)[0] else None
+
+
+def _task_row(node: dict[str, Any]) -> str:
     detail = _detail(node)
-    subkind = node.get("subkind")
-    if subkind in _ROWS:
-        task = f"{_ROWS[subkind][1]} {_cell_code(node['name'])}"
-    elif node["kind"] == "pipeline":
-        task = f"The whole {word}"
+    word = _row_word(node)
+    if word is None and node["kind"] == "pipeline":
+        task = f"The whole {whole_word(node.get('tool'), node.get('subkind'))}"
     else:
-        task = _cell_code(node["name"])
-    if detail["tasks"]:
-        shown = ", ".join(_cell_code(t) for t in detail["tasks"][:5])
-        more = len(detail["tasks"]) - 5 + detail["tasksMore"]
-        task += f". Derived: {shown}" + (f" and {more} more" if more > 0 else "")
-    parts = []
-    if detail["runs"]:
-        names = ", ".join(_cell_code(n) for n in detail["runs"][:5])
-        more = len(detail["runs"]) - 5 + detail["runsMore"]
-        how = ", ".join(_plain(h, 40) for h in detail["how"][:5]) or "runs"
-        if len(detail["how"]) > 5:
-            how += f" and {len(detail['how']) - 5} more"
-        parts.append(f"{how}: {names}" + (f" and {more} more" if more > 0 else ""))
-    if detail["after"]:
-        parts.append("runs after " + ", ".join(_cell_code(n) for n in detail["after"][:5]))
-    if detail.get("job"):
-        cron = f", {_cell_code(detail['cron'])}" if detail.get("cron") else ""
-        parts.append(f"job {_cell_code(detail['job'])}{cron}")
+        task = f"{word} {_cell_code(node['name'])}" if word else _cell_code(node["name"])
+    derived = _derived(detail)
+    if derived:
+        task += f". {derived}"
+    parts = _doings(detail)
     origins = ", ".join(_label(_ORIGINS, o) for o in node["origins"])
     evidence = origins + (f" {_cell_code(node['file'])}" if node["file"] else "")
     if detail["notes"]:
@@ -453,6 +604,45 @@ def _task_row(node: dict[str, Any], word: str) -> str:
         f"| {_cell_code(detail['pipeline'] or '')} | {task} | {'; '.join(parts)} | "
         f"{_plain(node['confidence'])} | {evidence} | {owner} |"
     )
+
+
+def _derived(detail: dict[str, Any], code: Callable[[str], str] | None = None) -> str:
+    """The task IDs Cosmos should render for what a task runs, five of them and a count, each as
+    ``code`` writes it: ``_cell_code`` in a table, the default, or ``_code`` in a list."""
+    code = code or _cell_code
+    if not detail["tasks"]:
+        return ""
+    shown = ", ".join(code(t) for t in detail["tasks"][:5])
+    more = len(detail["tasks"]) - 5 + detail["tasksMore"]
+    return f"{DERIVED_TASKS}: {shown}" + (f" and {more} more" if more > 0 else "")
+
+
+def _doings(detail: dict[str, Any], code: Callable[[str], str] | None = None) -> list[str]:
+    """What a task does that matters here: what it runs, how, what it runs after, what it loads,
+    a schedule's job, and when it runs, five names of each and a count, as ``code`` writes them.
+    A cron is shown whatever the row's subkind, as a workflow's job has its workflow's (L2)."""
+    code = code or _cell_code
+    parts = []
+    if detail["runs"]:
+        names = ", ".join(code(n) for n in detail["runs"][:5])
+        more = len(detail["runs"]) - 5 + detail["runsMore"]
+        how = ", ".join(_plain(h, 40) for h in detail["how"][:5]) or "runs"
+        if len(detail["how"]) > 5:
+            how += f" and {len(detail['how']) - 5} more"
+        parts.append(f"{how}: {names}" + (f" and {more} more" if more > 0 else ""))
+    if detail["after"]:
+        parts.append("runs after " + ", ".join(code(n) for n in detail["after"][:5]))
+    loads = detail.get("loads") or []
+    if loads:
+        more = len(loads) - 5 + detail.get("loadsMore", 0)
+        names = ", ".join(code(n) for n in loads[:5])
+        parts.append(f"loads {names}" + (f" and {more} more" if more > 0 else ""))
+    if detail.get("job"):
+        cron = f", {code(detail['cron'])}" if detail.get("cron") else ""
+        parts.append(f"job {code(detail['job'])}{cron}")
+    elif detail.get("cron"):
+        parts.append(f"cron {code(detail['cron'])}")
+    return parts
 
 
 def _consumers(review: dict[str, Any]) -> list[_Part]:
@@ -468,11 +658,13 @@ def _consumers(review: dict[str, Any]) -> list[_Part]:
     parts = [_heading("### Consumers")]
     for tool in tools:
         found = [n for n in nodes if n.get("tool") == tool]
-        parts.append(_consumer_part(tool, _summary(summaries, tool), found))
+        parts.append(_consumer_part(tool, _summary(summaries, tool), found, _other(review, tool)))
     return parts
 
 
-def _consumer_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[str, Any]]) -> _Part:
+def _consumer_part(
+    tool: str, summary: dict[str, Any] | None, nodes: list[dict[str, Any]], other: str = ""
+) -> _Part:
     name = _plain(tool_label(tool), NAME_LIMIT)
     table = _table_part(name, f"{name} consumers", nodes)
 
@@ -489,7 +681,7 @@ def _consumer_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[s
             found = [
                 f"#### {name}",
                 "",
-                f"No consumer in the {files} read uses a changed or downstream node.",
+                f"No {other}consumer in the {files} read uses a changed or downstream node.",
                 "",
             ]
         unlinked = summary.get("unlinked", 0) if summary is not None else 0
@@ -498,6 +690,23 @@ def _consumer_part(tool: str, summary: dict[str, Any] | None, nodes: list[dict[s
         return [*found, *_problems(summary)]
 
     return _Part(lines)
+
+
+def _upstream(review: dict[str, Any]) -> list[_Part]:
+    """What loads the changed sources, by tool, each task with the sources it loads
+    (design_next_phase section 7.5, item 5). Only when a source changed, or something loads one."""
+    nodes = review.get("upstream") or []
+    if not nodes and not any(n["kind"] == "source" for n in review["changedNodes"]):
+        return []
+    parts = [_heading("### Upstream")]
+    if not nodes:
+        return [*parts, _heading("No task read loads a changed source.")]
+    for tool in _tools([], nodes):
+        found = sorted((n for n in nodes if n.get("tool") == tool), key=_row_order)
+        name = _plain(tool_label(tool), NAME_LIMIT)
+        table = _task_table(name, found)
+        parts.append(_Part(lambda limit, table=table: [*table(limit), ""]))
+    return parts
 
 
 def _unlinked(count: int) -> str:
@@ -584,7 +793,8 @@ def _unknowns(review: dict[str, Any]) -> list[_Part]:
 def _unknown_groups(review: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
     """A review's unknowns are about a node, a column or a changed file. A pipeline's, task's or
     consumer's ID starts with its tool; anything else is dbt's."""
-    known = set(TOOL_LABELS) | {n["tool"] for n in review["impacted"] if n.get("tool")}
+    rows = [*review["impacted"], *(review.get("upstream") or [])]
+    known = set(TOOL_LABELS) | {n["tool"] for n in rows if n.get("tool")}
     known |= {s["tool"] for s in (review.get("pipelines") or []) + (review.get("consumers") or [])}
     groups: dict[str, list[dict[str, Any]]] = {}
     for unknown in review["unknowns"]:
@@ -606,7 +816,7 @@ def _unknown_list(title: str | None, unknowns: list[dict[str, Any]], limit: int)
 
 def _other_files(review: dict[str, Any], row_limit: int) -> list[str]:
     files = review["otherFiles"]
-    outside = review["outsideProject"]
+    outside = review["outsideWorkspace"]
     if not files and not outside:
         return []
     lines = [f"<details><summary>Other changed files ({len(files) + outside})</summary>", ""]
@@ -614,7 +824,7 @@ def _other_files(review: dict[str, Any], row_limit: int) -> list[str]:
         lines.append(f"- {_code(file['path'])} ({_label(_STATUSES, file['status'])})")
     lines += _more(len(files), row_limit, "files")
     if outside:
-        lines.append(f"- {_count(outside, 'file')} outside this dbt project")
+        lines.append(f"- {_count(outside, 'file')} outside the workspace")
     lines += ["", "</details>", ""]
     return lines
 

@@ -152,10 +152,11 @@ jobs:
         env:
           LP_TEST_PYTHON: ${{ steps.py.outputs.python-path }}
           LP_VSCODE_VERSION: ${{ env.VSCODE_VERSION }}
+          LP_TEST_WORK: ${{ runner.temp }}/vscode
         run: |
           run() { if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a "$@"; else "$@"; fi; }
           status=0
-          for label in trusted restricted path python-extension review; do
+          for label in trusted restricted path python-extension review monorepo; do
             echo "::group::$label"
             if ! LP_TEST_LOG="$RUNNER_TEMP/$label.log" run npx vscode-test --label "$label"; then
               echo "::error::integration tests failed: $label"
@@ -165,6 +166,15 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+      # VS Code's logs, the language server's own among them, from every run: what the readers
+      # did, and how long each took (LP-l21)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: vscode-logs-${{ matrix.os }}-${{ matrix.python }}
+          path: ${{ runner.temp }}/vscode/*/*/ud/logs
+          retention-days: 14
+          if-no-files-found: ignore
 
   coverage:
     runs-on: ubuntu-latest

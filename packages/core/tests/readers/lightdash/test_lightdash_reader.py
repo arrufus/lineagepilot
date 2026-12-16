@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from lightdash_graph import CUSTOMERS, ORDERS, lightdash_graph
+from lightdash_graph import CUSTOMERS, ORDERS, lightdash_graph, write_manifest
 
 from lineagepilot_core.graph.model import LIGHTDASH, EdgeKind, MetadataGraph, ReaderSummary
 from lineagepilot_core.readers.contract import Reader
@@ -65,14 +65,16 @@ class TestEdgeCases:
         graph.nodes[ORDERS].meta = {
             "metrics": {"m": {"type": "count", "sql": "${id}", "filters": [{"nope": "x"}]}}
         }
-        link_lightdash(graph, READER.read(tmp_path, tmp_path, ["."], None))
+        manifest = write_manifest(tmp_path, graph)
+        link_lightdash(graph, READER.read(tmp_path, tmp_path, ["."], manifest))
         [found] = [u for u in graph.unresolved if u.subject == f"{T}#m"]
         assert found.reference == "nope"
 
     def test_sql_that_names_nothing(self, tmp_path):
         graph = lightdash_graph()
         graph.nodes[ORDERS].meta = {"metrics": {"m": {"type": "number", "sql": "1 + 1"}}}
-        link_lightdash(graph, READER.read(tmp_path, tmp_path, ["."], None))
+        manifest = write_manifest(tmp_path, graph)
+        link_lightdash(graph, READER.read(tmp_path, tmp_path, ["."], manifest))
         assert reads(graph, f"{T}#m") == {}
 
     def test_a_custom_metric_on_a_base_dimension_and_a_table_calculation(self, tmp_path):

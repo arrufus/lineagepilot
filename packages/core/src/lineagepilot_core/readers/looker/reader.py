@@ -8,22 +8,25 @@ from pathlib import Path
 from typing import Any
 
 from lineagepilot_core.graph.model import LOOKER, MetadataGraph, NodeKind, ReaderSummary
-from lineagepilot_core.readers.common.folders import WORKSPACE, in_folders
+from lineagepilot_core.readers.common.folders import WORKSPACE, clean_paths, in_folders
+from lineagepilot_core.readers.common.scan_file import keys
+from lineagepilot_core.readers.common.summary import reader_summary_json
 from lineagepilot_core.readers.looker.discovery import (
     DASHBOARD_SUFFIX,
     DEFAULT_PATHS,
     LOOKML_SUFFIX,
-    clean_paths,
     is_looker_file,
 )
 from lineagepilot_core.readers.looker.link import (
     LOOKER_ORIGINS,
+    NOT_READ,
     link_looker,
+    link_looker_in_steps,
     mark_not_analysed,
-    reader_summary_json,
     unlink_looker,
 )
 from lineagepilot_core.readers.looker.scan import DIALECT_SETTING, scan_looker
+from lineagepilot_core.steps import Steps
 
 # The files the editor watches in each folder of the setting
 _WATCHED = (f"*{LOOKML_SUFFIX}", f"*{DASHBOARD_SUFFIX}")
@@ -52,6 +55,9 @@ class LookerReader:
     def owns(self, relative: str, paths: Sequence[str]) -> bool:
         return is_looker_file(relative) and in_folders(relative, self.clean_paths(paths))
 
+    def files_read(self, scan: Mapping[str, Any]) -> list[str]:
+        return keys(scan.get("hashes"))
+
     def read(
         self,
         project_root: str | Path,
@@ -63,8 +69,13 @@ class LookerReader:
         dialect = (settings or {}).get(DIALECT_SETTING)
         return scan_looker(project_root, workspace, paths, manifest, dialect)
 
-    def link(self, graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
+    def link(self, graph: MetadataGraph, scan: Mapping[str, Any]) -> ReaderSummary:
         return link_looker(graph, scan)
+
+    def link_in_steps(
+        self, graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+    ) -> Steps[ReaderSummary]:
+        return link_looker_in_steps(graph, scan, reading)
 
     def unlink(self, graph: MetadataGraph) -> None:
         unlink_looker(graph)
@@ -73,4 +84,5 @@ class LookerReader:
         mark_not_analysed(graph, reason)
 
     def summary_json(self, graph: MetadataGraph | None) -> dict[str, Any]:
-        return reader_summary_json(graph.readers.get(LOOKER) if graph is not None else None)
+        summary = graph.readers.get(LOOKER) if graph is not None else None
+        return reader_summary_json(LOOKER, summary, NOT_READ)

@@ -11,14 +11,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import REPO, age_sources, review_when_read, settled, validate_v1
+from conftest import REPO, age_sources, review_when_read, settled, validate_v2
 from lineagepilot_core.analysis.baseline import ManifestBaseline
 from lineagepilot_core.cli import main as cli_main
 from lineagepilot_core.gitdiff import git_changes
 from lineagepilot_core.project import read_project
 from pygls.exceptions import JsonRpcException
 
-from lineagepilot_lsp import legacy, protocol, worker
+from lineagepilot_lsp import protocol, worker
 from lineagepilot_lsp.server import LineagePilotServer, Options
 
 S = "model.impact_shop"
@@ -75,9 +75,8 @@ async def ready(start, root, versions: list[int] | None = None):
 
 
 async def reviewed(client, params) -> dict:
-    """The review once no reader is still being read. These tests start in protocol 1, whose
-    status lists no reader after Airflow, so ``ready`` waits for the DAG scan alone, and the
-    Dagster and Looker readers may still be reading (LP-xg5, as LP-am9 was for the CodeLens)."""
+    """The review once no reader is still being read, held to the schema (LP-xg5, as LP-am9 was
+    for the CodeLens)."""
     result = await review_when_read(client, params)
     protocol.validate("ReviewResult", result)
     return result
@@ -101,10 +100,55 @@ async def test_the_acceptance_scenario_end_to_end(start, shop):
     )
 
 
+async def test_a_changed_source_lists_what_loads_it_and_where_to_open_it(start, shop):
+    """LP-d1q, 10.2's exit: the ingest DAG's task fills raw_orders's table, so a change to the
+    source lists it under Upstream (LP-b1i), from a reader's own ``loads`` edge. So do a Databricks
+    job's SQL task, and a declarative pipeline's streaming table for raw_customers (task 10.9)."""
+    sources = shop / "models" / "staging" / "__sources.yml"
+    sources.write_text(sources.read_text().replace("as the shop writes them", "as it lands"))
+    client = await ready(start, shop)
+    result = await reviewed(client, as_params(shop))
+    assert "source.impact_shop.shop.raw_orders" in {n["id"] for n in result["changedNodes"]}
+    rows = {n["id"]: n for n in result["upstream"]}
+    assert {node: n["pipeline"]["loads"] for node, n in rows.items()} == {
+        "airflow:ingest.load_orders": ["raw_orders"],
+        "databricks:impact_shop/job/nightly.load_orders": ["raw_orders"],
+        "databricks:impact_shop/pipeline/landing.raw_customers": ["raw_customers"],
+    }
+    row = rows["airflow:ingest.load_orders"]
+    assert (row["tool"], row["owner"]) == ("airflow", "ingest-eng")
+    assert row["pipeline"]["loads"] == ["raw_orders"] and row["origins"] == ["dag_static"]
+    location = result["locations"]["airflow:ingest.load_orders"]
+    assert location["uri"] == (shop / "dags" / "ingest.py").as_uri()
+    assert location["range"]["start"]["line"] == 8
+    assert "### Upstream" in result["markdown"]
+
+
+async def test_a_changed_pipeline_is_reviewed_through_to_the_models_below_its_source(start, shop):
+    """Phase 10's exit: the SQL that fills raw_customers changes, so the review lists the source it
+    loads and the models below it, and names the target the bundle was read with (D-o)."""
+    sql = shop / "src" / "landing" / "customers.sql"
+    sql.write_text(sql.read_text() + "-- one more line\n")
+    client = await ready(start, shop)
+    result = await reviewed(client, as_params(shop))
+    stream = "databricks:impact_shop/pipeline/landing.raw_customers"
+    changed = {n["id"]: n for n in result["changedNodes"]}
+    assert changed[stream]["pipeline"]["loads"] == ["raw_customers"]
+    hits = {n["id"] for n in result["impacted"]}
+    assert {"source.impact_shop.shop.raw_customers", f"{S}.stg_customers"} <= hits
+    assert result["locations"][stream]["uri"] == sql.as_uri()
+    [databricks] = [s for s in result["pipelines"] if s["tool"] == "databricks"]
+    assert databricks["bundles"] == [{"name": "impact_shop", "target": "dev", "reason": None}]
+    # A server read what the command line reads
+    out = io.StringIO()
+    args = ["review", "--project-dir", str(shop), "--base", "main", "--no-cache"]
+    assert cli_main(args, out) == 0 and result["markdown"] == out.getvalue()
+
+
 async def test_the_panel_and_the_cli_produce_identical_output(start, shop):
     # Exit evidence for task 4.5: the same repository through the server and the command line,
     # which writes the newest protocol's shape
-    client = await ready(start, shop, [2])
+    client = await ready(start, shop, [3])
     panel = await reviewed(client, as_params(shop))
     out = io.StringIO()
     assert (
@@ -118,19 +162,142 @@ async def test_the_panel_and_the_cli_produce_identical_output(start, shop):
     assert {k: v for k, v in panel.items() if k != "locations"} == headless
 
 
-async def test_a_protocol_1_client_gets_protocol_1s_review(start, shop):
-    """Task 7.5: the same review, as a client built before protocol 2 can read it."""
-    client = await ready(start, shop, [1])
+async def test_a_protocol_2_client_gets_protocol_2s_review(start, shop):
+    """LP-jsw: the same review, as a client built before protocol 3 can read it: with protocol 2's
+    ``airflow`` fields, and without what protocol 3 added."""
+    client = await ready(start, shop, [2])
     panel = await review_when_read(client, as_params(shop))
-    validate_v1("ReviewResult", panel)
+    validate_v2("ReviewResult", panel)
     out = io.StringIO()
     args = ["review", "--project-dir", str(shop), "--base", "main", "--no-cache", "--json"]
     assert cli_main(args, out) == 0
-    expected = legacy.answer("lineage/reviewChanges", json.loads(out.getvalue()))
-    assert {k: v for k, v in panel.items() if k != "locations"} == expected
+    headless = json.loads(out.getvalue())
+    assert panel["markdown"] == headless["markdown"]
+    assert [n["id"] for n in panel["impacted"]] == [n["id"] for n in headless["impacted"]]
+    assert panel["airflow"]["analysed"] and "upstream" not in panel
+    assert all("export" not in s for s in panel["pipelines"] + panel["consumers"])
+    assert all("bundles" not in s for s in panel["pipelines"])
+    assert "with its target `dev`" in panel["markdown"]
     group = next(n for n in panel["impacted"] if n["id"] == "airflow:daily_marts.marts")
-    assert group["kind"] == "airflow_task" and "tool" not in group and group["airflow"]["dag"]
-    assert panel["summary"]["impacted"]["airflow_task"] == 4
+    assert group["kind"] == "task" and group["tool"] == "airflow"
+    assert group["airflow"]["dag"] == "daily_marts"
+    assert group["airflow"]["tasks"] == group["pipeline"]["tasks"]
+    assert "loads" not in group["pipeline"] and "loads" not in group["airflow"]
+    dbt = next(n for n in panel["impacted"] if n["kind"] == "model")
+    assert dbt["airflow"] is None
+    # Protocol 3 renamed it, as a file beside the project is reviewed (U3)
+    assert panel["outsideProject"] == 0 and "outsideWorkspace" not in panel
+    assert all("tool" not in n and "pipeline" not in n for n in panel["changedNodes"])
+
+
+@pytest.fixture
+def mono(tmp_path) -> tuple[Path, Path]:
+    """A repository with impact-shop in analytics/ and its DAG files, LookML and Power BI Project
+    at the root, committed on main, then one DAG file changed: the workspace and the project
+    (U3)."""
+    top = tmp_path / "mono"
+    project = top / "analytics"
+    ignore = shutil.ignore_patterns("changes", "variants", "make_fixture.py", "PROVENANCE.json")
+    shutil.copytree(SHOP, project, ignore=ignore)
+    for folder in ("dags", "looker", "powerbi"):
+        shutil.move(project / folder, top / folder)
+    dag = top / "dags" / "daily_marts.py"
+    text = dag.read_text().replace("parent.parent\n", 'parent.parent / "analytics"\n')
+    dag.write_text(text)
+    (top / ".gitignore").write_text("target/\n")
+    for args in (
+        ("init", "-q", "-b", "main"),
+        ("add", "-A"),
+        ("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "base"),
+    ):
+        subprocess.run(["git", *args], cwd=top, check=True, capture_output=True)
+    dag.write_text(text + "# a change\n")
+    (top / "README.md").write_text("new\n")
+    age_sources(project)
+    return top, project
+
+
+def mono_params(top: Path, project: Path) -> dict:
+    """What the extension sends for the whole repository: every changed file, as a URI."""
+    changes = git_changes(read_project(project), "main", workspace=top)
+    uri = lambda path: (project / path).resolve().as_uri()  # noqa: E731
+    return {
+        "changedFiles": [
+            {"uri": uri(f.path), "status": f.status.value, "previousUri": None}
+            for f in changes.files
+        ],
+        "baseline": {"ref": changes.base.ref, "commit": changes.base.commit, "manifestPath": None},
+    }
+
+
+async def test_a_dag_file_beside_the_project_lists_its_tasks_as_the_command_does(start, mono):
+    """W.7's exit: a changed DAG file at the repository's root lists its DAG and tasks, with what
+    each runs, through the server and the command alike, and each opens where it is (U3, LP-o59)."""
+    top, project = mono
+    client, _ = await start(root=top, options={"projectRoot": str(project)})
+    status = await client.wait_for_update(settled)
+    assert status["state"] == "ready", status
+    panel = await reviewed(client, mono_params(top, project))
+    nodes = {n["id"]: n for n in panel["changedNodes"]}
+    assert set(nodes) == {
+        "airflow:daily_marts",
+        "airflow:daily_marts.marts",
+        "airflow:daily_marts.notify_finance",
+    }
+    marts = nodes["airflow:daily_marts.marts"]
+    assert marts["files"][0]["path"] == "../dags/daily_marts.py"
+    assert "orders" in marts["pipeline"]["runs"]
+    assert panel["otherFiles"] == [{"path": "../README.md", "status": "untracked"}]
+    assert panel["outsideWorkspace"] == 0
+    dag = (top / "dags" / "daily_marts.py").resolve().as_uri()
+    assert panel["locations"]["airflow:daily_marts.marts"]["uri"] == dag
+    out = io.StringIO()
+    args = ["review", "--project-dir", str(project), "--base", "main", "--no-cache", "--json"]
+    assert cli_main(args, out) == 0
+    headless = json.loads(out.getvalue())
+    assert {k: v for k, v in panel.items() if k != "locations"} == headless
+
+
+async def test_a_file_beside_the_project_gives_its_nodes_to_the_editor(start, mono):
+    """W.7's exit for the editor: a DAG file, a LookML view and a TMDL table at the repository's
+    root each give what a reader read in them, which opens where it is (U3)."""
+    top, project = mono
+    client, _ = await start(root=top, options={"projectRoot": str(project)})
+    status = await client.wait_for_update(settled)
+    assert status["state"] == "ready", status
+
+    async def nodes(path: str) -> dict[str, dict]:
+        uri = (top / path).as_uri()
+        result = await client.request("lineage/nodesForFile", {"uri": uri})
+        protocol.validate("NodesForFileResult", result)
+        return {n["id"]: n for n in result["nodes"]}
+
+    dag = await nodes("dags/daily_marts.py")
+    assert set(dag) == {
+        "airflow:daily_marts",
+        "airflow:daily_marts.marts",
+        "airflow:daily_marts.notify_finance",
+    }
+    where = (top / "dags" / "daily_marts.py").resolve().as_uri()
+    assert {n["location"]["uri"] for n in dag.values()} == {where}
+    assert list(await nodes("looker/orders.view.lkml")) == ["looker:view.orders"]
+    table = "powerbi/Shop.SemanticModel/definition/tables/Orders.tmdl"
+    assert list(await nodes(table)) == ["powerbi:table.Shop/Orders"]
+    # What the Consumers view asks of a table's file: the pages that read it, not the table
+    read = await client.request("lineage/consumers", {"nodes": ["powerbi:table.Shop/Orders"]})
+    assert read["consumers"] and all(c["subkind"] == "page" for c in read["consumers"])
+    assert await nodes("README.md") == {}
+    assert await nodes("../elsewhere.py") == {}
+
+
+async def test_a_file_beside_a_project_with_no_workspace_around_it_is_outside(start, mono):
+    """A workspace folder that is the project reads nothing beside it, so it only counts it."""
+    top, project = mono
+    client = await ready(start, project)
+    result = await reviewed(client, mono_params(top, project))
+    assert result["changedNodes"] == [] and result["outsideWorkspace"] == 2
+    dag = (top / "dags" / "daily_marts.py").as_uri()
+    assert (await client.request("lineage/nodesForFile", {"uri": dag}))["nodes"] == []
 
 
 async def test_the_result_is_the_same_on_every_run_and_in_any_order(start, shop):
@@ -178,7 +345,7 @@ async def test_a_missing_baseline_falls_back_and_is_reported(start, shop):
     assert "no file at" in said[0]["reason"]
 
 
-async def test_files_outside_the_project_are_counted(start, shop):
+async def test_files_outside_the_workspace_are_counted(start, shop):
     client = await ready(start, shop)
     result = await reviewed(
         client,
@@ -190,7 +357,7 @@ async def test_files_outside_the_project_are_counted(start, shop):
             "baseline": NO_BASELINE,
         },
     )
-    assert result["outsideProject"] == 2 and result["changedNodes"] == []
+    assert result["outsideWorkspace"] == 2 and result["changedNodes"] == []
 
 
 async def test_a_stale_model_says_to_recompile(start, shop):
@@ -293,9 +460,9 @@ class TestReadBaseline:
 
 
 def worker_exit(code: int):
-    from lineagepilot_lsp.indexing import WorkerExit
+    from lineagepilot_core.children import ChildExit
 
-    return WorkerExit(code)
+    return ChildExit(code)
 
 
 class TestWorker:

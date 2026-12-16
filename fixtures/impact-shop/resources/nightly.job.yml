@@ -1,0 +1,37 @@
+resources:
+  jobs:
+    nightly:
+      name: impact_shop nightly
+      schedule:
+        quartz_cron_expression: "0 30 2 * * ?"
+        timezone_id: Europe/London
+      tasks:
+        - task_key: load_orders
+          sql_task:
+            warehouse_id: shop_warehouse
+            file:
+              path: ../src/load_orders.sql
+
+        - task_key: build
+          depends_on:
+            - task_key: load_orders
+          dbt_task:
+            project_directory: ../
+            commands:
+              - dbt deps --target=${bundle.target}
+              - dbt build --target=${bundle.target} --select orders+
+
+        # A Python notebook: what it reads is not known without running it, so it is an unknown
+        - task_key: customer_scores
+          depends_on:
+            - task_key: build
+          notebook_task:
+            notebook_path: ../src/customer_scores.py
+
+        - task_key: revenue_report
+          depends_on:
+            - task_key: build
+          sql_task:
+            warehouse_id: shop_warehouse
+            file:
+              path: ../src/revenue_report.sql

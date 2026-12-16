@@ -20,6 +20,7 @@ Only DAGs that touch this project are added. Every other DAG file is only counte
 from __future__ import annotations
 
 import posixpath
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from lineagepilot_core.graph.ids import airflow_dag_id, airflow_task_id
@@ -40,13 +41,14 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.readers.common.categories import explanation, label
 from lineagepilot_core.readers.common.declared import link_declared, unlink_declared
-from lineagepilot_core.readers.common.references import References
+from lineagepilot_core.readers.common.references import References, written
+from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
+from lineagepilot_core.steps import Steps, finish
 
 AIRFLOW_ORIGINS = frozenset({Origin.DAG_STATIC, Origin.ANNOTATION})
-# The node IDs of readers that link what the annotation file declares for them: their tasks, or
-# their consumers (tasks 8.8 and 9.4)
-OTHER_READERS = ("dagster:", "looker:", "lightdash:", "powerbi:")
 _NOTES_KEPT = 8
+# About a millisecond's work a step
+_RECORDS_A_STEP = 200
 # A longer ID would not fit the protocol, and nobody names a DAG or task like this but on purpose
 MAX_NAME = 1000
 _WITH_SELECTION = frozenset({"run", "build", "seed", "snapshot"})
@@ -59,18 +61,32 @@ def is_airflow(node: Node) -> bool:
 
 def unlink_airflow(graph: MetadataGraph) -> None:
     """Remove everything an earlier scan added, leaving the dbt graph as it was indexed."""
-    for node_id in [n.id for n in graph.nodes.values() if is_airflow(n)]:
-        graph.remove_node(node_id)
-    unlink_declared(graph)
-    graph.unresolved = [u for u in graph.unresolved if not _airflow_unknown(u)]
+    finish(_unlink_in_steps(graph))
     graph.airflow = None
 
 
-def _airflow_unknown(unknown: Unresolved) -> bool:
+def _unlink_in_steps(graph: MetadataGraph) -> Steps[None]:
+    """What ``unlink_airflow`` takes out, but its summary, a few nodes at a step."""
+    yield from remove_nodes_in_steps(graph, [n.id for n in graph.nodes.values() if is_airflow(n)])
+    yield
+    unlink_declared(graph)
+    others = other_readers()
+    graph.unresolved = [u for u in graph.unresolved if not _airflow_unknown(u, others)]
+
+
+def other_readers() -> tuple[str, ...]:
+    """The node IDs of every other reader, as their prefixes: each links what the annotation file
+    declares for its tool, its tasks or its consumers (tasks 8.8 and 9.4, LP-pd4)."""
+    from lineagepilot_core.readers.registry import READERS  # the registry imports this reader
+
+    return tuple(f"{tool}:" for tool in READERS if tool != AIRFLOW)
+
+
+def _airflow_unknown(unknown: Unresolved, others: tuple[str, ...]) -> bool:
     """One of this reader's: from the DAG scan, or from the annotation file about anything but
-    another reader's node, such as a Dagster task the Dagster linker declared (task 8.8)."""
+    another reader's node (``others``), such as a Dagster task the Dagster linker declared."""
     if unknown.evidence.origin is Origin.ANNOTATION:
-        return not unknown.subject.startswith(OTHER_READERS)
+        return not unknown.subject.startswith(others)
     return unknown.evidence.origin in AIRFLOW_ORIGINS
 
 
@@ -80,11 +96,22 @@ def mark_not_analysed(graph: MetadataGraph, reason: str) -> None:
     graph.airflow = AirflowSummary(analysed=False, reason=reason)
 
 
-def link_airflow(graph: MetadataGraph, scan: dict[str, Any]) -> AirflowSummary:
+def link_airflow(graph: MetadataGraph, scan: Mapping[str, Any]) -> AirflowSummary:
     """Replace the graph's Airflow part with this scan's. See ``scan_airflow`` for the input."""
-    unlink_airflow(graph)
+    return finish(link_airflow_in_steps(graph, scan))
+
+
+def link_airflow_in_steps(
+    graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+) -> Steps[AirflowSummary]:
+    """``link_airflow``, a step at a time (``Reader.link_in_steps``)."""
+    graph.airflow = None
+    if reading is not None:
+        graph.airflow = AirflowSummary(analysed=False, reason=reading)
+    yield from _unlink_in_steps(graph)
     linker = _Linker(graph, scan)
-    linker.run()
+    yield from linker.run()
+    yield
     graph.airflow = linker.summary()
     return graph.airflow
 
@@ -94,19 +121,14 @@ def _named_sensibly(record: dict[str, Any]) -> bool:
 
 
 class _Linker:
-    def __init__(self, graph: MetadataGraph, scan: dict[str, Any]) -> None:
+    def __init__(self, graph: MetadataGraph, scan: Mapping[str, Any]) -> None:
         self.graph = graph
-        # Counted with the tasks that cannot be read: such a name cannot be shown either
-        self.dropped = sum(
-            not _named_sensibly(record)
-            for key in ("links", "sql", "unresolved")
-            for record in scan.get(key, [])
-        )
-        lists = ("dags", "tasks", "links", "sql", "unresolved")
-        self.scan = {
-            **scan,
-            **{key: [r for r in scan.get(key, []) if _named_sensibly(r)] for key in lists},
-        }
+        # Its lists are taken a record at a time, and not kept: from a scan file, they are
+        # decoded a batch at a time as they are taken (LP-ey9)
+        self.scan = scan
+        # Counted with the tasks that cannot be read, as they are taken: such a name cannot be
+        # shown either
+        self.dropped = 0
         self.project = scan.get("project") or "."
         self.dags: dict[str, dict[str, Any]] = {}
         self.tasks: dict[tuple[str, str], dict[str, Any]] = {}
@@ -117,17 +139,29 @@ class _Linker:
         self.references = References(graph)
         self.declared = 0
 
-    def run(self) -> None:
-        for dag in self.scan.get("dags", []):
+    def _named(self, key: str) -> Iterator[dict[str, Any]]:
+        """The records of one of the scan's lists, one at a time, but those named too long to be
+        shown; those of the links, the SQL and the unknowns are counted as dropped."""
+        for record in self.scan.get(key) or ():
+            if _named_sensibly(record):
+                yield record
+            elif key in ("links", "sql", "unresolved"):
+                self.dropped += 1
+
+    def run(self) -> Steps[None]:
+        for dag in self._named("dags"):
             if dag["dag_id"] is not None:
                 self.dags.setdefault(dag["dag_id"], dag)
-        for task in self.scan.get("tasks", []):
+        yield
+        for task in self._named("tasks"):
             if task["dag_id"] is not None and task["task_id"] is not None:
                 self.tasks.setdefault((task["dag_id"], task["task_id"]), task)
         annotations = self.scan.get("annotations") or {}
         self.problems += annotations.get("problems", [])
         for annotation in annotations.get("tasks", []):
+            yield
             self._annotation(annotation, annotations.get("file"))
+        yield
         file = annotations.get("file")
         self.declared = link_declared(
             self.graph,
@@ -135,14 +169,17 @@ class _Linker:
             self._path(file) if file else None,
             self.references,
         )
-        for link in self.scan.get("links", []):
+        for link in self._named("links"):
+            yield
             if link["status"] == "resolved":
                 self._link(link)
-        for record in self.scan.get("sql", []):
+        for record in self._named("sql"):
+            yield
             if record["status"] == "resolved":
                 self._sql(record)
+        yield
         self._unknowns(annotations.get("acknowledged", []))
-        self._dependencies()
+        yield from self._dependencies()
 
     def summary(self) -> AirflowSummary:
         airflow = [n for n in self.graph.nodes.values() if is_airflow(n)]
@@ -323,16 +360,15 @@ class _Linker:
         node = None
         for tables, how in ((record["reads"], "reads"), (record["writes"], "writes")):
             for table in tables:
-                found, partial = self.references.table(table)
+                found, partial = self.references.table(table, writing=how == "writes")
                 for target in found:
                     node = node or self._task_node(
                         record["dag_id"], record["task_id"], record["operator"], record
                     )
                     confidence = "heuristic" if partial else record["confidence"]
                     evidence = self._evidence(record["location"], confidence)
-                    self.graph.add_edge(
-                        EdgeKind.ORCHESTRATES, node.id, target, evidence, transformation=how
-                    )
+                    kind = written(self.graph, target) if how == "writes" else EdgeKind.ORCHESTRATES
+                    self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
         if node is not None:
             self._note(node, record["notes"])
 
@@ -351,11 +387,12 @@ class _Linker:
         )
         for how in ("consumes", "produces", "transforms", "validates"):
             for reference in annotation.get(how, []):
-                found, _ = self.references.resolve(reference)
+                found, _ = self.references.resolve(reference, writing=how == "produces")
                 for target in found:
-                    self.graph.add_edge(
-                        EdgeKind.ORCHESTRATES, node.id, target, evidence, transformation=how
+                    kind = (
+                        written(self.graph, target) if how == "produces" else EdgeKind.ORCHESTRATES
                     )
+                    self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
                 if not found:
                     self.graph.add_unresolved(
                         Unresolved(
@@ -369,7 +406,7 @@ class _Linker:
     # Unknowns
 
     def _unknowns(self, acknowledged: list[dict[str, Any]]) -> None:
-        for record in self.scan.get("unresolved", []):
+        for record in self._named("unresolved"):
             dag_id, task_id = record.get("dag_id"), record.get("task_id")
             if self._answered(record, acknowledged) or (dag_id, task_id) in self.annotated:
                 continue
@@ -424,13 +461,17 @@ class _Linker:
 
     # Task order
 
-    def _dependencies(self) -> None:
+    def _dependencies(self) -> Steps[None]:
         """The DAGs in the graph get all their tasks, and the order between them."""
         in_graph = {n.name for n in self._airflow(NodeKind.PIPELINE)}
-        for (dag_id, task_id), task in sorted(self.tasks.items()):
+        for n, ((dag_id, task_id), task) in enumerate(sorted(self.tasks.items())):
+            if n % _RECORDS_A_STEP == 0:
+                yield
             if dag_id in in_graph:
                 self._task_node(dag_id, task_id, task.get("operator"), task)
-        for edge in self.scan.get("dependencies", []):
+        for n, edge in enumerate(self.scan.get("dependencies") or ()):
+            if n % _RECORDS_A_STEP == 0:
+                yield
             upstream, downstream = edge.get("upstream"), edge.get("downstream")
             if edge.get("status") == "unknown" or not upstream or not downstream:
                 continue
@@ -443,6 +484,7 @@ class _Linker:
                     transformation=edge.get("how"),
                 )
         # A task in a group finishes before what follows the group
+        yield
         for node in self._airflow(NodeKind.TASK):
             parent = node.id.rsplit(".", 1)[0]
             if parent != airflow_dag_id(node.properties["dag"]) and parent in self.graph.nodes:

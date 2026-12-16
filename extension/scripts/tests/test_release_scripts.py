@@ -100,11 +100,17 @@ def _git(cwd: Path, *args: str) -> None:
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def _review(root: Path) -> dict:
+    from lineagepilot_core.cli import main
+
+    out = io.StringIO()
+    main(["review", "--project-dir", str(root), "--no-cache", "--json"], out=out)
+    return json.loads(out.getvalue())
+
+
 def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     """What a user of the sample does: commit it, apply the change, review. The README and the
     walkthrough say what this finds, so this checks they are right."""
-    from lineagepilot_core.cli import main
-
     root = tmp_path / "lineagepilot-sample"
     build_sample.write(build_sample.planned(), root)
     _git(root, "init", "-q", "-b", "main")
@@ -115,16 +121,32 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     for path in sorted(change.rglob("*")):
         if path.is_file():
             shutil.copyfile(path, root / path.relative_to(change))
-    out = io.StringIO()
-    main(["review", "--project-dir", str(root), "--no-cache", "--json"], out=out)
-    review = json.loads(out.getvalue())
+    review = _review(root)
     # The CLI writes protocol 2's kinds: an Airflow task is a task, with its tool on the row. A
     # Dagster job and schedule are pipelines (task 8.9)
     assert review["summary"]["impacted"] == {
-        "consumer": 14, "exposure": 1, "model": 4, "pipeline": 2, "task": 8,
+        "consumer": 14, "exposure": 1, "model": 4, "pipeline": 2, "task": 17,
     }
     tasks = [n["tool"] for n in review["impacted"] if n["kind"] == "task"]
     assert (tasks.count("airflow"), tasks.count("dagster")) == (4, 4)
+    # The Databricks bundle and the workflows (task 10.9), each with what its rows are in
+    rows = {
+        tool: sorted((n["pipeline"]["pipeline"], n["name"]) for n in review["impacted"] if n["tool"] == tool)
+        for tool in ("databricks", "github_actions")
+    }
+    assert rows == {
+        "databricks": [
+            ("impact_shop/job/nightly", "build"), ("impact_shop/job/nightly", "customer_scores"),
+            ("impact_shop/job/nightly", "revenue_report"),
+            ("impact_shop/pipeline/landing", "best_customers"), ("impact_shop/pipeline/landing", "open_orders"),
+            ("impact_shop/pipeline/landing", "support.open_orders_by_customer"),
+        ],
+        "github_actions": [("nightly.yml", "build"), ("nightly.yml", "customer_revenue"), ("nightly.yml", "report")],
+    }
+    [bundles] = [s["bundles"] for s in review["pipelines"] if s["tool"] == "databricks"]
+    assert bundles == [{"name": "impact_shop", "target": "dev", "reason": None}]
+    [checks] = [s["pullRequestOnly"] for s in review["pipelines"] if s["tool"] == "github_actions"]
+    assert checks == {"runs": 1, "mayRun": 0}
     dagster = {n["subkind"] for n in review["impacted"] if n["tool"] == "dagster"}
     assert dagster == {"dbt_assets", "job", "schedule", "asset"}
     # The semantic layer on the mart: the metric that only counts orders is at model level
@@ -139,13 +161,15 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     assert (bi.count("looker"), bi.count("lightdash"), bi.count("powerbi")) == (2, 2, 4)
     page = next(n for n in review["impacted"] if n["id"] == "powerbi:page.Shop/a1b2c3d4e5f6a7b8c9d0")
     assert (page["name"], page["reach"]) == ("Revenue", "column")
-    # The unparseable model, the loop, the Dagster asset that runs dbt, the Liquid view, the M query
-    assert review["summary"]["unknowns"] == 5
+    # The unparseable model, the loop, the Dagster asset that runs dbt, the notebook, the workflow
+    # started by hand, the Liquid view, the M query
+    assert review["summary"]["unknowns"] == 7
     [orders] = review["changedNodes"]
     assert orders["columns"]["removed"] == ["order_total"] and orders["columns"]["added"] == ["total_usd"]
     assert {u["subject"] for u in review["unknowns"]} == {
         "airflow:backfill", "dagster:operations.snapshots", "model.impact_shop.broken_report",
         "looker:view.regional_orders", "powerbi:table.Shop/Targets",
+        "databricks:impact_shop/job/nightly.customer_scores", "github_actions:rebuild.yml.rebuild",
     }
     readme = (ROOT / "sample-extras" / "README.md").read_text(encoding="utf-8")
     assert "reaches four models, the dashboard, the metrics whose measures and filters read" in readme
@@ -153,9 +177,24 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     assert "the Liquid in the Looker view and the Power BI table whose name is built at run time" in readme
     assert "four Airflow tasks, and the Dagster definitions, job and schedule" in readme
     assert "the two Dagster assets that read them" in readme
-    assert "the Dagster asset that runs dbt from Python, the Liquid" in readme
+    assert "the Dagster asset that runs dbt from Python, the Databricks" in readme
     assert "the Power BI table whose name is built at run time are under **Unknowns**" in readme
     assert "the Lightdash chart, and the Power BI table's column and measure" in readme
+    assert "three tasks of the Databricks job and three datasets of the pipeline" in readme
+    assert "the three jobs of the workflow on a schedule" in readme
+    assert "the Databricks job's Python notebook, the workflow started by hand" in readme
+
+    # The last step: a change to the pipeline that loads a source
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "The rename")
+    customers = root / "src" / "landing" / "customers.sql"
+    customers.write_text(customers.read_text(encoding="utf-8") + "-- a comment\n", encoding="utf-8")
+    review = _review(root)
+    landing = "databricks:impact_shop/pipeline/landing"
+    assert {n["id"] for n in review["changedNodes"]} == {f"{landing}.customer_files", f"{landing}.raw_customers"}
+    reached = {n["id"] for n in review["impacted"]}
+    assert {"source.impact_shop.shop.raw_customers", "model.impact_shop.stg_customers"} <= reached
+    assert "loads the source `raw_customers`" in readme and "to `stg_customers` and the models below it" in readme
 
 
 # The third-party notices (task 6.2)

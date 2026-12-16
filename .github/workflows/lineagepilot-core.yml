@@ -12,11 +12,17 @@ on:
     paths:
       - "packages/core/**"
       - "fixtures/**"
+      # The extension's tables the core's tests hold in step (LP-m5a)
+      - "extension/src/kinds.ts"
+      - "extension/src/settings.ts"
       - ".github/workflows/lineagepilot-core.yml"
   pull_request:
     paths:
       - "packages/core/**"
       - "fixtures/**"
+      # The extension's tables the core's tests hold in step (LP-m5a)
+      - "extension/src/kinds.ts"
+      - "extension/src/settings.ts"
       - ".github/workflows/lineagepilot-core.yml"
 
 permissions:
@@ -115,9 +121,19 @@ jobs:
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       # Runtime and dev dependencies, exactly as locked, with their hashes.
+      #
+      # An advisory with no fix can be accepted by its ID until a date, and fails again after it,
+      # so that someone looks at it again. Accepted until 8 January 2027 (LP-ea4): orjson 3.13.0's
+      # four advisories, published 8 to 10 December 2026, with no fixed release. orjson is a dev
+      # dependency only, to test the second JSON path, and never ships (design section 4.4).
       - run: |
           mkdir -p work
           uv export --frozen --no-emit-project --no-group audit --format requirements-txt \
             -o work/audit-requirements.txt
+          accepted=()
+          if [[ ! "$(date -u +%F)" > 2027-01-08 ]]; then
+            accepted=(--ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404
+                      --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406)
+          fi
           uv run --locked --only-group audit pip-audit --strict --require-hashes --disable-pip \
-            -r work/audit-requirements.txt
+            -r work/audit-requirements.txt "${accepted[@]}"

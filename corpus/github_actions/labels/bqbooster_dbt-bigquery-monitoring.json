@@ -1,0 +1,3756 @@
+{
+ "repo": "bqbooster/dbt-bigquery-monitoring",
+ "url": "https://github.com/bqbooster/dbt-bigquery-monitoring",
+ "sha": "6a041c4283355daa981f4349b957d2c831d3c126",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": ".github/actions/setup-dbt/action.yml",
+   "requirement": "dbt-bigquery==1.12.2",
+   "installed_by": "the composite action, for pr_lint_models, pr_run_models and pr_run_python_tests"
+  },
+  {
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "requirement": "dbt Fusion 2.0.11 (input dbt_fusion_version's default; 'latest' from schedule_fusion_latest.yml)",
+   "installed_by": "the install step of the reusable workflow"
+  },
+  {
+   "file": "dbt_project.yml",
+   "requirement": "require-dbt-version: ['>=1.3.0', '<3.0.0']",
+   "installed_by": "a requirement of the package, not an install"
+  }
+ ],
+ "dbt_projects": [
+  ".",
+  "integration_tests"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/build_base_image.yml",
+   "name": "Build base image for CI",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "Dockerfile",
+       "Makefile"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/changie_generate_release_pr.yml",
+   "name": "Generate Release PR",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/cleanup_test_datasets.yml",
+   "name": "Cleanup Test Datasets",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "dry_run": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "max_datasets": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/deploy_docs.yml",
+   "name": "Deploy to GitHub Pages",
+   "triggers": {
+    "events": [
+     "workflow_dispatch",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "docs/**"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/deploy_docs_test.yml",
+   "name": "Docs Test deployment",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "docs/**",
+       ".github/workflows/deploy_docs_test.yml"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "name": "dbt Fusion models on BigQuery",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/pr_lint_models.yml",
+   "name": "Pull Request testing - Lint dbt models using SQLFluff",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_lint_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/pr_run_models.yml",
+   "name": "Pull Request testing - Run dbt models on BigQuery",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/pr_run_models_fusion.yml",
+   "name": "Pull Request testing - Run dbt Fusion models on BigQuery",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models_fusion.yml",
+       ".github/workflows/fusion_bigquery_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/pr_run_python_tests.yml",
+   "name": "Pull Request testing - Run Python validation tests",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "tests/**",
+       "integration_tests/**",
+       "macros/**",
+       "dbt_project.yml",
+       "packages.yml",
+       ".github/workflows/pr_run_python_tests.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/release.yml",
+   "name": "release",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "CHANGELOG.md"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/schedule_fusion_latest.yml",
+   "name": "Scheduled testing - latest dbt Fusion stable",
+   "triggers": {
+    "events": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "schedule": [
+     "0 6 * * 1"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/actions/setup-dbt/action.yml",
+   "name": "Setup dbt Core",
+   "kind": "composite action"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/pr_lint_models.yml",
+   "what": "sqlfluff lint (with the dbt templater) of the changed files, and its annotations; sqlfluff renders dbt itself, but no dbt command runs"
+  },
+  {
+   "file": ".github/workflows/build_base_image.yml",
+   "what": "builds and pushes the Dockerfile's development image (installs dbt; runs none)"
+  },
+  {
+   "file": ".github/workflows/cleanup_test_datasets.yml",
+   "what": "scripts/cleanup_test_datasets.py with google-cloud-bigquery; no dbt"
+  },
+  {
+   "file": ".github/workflows/deploy_docs.yml",
+   "what": "builds and deploys the documentation site; no dbt"
+  },
+  {
+   "file": ".github/workflows/deploy_docs_test.yml",
+   "what": "builds the documentation site; no dbt"
+  },
+  {
+   "file": ".github/workflows/changie_generate_release_pr.yml",
+   "what": "changelog and version bumps with sed, and a pull request; no dbt"
+  },
+  {
+   "file": ".github/workflows/release.yml",
+   "what": "creates a GitHub release; no dbt"
+  },
+  {
+   "file": ".github/workflows/pr_run_models_fusion.yml",
+   "what": "calls the reusable fusion_bigquery_models.yml; its steps are labelled there with called_from"
+  },
+  {
+   "file": ".github/workflows/schedule_fusion_latest.yml",
+   "what": "calls the reusable fusion_bigquery_models.yml with dbt_fusion_version latest; labelled there with called_from"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:3",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 62,
+   "name": "Setup dbt dependencies",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt deps\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps installs the local package (../) and builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:4",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 67,
+   "name": "Setup dbt fixtures",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt run -s tag:fixtures\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt run -s tag:fixtures"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "dbt_bigquery_monitoring_tests",
+     "models": [
+      "gcp_bigquery_audit_logs_fixture",
+      "gcp_bigquery_audit_logs_fixture_without_optional_columns",
+      "gcp_billing_export_fixture"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt run -s tag:fixtures in integration_tests: the three fixture models tagged in their config() blocks. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:5",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 80,
+   "name": "Run batched partitions against a non-empty dataset",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nsuffix=\"${DBT_TEST_DATASET_SUFFIX:-}\"\ndataset=\"dbt_bigquery_monitoring_test_commit_${GITHUB_SHA_OVERRIDE}${suffix}\"\nset +e\noutput=$(DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION=information_schema_batched_table \\\n  DBT_BQ_MONITORING_INPUT_DATASETS=\"${DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT}.${dataset}\" \\\n  dbt run -s information_schema_partitions --full-refresh 2>&1)\nstatus=$?\nset -e\nprintf '%s\\n' \"$output\"\n# Later steps materialize this model as a view. Drop the table\n# this step created so that replacement can succeed.\ndbt run-operation drop_ci_partitions_table\nif printf '%s\\n' \"$output\" | grep -q 'Unexpected \";\"'; then\n  echo \"Batched materialization produced an empty statement\"\n  exit 1\nfi\nif [ \"$status\" -ne 0 ] && printf '%s\\n' \"$output\" | grep -Eq 'billingNotEnabled|Billing has not been enabled'; then\n  exit 0\nfi\nexit \"$status\"\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "GITHUB_SHA_OVERRIDE": {
+     "workflow": "${{ github.event.pull_request.head.sha || github.sha }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION=information_schema_batched_table DBT_BQ_MONITORING_INPUT_DATASETS=\"${DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT}.${dataset}\" dbt run -s information_schema_partitions --full-refresh",
+    "dbt run-operation drop_ci_partitions_table"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "information_schema_partitions"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt run -s information_schema_partitions selects one model of the package (the env assignments change its materialization and input datasets, not the selection); the step's exit code depends on the output, which does not change what runs. run-operation builds nothing. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:6",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 104,
+   "name": "Run all models once",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt build -s dbt_bigquery_monitoring --full-refresh ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt build -s dbt_bigquery_monitoring --full-refresh ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dataset_options",
+      "dataset_with_cost",
+      "dataset_with_potential_savings",
+      "dbt_bigquery_monitoring_options",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "information_schema_assignment_changes",
+      "information_schema_assignments",
+      "information_schema_bi_capacities",
+      "information_schema_bi_capacity_changes",
+      "information_schema_capacity_commitment_changes",
+      "information_schema_capacity_commitments",
+      "information_schema_column_field_paths",
+      "information_schema_columns",
+      "information_schema_constraint_column_usage",
+      "information_schema_effective_project_options",
+      "information_schema_insights",
+      "information_schema_jobs",
+      "information_schema_jobs_by_project",
+      "information_schema_jobs_by_user",
+      "information_schema_jobs_timeline",
+      "information_schema_jobs_timeline_by_user",
+      "information_schema_key_column_usage",
+      "information_schema_materialized_views",
+      "information_schema_object_privileges",
+      "information_schema_organization_options",
+      "information_schema_organization_options_changes",
+      "information_schema_parameters",
+      "information_schema_partitions",
+      "information_schema_project_options",
+      "information_schema_project_options_changes",
+      "information_schema_property_graphs",
+      "information_schema_recommendations",
+      "information_schema_reservation_changes",
+      "information_schema_reservations",
+      "information_schema_reservations_timeline",
+      "information_schema_routine_options",
+      "information_schema_routines",
+      "information_schema_schemata",
+      "information_schema_schemata_links",
+      "information_schema_schemata_options",
+      "information_schema_schemata_replicas",
+      "information_schema_schemata_replicas_by_failover_reservation",
+      "information_schema_search_index_column_options",
+      "information_schema_search_index_columns",
+      "information_schema_search_index_options",
+      "information_schema_search_indexes",
+      "information_schema_sessions_by_project",
+      "information_schema_sessions_by_user",
+      "information_schema_shared_dataset_usage",
+      "information_schema_streaming_timeline",
+      "information_schema_table_constraints",
+      "information_schema_table_options",
+      "information_schema_table_snapshots",
+      "information_schema_table_storage",
+      "information_schema_table_storage_usage_timeline",
+      "information_schema_tables",
+      "information_schema_vector_index_columns",
+      "information_schema_vector_index_options",
+      "information_schema_vector_indexes",
+      "information_schema_views",
+      "information_schema_write_api_timeline",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "job_timeline_analysis",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_tables",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "partitions_monitoring",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "recommendations",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "stg_partitions_monitoring",
+      "storage_with_cost",
+      "table_and_storage_with_cost",
+      "table_reference_incremental",
+      "table_with_potential_savings",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_ingestion_cost_per_table",
+      "write_ingestion_errors_analysis",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt build -s dbt_bigquery_monitoring: the bare selector matches the package name, so every enabled model of the package, with its data tests (the package's four singular tests ref nothing). ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). Models enabled through macros/variables.sql: an environment variable, else a dbt var, else false. In this step DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS is not set, so the audit-log models are off; the billing-export models are off in every step, because integration_tests sets the var dbt_bigquery_monitoring_variable_enable_gcp_billing_export, not enable_gcp_billing_export, which the macro reads. The organization and folder INFORMATION_SCHEMA models are enabled=false. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:7",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 109,
+   "name": "Run unit tests with their fixture rows",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt test -s test_type:unit --exclude tag:dbt-bigquery-monitoring-information-schema-by-organization\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt test -s test_type:unit --exclude tag:dbt-bigquery-monitoring-information-schema-by-organization"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "compute_rollup_per_hour"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt test -s test_type:unit: the package's two unit tests, both on compute_rollup_per_hour, which is listed as the model tested; the excluded tag is on the disabled organization models, so it removes nothing. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:8",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 114,
+   "name": "Run all models again to test incremental",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt build -s dbt_bigquery_monitoring ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt build -s dbt_bigquery_monitoring ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dataset_options",
+      "dataset_with_cost",
+      "dataset_with_potential_savings",
+      "dbt_bigquery_monitoring_options",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "information_schema_assignment_changes",
+      "information_schema_assignments",
+      "information_schema_bi_capacities",
+      "information_schema_bi_capacity_changes",
+      "information_schema_capacity_commitment_changes",
+      "information_schema_capacity_commitments",
+      "information_schema_column_field_paths",
+      "information_schema_columns",
+      "information_schema_constraint_column_usage",
+      "information_schema_effective_project_options",
+      "information_schema_insights",
+      "information_schema_jobs",
+      "information_schema_jobs_by_project",
+      "information_schema_jobs_by_user",
+      "information_schema_jobs_timeline",
+      "information_schema_jobs_timeline_by_user",
+      "information_schema_key_column_usage",
+      "information_schema_materialized_views",
+      "information_schema_object_privileges",
+      "information_schema_organization_options",
+      "information_schema_organization_options_changes",
+      "information_schema_parameters",
+      "information_schema_partitions",
+      "information_schema_project_options",
+      "information_schema_project_options_changes",
+      "information_schema_property_graphs",
+      "information_schema_recommendations",
+      "information_schema_reservation_changes",
+      "information_schema_reservations",
+      "information_schema_reservations_timeline",
+      "information_schema_routine_options",
+      "information_schema_routines",
+      "information_schema_schemata",
+      "information_schema_schemata_links",
+      "information_schema_schemata_options",
+      "information_schema_schemata_replicas",
+      "information_schema_schemata_replicas_by_failover_reservation",
+      "information_schema_search_index_column_options",
+      "information_schema_search_index_columns",
+      "information_schema_search_index_options",
+      "information_schema_search_indexes",
+      "information_schema_sessions_by_project",
+      "information_schema_sessions_by_user",
+      "information_schema_shared_dataset_usage",
+      "information_schema_streaming_timeline",
+      "information_schema_table_constraints",
+      "information_schema_table_options",
+      "information_schema_table_snapshots",
+      "information_schema_table_storage",
+      "information_schema_table_storage_usage_timeline",
+      "information_schema_tables",
+      "information_schema_vector_index_columns",
+      "information_schema_vector_index_options",
+      "information_schema_vector_indexes",
+      "information_schema_views",
+      "information_schema_write_api_timeline",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "job_timeline_analysis",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_tables",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "partitions_monitoring",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "recommendations",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "stg_partitions_monitoring",
+      "storage_with_cost",
+      "table_and_storage_with_cost",
+      "table_reference_incremental",
+      "table_with_potential_savings",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_ingestion_cost_per_table",
+      "write_ingestion_errors_analysis",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "The same selection as the first build, without --full-refresh (the incremental run). ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). Models enabled through macros/variables.sql: an environment variable, else a dbt var, else false. In this step DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS is not set, so the audit-log models are off; the billing-export models are off in every step, because integration_tests sets the var dbt_bigquery_monitoring_variable_enable_gcp_billing_export, not enable_gcp_billing_export, which the macro reads. The organization and folder INFORMATION_SCHEMA models are enabled=false. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:9",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 119,
+   "name": "Compile audit logs without sink metadata lookup",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\ndbt compile -s jobs_from_audit_logs\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true dbt compile -s jobs_from_audit_logs"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt compile builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:10",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 125,
+   "name": "Run all models again with cloud audit logs",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\ndbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true dbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "combined_jobs_inputs",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_from_audit_logs",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "table_reference_incremental",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt run -s jobs_from_audit_logs+: the model and its descendants. This step sets DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true and DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true before the command, which enables jobs_from_audit_logs and combined_jobs_inputs (macros/variables.sql); jobs_with_cost then reads combined_jobs_inputs, and five models read jobs_with_cost through the macro jobs_done_incremental_hourly, whose ref() dbt records for them. The billing-export models stay off. ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:11",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 131,
+   "name": "Run all models again to test incremental with cloud audit logs",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\ndbt run -s jobs_from_audit_logs+ ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true dbt run -s jobs_from_audit_logs+ ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "combined_jobs_inputs",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_from_audit_logs",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "table_reference_incremental",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "As the step before, without --full-refresh. This step sets DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true and DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true before the command, which enables jobs_from_audit_logs and combined_jobs_inputs (macros/variables.sql); jobs_with_cost then reads combined_jobs_inputs, and five models read jobs_with_cost through the macro jobs_done_incremental_hourly, whose ref() dbt records for them. The billing-export models stay off. ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_models.yml:integration-bigquery:12",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_models.yml",
+   "line": 137,
+   "name": "Run audit logs against a sink without optional LogEntry columns",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true \\\nDBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\nDBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE=gcp_bigquery_audit_logs_fixture_without_optional_columns \\\ndbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_run_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "integration-bigquery",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "."
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "workflow": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE=gcp_bigquery_audit_logs_fixture_without_optional_columns dbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "combined_jobs_inputs",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_from_audit_logs",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "table_reference_incremental",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "As the step two before; DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE only changes the table the audit-log source reads. This step sets DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true and DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true before the command, which enables jobs_from_audit_logs and combined_jobs_inputs (macros/variables.sql); jobs_with_cost then reads combined_jobs_inputs, and five models read jobs_with_cost through the macro jobs_done_incremental_hourly, whose ref() dbt records for them. The billing-export models stay off. ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:3",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 80,
+   "name": "Setup dbt dependencies",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt deps\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps installs the local package (../) and builds nothing. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:4",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 89,
+   "name": "Compile project_by_project_table materialization",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt compile -s information_schema_write_api_timeline information_schema_recommendations\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view",
+     "step": "project_by_project_table"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt compile -s information_schema_write_api_timeline information_schema_recommendations"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt compile builds nothing (step env DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION=project_by_project_table). this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:5",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 99,
+   "name": "Compile information_schema_batched_table materialization",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt compile -s information_schema_partitions\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view",
+     "step": "information_schema_batched_table"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt compile -s information_schema_partitions"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt compile builds nothing (step env DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION=information_schema_batched_table). this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:6",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 106,
+   "name": "Setup dbt fixtures",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt run -s tag:fixtures\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt run -s tag:fixtures"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "dbt_bigquery_monitoring_tests",
+     "models": [
+      "gcp_bigquery_audit_logs_fixture",
+      "gcp_bigquery_audit_logs_fixture_without_optional_columns",
+      "gcp_billing_export_fixture"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt run -s tag:fixtures in integration_tests: the three fixture models tagged in their config() blocks. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:7",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 119,
+   "name": "Run batched partitions against a non-empty dataset",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nsuffix=\"${DBT_TEST_DATASET_SUFFIX:-}\"\ndataset=\"dbt_bigquery_monitoring_test_commit_${GITHUB_SHA_OVERRIDE}${suffix}\"\nset +e\noutput=$(DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION=information_schema_batched_table \\\n  DBT_BQ_MONITORING_INPUT_DATASETS=\"${DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT}.${dataset}\" \\\n  dbt run -s information_schema_partitions --full-refresh 2>&1)\nstatus=$?\nset -e\nprintf '%s\\n' \"$output\"\n# Later steps materialize this model as a view. Drop the table\n# this step created so that replacement can succeed.\ndbt run-operation drop_ci_partitions_table\nif printf '%s\\n' \"$output\" | grep -q 'Unexpected \";\"'; then\n  echo \"Batched materialization produced an empty statement\"\n  exit 1\nfi\nif [ \"$status\" -ne 0 ] && printf '%s\\n' \"$output\" | grep -Eq 'billingNotEnabled|Billing has not been enabled'; then\n  exit 0\nfi\nexit \"$status\"\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "GITHUB_SHA_OVERRIDE": {
+     "job": "${{ github.event.pull_request.head.sha || github.sha }}"
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION=information_schema_batched_table DBT_BQ_MONITORING_INPUT_DATASETS=\"${DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT}.${dataset}\" dbt run -s information_schema_partitions --full-refresh",
+    "dbt run-operation drop_ci_partitions_table"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "information_schema_partitions"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt run -s information_schema_partitions selects one model of the package (the env assignments change its materialization and input datasets, not the selection); the step's exit code depends on the output, which does not change what runs. run-operation builds nothing. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:8",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 143,
+   "name": "Run all models once",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt build -s dbt_bigquery_monitoring --full-refresh ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt build -s dbt_bigquery_monitoring --full-refresh ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dataset_options",
+      "dataset_with_cost",
+      "dataset_with_potential_savings",
+      "dbt_bigquery_monitoring_options",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "information_schema_assignment_changes",
+      "information_schema_assignments",
+      "information_schema_bi_capacities",
+      "information_schema_bi_capacity_changes",
+      "information_schema_capacity_commitment_changes",
+      "information_schema_capacity_commitments",
+      "information_schema_column_field_paths",
+      "information_schema_columns",
+      "information_schema_constraint_column_usage",
+      "information_schema_effective_project_options",
+      "information_schema_insights",
+      "information_schema_jobs",
+      "information_schema_jobs_by_project",
+      "information_schema_jobs_by_user",
+      "information_schema_jobs_timeline",
+      "information_schema_jobs_timeline_by_user",
+      "information_schema_key_column_usage",
+      "information_schema_materialized_views",
+      "information_schema_object_privileges",
+      "information_schema_organization_options",
+      "information_schema_organization_options_changes",
+      "information_schema_parameters",
+      "information_schema_partitions",
+      "information_schema_project_options",
+      "information_schema_project_options_changes",
+      "information_schema_property_graphs",
+      "information_schema_recommendations",
+      "information_schema_reservation_changes",
+      "information_schema_reservations",
+      "information_schema_reservations_timeline",
+      "information_schema_routine_options",
+      "information_schema_routines",
+      "information_schema_schemata",
+      "information_schema_schemata_links",
+      "information_schema_schemata_options",
+      "information_schema_schemata_replicas",
+      "information_schema_schemata_replicas_by_failover_reservation",
+      "information_schema_search_index_column_options",
+      "information_schema_search_index_columns",
+      "information_schema_search_index_options",
+      "information_schema_search_indexes",
+      "information_schema_sessions_by_project",
+      "information_schema_sessions_by_user",
+      "information_schema_shared_dataset_usage",
+      "information_schema_streaming_timeline",
+      "information_schema_table_constraints",
+      "information_schema_table_options",
+      "information_schema_table_snapshots",
+      "information_schema_table_storage",
+      "information_schema_table_storage_usage_timeline",
+      "information_schema_tables",
+      "information_schema_vector_index_columns",
+      "information_schema_vector_index_options",
+      "information_schema_vector_indexes",
+      "information_schema_views",
+      "information_schema_write_api_timeline",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "job_timeline_analysis",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_tables",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "partitions_monitoring",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "recommendations",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "stg_partitions_monitoring",
+      "storage_with_cost",
+      "table_and_storage_with_cost",
+      "table_reference_incremental",
+      "table_with_potential_savings",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_ingestion_cost_per_table",
+      "write_ingestion_errors_analysis",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "UNSURE: dbt build -s dbt_bigquery_monitoring: the bare selector matches the package name, so every enabled model of the package, with its data tests (the package's four singular tests ref nothing). ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). Models enabled through macros/variables.sql: an environment variable, else a dbt var, else false. In this step DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS is not set, so the audit-log models are off; the billing-export models are off in every step, because integration_tests sets the var dbt_bigquery_monitoring_variable_enable_gcp_billing_export, not enable_gcp_billing_export, which the macro reads. The organization and folder INFORMATION_SCHEMA models are enabled=false. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:9",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 148,
+   "name": "Run unit tests with their fixture rows",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt test -s test_type:unit --exclude tag:dbt-bigquery-monitoring-information-schema-by-organization\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt test -s test_type:unit --exclude tag:dbt-bigquery-monitoring-information-schema-by-organization"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "compute_rollup_per_hour"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "dbt test -s test_type:unit: the package's two unit tests, both on compute_rollup_per_hour, which is listed as the model tested; the excluded tag is on the disabled organization models, so it removes nothing. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:10",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 153,
+   "name": "Run all models again to test incremental",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt build -s dbt_bigquery_monitoring ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt build -s dbt_bigquery_monitoring ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dataset_options",
+      "dataset_with_cost",
+      "dataset_with_potential_savings",
+      "dbt_bigquery_monitoring_options",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "information_schema_assignment_changes",
+      "information_schema_assignments",
+      "information_schema_bi_capacities",
+      "information_schema_bi_capacity_changes",
+      "information_schema_capacity_commitment_changes",
+      "information_schema_capacity_commitments",
+      "information_schema_column_field_paths",
+      "information_schema_columns",
+      "information_schema_constraint_column_usage",
+      "information_schema_effective_project_options",
+      "information_schema_insights",
+      "information_schema_jobs",
+      "information_schema_jobs_by_project",
+      "information_schema_jobs_by_user",
+      "information_schema_jobs_timeline",
+      "information_schema_jobs_timeline_by_user",
+      "information_schema_key_column_usage",
+      "information_schema_materialized_views",
+      "information_schema_object_privileges",
+      "information_schema_organization_options",
+      "information_schema_organization_options_changes",
+      "information_schema_parameters",
+      "information_schema_partitions",
+      "information_schema_project_options",
+      "information_schema_project_options_changes",
+      "information_schema_property_graphs",
+      "information_schema_recommendations",
+      "information_schema_reservation_changes",
+      "information_schema_reservations",
+      "information_schema_reservations_timeline",
+      "information_schema_routine_options",
+      "information_schema_routines",
+      "information_schema_schemata",
+      "information_schema_schemata_links",
+      "information_schema_schemata_options",
+      "information_schema_schemata_replicas",
+      "information_schema_schemata_replicas_by_failover_reservation",
+      "information_schema_search_index_column_options",
+      "information_schema_search_index_columns",
+      "information_schema_search_index_options",
+      "information_schema_search_indexes",
+      "information_schema_sessions_by_project",
+      "information_schema_sessions_by_user",
+      "information_schema_shared_dataset_usage",
+      "information_schema_streaming_timeline",
+      "information_schema_table_constraints",
+      "information_schema_table_options",
+      "information_schema_table_snapshots",
+      "information_schema_table_storage",
+      "information_schema_table_storage_usage_timeline",
+      "information_schema_tables",
+      "information_schema_vector_index_columns",
+      "information_schema_vector_index_options",
+      "information_schema_vector_indexes",
+      "information_schema_views",
+      "information_schema_write_api_timeline",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "job_timeline_analysis",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_tables",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "partitions_monitoring",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "recommendations",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "stg_partitions_monitoring",
+      "storage_with_cost",
+      "table_and_storage_with_cost",
+      "table_reference_incremental",
+      "table_with_potential_savings",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_ingestion_cost_per_table",
+      "write_ingestion_errors_analysis",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "UNSURE: The same selection as the first build, without --full-refresh (the incremental run). ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). Models enabled through macros/variables.sql: an environment variable, else a dbt var, else false. In this step DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS is not set, so the audit-log models are off; the billing-export models are off in every step, because integration_tests sets the var dbt_bigquery_monitoring_variable_enable_gcp_billing_export, not enable_gcp_billing_export, which the macro reads. The organization and folder INFORMATION_SCHEMA models are enabled=false. The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:11",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 158,
+   "name": "Compile audit logs without sink metadata lookup",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\ndbt compile -s jobs_from_audit_logs\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true dbt compile -s jobs_from_audit_logs"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt compile builds nothing. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:12",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 164,
+   "name": "Run all models again with cloud audit logs",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\ndbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true dbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "combined_jobs_inputs",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_from_audit_logs",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "table_reference_incremental",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "UNSURE: dbt run -s jobs_from_audit_logs+: the model and its descendants. This step sets DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true and DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true before the command, which enables jobs_from_audit_logs and combined_jobs_inputs (macros/variables.sql); jobs_with_cost then reads combined_jobs_inputs, and five models read jobs_with_cost through the macro jobs_done_incremental_hourly, whose ref() dbt records for them. The billing-export models stay off. ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:13",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 170,
+   "name": "Run all models again to test incremental with cloud audit logs",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\ndbt run -s jobs_from_audit_logs+ ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true dbt run -s jobs_from_audit_logs+ ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "combined_jobs_inputs",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_from_audit_logs",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "table_reference_incremental",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "UNSURE: As the step before, without --full-refresh. This step sets DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true and DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true before the command, which enables jobs_from_audit_logs and combined_jobs_inputs (macros/variables.sql); jobs_with_cost then reads combined_jobs_inputs, and five models read jobs_with_cost through the macro jobs_done_incremental_hourly, whose ref() dbt records for them. The billing-export models stay off. ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:14",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 176,
+   "name": "Run audit logs against a sink without optional LogEntry columns",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\nDBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true \\\nDBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true \\\nDBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE=gcp_bigquery_audit_logs_fixture_without_optional_columns \\\ndbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "cd integration_tests",
+    "DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE=gcp_bigquery_audit_logs_fixture_without_optional_columns dbt run -s jobs_from_audit_logs+ --full-refresh ${{ env.DBT_COMMON_FLAGS }}"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": ".",
+     "package": "dbt_bigquery_monitoring",
+     "models": [
+      "bi_engine_materialized_view_analysis",
+      "combined_jobs_inputs",
+      "compute_cost_per_hour",
+      "compute_cost_per_hour_view",
+      "compute_cost_per_minute",
+      "compute_cost_per_minute_view",
+      "compute_rollup_per_hour",
+      "compute_rollup_per_minute",
+      "cost_by_label",
+      "cost_per_project",
+      "cost_trend_comparison",
+      "daily_spend",
+      "dbt_model_trends",
+      "error_rate_over_time",
+      "job_failure_analysis",
+      "job_performance_insights",
+      "job_performance_insights_per_hour",
+      "jobs_by_project_with_cost",
+      "jobs_costs_incremental",
+      "jobs_from_audit_logs",
+      "jobs_with_cost",
+      "materialization_candidates",
+      "models_costs_incremental",
+      "most_expensive_jobs",
+      "most_expensive_models",
+      "most_expensive_users",
+      "most_repeated_jobs",
+      "most_repeated_models",
+      "project_cost_summary",
+      "query_with_better_pricing_using_flat_pricing_view",
+      "query_with_better_pricing_using_on_demand_view",
+      "read_heavy_tables",
+      "reservation_usage_per_hour",
+      "reservation_usage_per_minute",
+      "slowest_jobs",
+      "table_reference_incremental",
+      "unused_tables",
+      "users_costs_incremental",
+      "write_only_tables"
+     ],
+     "other_nodes": []
+    }
+   ],
+   "reason": "UNSURE: As the step two before; DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE only changes the table the audit-log source reads. This step sets DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS=true and DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA=true before the command, which enables jobs_from_audit_logs and combined_jobs_inputs (macros/variables.sql); jobs_with_cost then reads combined_jobs_inputs, and five models read jobs_with_cost through the macro jobs_done_incremental_hourly, whose ref() dbt records for them. The billing-export models stay off. ${{ env.DBT_COMMON_FLAGS }} is the job's literal '--empty --exclude test_type:unit' (unit tests are not listed anyway). The project is integration_tests (dbt_bigquery_monitoring_tests), whose packages.yml installs the repository's root as the local package dbt_bigquery_monitoring; nodes of both are listed under projects. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/workflows/fusion_bigquery_models.yml:integration-bigquery-fusion:1",
+   "unit": "step",
+   "file": ".github/workflows/fusion_bigquery_models.yml",
+   "line": 48,
+   "name": "Install dbt Fusion",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "set -euo pipefail\nif [ \"$DBT_FUSION_VERSION\" = \"latest\" ]; then\n  curl -fsSL https://public.cdn.getdbt.com/fs/install/install.sh | sh -s -- --update\nelse\n  curl -fsSL https://public.cdn.getdbt.com/fs/install/install.sh | sh -s -- --version \"$DBT_FUSION_VERSION\"\nfi\necho \"$HOME/.local/bin\" >> \"$GITHUB_PATH\"\ninstalled=\"$(\"$HOME/.local/bin/dbt\" --version)\"\nprintf '%s\\n' \"$installed\"\n{\n  echo \"### dbt Fusion\"\n  echo '```'\n  printf '%s\\n' \"$installed\"\n  echo '```'\n} >> \"$GITHUB_STEP_SUMMARY\"\nif [ \"$DBT_FUSION_VERSION\" != \"latest\" ] && ! printf '%s\\n' \"$installed\" | grep -Eq \"^dbt ${DBT_FUSION_VERSION}$\"; then\n  echo \"Expected dbt ${DBT_FUSION_VERSION} but the installer produced: ${installed}\"\n  exit 1\nfi\n",
+   "triggers": {
+    "events": [
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_call": {
+      "inputs": {
+       "dbt_fusion_version": {
+        "required": "false",
+        "type": "string",
+        "default": "2.0.11"
+       },
+       "dataset_suffix": {
+        "required": "false",
+        "type": "string",
+        "default": "_fusion"
+       }
+      }
+     }
+    }
+   },
+   "job": "integration-bigquery-fusion",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "."
+    },
+    "DBT_TEST_DATASET_SUFFIX": {
+     "job": "${{ inputs.dataset_suffix }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "job": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "job": "us"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "job": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    },
+    "DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION": {
+     "job": "project_by_project_view"
+    },
+    "DBT_COMMON_FLAGS": {
+     "job": "--empty --exclude test_type:unit"
+    },
+    "DBT_FUSION_VERSION": {
+     "step": "${{ inputs.dbt_fusion_version }}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_run_models_fusion.yml",
+     "job": "integration-bigquery-fusion",
+     "with": null,
+     "triggers": "pull_request (paths filter), workflow_dispatch"
+    },
+    {
+     "file": ".github/workflows/schedule_fusion_latest.yml",
+     "job": "integration-bigquery-fusion-latest",
+     "with": {
+      "dbt_fusion_version": "latest",
+      "dataset_suffix": "_fusion_latest"
+     },
+     "triggers": "schedule 0 6 * * 1, workflow_dispatch"
+    }
+   ],
+   "dbt_commands": [
+    "install dbt Fusion with the install script",
+    "\"$HOME/.local/bin/dbt\" --version"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step installs dbt Fusion and runs dbt --version, which builds nothing. this reusable workflow runs dbt Fusion (dbt v2, version 2.0.11 by default, 'latest' from the schedule); the nodes follow dbt Core's selection and config rules. The project's own comments say Fusion treats some Jinja in configs differently, which matters where the nodes depend on models enabled by macros."
+  },
+  {
+   "id": "step:.github/actions/setup-dbt/action.yml:runs:2",
+   "unit": "step",
+   "file": ".github/actions/setup-dbt/action.yml",
+   "line": 29,
+   "name": "Install Python packages",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "set -euo pipefail\npackages=(\"dbt-bigquery==1.12.2\")\nif [ \"${{ inputs.with-sqlfluff }}\" = \"true\" ]; then\n  packages+=(\"sqlfluff==4.5.0\" \"sqlfluff-templater-dbt==4.5.0\")\nfi\nif [ \"${{ inputs.with-pytest }}\" = \"true\" ]; then\n  packages+=(\"pytest\")\nfi\nuv pip install --system \"${packages[@]}\"\ndbt --version\n",
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {},
+   "action": {
+    "name": "Setup dbt Core",
+    "inputs": {
+     "with-sqlfluff": {
+      "description": "Also install the pinned SQLFluff dbt templater.",
+      "required": "false",
+      "default": "false"
+     },
+     "with-pytest": {
+      "description": "Also install pytest.",
+      "required": "false",
+      "default": "false"
+     }
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/pr_lint_models.yml",
+     "job": "sqlfluff-lint-models",
+     "step": 1,
+     "with": {
+      "with-sqlfluff": "true"
+     }
+    },
+    {
+     "file": ".github/workflows/pr_run_models.yml",
+     "job": "integration-bigquery",
+     "step": 1,
+     "with": null
+    },
+    {
+     "file": ".github/workflows/pr_run_python_tests.yml",
+     "job": "python-validation-tests",
+     "step": 1,
+     "with": {
+      "with-pytest": "true"
+     }
+    }
+   ],
+   "dbt_commands": [
+    "uv pip install --system dbt-bigquery==1.12.2 [sqlfluff, pytest]",
+    "dbt --version"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "reason": "The composite action installs dbt-bigquery and runs dbt --version, which builds nothing; called by three workflows."
+  },
+  {
+   "id": "step:.github/workflows/pr_lint_models.yml:sqlfluff-lint-models:3",
+   "unit": "step",
+   "file": ".github/workflows/pr_lint_models.yml",
+   "line": 59,
+   "name": "Test database connection",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt debug",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_lint_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "sqlfluff-lint-models",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "/home/runner/work/${{ github.event.repository.name }}/${{ github.event.repository.name }}/integration_tests"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION }}"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt debug"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "dbt_bigquery_monitoring",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt debug at the repository's root (the package project; DBT_PROFILES_DIR points at integration_tests) builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/pr_lint_models.yml:sqlfluff-lint-models:4",
+   "unit": "step",
+   "file": ".github/workflows/pr_lint_models.yml",
+   "line": 62,
+   "name": "Install dbt packages",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "macros/**",
+       "models/**",
+       "integration_tests/**",
+       "tests/**",
+       "dbt_project.yml",
+       "packages.yml",
+       "config.py",
+       ".github/workflows/pr_lint_models.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "sqlfluff-lint-models",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "/home/runner/work/${{ github.event.repository.name }}/${{ github.event.repository.name }}/integration_tests"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_SERVICE_ACCOUNT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT }}"
+    },
+    "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": {
+     "workflow": "${{ secrets.DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION }}"
+    },
+    "DBT_BQ_MONITORING_GCP_PROJECTS": {
+     "workflow": "${{ secrets.DBT_BQ_MONITORING_GCP_PROJECTS }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "dbt_bigquery_monitoring",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps at the repository's root builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_python_tests.yml:python-validation-tests:3",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_python_tests.yml",
+   "line": 45,
+   "name": "Install dbt dependencies",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd integration_tests\ndbt deps\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "tests/**",
+       "integration_tests/**",
+       "macros/**",
+       "dbt_project.yml",
+       "packages.yml",
+       ".github/workflows/pr_run_python_tests.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "python-validation-tests",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "integration_tests"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "cd integration_tests",
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/pr_run_python_tests.yml:python-validation-tests:4",
+   "unit": "step",
+   "file": ".github/workflows/pr_run_python_tests.yml",
+   "line": 50,
+   "name": "Run Python validation tests",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "python -m pytest tests/ -q",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "tests/**",
+       "integration_tests/**",
+       "macros/**",
+       "dbt_project.yml",
+       "packages.yml",
+       ".github/workflows/pr_run_python_tests.yml",
+       ".github/actions/setup-dbt/**"
+      ]
+     }
+    }
+   },
+   "job": "python-validation-tests",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {},
+   "scripts_followed": [
+    "tests/test_initial_backfill_days.py",
+    "tests/test_edition_slot_pricing.py",
+    "tests/test_input_datasets_validation.py",
+    "tests/test_dataset_list_project_scope.py",
+    "tests/test_partitions_table_batching.py",
+    "tests/test_jobs_by_project_opt_in.py"
+   ],
+   "dbt_commands": [
+    "python -m pytest tests/ -q"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "dbt_bigquery_monitoring_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "pytest on tests/, whose files call dbt through subprocess.run: dbt run-operation (several macros) in integration_tests, and dbt deps and dbt ls in a project written to a temporary folder. None of these builds or tests a node."
+  }
+ ],
+ "notes": [
+  "integration_tests/config.py loads the project for SQLMesh; no workflow runs it.",
+  "The Makefile's targets are not run by any workflow."
+ ]
+}

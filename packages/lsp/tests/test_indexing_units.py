@@ -10,9 +10,12 @@ import os
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import FIXTURE
+from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
+from lineagepilot_core.snapshot import SnapshotError, save_snapshot
 from pygls.protocol.json_rpc import JsonRPCNotification, JsonRPCRequestMessage
 
 from lineagepilot_lsp import indexing, worker
@@ -21,11 +24,12 @@ from lineagepilot_lsp.indexing import (
     IndexState,
     ProjectIndex,
     freeze_heap,
+    load_frozen,
     run_worker,
     stale_files,
 )
 from lineagepilot_lsp.project import read_project
-from lineagepilot_lsp.server import Options, converter
+from lineagepilot_lsp.server import LineagePilotServer, Options, converter
 from lineagepilot_lsp.watch import Change, Debouncer, classify
 
 # Project file
@@ -127,6 +131,10 @@ def test_classify(tmp_path):
     assert kind(workspace / "other" / "d.py") is None
     assert kind(tmp_path.parent / "escape" / "d.py") is None
     assert classify(project, None, dags, workspace / "dags" / "d.py") is None
+    assert classify(project, workspace, dags, root / "models" / "a.sql") == (
+        Change.SOURCES,
+        ["models/a.sql"],
+    )
 
 
 async def test_debouncer_coalesces():
@@ -352,6 +360,77 @@ def test_freeze_heap():
         gc.unfreeze()
 
 
+class TestLoadFrozen:
+    """LP-3ck: what a load builds is frozen before the collector runs again, so the first
+    collection after it does not go through all of it."""
+
+    def snapshot(self, tmp_path) -> Path:
+        graph = MetadataGraph()
+        graph.add_node(Node("model.p.a", NodeKind.MODEL, "a"))
+        save_snapshot(graph, tmp_path / "snap")
+        return tmp_path / "snap"
+
+    def test_a_snapshot_is_loaded_frozen(self, tmp_path):
+        path = self.snapshot(tmp_path)
+        gc.unfreeze()
+        try:
+            assert list(load_frozen(path).nodes) == ["model.p.a"]
+            assert gc.isenabled() and gc.get_freeze_count() > 0
+        finally:
+            gc.unfreeze()
+
+    @pytest.mark.parametrize("enabled", [True, False])
+    def test_the_collector_is_left_as_it_was(self, tmp_path, enabled):
+        (tmp_path / "bad").write_text("not a snapshot\n")
+        try:
+            if not enabled:
+                gc.disable()
+            for path in (self.snapshot(tmp_path), tmp_path / "bad"):
+                try:
+                    load_frozen(path)
+                except SnapshotError:
+                    assert path.name == "bad"
+                assert gc.isenabled() is enabled
+        finally:
+            gc.enable()
+            gc.unfreeze()
+
+
+class TestGraphChanged:
+    """LP-3ck: a graph that is set is frozen, not collected: what it replaced was collected as it
+    was released. With no graph, what was there is collected."""
+
+    def server(self, tmp_path, graph):
+        server = LineagePilotServer()
+        server.project = read_project(tmp_path)
+
+        async def nothing():
+            pass
+
+        server.index = SimpleNamespace(
+            graph=graph, columns=ColumnStage.DONE, refresh_staleness=nothing
+        )
+        server.refresh_code_lenses = lambda: None
+        server.refresh_rules = lambda: None
+        server.spawn = lambda coroutine: coroutine.close()
+        return server
+
+    @pytest.mark.parametrize("graph", [MetadataGraph(), None])
+    def test_it_collects_only_with_no_graph(self, tmp_path, monkeypatch, graph):
+        (tmp_path / "dbt_project.yml").write_text("name: shop\n")
+        collections = []
+        monkeypatch.setattr(gc, "collect", lambda *args: collections.append(args) or 0)
+        server = self.server(tmp_path, graph)
+        gc.unfreeze()
+        try:
+            server.graph_changed()
+            assert gc.get_freeze_count() > 0
+            assert (server.context is None) is (graph is None)
+            assert collections == ([] if graph is not None else [()])
+        finally:
+            gc.unfreeze()
+
+
 def test_iso_time():
     assert indexing.iso_time(0) == "1970-01-01T00:00:00+00:00"
 
@@ -454,13 +533,3 @@ def test_no_cached_snapshot_without_a_manifest_or_over_the_limit(tmp_path):
     assert index._cached_snapshot() is None
     empty = ProjectIndex(read_project(tmp_path), tmp_path / "cache")
     assert empty._cached_snapshot() is None
-
-
-def test_the_indexer_skips_a_windows_venv_launcher(monkeypatch, tmp_path):
-    base = tmp_path / "python.exe"
-    base.write_text("")
-    monkeypatch.setattr(sys, "_base_executable", str(base), raising=False)
-    monkeypatch.setattr(sys, "platform", "win32")
-    assert worker.interpreter() == str(base)
-    monkeypatch.setattr(sys, "platform", "linux")
-    assert worker.interpreter() == sys.executable

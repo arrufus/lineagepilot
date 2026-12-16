@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from lineagepilot_core.readers.common.safe_io import (
     read_capped,
     regular_file_inside,
 )
+from lineagepilot_core.readers.common.scan_file import strings
 
 # As for the index: only stops a crafted file from exhausting memory
 DEFAULT_MANIFEST_CAP = 1 << 30
@@ -28,6 +30,8 @@ DEFAULT_MANIFEST_CAP = 1 << 30
 _PIECE = 8 << 20
 _METADATA_WINDOW = 1 << 20
 _METADATA = re.compile(rb'"metadata"\s*:\s*\{')
+# A JSON string, from its opening quote: ``string_values`` decodes just this
+_STRING = re.compile(rb'"(?:[^"\\\x00-\x1f]|\\.)*"')
 
 
 class ManifestError(Exception):
@@ -54,6 +58,9 @@ class Node:
     schema: str | None = None
     database: str | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    # What the access: and version: selector methods read (task 10.3, S2)
+    access: str | None = None
+    latest_version: Any = None
 
     @property
     def materialized(self) -> str | None:
@@ -139,12 +146,12 @@ def _node_from_json(uid: str, raw: dict[str, Any]) -> Node:
         resource_type=resource_type,
         name=raw.get("name") or uid.split(".")[-1],
         package_name=raw.get("package_name") or (uid.split(".") + [""])[1],
-        fqn=_strings(raw.get("fqn")),
+        fqn=strings(raw.get("fqn")),
         original_file_path=ofp,
         patch_path=raw.get("patch_path") if isinstance(raw.get("patch_path"), str) else None,
-        tags=_strings(tags),
+        tags=strings(tags),
         config=config,
-        depends_on=_strings(depends_on.get("nodes")),
+        depends_on=strings(depends_on.get("nodes")),
         version=raw.get("version"),
         source_name=raw.get("source_name"),
         external=external,
@@ -152,15 +159,13 @@ def _node_from_json(uid: str, raw: dict[str, Any]) -> Node:
         schema=_text(raw.get("schema")),
         database=_text(raw.get("database")),
         meta=raw.get("meta") if isinstance(raw.get("meta"), dict) else {},
+        access=_text(raw.get("access")),
+        latest_version=raw.get("latest_version"),
     )
 
 
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) else None
-
-
-def _strings(value: Any) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
 
 
 def manifest_from_dict(data: dict[str, Any], path: str | None = None) -> Manifest:
@@ -255,6 +260,63 @@ def _adapter_type(f: Any, size_cap: int) -> str | None:
         # A match cut in two by the piece's end is found in the next
         carry = text[-64:]
     return None
+
+
+def string_values(
+    path: str | Path | None,
+    keys: Iterable[str],
+    longest: int,
+    size_cap: int = DEFAULT_MANIFEST_CAP,
+) -> set[str] | None:
+    """Each string of at most ``longest`` characters that is the value of one of ``keys``,
+    anywhere in the manifest, without decoding the whole file: a reader that needs only these
+    finds each key by its bytes, and decodes just its value (LP-1l6). A key written with escapes
+    is not found. None if the file cannot be read."""
+    if path is None or not is_regular_file(str(path)):
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        if os.stat(str(path)).st_size > size_cap:
+            return None
+        fd = os.open(str(path), flags)
+        with os.fdopen(fd, "rb") as f:
+            return _string_values(f, keys, longest)
+    except (OSError, ValueError):
+        return None
+
+
+def _string_values(f: Any, keys: Iterable[str], longest: int) -> set[str]:
+    names = b"|".join(re.escape(k.encode("utf-8")) for k in keys)
+    key = re.compile(rb'"(?:' + names + rb')"\s*:\s*(?=")')
+    # A character takes at most twelve bytes: two escapes of six, outside Unicode's first plane
+    window = 12 * longest + 2
+    found: set[str] = set()
+    done = 0
+    carry = b""
+    while piece := f.read(_PIECE):
+        text = carry + piece
+        base = done - len(carry)
+        done += len(piece)
+        for match in key.finditer(text):
+            start = match.end()
+            if start + window <= len(text):
+                value = text[start : start + window]
+            else:  # it may go on into the next piece
+                f.seek(base + start)
+                value = f.read(window)
+                f.seek(done)
+            string = _STRING.match(value)
+            if string is None:  # longer than the window
+                continue
+            try:
+                decoded = json.loads(string.group())
+            except ValueError:
+                continue
+            if len(decoded) <= longest:
+                found.add(decoded)
+        # A key cut in two by the piece's end is found in the next
+        carry = text[-64:]
+    return found
 
 
 def load_dbt_ls_file(

@@ -25,6 +25,7 @@ from lineagepilot_core.rules import (
     Severity,
     builtin_rules,
     evaluate,
+    evaluate_in_steps,
     load_rule_pack,
     parse_rule_pack,
 )
@@ -300,6 +301,31 @@ class TestCustomRules:
 
 
 class TestEngine:
+    def test_a_step_at_a_time(self, graph):
+        """LP-uf9: the language server evaluates a step at a time, between its requests. A step is
+        a rule on a node, and a reader adding nodes between steps does not disturb it."""
+        steps = evaluate_in_steps(graph)
+        taken = 0
+        while True:
+            try:
+                next(steps)
+            except StopIteration as done:
+                evaluation = done.value
+                break
+            taken += 1
+            if taken == 1:  # what a reader links, between two steps
+                graph.add_node(Node("looker:view.v", NodeKind.CONSUMER, "v", tool="looker"))
+        models = [n for n in graph.nodes.values() if n.kind is NodeKind.MODEL]
+        assert len(models) == 3
+        # A step for each rule on each of the models it is about, none on the reader's node
+        assert taken == sum(
+            1 for rule in evaluation.rules.values() for n in models if n.kind in rule.resource_types
+        )
+        assert taken > 0
+        expected = evaluate(graph)
+        assert evaluation.findings == expected.findings
+        assert evaluation.counts == expected.counts
+
     def test_disable_and_severity_overrides(self, graph, tmp_path):
         pack = pack_from(tmp_path, "disable: [DBT_003]\nseverity: {DBT_001: error, NOPE_1: info}\n")
         evaluation = evaluate(graph, pack)

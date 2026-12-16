@@ -18,6 +18,7 @@ joined by ``/``, that ``consumes`` each of them (task 8.7, D-b).
 from __future__ import annotations
 
 import posixpath
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from lineagepilot_core.graph.ids import pipeline_task_id
@@ -35,19 +36,20 @@ from lineagepilot_core.graph.model import (
     ReaderSummary,
     Unresolved,
 )
-from lineagepilot_core.readers.common.categories import UnknownCategory, explanation, label
+from lineagepilot_core.readers.common.categories import explanation, label
 from lineagepilot_core.readers.common.folders import WORKSPACE
-from lineagepilot_core.readers.common.references import References
+from lineagepilot_core.readers.common.records import CATEGORIES, MAX_NAME
+from lineagepilot_core.readers.common.references import References, written
+from lineagepilot_core.readers.common.scan_file import each, objects, strings
+from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
+from lineagepilot_core.steps import Steps, finish
 
 DAGSTER_ORIGINS = frozenset({Origin.DAGSTER_DEFS})
 FILE_KINDS = ("components", "projects", "workspaces", "python")
-# Free text from the workspace is cut to this many characters (design section 9)
-_TEXT_LIMIT = 4000
 # A read cannot make the summary list more problems than this
 _MAX_PROBLEMS = 100
 NOT_READ = "the Dagster definitions were not read"
-# A name longer than this cannot be shown, as in the DAG scan's linker
-MAX_NAME = 1000
 # Notes kept on one node
 _NOTES_KEPT = 10
 # What the review says a dbt asset definition does to a node
@@ -56,25 +58,20 @@ HOW = "dbt, through Dagster"
 READS = "reads, as a Dagster asset"
 ASSET = "asset"
 _CONFIDENCES = {c.value for c in Confidence}
-_CATEGORIES = {c.value for c in UnknownCategory}
-
-
-def _strings(value: Any) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
-def _clip(text: str | None) -> str | None:
-    if text is None or len(text) <= _TEXT_LIMIT:
-        return text
-    return text[: _TEXT_LIMIT - 1] + "…"
 
 
 def unlink_dagster(graph: MetadataGraph) -> None:
     """Remove everything an earlier read added, leaving the dbt graph as it was indexed."""
-    for node_id in [n.id for n in graph.nodes.values() if n.tool == DAGSTER]:
-        graph.remove_node(node_id)
-    graph.unresolved = [u for u in graph.unresolved if not _ours(u)]
+    finish(_unlink_in_steps(graph))
     graph.readers.pop(DAGSTER, None)
+
+
+def _unlink_in_steps(graph: MetadataGraph) -> Steps[None]:
+    """What ``unlink_dagster`` takes out, but its summary, a few nodes at a step."""
+    ours = [n.id for n in graph.nodes.values() if n.tool == DAGSTER]
+    yield from remove_nodes_in_steps(graph, ours)
+    yield
+    graph.unresolved = [u for u in graph.unresolved if not _ours(u)]
 
 
 def _ours(unknown: Unresolved) -> bool:
@@ -91,14 +88,25 @@ def mark_not_analysed(graph: MetadataGraph, reason: str) -> None:
     graph.readers[DAGSTER] = ReaderSummary(tool=DAGSTER, analysed=False, reason=reason)
 
 
-def link_dagster(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
+def link_dagster(graph: MetadataGraph, scan: Mapping[str, Any]) -> ReaderSummary:
     """Replace the graph's Dagster part with this read's. See ``scan_dagster`` for the input."""
-    unlink_dagster(graph)
+    return finish(link_dagster_in_steps(graph, scan))
+
+
+def link_dagster_in_steps(
+    graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+) -> Steps[ReaderSummary]:
+    """``link_dagster``, a step at a time (``Reader.link_in_steps``)."""
+    graph.readers.pop(DAGSTER, None)
+    if reading is not None:
+        graph.readers[DAGSTER] = ReaderSummary(tool=DAGSTER, analysed=False, reason=reading)
+    yield from _unlink_in_steps(graph)
     linker = _Linker(graph, scan)
-    linker.run()
+    yield from linker.run()
+    yield
     files = scan.get("files") if isinstance(scan.get("files"), dict) else {}
-    count = sum(len(_strings(files.get(kind))) for kind in FILE_KINDS)
-    paths = tuple(_strings(scan.get("paths")))
+    count = sum(len(strings(files.get(kind))) for kind in FILE_KINDS)
+    paths = tuple(strings(scan.get("paths")))
     analysed, reason = True, None
     if linker.declared:
         pass  # the annotation file declares Dagster tasks: they are linked, whatever was found
@@ -123,63 +131,67 @@ def link_dagster(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
         tasks=sum(n.kind is NodeKind.TASK for n in ours),
         links=sum(len(graph.out_edges(n.id, (EdgeKind.ORCHESTRATES,))) for n in ours),
         unknowns=sum(1 for u in graph.unresolved if _ours(u)),
-        problems=tuple(_strings(scan.get("problems"))[:_MAX_PROBLEMS]),
+        problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
     )
     graph.readers[DAGSTER] = summary
     return summary
 
 
 class _Linker:
-    def __init__(self, graph: MetadataGraph, scan: dict[str, Any]) -> None:
+    def __init__(self, graph: MetadataGraph, scan: Mapping[str, Any]) -> None:
         self.graph = graph
+        # Its lists are taken a record at a time, and not kept: from a scan file, they are
+        # decoded a batch at a time as they are taken (LP-ey9)
+        self.scan = scan
         project = scan.get("project")
         self.project = project if isinstance(project, str) and project else "."
         hashes = scan.get("hashes")
         self.hashes = hashes if isinstance(hashes, dict) else {}
-        self.definitions = _records(scan.get("definitions"))
-        self.unknowns = _records(scan.get("unknowns"))
-        self.assets = _records(scan.get("assets"))
-        self.located = _records(scan.get("located"))
         annotations = scan.get("annotations") if isinstance(scan.get("annotations"), dict) else {}
         file = annotations.get("file")
         self.annotation_file = file if isinstance(file, str) and file else None
-        self.annotations = [a for a in _records(annotations.get("tasks")) if _declared(a)]
-        self.acknowledged = _records(annotations.get("acknowledged"))
+        self.annotations = [a for a in objects(annotations.get("tasks")) if _declared(a)]
+        self.acknowledged = objects(annotations.get("acknowledged"))
         # An annotated task's own unknowns are answered by its annotation, as for Airflow
         self.annotated = {
             pipeline_task_id(DAGSTER, a["dag_id"], a["task"]) for a in self.annotations
         }
         self.declared = 0
         self.references = References(graph)
-        self.runs = [
-            (record, subkind)
-            for subkind, records in (("job", scan.get("jobs")), ("schedule", scan.get("schedules")))
-            for record in _records(records)
-        ]
 
-    def run(self) -> None:
-        for record in self.definitions:
+    def _runs_and_kinds(self) -> Iterator[tuple[dict[str, Any], str]]:
+        for subkind, key in (("job", "jobs"), ("schedule", "schedules")):
+            for record in each(self.scan.get(key)):
+                yield record, subkind
+
+    def run(self) -> Steps[None]:
+        for record in each(self.scan.get("definitions")):
+            yield
             if _well_formed(record) and record.get("status") == "resolved":
                 self._definition(record)
-        for record in self.unknowns:
-            if _well_formed(record) and record.get("category") in _CATEGORIES:
+        for record in each(self.scan.get("unknowns")):
+            yield
+            if _well_formed(record) and record.get("category") in CATEGORIES:
                 self._unknown(record)
-        for record, subkind in self.runs:
+        for record, subkind in self._runs_and_kinds():
+            yield
             if not _well_formed(record):
                 continue
             if record.get("status") == "resolved":
                 self._runs(record, subkind)
-            elif record.get("category") in _CATEGORIES:
+            elif record.get("category") in CATEGORIES:
                 self._unknown(record, self._run_node(record, subkind))
-        for record in self.assets:
+        for record in each(self.scan.get("assets")):
+            yield
             if not _well_formed(record):
                 continue
             if record.get("status") == "resolved":
                 self._reads(record)
-            elif record.get("category") in _CATEGORIES:
+            elif record.get("category") in CATEGORIES:
                 self._unknown(record, self._definition_node(record, ASSET))
-        for record in self.located:
-            if _well_formed(record) and record.get("category") in _CATEGORIES:
+        for record in each(self.scan.get("located")):
+            yield
+            if _well_formed(record) and record.get("category") in CATEGORIES:
                 node = (
                     self._location_node(record["location"])
                     if record.get("of") == "location"
@@ -187,6 +199,7 @@ class _Linker:
                 )
                 self._unknown(record, node)
         for annotation in self.annotations:
+            yield
             self._annotation(annotation)
 
     # Paths and evidence
@@ -251,7 +264,7 @@ class _Linker:
                 )
             )
         notes = node.properties["notes"]
-        for note in _strings(record.get("notes")):
+        for note in strings(record.get("notes")):
             if note not in notes and len(notes) < _NOTES_KEPT:
                 notes.append(note)
         if not record.get("in_dg_project", True):
@@ -273,14 +286,14 @@ class _Linker:
         confidence = record.get("confidence")
         confidence = confidence if confidence in _CONFIDENCES else Confidence.HEURISTIC.value
         evidence = self._evidence(record, confidence)
-        selected = _strings(record.get("nodes"))
+        selected = strings(record.get("nodes"))
         for uid in selected:
             if uid not in self.graph.nodes:
                 self._missing(node, record, uid)
                 continue
             self.graph.add_edge(EdgeKind.ORCHESTRATES, node.id, uid, evidence, transformation=HOW)
         unread = record.get("keys_unknown")
-        if isinstance(unread, dict) and unread.get("category") in _CATEGORIES:
+        if isinstance(unread, dict) and unread.get("category") in CATEGORIES:
             # The links stand: only matching by key, for jobs and downstream assets, is lost
             self._unknown({**record, **unread})
         if not selected:
@@ -298,8 +311,9 @@ class _Linker:
 
     def _annotation(self, annotation: dict[str, Any]) -> None:
         """A Dagster task the annotation file declares, with what it reads, runs or writes, from
-        origin ``annotation``, ``declared``. It is the reader's own node when the reader found
-        it, and is made when it did not."""
+        origin ``annotation``, ``declared``: what it ``produces`` is ``loads`` for a source
+        (``references.written``). It is the reader's own node when the reader found it, and is
+        made when it did not."""
         file = self.annotation_file or ""
         record = {
             "location": annotation["dag_id"],
@@ -323,10 +337,15 @@ class _Linker:
         )
         self.declared += 1
         for how in ("consumes", "produces", "transforms", "validates"):
-            for reference in _strings(annotation.get(how)):
-                found, _ = self.references.resolve(reference)
-                kind = EdgeKind.CONSUMES if how == "consumes" else EdgeKind.ORCHESTRATES
+            for reference in strings(annotation.get(how)):
+                found, _ = self.references.resolve(reference, writing=how == "produces")
                 for target in found:
+                    if how == "consumes":
+                        kind = EdgeKind.CONSUMES
+                    elif how == "produces":
+                        kind = written(self.graph, target)
+                    else:
+                        kind = EdgeKind.ORCHESTRATES
                     self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
                 if not found:
                     self.graph.add_unresolved(
@@ -347,13 +366,13 @@ class _Linker:
         confidence = record.get("confidence")
         confidence = confidence if confidence in _CONFIDENCES else Confidence.HEURISTIC.value
         evidence = self._evidence(record, confidence)
-        for uid in _strings(record.get("nodes")):
+        for uid in strings(record.get("nodes")):
             if uid not in self.graph.nodes:
                 self._missing(node, record, uid)
                 continue
             self.graph.add_edge(EdgeKind.CONSUMES, node.id, uid, evidence, transformation=READS)
         unread = record.get("deps_unknown")
-        if isinstance(unread, dict) and unread.get("category") in _CATEGORIES:
+        if isinstance(unread, dict) and unread.get("category") in CATEGORIES:
             self._unknown({**record, **unread}, node)
 
     # Jobs and schedules (task 8.6)
@@ -373,12 +392,12 @@ class _Linker:
             "line": max(record["line"] - 1, 0),
             "col": 0,
             "tasks": {},
-            "notes": [n for n in _strings(record.get("notes"))][:_NOTES_KEPT],
+            "notes": [n for n in strings(record.get("notes"))][:_NOTES_KEPT],
         }
         if subkind == "schedule":
             for key, prop in (("job_name", "job"), ("cron", "cron")):
                 if isinstance(record.get(key), str):
-                    properties[prop] = _clip(record[key])
+                    properties[prop] = clip(record[key])
         return self.graph.add_node(
             Node(
                 id=node_id,
@@ -396,13 +415,13 @@ class _Linker:
         confidence = record.get("confidence")
         confidence = confidence if confidence in _CONFIDENCES else Confidence.HEURISTIC.value
         evidence = self._evidence(record, confidence)
-        for uid in _strings(record.get("nodes")):
+        for uid in strings(record.get("nodes")):
             if uid not in self.graph.nodes:
                 self._missing(node, record, uid)
                 continue
             self.graph.add_edge(EdgeKind.ORCHESTRATES, node.id, uid, evidence, transformation=HOW)
         unread = record.get("keys_unknown")
-        if isinstance(unread, dict) and unread.get("category") in _CATEGORIES:
+        if isinstance(unread, dict) and unread.get("category") in CATEGORIES:
             self._unknown({**record, **unread}, node)
 
     def _missing(self, node: Node, record: dict[str, Any], uid: str) -> None:
@@ -429,7 +448,7 @@ class _Linker:
             Unresolved(
                 subject=node.id,
                 reference=label(category),
-                reason=f"{where}: {_clip(reason)}. {explanation(category)}",
+                reason=f"{where}: {clip(reason)}. {explanation(category)}",
                 evidence=self._evidence(record, Confidence.HEURISTIC.value),
             )
         )
@@ -475,10 +494,6 @@ def _answered(record: dict[str, Any], acknowledged: list[dict[str, Any]]) -> boo
     return False
 
 
-def _records(value: Any) -> list[dict[str, Any]]:
-    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
-
-
 def _well_formed(record: dict[str, Any]) -> bool:
     """A record from the child process that names where it is, in names that can be shown."""
     return (
@@ -488,24 +503,3 @@ def _well_formed(record: dict[str, Any]) -> bool:
         and isinstance(record.get("line"), int)
         and not isinstance(record.get("line"), bool)
     )
-
-
-def reader_summary_json(summary: Any) -> dict[str, Any]:
-    """The reader's summary as the protocol's ``ReaderSummary`` (protocol 2)."""
-    if not isinstance(summary, ReaderSummary):
-        summary = ReaderSummary(tool=DAGSTER, analysed=False, reason=NOT_READ)
-    return {
-        "tool": DAGSTER,
-        "analysed": summary.analysed,
-        "reason": _clip(summary.reason),
-        "paths": [_clip(p) for p in summary.paths],
-        "files": summary.files,
-        "pipelines": summary.pipelines,
-        "tasks": summary.tasks,
-        "consumers": summary.consumers,
-        "links": summary.links,
-        "unknowns": summary.unknowns,
-        "opaqueTasks": summary.opaque_tasks,
-        "unlinked": summary.unlinked,
-        "problems": [_clip(p) for p in summary.problems],
-    }

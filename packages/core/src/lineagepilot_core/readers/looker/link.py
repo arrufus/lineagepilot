@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import posixpath
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -57,47 +58,45 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.readers.common.categories import UnknownCategory, explanation, label
 from lineagepilot_core.readers.common.folders import WORKSPACE
+from lineagepilot_core.readers.common.records import (
+    MAX_NAME,
+    answered,
+    located,
+    subject_of,
+    well_formed_unknown,
+)
 from lineagepilot_core.readers.common.references import References
+from lineagepilot_core.readers.common.scan_file import each, objects, strings
+from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.looker.ids import view_id
-from lineagepilot_core.readers.looker.link_content import Content
+from lineagepilot_core.readers.looker.link_content import Content, _Field, add_fields
+from lineagepilot_core.steps import Steps, finish
 
 LOOKER_ORIGINS = frozenset({Origin.LOOKML})
 FILE_KINDS = ("lookml", "dashboards", "manifests", "over_cap")
 NOT_READ = "the LookML files were not read"
 VIEW = "view"
-# Free text from the workspace is cut to this many characters (design section 9)
-_TEXT_LIMIT = 4000
 # A read cannot make the summary list more problems than this
 _MAX_PROBLEMS = 100
-# An ID or a path longer than this cannot be shown, as in the other readers' linkers
-MAX_NAME = 1000
 # How many of the relations a partial name could be an unknown names
 _SEVERAL_SHOWN = 5
-_CATEGORIES = {c.value for c in UnknownCategory}
-
-
-def _strings(value: Any) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
-def _records(value: Any) -> list[dict[str, Any]]:
-    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
-
-
-def _clip(text: str | None) -> str | None:
-    if text is None or len(text) <= _TEXT_LIMIT:
-        return text
-    return text[: _TEXT_LIMIT - 1] + "…"
 
 
 def unlink_looker(graph: MetadataGraph) -> None:
     """Remove everything an earlier read added, leaving the dbt graph as it was indexed."""
-    for node_id in [n.id for n in graph.nodes.values() if n.tool == LOOKER]:
-        graph.remove_node(node_id)
-        graph.consumer_lineage.pop(node_id, None)
+    finish(_unlink_in_steps(graph))
+    graph.readers.pop(LOOKER, None)
+
+
+def _unlink_in_steps(graph: MetadataGraph) -> Steps[None]:
+    """What ``unlink_looker`` takes out, but its summary, a few nodes at a step."""
+    yield from remove_nodes_in_steps(
+        graph, [n.id for n in graph.nodes.values() if n.tool == LOOKER]
+    )
+    yield
     graph.unresolved = [u for u in graph.unresolved if not _ours(u)]
     graph.unknown_scope = {u: s for u, s in graph.unknown_scope.items() if not _ours(u)}
-    graph.readers.pop(LOOKER, None)
 
 
 def _ours(unknown: Unresolved) -> bool:
@@ -114,30 +113,43 @@ def mark_not_analysed(graph: MetadataGraph, reason: str) -> None:
     graph.readers[LOOKER] = ReaderSummary(tool=LOOKER, analysed=False, reason=reason)
 
 
-def link_looker(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
+def link_looker(graph: MetadataGraph, scan: Mapping[str, Any]) -> ReaderSummary:
     """Replace the graph's Looker part with this read's. See ``scan_looker`` for the input."""
-    unlink_looker(graph)
+    return finish(link_looker_in_steps(graph, scan))
+
+
+def link_looker_in_steps(
+    graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+) -> Steps[ReaderSummary]:
+    """``link_looker``, a step at a time (``Reader.link_in_steps``)."""
+    graph.readers.pop(LOOKER, None)
+    if reading is not None:
+        graph.readers[LOOKER] = ReaderSummary(tool=LOOKER, analysed=False, reason=reading)
+    yield from _unlink_in_steps(graph)
     project = scan.get("project")
     project = project if isinstance(project, str) and project else "."
     hashes = scan.get("hashes") if isinstance(scan.get("hashes"), dict) else {}
     annotations = scan.get("annotations") if isinstance(scan.get("annotations"), dict) else {}
-    acknowledged = _records(annotations.get("acknowledged"))
+    acknowledged = objects(annotations.get("acknowledged"))
     linker = _Linker(graph, project, hashes, acknowledged)
-    explores = _records(scan.get("explores"))
-    linker.views(_records(scan.get("views")), explores)
+    # Each list is taken a record at a time, and the explores again for each pass: from a scan
+    # file, a list is decoded a batch at a time as it is taken. A view's version is not kept
+    # once read, but its fields and its table (LP-ey9).
+    yield from linker.views(each(scan.get("views")), each(scan.get("explores")))
     content = Content(linker)
-    content.views(explores)
-    content.explores(explores)
-    content.dashboards(_records(scan.get("dashboards")))
+    yield from content.views(each(scan.get("explores")))
+    yield from content.explores(each(scan.get("explores")))
+    yield from content.dashboards(each(scan.get("dashboards")))
     linker.boards = content.unknown_boards
-    for record in _records(scan.get("unknowns")):
-        if _well_formed(record) and not _answered(record, acknowledged):
+    for record in each(scan.get("unknowns")):
+        yield
+        if _well_formed(record) and not answered(record, acknowledged):
             linker.unknown(record)
     file = annotations.get("file") if isinstance(annotations.get("file"), str) else None
-    declared = content.declared(_records(annotations.get("consumers")), file)
+    declared = yield from content.declared(objects(annotations.get("consumers")), file)
     files = scan.get("files") if isinstance(scan.get("files"), dict) else {}
-    count = sum(len(_strings(files.get(kind))) for kind in FILE_KINDS)
-    paths = tuple(_strings(scan.get("paths")))
+    count = sum(len(strings(files.get(kind))) for kind in FILE_KINDS)
+    paths = tuple(strings(scan.get("paths")))
     analysed, reason = True, None
     if declared:
         pass  # the annotation file declares Looker consumers: they are linked, whatever was found
@@ -151,6 +163,7 @@ def link_looker(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
             f"no LookML files were found in {', '.join(paths) or 'the folders set'}; "
             "set lineagePilot.looker.paths if they are elsewhere"
         )
+    yield
     ours = [n for n in graph.nodes.values() if n.tool == LOOKER]
     summary = ReaderSummary(
         tool=LOOKER,
@@ -161,7 +174,7 @@ def link_looker(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
         consumers=sum(n.kind is NodeKind.CONSUMER for n in ours),
         links=sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours),
         unknowns=sum(1 for u in graph.unresolved if u.evidence.origin in LOOKER_ORIGINS),
-        problems=tuple(_strings(scan.get("problems"))[:_MAX_PROBLEMS]),
+        problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
         unlinked=linker.unlinked + content.unlinked,
     )
     graph.readers[LOOKER] = summary
@@ -192,8 +205,10 @@ class _View:
     unknown: bool = False
     # The dbt nodes and relations a partial name several relations end with may be
     several: set[str] = field(default_factory=set)
-    # Each model's version of it, as the child process gave it, for its fields (task 9.4)
+    # Each model's version of its table, with where it is (task 9.4). The rest of a version is
+    # not kept: its fields are merged into ``fields`` as it is read (LP-ey9).
     records: list[dict[str, Any]] = field(default_factory=list)
+    fields: dict[str, _Field] = field(default_factory=dict)
 
 
 class _Linker:
@@ -219,15 +234,19 @@ class _Linker:
 
     # Views
 
-    def views(self, records: list[dict[str, Any]], explores: list[dict[str, Any]]) -> None:
+    def views(
+        self, records: Iterable[dict[str, Any]], explores: Iterable[dict[str, Any]]
+    ) -> Steps[None]:
         for record in records:
+            yield
             if _well_formed_view(record) and not record.get("extension_required"):
                 self._view(record)
         # An explore's own sql_table_name is its base view's table in that explore (task 9.4)
         for explore in explores:
+            yield
             base, table = explore.get("base"), explore.get("table")
             if isinstance(base, str) and base in self.found and isinstance(table, dict):
-                if _located(explore):
+                if located(explore):
                     self._view(
                         {
                             "name": base,
@@ -238,13 +257,16 @@ class _Linker:
                             "fields": [],
                         }
                     )
+        yield
         self.nodes = self._linked()
         self.by_id = {view_id(name): self.found[name] for name in self.nodes}
         self.unlinked = len(self.found) - len(self.nodes)
         for name in sorted(self.nodes):
+            yield
             self._add(self.found[name])
         # Then the edges, as a view can read one added after it
         for name in sorted(self.nodes):
+            yield
             self._edges(self.found[name])
 
     def _view(self, record: dict[str, Any]) -> None:
@@ -252,17 +274,18 @@ class _Linker:
         view = self.found.get(name)
         if view is None:
             view = self.found[name] = _View(name, record["file"], record["line"])
-        view.models.update(_strings(record.get("models")))
-        view.records.append(record)
+        view.models.update(strings(record.get("models")))
+        add_fields(view.fields, record)
         table = record.get("table")
+        view.records.append({"file": record["file"], "line": record["line"], "table": table})
         if not isinstance(table, dict):
             return
         view.unknown = view.unknown or table.get("unknown") is True
-        for read in _records(table.get("reads")):
+        for read in objects(table.get("reads")):
             if _well_formed_read(read):
                 self._table(view, read)
-        for read in _records(table.get("views")):
-            if _located(read) and isinstance(read.get("name"), str) and read["name"] != name:
+        for read in objects(table.get("views")):
+            if located(read) and isinstance(read.get("name"), str) and read["name"] != name:
                 view.views.append(
                     _Read(read["name"], Confidence.INFERRED, read["file"], read["line"])
                 )
@@ -270,7 +293,7 @@ class _Linker:
     def matches(self, table: dict[str, Any]) -> list[tuple[str, Confidence, str]]:
         """The dbt nodes a table's names are, each with how sure that is and how it was read."""
         out = []
-        for read in _records(table.get("reads")):
+        for read in objects(table.get("reads")):
             if _well_formed_read(read):
                 found = self.references.match(read["parts"])
                 confidence = Confidence.HEURISTIC if found.partial else Confidence.INFERRED
@@ -305,7 +328,7 @@ class _Linker:
             "subject": view_id(view.name),
         }
         key = (view.name, read["file"], read["line"], name)
-        if key in self.several or _answered(record, self.acknowledged):
+        if key in self.several or answered(record, self.acknowledged):
             return
         self.several.add(key)
         unresolved = self._unresolved(record)
@@ -411,7 +434,7 @@ class _Linker:
             # A whole file's: named with the tool, so the review lists it with Looker's
             subject=record["subject"] or f"{LOOKER}:{path}",
             reference=label(category),
-            reason=f"{path}:{record['line']}: {_clip(record['reason'])}. {explanation(category)}",
+            reason=f"{path}:{record['line']}: {clip(record['reason'])}. {explanation(category)}",
             evidence=Evidence(
                 Origin.LOOKML,
                 Confidence.HEURISTIC,
@@ -421,25 +444,15 @@ class _Linker:
         )
 
 
-def _located(record: dict[str, Any]) -> bool:
-    """A file in the workspace and a line in it, as the child process gives them."""
-    return (
-        isinstance(record.get("file"), str)
-        and 0 < len(record["file"]) <= MAX_NAME
-        and isinstance(record.get("line"), int)
-        and not isinstance(record.get("line"), bool)
-    )
-
-
 def _well_formed_view(record: dict[str, Any]) -> bool:
     name = record.get("name")
-    return isinstance(name, str) and 0 < len(name) <= MAX_NAME and _located(record)
+    return isinstance(name, str) and 0 < len(name) <= MAX_NAME and located(record)
 
 
 def _well_formed_read(record: dict[str, Any]) -> bool:
     parts = record.get("parts")
     return (
-        _located(record)
+        located(record)
         and isinstance(parts, list)
         and len(parts) == 3
         and all(p is None or (isinstance(p, str) and len(p) <= MAX_NAME) for p in parts)
@@ -449,54 +462,5 @@ def _well_formed_read(record: dict[str, Any]) -> bool:
 
 
 def _well_formed(record: dict[str, Any]) -> bool:
-    """An unknown from the child process: a known category, a file and a line, and a subject that
-    is one of the reader's IDs or none."""
-    subject = record.get("subject")
-    return (
-        record.get("category") in _CATEGORIES
-        and isinstance(record.get("reason"), str)
-        and _located(record)
-        and (
-            subject is None
-            or (
-                isinstance(subject, str)
-                and subject.startswith(f"{LOOKER}:")
-                and len(subject) <= MAX_NAME
-            )
-        )
-    )
-
-
-def _answered(record: dict[str, Any], acknowledged: list[dict[str, Any]]) -> bool:
-    """Whether the annotation file acknowledges this unknown: by its file, and its line if the
-    entry gives one. An entry that names a DAG or a task is about another reader."""
-    for entry in acknowledged:
-        if not entry.get("file") or entry["file"] != record["file"]:
-            continue
-        if entry.get("line") and entry["line"] != record["line"]:
-            continue
-        if entry.get("dag_id") or entry.get("task_id"):
-            continue
-        return True
-    return False
-
-
-def reader_summary_json(summary: Any) -> dict[str, Any]:
-    """The reader's summary as the protocol's ``ReaderSummary`` (protocol 2)."""
-    if not isinstance(summary, ReaderSummary):
-        summary = ReaderSummary(tool=LOOKER, analysed=False, reason=NOT_READ)
-    return {
-        "tool": LOOKER,
-        "analysed": summary.analysed,
-        "reason": _clip(summary.reason),
-        "paths": [_clip(p) for p in summary.paths],
-        "files": summary.files,
-        "pipelines": summary.pipelines,
-        "tasks": summary.tasks,
-        "consumers": summary.consumers,
-        "links": summary.links,
-        "unknowns": summary.unknowns,
-        "opaqueTasks": summary.opaque_tasks,
-        "unlinked": summary.unlinked,
-        "problems": [_clip(p) for p in summary.problems],
-    }
+    """An unknown from the child process, about one of the reader's IDs or none."""
+    return well_formed_unknown(record) and subject_of(record, LOOKER)

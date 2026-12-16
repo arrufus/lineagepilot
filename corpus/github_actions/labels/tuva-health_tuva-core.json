@@ -1,0 +1,3935 @@
+{
+ "repo": "tuva-health/tuva-core",
+ "url": "https://github.com/tuva-health/tuva-core",
+ "sha": "599e953e10fba61352bfb6e7d64c2a9b58335fb1",
+ "license": "Apache-2.0",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": ".github/workflows/ci.yml",
+   "requirement": "DBT_CORE_VERSION 1.11.14; dbt-snowflake 1.11.6, dbt-bigquery 1.11.3, dbt-databricks 1.12.4, dbt-fabric 1.11.1, dbt-redshift 1.11.1",
+   "installed_by": "step 'Install dbt adapter' of job build (pip, by matrix.warehouse)"
+  },
+  {
+   "file": "dbt_project.yml",
+   "requirement": "require-dbt-version: ['>=1.10.5', '<3.0.0']",
+   "installed_by": "a requirement of the package, not an install"
+  }
+ ],
+ "dbt_projects": [
+  ".",
+  "integration_tests"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/ci-all-warehouses.yml",
+   "name": "Tuva CI -- All Warehouses",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "pr_number": {
+        "required": "true",
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/ci-external-pr.yml",
+   "name": "External PR Snowflake CI",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "pr_number": {
+        "required": "true",
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/ci.yml",
+   "name": "Tuva CI -- Snowflake",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/create-release.yml",
+   "name": "Create Release",
+   "triggers": {
+    "events": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "dbt_project.yml"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/ci.yml",
+   "what": "job portability_lint: Python linters and their tests (scripts/portability_lint.py, scripts/test_portability_lint.py, tests/unit/test_dbt_var_inventory.py); no dbt command"
+  },
+  {
+   "file": ".github/workflows/ci.yml",
+   "what": "jobs resolve, mark_pending and finalize_status: github-script that works out the inputs and posts commit statuses; no dbt"
+  },
+  {
+   "file": ".github/workflows/ci.yml",
+   "what": "job build, steps 'Configure all-package sources', 'Summarize all-package sources', 'Verify tagged-package Snowflake results' and 'Prepare all-warehouse evidence': Python that rewrites packages.yml or reads packages.yml, package-lock.yml, target/manifest.json and run_results.json; no dbt command"
+  },
+  {
+   "file": ".github/workflows/ci.yml",
+   "what": "job build, step 'Add candidate Core to dependency lock': Python that imports dbt's library (package_config_from_data, _create_sha1_hash) to rewrite the package lock; it runs no dbt command"
+  },
+  {
+   "file": ".github/workflows/ci-all-warehouses.yml",
+   "what": "a resolve job (github-script) and a call of ci.yml with warehouse all and scope all-packages; the steps are labelled in ci.yml with called_from"
+  },
+  {
+   "file": ".github/workflows/ci-external-pr.yml",
+   "what": "a resolve job (github-script) and a call of ci.yml with warehouse snowflake and scope core; labelled in ci.yml with called_from"
+  },
+  {
+   "file": ".github/workflows/create-release.yml",
+   "what": "release checks in Python and git, a tag and a draft release; no dbt"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/ci.yml:build:3",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 592,
+   "name": "Install dbt adapter",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "python -m pip install --upgrade pip\ncase \"${{ matrix.warehouse }}\" in\n  snowflake)\n    pip install \"dbt-core==${DBT_CORE_VERSION}\" \"dbt-snowflake==${DBT_SNOWFLAKE_VERSION}\" \"sqlparse==${SQLPARSE_VERSION}\"\n    ;;\n  bigquery)\n    pip install \"dbt-core==${DBT_CORE_VERSION}\" \"dbt-bigquery==${DBT_BIGQUERY_VERSION}\" \"sqlparse==${SQLPARSE_VERSION}\"\n    ;;\n  databricks)\n    pip install \"dbt-core==${DBT_CORE_VERSION}\" \"dbt-databricks==${DBT_DATABRICKS_VERSION}\" \"sqlparse==${SQLPARSE_VERSION}\" certifi\n    ;;\n  fabric)\n    pip install \"dbt-core==${DBT_CORE_VERSION}\" \"dbt-fabric==${DBT_FABRIC_VERSION}\" \"sqlparse==${SQLPARSE_VERSION}\"\n    ;;\n  redshift)\n    pip install \"dbt-core==${DBT_CORE_VERSION}\" \"dbt-redshift==${DBT_REDSHIFT_VERSION}\" \"sqlparse==${SQLPARSE_VERSION}\"\n    ;;\n  *)\n    echo \"Unsupported warehouse: ${{ matrix.warehouse }}\" >&2\n    exit 1\n    ;;\nesac\npython -m pip check\ndbt --version\npython -c 'import sqlparse; print(f\"sqlparse={sqlparse.__version__}\")'\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "SQLPARSE_VERSION": {
+     "workflow": "0.6.0"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "pip install dbt-core==${DBT_CORE_VERSION} and the matrix's adapter",
+    "dbt --version"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step installs dbt Core 1.11.14 and the adapter for matrix.warehouse, then runs dbt --version, which builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:5",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 716,
+   "name": "Resolve standalone package dependencies",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "env.CI_SCOPE == 'all-packages'",
+   "command": "dbt deps --lock --upgrade --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/${{ matrix.warehouse }}",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt deps --lock --upgrade --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/${{ matrix.warehouse }}"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "Runs only in scope all-packages (if: env.CI_SCOPE == 'all-packages'); dbt deps builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:8",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 842,
+   "name": "Install dbt dependencies",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/${{ matrix.warehouse }}",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt deps --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/${{ matrix.warehouse }}"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests",
+   "package": "integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps builds nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:9",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 848,
+   "name": "Build on Snowflake",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "matrix.warehouse == 'snowflake'",
+   "command": "# dbt-snowflake reads private_key_path as raw PEM bytes. A multiline\n# secret kept in the process environment can arrive with real newlines\n# or with literal \\n escapes, and the adapter does not normalize those\n# escapes on the private_key string. Write a PKCS8 PEM file instead.\nkey_path=\"${RUNNER_TEMP}/snowflake_ci_private_key.pem\"\nexport DBT_SNOWFLAKE_CI_PRIVATE_KEY_PATH=\"$key_path\"\ntrap 'rm -f \"$DBT_SNOWFLAKE_CI_PRIVATE_KEY_PATH\"' EXIT\npython3 - <<'PY'\nimport os\nfrom pathlib import Path\n\nraw = os.environ.get(\"DBT_SNOWFLAKE_CI_PRIVATE_KEY\", \"\")\ntext = raw.replace(\"\\r\\n\", \"\\n\").replace(\"\\r\", \"\\n\")\ntext = text.replace(\"\\\\r\\\\n\", \"\\n\").replace(\"\\\\n\", \"\\n\").strip()\nbegin = \"-----BEGIN PRIVATE KEY-----\"\nend = \"-----END PRIVATE KEY-----\"\nif not text.startswith(begin) or not text.endswith(end):\n    raise SystemExit(\n        \"DBT_SNOWFLAKE_CI_PRIVATE_KEY must be an unencrypted PKCS8 PEM \"\n        \"beginning with BEGIN PRIVATE KEY and ending with END PRIVATE KEY.\"\n    )\nkey_path = Path(os.environ[\"DBT_SNOWFLAKE_CI_PRIVATE_KEY_PATH\"])\nfd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)\nwith os.fdopen(fd, \"w\", encoding=\"utf-8\") as handle:\n    handle.write(text + \"\\n\")\nos.chmod(key_path, 0o600)\nprint(f\"Prepared Snowflake key-pair file ({key_path.stat().st_size} bytes)\")\nPY\nunset DBT_SNOWFLAKE_CI_PRIVATE_KEY\nread -r -a ci_selectors <<< \"$CI_DBT_SELECTOR\"\ndbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/snowflake\nif [[ \"$CI_SCOPE\" == \"core\" ]]; then\n  # Regression for #1392: explicit claims=false must not mask clinical=true.\n  # Claims marts require claims models, so isolate this Core-only parse.\n  python3 - <<'PYTHON'\nimport json\nimport shutil\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\n\nsource = Path(\"integration_tests\").resolve()\nwith tempfile.TemporaryDirectory(prefix=\"tuva-clinical-ci-\") as temporary:\n    project = Path(temporary)\n    shutil.copy2(source / \"dbt_project.yml\", project / \"dbt_project.yml\")\n    for directory in (\"models\", \"macros\", \"tests\"):\n        (project / directory).symlink_to(source / directory, target_is_directory=True)\n    (project / \"dbt_packages\").mkdir()\n    for package in (\"the_tuva_project\", \"dbt_utils\"):\n        (project / \"dbt_packages\" / package).symlink_to(\n            (source / \"dbt_packages\" / package).resolve(), target_is_directory=True\n        )\n    variables = {\n        \"claims_enabled\": False, \"clinical_enabled\": True,\n        \"provider_attribution_enabled\": False, \"data_quality_enabled\": False,\n        \"parity_enabled\": False, \"use_coderx_enterprise\": False,\n    }\n    result = subprocess.run(\n        [\"dbt\", \"--quiet\", \"ls\", \"--project-dir\", str(project),\n         \"--profiles-dir\", str(source / \"profiles/snowflake\"),\n         \"--no-partial-parse\", \"--resource-type\", \"model\",\n         \"--select\", \"core__person_id_crosswalk\", \"--output\", \"name\",\n         \"--vars\", json.dumps(variables)],\n        capture_output=True, text=True,\n    )\n    print(result.stdout, end=\"\")\n    print(result.stderr, end=\"\", file=sys.stderr)\n    result.check_returncode()\n    if \"core__person_id_crosswalk\" not in result.stdout.splitlines():\n        raise SystemExit(\"Clinical-only Core person ID crosswalk is not enabled\")\nPYTHON\nfi\ndbt build --full-refresh \\\n  --project-dir ./integration_tests \\\n  --profiles-dir ./integration_tests/profiles/snowflake \\\n  --sqlparse \"$DBT_SQLPARSE_OPTIONS\" \\\n  --select \"${ci_selectors[@]}\" \\\n  --vars \"$CI_DBT_VARS\"\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests",
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    },
+    "CI_SCOPE": {
+     "job": "${{ needs.resolve.outputs.scope }}"
+    },
+    "CI_DBT_SELECTOR": {
+     "job": "${{ needs.resolve.outputs.selector }}"
+    },
+    "CI_DBT_VARS": {
+     "job": "{\"synthetic_data_size\": \"small\", \"parity_enabled\": false, \"data_quality_enabled\": true, \"enable_data_quality_failure_keys\": true, \"tuva_schema_prefix\": \"${{ needs.resolve.outputs.schema_prefix }}\"}"
+    },
+    "DBT_SNOWFLAKE_CI_ACCOUNT": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_ACCOUNT }}"
+    },
+    "DBT_SNOWFLAKE_CI_WAREHOUSE": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}"
+    },
+    "DBT_SNOWFLAKE_CI_DATABASE": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_DATABASE }}"
+    },
+    "DBT_SNOWFLAKE_CI_ROLE": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_ROLE }}"
+    },
+    "DBT_SNOWFLAKE_CI_SCHEMA": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}"
+    },
+    "DBT_SNOWFLAKE_CI_USER": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_USER }}"
+    },
+    "DBT_SNOWFLAKE_CI_PRIVATE_KEY": {
+     "step": "${{ secrets.DBT_SNOWFLAKE_CI_PRIVATE_KEY }}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/snowflake",
+    "(scope core only) python heredoc: dbt --quiet ls --resource-type model --select core__person_id_crosswalk in a temporary copy of integration_tests",
+    "dbt build --full-refresh --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/snowflake --sqlparse \"$DBT_SQLPARSE_OPTIONS\" --select \"${ci_selectors[@]}\" --vars \"$CI_DBT_VARS\""
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "integration_tests",
+     "models": [
+      "appointment",
+      "condition",
+      "cross_db_macro_expectations",
+      "eligibility",
+      "encounter",
+      "immunization",
+      "lab_result",
+      "location",
+      "medical_claim",
+      "medication",
+      "observation",
+      "patient",
+      "pharmacy_claim",
+      "practitioner",
+      "procedure",
+      "provider_attribution"
+     ],
+     "other_nodes": []
+    },
+    {
+     "project_path": ".",
+     "package": "the_tuva_project",
+     "models": [
+      "acute_inpatient__encounter_grain",
+      "acute_inpatient__generate_encounter_id",
+      "acute_inpatient__prof_claims",
+      "acute_inpatient__start_end_dates",
+      "ambulance__anchor_events",
+      "ambulance__encounter_grain",
+      "ambulance__generate_encounter_id",
+      "ambulance__match_claims_to_anchor",
+      "asc__anchor_events",
+      "asc__encounter_grain",
+      "asc__generate_encounter_id",
+      "asc__match_claims_to_anchor",
+      "asc__start_end_dates",
+      "claims_enrollment__flag_claims_with_enrollment",
+      "claims_enrollment__flag_rx_claims_with_enrollment",
+      "core__appointment",
+      "core__condition",
+      "core__cost",
+      "core__eligibility",
+      "core__encounter",
+      "core__immunization",
+      "core__int_patient_remove_duplicates",
+      "core__lab_result",
+      "core__location",
+      "core__medical_claim",
+      "core__medication",
+      "core__member_month",
+      "core__observation",
+      "core__patient",
+      "core__person_id_crosswalk",
+      "core__pharmacy_claim",
+      "core__practitioner",
+      "core__procedure",
+      "core__stg_claims_encounter",
+      "core__stg_claims_location",
+      "core__stg_claims_medication",
+      "core__stg_claims_practitioner",
+      "core__stg_coderx_classes",
+      "core__stg_coderx_drugs",
+      "core__stg_coderx_packages",
+      "core__utilization",
+      "data_quality__appointment_flags",
+      "data_quality__condition_flags",
+      "data_quality__eligibility_person_flags",
+      "data_quality__eligibility_span_flags",
+      "data_quality__encounter_flags",
+      "data_quality__immunization_flags",
+      "data_quality__input_layer_catalog",
+      "data_quality__lab_result_flags",
+      "data_quality__location_flags",
+      "data_quality__logical_failure_keys",
+      "data_quality__logical_failure_keys_part_1",
+      "data_quality__logical_failure_keys_part_2",
+      "data_quality__logical_failure_keys_part_3",
+      "data_quality__logical_failure_keys_part_4",
+      "data_quality__logical_test_catalog",
+      "data_quality__logical_test_input_columns",
+      "data_quality__logical_test_results",
+      "data_quality__logical_test_results_part_1",
+      "data_quality__logical_test_results_part_2",
+      "data_quality__logical_test_results_part_3",
+      "data_quality__logical_test_results_part_4",
+      "data_quality__medical_claim_claim_flags",
+      "data_quality__medical_claim_line_flags",
+      "data_quality__medication_flags",
+      "data_quality__observation_flags",
+      "data_quality__patient_flags",
+      "data_quality__pharmacy_claim_claim_flags",
+      "data_quality__pharmacy_claim_line_flags",
+      "data_quality__practitioner_flags",
+      "data_quality__procedure_flags",
+      "data_quality__provider_attribution_flags",
+      "data_quality__structural",
+      "data_quality__structural_actual_columns",
+      "data_quality__structural_column_details",
+      "data_quality__structural_data_sources",
+      "data_quality__structural_data_type_mismatches",
+      "data_quality__structural_evaluation_scope",
+      "data_quality__structural_expected_columns",
+      "data_quality__structural_missing_columns",
+      "data_quality__structural_primary_key_failure_counts",
+      "data_quality__structural_primary_key_tests",
+      "data_quality__structural_source_populations",
+      "data_quality__structural_test_results",
+      "dialysis__anchor_events",
+      "dialysis__encounter_grain",
+      "dialysis__generate_encounter_id",
+      "dialysis__match_claims_to_anchor",
+      "dme__anchor_events",
+      "dme__encounter_grain",
+      "dme__generate_encounter_id",
+      "dme__match_claims_to_anchor",
+      "emergency_department__encounter_grain",
+      "emergency_department__generate_encounter_id",
+      "emergency_department__generate_encounter_id_pre_sort",
+      "emergency_department__prof_claims",
+      "emergency_department__start_end_dates",
+      "encounters__combined_claim_line_crosswalk",
+      "encounters__int_institutional_claim_lines",
+      "encounters__orphaned_claims",
+      "encounters__patient_data_source_id",
+      "encounters__prof_and_lower_priority",
+      "encounters__stg_eligibility",
+      "encounters__stg_medical_claim",
+      "encounters__stg_outpatient_institutional",
+      "encounters__stg_professional",
+      "home_health__anchor_events",
+      "home_health__encounter_grain",
+      "home_health__generate_encounter_id",
+      "home_health__match_claims_to_anchor",
+      "inpatient_hospice__encounter_grain",
+      "inpatient_hospice__generate_encounter_id",
+      "inpatient_hospice__prof_claims",
+      "inpatient_hospice__start_end_dates",
+      "inpatient_long_term__encounter_grain",
+      "inpatient_long_term__generate_encounter_id",
+      "inpatient_long_term__prof_claims",
+      "inpatient_long_term__start_end_dates",
+      "inpatient_psych__encounter_grain",
+      "inpatient_psych__generate_encounter_id",
+      "inpatient_psych__prof_claims",
+      "inpatient_psych__start_end_dates",
+      "inpatient_rehab__encounter_grain",
+      "inpatient_rehab__generate_encounter_id",
+      "inpatient_rehab__prof_claims",
+      "inpatient_rehab__start_end_dates",
+      "inpatient_snf__encounter_grain",
+      "inpatient_snf__generate_encounter_id",
+      "inpatient_snf__prof_claims",
+      "inpatient_snf__start_end_dates",
+      "inpatient_substance_use__encounter_grain",
+      "inpatient_substance_use__generate_encounter_id",
+      "inpatient_substance_use__prof_claims",
+      "inpatient_substance_use__start_end_dates",
+      "input_layer__appointment",
+      "input_layer__condition",
+      "input_layer__eligibility",
+      "input_layer__encounter",
+      "input_layer__immunization",
+      "input_layer__lab_result",
+      "input_layer__location",
+      "input_layer__medical_claim",
+      "input_layer__medication",
+      "input_layer__observation",
+      "input_layer__patient",
+      "input_layer__pharmacy_claim",
+      "input_layer__practitioner",
+      "input_layer__procedure",
+      "input_layer__provider_attribution",
+      "int_claim_level_diagnosis",
+      "int_condition_from_claims",
+      "int_cost_service_categories",
+      "int_cost_service_category_1_allowed_pivot",
+      "int_cost_service_category_1_paid_pivot",
+      "int_cost_service_category_2_allowed_pivot",
+      "int_cost_service_category_2_paid_pivot",
+      "int_eligibility_casting",
+      "int_eligibility_dates_normalized",
+      "int_eligibility_state_normalized",
+      "int_procedure_from_claims",
+      "lab__anchor_events",
+      "lab__encounter_grain",
+      "lab__generate_encounter_id",
+      "lab__match_claims_to_anchor",
+      "member_month__member_month",
+      "member_month__month_spine",
+      "metadata__tuva_invocations",
+      "normalized__appointment",
+      "normalized__condition",
+      "normalized__eligibility",
+      "normalized__eligibility_remove_duplicates",
+      "normalized__encounter",
+      "normalized__immunization",
+      "normalized__lab_result",
+      "normalized__location",
+      "normalized__medical_claim",
+      "normalized__medical_claim_diagnoses",
+      "normalized__medical_claim_procedures",
+      "normalized__medication",
+      "normalized__observation",
+      "normalized__patient",
+      "normalized__pharmacy_claim",
+      "normalized__practitioner",
+      "normalized__procedure",
+      "normalized__provider_attribution",
+      "normalized_input__int_admit_source_final",
+      "normalized_input__int_admit_source_voting",
+      "normalized_input__int_admit_type_final",
+      "normalized_input__int_admit_type_voting",
+      "normalized_input__int_bill_type_final",
+      "normalized_input__int_bill_type_voting",
+      "normalized_input__int_discharge_disposition_final",
+      "normalized_input__int_discharge_disposition_voting",
+      "normalized_input__int_drg_final",
+      "normalized_input__int_drg_voting",
+      "normalized_input__int_medical_claim_date_normalize",
+      "normalized_input__int_medical_date_aggregation",
+      "normalized_input__int_medical_npi_normalize",
+      "normalized_input__int_place_of_service_normalize",
+      "normalized_input__int_procedure_code_final",
+      "normalized_input__int_procedure_code_intermediate",
+      "normalized_input__int_procedure_date_final",
+      "normalized_input__int_procedure_date_normalize",
+      "normalized_input__int_procedure_date_voting",
+      "normalized_input__int_revenue_center_normalize",
+      "normalized_input__int_undetermined_claim_type",
+      "normalized_input__stg_medical_claim",
+      "normalized_input__stg_pharmacy_claim",
+      "office_visit__encounter_grain",
+      "office_visits__int_detail_values",
+      "office_visits__int_office_visits",
+      "office_visits__int_office_visits_claim_line",
+      "office_visits__int_office_visits_em",
+      "office_visits__int_office_visits_encounter_ranking",
+      "office_visits__int_office_visits_injections",
+      "office_visits__int_office_visits_ptotst",
+      "office_visits__int_office_visits_radiology",
+      "office_visits__int_office_visits_surgery",
+      "office_visits__int_office_visits_telehealth",
+      "office_visits__int_office_visits_union",
+      "orphaned_claim__encounter_grain",
+      "outpatient_hospice__anchor_events",
+      "outpatient_hospice__encounter_grain",
+      "outpatient_hospice__generate_encounter_id",
+      "outpatient_hospice__match_claims_to_anchor",
+      "outpatient_hospital_or_clinic__anchor_events",
+      "outpatient_hospital_or_clinic__encounter_grain",
+      "outpatient_hospital_or_clinic__generate_encounter_id",
+      "outpatient_hospital_or_clinic__match_claims_to_anchor",
+      "outpatient_injections__anchor_events",
+      "outpatient_injections__encounter_grain",
+      "outpatient_injections__generate_encounter_id",
+      "outpatient_injections__match_claims_to_anchor",
+      "outpatient_psych__anchor_events",
+      "outpatient_psych__encounter_grain",
+      "outpatient_psych__generate_encounter_id",
+      "outpatient_psych__match_claims_to_anchor",
+      "outpatient_ptotst__anchor_events",
+      "outpatient_ptotst__encounter_grain",
+      "outpatient_ptotst__generate_encounter_id",
+      "outpatient_ptotst__match_claims_to_anchor",
+      "outpatient_radiology__anchor_events",
+      "outpatient_radiology__encounter_grain",
+      "outpatient_radiology__generate_encounter_id",
+      "outpatient_radiology__match_claims_to_anchor",
+      "outpatient_rehab__anchor_events",
+      "outpatient_rehab__encounter_grain",
+      "outpatient_rehab__generate_encounter_id",
+      "outpatient_rehab__match_claims_to_anchor",
+      "outpatient_substance_use__anchor_events",
+      "outpatient_substance_use__encounter_grain",
+      "outpatient_substance_use__generate_encounter_id",
+      "outpatient_substance_use__match_claims_to_anchor",
+      "outpatient_surgery__anchor_events",
+      "outpatient_surgery__encounter_grain",
+      "outpatient_surgery__generate_encounter_id",
+      "outpatient_surgery__match_claims_to_anchor",
+      "provider_attribution__assigned_beneficiaries_current",
+      "provider_attribution__assigned_beneficiaries_yearly",
+      "provider_attribution__int_person_years",
+      "provider_attribution__int_primary_care_claims",
+      "provider_attribution__member_month_attribution",
+      "provider_attribution__provider_classification",
+      "provider_attribution__provider_ranking",
+      "provider_attribution__stg_medical_claim",
+      "provider_attribution__tuva_member_month_attribution",
+      "service_category__acute_inpatient_institutional_maternity",
+      "service_category__acute_inpatient_institutional_med_surg",
+      "service_category__acute_inpatient_institutional_other",
+      "service_category__acute_inpatient_professional",
+      "service_category__ambulance_institutional",
+      "service_category__ambulance_professional",
+      "service_category__ambulatory_surgery_institutional",
+      "service_category__ambulatory_surgery_professional",
+      "service_category__combined_institutional_header_level",
+      "service_category__combined_institutional_line_level",
+      "service_category__combined_professional",
+      "service_category__dialysis_institutional",
+      "service_category__dialysis_professional",
+      "service_category__dme_institutional",
+      "service_category__dme_professional",
+      "service_category__emergency_department_institutional",
+      "service_category__emergency_department_professional",
+      "service_category__home_health_institutional",
+      "service_category__home_health_professional",
+      "service_category__inpatient_hospice_institutional",
+      "service_category__inpatient_hospice_professional",
+      "service_category__inpatient_long_term_institutional",
+      "service_category__inpatient_psychiatric_institutional",
+      "service_category__inpatient_psychiatric_professional",
+      "service_category__inpatient_rehab_institutional",
+      "service_category__inpatient_rehab_professional",
+      "service_category__inpatient_skilled_nursing_institutional",
+      "service_category__inpatient_skilled_nursing_professional",
+      "service_category__inpatient_substance_use_institutional",
+      "service_category__inpatient_substance_use_professional",
+      "service_category__lab_institutional",
+      "service_category__lab_professional",
+      "service_category__observation_institutional",
+      "service_category__observation_professional",
+      "service_category__office_based_other_professional",
+      "service_category__office_based_physical_therapy_professional",
+      "service_category__office_based_radiology",
+      "service_category__office_based_surgery_professional",
+      "service_category__office_based_visit_professional",
+      "service_category__outpatient_hospice_institutional",
+      "service_category__outpatient_hospice_professional",
+      "service_category__outpatient_hospital_or_clinic_institutional",
+      "service_category__outpatient_hospital_or_clinic_professional",
+      "service_category__outpatient_physical_therapy_institutional",
+      "service_category__outpatient_physical_therapy_professional",
+      "service_category__outpatient_psychiatric_institutional",
+      "service_category__outpatient_psychiatric_professional",
+      "service_category__outpatient_radiology_institutional",
+      "service_category__outpatient_radiology_professional",
+      "service_category__outpatient_rehab_institutional",
+      "service_category__outpatient_rehab_professional",
+      "service_category__outpatient_skilled_nursing_institutional",
+      "service_category__outpatient_substance_use_institutional",
+      "service_category__outpatient_substance_use_professional",
+      "service_category__outpatient_surgery_institutional",
+      "service_category__outpatient_surgery_professional",
+      "service_category__pharmacy_institutional",
+      "service_category__pharmacy_professional",
+      "service_category__service_category_grouper",
+      "service_category__stg_inpatient_institutional",
+      "service_category__stg_medical_claim",
+      "service_category__stg_office_based",
+      "service_category__stg_outpatient_institutional",
+      "service_category__stg_professional",
+      "service_category__urgent_care_institutional",
+      "service_category__urgent_care_professional",
+      "urgent_care__anchor_events",
+      "urgent_care__encounter_grain",
+      "urgent_care__generate_encounter_id",
+      "urgent_care__match_claims_to_anchor"
+     ],
+     "other_nodes": [
+      "seed.cms_provider_attribution__assignment_windows",
+      "seed.cms_provider_attribution__primary_care_hcpcs_codes",
+      "seed.cms_provider_attribution__provider_specialty_assignment_codes",
+      "seed.provider_data__electing_teaching_hospital_list",
+      "seed.provider_data__medicare_provider_and_supplier_taxonomy_crosswalk",
+      "seed.provider_data__other_provider_taxonomy",
+      "seed.provider_data__provider",
+      "seed.provider_data__provider_taxonomy_unpivot",
+      "seed.service_category__ccs_services_procedures",
+      "seed.service_category__dxccsr_v2023_1_cleaned_map",
+      "seed.service_category__service_categories",
+      "seed.synthetic_data__appointment",
+      "seed.synthetic_data__condition",
+      "seed.synthetic_data__eligibility",
+      "seed.synthetic_data__encounter",
+      "seed.synthetic_data__immunization",
+      "seed.synthetic_data__lab_result",
+      "seed.synthetic_data__location",
+      "seed.synthetic_data__medical_claim",
+      "seed.synthetic_data__medication",
+      "seed.synthetic_data__observation",
+      "seed.synthetic_data__patient",
+      "seed.synthetic_data__pharmacy_claim",
+      "seed.synthetic_data__practitioner",
+      "seed.synthetic_data__procedure",
+      "seed.synthetic_data__provider_attribution",
+      "seed.terminology__act_site",
+      "seed.terminology__admit_source",
+      "seed.terminology__admit_type",
+      "seed.terminology__ansi_fips_state",
+      "seed.terminology__appointment_cancellation_reason",
+      "seed.terminology__appointment_status",
+      "seed.terminology__appointment_type",
+      "seed.terminology__apr_drg",
+      "seed.terminology__bill_type",
+      "seed.terminology__calendar",
+      "seed.terminology__claim_type",
+      "seed.terminology__code_type",
+      "seed.terminology__coderx_classes",
+      "seed.terminology__coderx_drugs",
+      "seed.terminology__coderx_packages",
+      "seed.terminology__cvx",
+      "seed.terminology__discharge_disposition",
+      "seed.terminology__encounter_type",
+      "seed.terminology__ethnicity",
+      "seed.terminology__fips_county",
+      "seed.terminology__hcpcs_level_2",
+      "seed.terminology__icd10_pcs_cms_ontology",
+      "seed.terminology__icd_10_cm",
+      "seed.terminology__icd_10_pcs",
+      "seed.terminology__icd_9_cm",
+      "seed.terminology__icd_9_pcs",
+      "seed.terminology__immunization_route_code",
+      "seed.terminology__immunization_status",
+      "seed.terminology__immunization_status_reason",
+      "seed.terminology__loinc",
+      "seed.terminology__loinc_deprecated_mapping",
+      "seed.terminology__mdc",
+      "seed.terminology__medicare_dual_eligibility",
+      "seed.terminology__medicare_orec",
+      "seed.terminology__medicare_status",
+      "seed.terminology__ms_drg",
+      "seed.terminology__ms_drg_weights_los",
+      "seed.terminology__nitos",
+      "seed.terminology__observation_type",
+      "seed.terminology__payer_type",
+      "seed.terminology__place_of_service",
+      "seed.terminology__present_on_admission",
+      "seed.terminology__race",
+      "seed.terminology__restructured_betos",
+      "seed.terminology__revenue_center",
+      "seed.terminology__sex",
+      "seed.terminology__snomed_ct",
+      "seed.terminology__snomed_ct_transitive_closures",
+      "seed.terminology__snomed_icd_10_map",
+      "seed.terminology__ssa_fips_state",
+      "seed.terminology__ssa_fips_state_county_crosswalk",
+      "seed.terminology__svi_us",
+      "seed.terminology__svi_us_county",
+      "seed.tuva_condition_grouper",
+      "seed.tuva_condition_grouper_code_map",
+      "seed.tuva_procedure_grouper",
+      "seed.tuva_procedure_grouper_code_map",
+      "seed.value_sets__coding_systems",
+      "seed.value_sets__tuva_concepts",
+      "seed.value_sets__tuva_value_set_members"
+     ]
+    }
+   ],
+   "reason": "UNSURE: The step runs when matrix.warehouse is snowflake. The job's matrix is fromJson(needs.resolve.outputs.adapter_matrix): the resolve job's github-script gives ['snowflake'] on pull_request and from ci-external-pr.yml, and the five warehouses from ci-all-warehouses.yml (warehouse 'all'). CI_DBT_SELECTOR is needs.resolve.outputs.selector, which the resolve job's script sets to its literal allPackagesSelector in both scopes ('Both modes build the full ecosystem'): package:integration_tests, package:the_tuva_project and eight standalone packages; read -r -a splits it, so --select gets ten values and builds their union. The repository's nodes are those of integration_tests and of the_tuva_project, the repository's root, installed as local: ../ in both scopes (the all-packages steps rewrite integration_tests/packages.yml with local: ../ first). The selection takes every enabled model and seed of both, so both are listed in full; the command also builds the eight standalone packages, which come from git (release tags in packages.yml, or main revisions from the source lock) and are not listed. Enabled configs use the_tuva_project.tuva_boolean_var with CI_DBT_VARS over integration_tests' vars: claims, clinical and provider attribution on, data_quality_enabled and enable_data_quality_failure_keys on (CLI), parity_enabled off, so parity__metrics is the one disabled model. The ephemeral models core__stg_coderx_classes, core__stg_coderx_drugs, core__stg_coderx_packages, member_month__month_spine, normalized_input__stg_medical_claim, normalized_input__stg_pharmacy_claim are listed, as selected. In scope core the step also runs dbt ls in a temporary copy, which builds nothing. dbt debug builds nothing. Unsure because the selection is a step output of the resolve job, worked out from the literal in its script."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:12",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 1024,
+   "name": "Build on BigQuery",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "matrix.warehouse == 'bigquery'",
+   "command": "trap 'rm -f ./creds.json' EXIT\nprintf '%s' \"$DBT_BIGQUERY_CI_TOKEN\" | base64 --decode > ./creds.json\nread -r -a ci_selectors <<< \"$CI_DBT_SELECTOR\"\ndbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/bigquery\ndbt build --full-refresh \\\n  --project-dir ./integration_tests \\\n  --profiles-dir ./integration_tests/profiles/bigquery \\\n  --sqlparse \"$DBT_SQLPARSE_OPTIONS\" \\\n  --select \"${ci_selectors[@]}\" \\\n  --vars \"$CI_DBT_VARS\"\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests",
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    },
+    "CI_DBT_SELECTOR": {
+     "job": "${{ needs.resolve.outputs.selector }}"
+    },
+    "CI_DBT_VARS": {
+     "job": "{\"synthetic_data_size\": \"small\", \"parity_enabled\": false, \"data_quality_enabled\": true, \"enable_data_quality_failure_keys\": true, \"tuva_schema_prefix\": \"${{ needs.resolve.outputs.schema_prefix }}\"}"
+    },
+    "DBT_BIGQUERY_CI_TOKEN": {
+     "step": "${{ secrets.DBT_BIGQUERY_CI_TOKEN }}"
+    },
+    "DBT_BIGQUERY_CI_PROJECT": {
+     "step": "${{ secrets.DBT_BIGQUERY_CI_PROJECT }}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/bigquery",
+    "dbt build --full-refresh --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/bigquery --sqlparse \"$DBT_SQLPARSE_OPTIONS\" --select \"${ci_selectors[@]}\" --vars \"$CI_DBT_VARS\""
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "integration_tests",
+     "models": [
+      "appointment",
+      "condition",
+      "cross_db_macro_expectations",
+      "eligibility",
+      "encounter",
+      "immunization",
+      "lab_result",
+      "location",
+      "medical_claim",
+      "medication",
+      "observation",
+      "patient",
+      "pharmacy_claim",
+      "practitioner",
+      "procedure",
+      "provider_attribution"
+     ],
+     "other_nodes": []
+    },
+    {
+     "project_path": ".",
+     "package": "the_tuva_project",
+     "models": [
+      "acute_inpatient__encounter_grain",
+      "acute_inpatient__generate_encounter_id",
+      "acute_inpatient__prof_claims",
+      "acute_inpatient__start_end_dates",
+      "ambulance__anchor_events",
+      "ambulance__encounter_grain",
+      "ambulance__generate_encounter_id",
+      "ambulance__match_claims_to_anchor",
+      "asc__anchor_events",
+      "asc__encounter_grain",
+      "asc__generate_encounter_id",
+      "asc__match_claims_to_anchor",
+      "asc__start_end_dates",
+      "claims_enrollment__flag_claims_with_enrollment",
+      "claims_enrollment__flag_rx_claims_with_enrollment",
+      "core__appointment",
+      "core__condition",
+      "core__cost",
+      "core__eligibility",
+      "core__encounter",
+      "core__immunization",
+      "core__int_patient_remove_duplicates",
+      "core__lab_result",
+      "core__location",
+      "core__medical_claim",
+      "core__medication",
+      "core__member_month",
+      "core__observation",
+      "core__patient",
+      "core__person_id_crosswalk",
+      "core__pharmacy_claim",
+      "core__practitioner",
+      "core__procedure",
+      "core__stg_claims_encounter",
+      "core__stg_claims_location",
+      "core__stg_claims_medication",
+      "core__stg_claims_practitioner",
+      "core__stg_coderx_classes",
+      "core__stg_coderx_drugs",
+      "core__stg_coderx_packages",
+      "core__utilization",
+      "data_quality__appointment_flags",
+      "data_quality__condition_flags",
+      "data_quality__eligibility_person_flags",
+      "data_quality__eligibility_span_flags",
+      "data_quality__encounter_flags",
+      "data_quality__immunization_flags",
+      "data_quality__input_layer_catalog",
+      "data_quality__lab_result_flags",
+      "data_quality__location_flags",
+      "data_quality__logical_failure_keys",
+      "data_quality__logical_failure_keys_part_1",
+      "data_quality__logical_failure_keys_part_2",
+      "data_quality__logical_failure_keys_part_3",
+      "data_quality__logical_failure_keys_part_4",
+      "data_quality__logical_test_catalog",
+      "data_quality__logical_test_input_columns",
+      "data_quality__logical_test_results",
+      "data_quality__logical_test_results_part_1",
+      "data_quality__logical_test_results_part_2",
+      "data_quality__logical_test_results_part_3",
+      "data_quality__logical_test_results_part_4",
+      "data_quality__medical_claim_claim_flags",
+      "data_quality__medical_claim_line_flags",
+      "data_quality__medication_flags",
+      "data_quality__observation_flags",
+      "data_quality__patient_flags",
+      "data_quality__pharmacy_claim_claim_flags",
+      "data_quality__pharmacy_claim_line_flags",
+      "data_quality__practitioner_flags",
+      "data_quality__procedure_flags",
+      "data_quality__provider_attribution_flags",
+      "data_quality__structural",
+      "data_quality__structural_actual_columns",
+      "data_quality__structural_column_details",
+      "data_quality__structural_data_sources",
+      "data_quality__structural_data_type_mismatches",
+      "data_quality__structural_evaluation_scope",
+      "data_quality__structural_expected_columns",
+      "data_quality__structural_missing_columns",
+      "data_quality__structural_primary_key_failure_counts",
+      "data_quality__structural_primary_key_tests",
+      "data_quality__structural_source_populations",
+      "data_quality__structural_test_results",
+      "dialysis__anchor_events",
+      "dialysis__encounter_grain",
+      "dialysis__generate_encounter_id",
+      "dialysis__match_claims_to_anchor",
+      "dme__anchor_events",
+      "dme__encounter_grain",
+      "dme__generate_encounter_id",
+      "dme__match_claims_to_anchor",
+      "emergency_department__encounter_grain",
+      "emergency_department__generate_encounter_id",
+      "emergency_department__generate_encounter_id_pre_sort",
+      "emergency_department__prof_claims",
+      "emergency_department__start_end_dates",
+      "encounters__combined_claim_line_crosswalk",
+      "encounters__int_institutional_claim_lines",
+      "encounters__orphaned_claims",
+      "encounters__patient_data_source_id",
+      "encounters__prof_and_lower_priority",
+      "encounters__stg_eligibility",
+      "encounters__stg_medical_claim",
+      "encounters__stg_outpatient_institutional",
+      "encounters__stg_professional",
+      "home_health__anchor_events",
+      "home_health__encounter_grain",
+      "home_health__generate_encounter_id",
+      "home_health__match_claims_to_anchor",
+      "inpatient_hospice__encounter_grain",
+      "inpatient_hospice__generate_encounter_id",
+      "inpatient_hospice__prof_claims",
+      "inpatient_hospice__start_end_dates",
+      "inpatient_long_term__encounter_grain",
+      "inpatient_long_term__generate_encounter_id",
+      "inpatient_long_term__prof_claims",
+      "inpatient_long_term__start_end_dates",
+      "inpatient_psych__encounter_grain",
+      "inpatient_psych__generate_encounter_id",
+      "inpatient_psych__prof_claims",
+      "inpatient_psych__start_end_dates",
+      "inpatient_rehab__encounter_grain",
+      "inpatient_rehab__generate_encounter_id",
+      "inpatient_rehab__prof_claims",
+      "inpatient_rehab__start_end_dates",
+      "inpatient_snf__encounter_grain",
+      "inpatient_snf__generate_encounter_id",
+      "inpatient_snf__prof_claims",
+      "inpatient_snf__start_end_dates",
+      "inpatient_substance_use__encounter_grain",
+      "inpatient_substance_use__generate_encounter_id",
+      "inpatient_substance_use__prof_claims",
+      "inpatient_substance_use__start_end_dates",
+      "input_layer__appointment",
+      "input_layer__condition",
+      "input_layer__eligibility",
+      "input_layer__encounter",
+      "input_layer__immunization",
+      "input_layer__lab_result",
+      "input_layer__location",
+      "input_layer__medical_claim",
+      "input_layer__medication",
+      "input_layer__observation",
+      "input_layer__patient",
+      "input_layer__pharmacy_claim",
+      "input_layer__practitioner",
+      "input_layer__procedure",
+      "input_layer__provider_attribution",
+      "int_claim_level_diagnosis",
+      "int_condition_from_claims",
+      "int_cost_service_categories",
+      "int_cost_service_category_1_allowed_pivot",
+      "int_cost_service_category_1_paid_pivot",
+      "int_cost_service_category_2_allowed_pivot",
+      "int_cost_service_category_2_paid_pivot",
+      "int_eligibility_casting",
+      "int_eligibility_dates_normalized",
+      "int_eligibility_state_normalized",
+      "int_procedure_from_claims",
+      "lab__anchor_events",
+      "lab__encounter_grain",
+      "lab__generate_encounter_id",
+      "lab__match_claims_to_anchor",
+      "member_month__member_month",
+      "member_month__month_spine",
+      "metadata__tuva_invocations",
+      "normalized__appointment",
+      "normalized__condition",
+      "normalized__eligibility",
+      "normalized__eligibility_remove_duplicates",
+      "normalized__encounter",
+      "normalized__immunization",
+      "normalized__lab_result",
+      "normalized__location",
+      "normalized__medical_claim",
+      "normalized__medical_claim_diagnoses",
+      "normalized__medical_claim_procedures",
+      "normalized__medication",
+      "normalized__observation",
+      "normalized__patient",
+      "normalized__pharmacy_claim",
+      "normalized__practitioner",
+      "normalized__procedure",
+      "normalized__provider_attribution",
+      "normalized_input__int_admit_source_final",
+      "normalized_input__int_admit_source_voting",
+      "normalized_input__int_admit_type_final",
+      "normalized_input__int_admit_type_voting",
+      "normalized_input__int_bill_type_final",
+      "normalized_input__int_bill_type_voting",
+      "normalized_input__int_discharge_disposition_final",
+      "normalized_input__int_discharge_disposition_voting",
+      "normalized_input__int_drg_final",
+      "normalized_input__int_drg_voting",
+      "normalized_input__int_medical_claim_date_normalize",
+      "normalized_input__int_medical_date_aggregation",
+      "normalized_input__int_medical_npi_normalize",
+      "normalized_input__int_place_of_service_normalize",
+      "normalized_input__int_procedure_code_final",
+      "normalized_input__int_procedure_code_intermediate",
+      "normalized_input__int_procedure_date_final",
+      "normalized_input__int_procedure_date_normalize",
+      "normalized_input__int_procedure_date_voting",
+      "normalized_input__int_revenue_center_normalize",
+      "normalized_input__int_undetermined_claim_type",
+      "normalized_input__stg_medical_claim",
+      "normalized_input__stg_pharmacy_claim",
+      "office_visit__encounter_grain",
+      "office_visits__int_detail_values",
+      "office_visits__int_office_visits",
+      "office_visits__int_office_visits_claim_line",
+      "office_visits__int_office_visits_em",
+      "office_visits__int_office_visits_encounter_ranking",
+      "office_visits__int_office_visits_injections",
+      "office_visits__int_office_visits_ptotst",
+      "office_visits__int_office_visits_radiology",
+      "office_visits__int_office_visits_surgery",
+      "office_visits__int_office_visits_telehealth",
+      "office_visits__int_office_visits_union",
+      "orphaned_claim__encounter_grain",
+      "outpatient_hospice__anchor_events",
+      "outpatient_hospice__encounter_grain",
+      "outpatient_hospice__generate_encounter_id",
+      "outpatient_hospice__match_claims_to_anchor",
+      "outpatient_hospital_or_clinic__anchor_events",
+      "outpatient_hospital_or_clinic__encounter_grain",
+      "outpatient_hospital_or_clinic__generate_encounter_id",
+      "outpatient_hospital_or_clinic__match_claims_to_anchor",
+      "outpatient_injections__anchor_events",
+      "outpatient_injections__encounter_grain",
+      "outpatient_injections__generate_encounter_id",
+      "outpatient_injections__match_claims_to_anchor",
+      "outpatient_psych__anchor_events",
+      "outpatient_psych__encounter_grain",
+      "outpatient_psych__generate_encounter_id",
+      "outpatient_psych__match_claims_to_anchor",
+      "outpatient_ptotst__anchor_events",
+      "outpatient_ptotst__encounter_grain",
+      "outpatient_ptotst__generate_encounter_id",
+      "outpatient_ptotst__match_claims_to_anchor",
+      "outpatient_radiology__anchor_events",
+      "outpatient_radiology__encounter_grain",
+      "outpatient_radiology__generate_encounter_id",
+      "outpatient_radiology__match_claims_to_anchor",
+      "outpatient_rehab__anchor_events",
+      "outpatient_rehab__encounter_grain",
+      "outpatient_rehab__generate_encounter_id",
+      "outpatient_rehab__match_claims_to_anchor",
+      "outpatient_substance_use__anchor_events",
+      "outpatient_substance_use__encounter_grain",
+      "outpatient_substance_use__generate_encounter_id",
+      "outpatient_substance_use__match_claims_to_anchor",
+      "outpatient_surgery__anchor_events",
+      "outpatient_surgery__encounter_grain",
+      "outpatient_surgery__generate_encounter_id",
+      "outpatient_surgery__match_claims_to_anchor",
+      "provider_attribution__assigned_beneficiaries_current",
+      "provider_attribution__assigned_beneficiaries_yearly",
+      "provider_attribution__int_person_years",
+      "provider_attribution__int_primary_care_claims",
+      "provider_attribution__member_month_attribution",
+      "provider_attribution__provider_classification",
+      "provider_attribution__provider_ranking",
+      "provider_attribution__stg_medical_claim",
+      "provider_attribution__tuva_member_month_attribution",
+      "service_category__acute_inpatient_institutional_maternity",
+      "service_category__acute_inpatient_institutional_med_surg",
+      "service_category__acute_inpatient_institutional_other",
+      "service_category__acute_inpatient_professional",
+      "service_category__ambulance_institutional",
+      "service_category__ambulance_professional",
+      "service_category__ambulatory_surgery_institutional",
+      "service_category__ambulatory_surgery_professional",
+      "service_category__combined_institutional_header_level",
+      "service_category__combined_institutional_line_level",
+      "service_category__combined_professional",
+      "service_category__dialysis_institutional",
+      "service_category__dialysis_professional",
+      "service_category__dme_institutional",
+      "service_category__dme_professional",
+      "service_category__emergency_department_institutional",
+      "service_category__emergency_department_professional",
+      "service_category__home_health_institutional",
+      "service_category__home_health_professional",
+      "service_category__inpatient_hospice_institutional",
+      "service_category__inpatient_hospice_professional",
+      "service_category__inpatient_long_term_institutional",
+      "service_category__inpatient_psychiatric_institutional",
+      "service_category__inpatient_psychiatric_professional",
+      "service_category__inpatient_rehab_institutional",
+      "service_category__inpatient_rehab_professional",
+      "service_category__inpatient_skilled_nursing_institutional",
+      "service_category__inpatient_skilled_nursing_professional",
+      "service_category__inpatient_substance_use_institutional",
+      "service_category__inpatient_substance_use_professional",
+      "service_category__lab_institutional",
+      "service_category__lab_professional",
+      "service_category__observation_institutional",
+      "service_category__observation_professional",
+      "service_category__office_based_other_professional",
+      "service_category__office_based_physical_therapy_professional",
+      "service_category__office_based_radiology",
+      "service_category__office_based_surgery_professional",
+      "service_category__office_based_visit_professional",
+      "service_category__outpatient_hospice_institutional",
+      "service_category__outpatient_hospice_professional",
+      "service_category__outpatient_hospital_or_clinic_institutional",
+      "service_category__outpatient_hospital_or_clinic_professional",
+      "service_category__outpatient_physical_therapy_institutional",
+      "service_category__outpatient_physical_therapy_professional",
+      "service_category__outpatient_psychiatric_institutional",
+      "service_category__outpatient_psychiatric_professional",
+      "service_category__outpatient_radiology_institutional",
+      "service_category__outpatient_radiology_professional",
+      "service_category__outpatient_rehab_institutional",
+      "service_category__outpatient_rehab_professional",
+      "service_category__outpatient_skilled_nursing_institutional",
+      "service_category__outpatient_substance_use_institutional",
+      "service_category__outpatient_substance_use_professional",
+      "service_category__outpatient_surgery_institutional",
+      "service_category__outpatient_surgery_professional",
+      "service_category__pharmacy_institutional",
+      "service_category__pharmacy_professional",
+      "service_category__service_category_grouper",
+      "service_category__stg_inpatient_institutional",
+      "service_category__stg_medical_claim",
+      "service_category__stg_office_based",
+      "service_category__stg_outpatient_institutional",
+      "service_category__stg_professional",
+      "service_category__urgent_care_institutional",
+      "service_category__urgent_care_professional",
+      "urgent_care__anchor_events",
+      "urgent_care__encounter_grain",
+      "urgent_care__generate_encounter_id",
+      "urgent_care__match_claims_to_anchor"
+     ],
+     "other_nodes": [
+      "seed.cms_provider_attribution__assignment_windows",
+      "seed.cms_provider_attribution__primary_care_hcpcs_codes",
+      "seed.cms_provider_attribution__provider_specialty_assignment_codes",
+      "seed.provider_data__electing_teaching_hospital_list",
+      "seed.provider_data__medicare_provider_and_supplier_taxonomy_crosswalk",
+      "seed.provider_data__other_provider_taxonomy",
+      "seed.provider_data__provider",
+      "seed.provider_data__provider_taxonomy_unpivot",
+      "seed.service_category__ccs_services_procedures",
+      "seed.service_category__dxccsr_v2023_1_cleaned_map",
+      "seed.service_category__service_categories",
+      "seed.synthetic_data__appointment",
+      "seed.synthetic_data__condition",
+      "seed.synthetic_data__eligibility",
+      "seed.synthetic_data__encounter",
+      "seed.synthetic_data__immunization",
+      "seed.synthetic_data__lab_result",
+      "seed.synthetic_data__location",
+      "seed.synthetic_data__medical_claim",
+      "seed.synthetic_data__medication",
+      "seed.synthetic_data__observation",
+      "seed.synthetic_data__patient",
+      "seed.synthetic_data__pharmacy_claim",
+      "seed.synthetic_data__practitioner",
+      "seed.synthetic_data__procedure",
+      "seed.synthetic_data__provider_attribution",
+      "seed.terminology__act_site",
+      "seed.terminology__admit_source",
+      "seed.terminology__admit_type",
+      "seed.terminology__ansi_fips_state",
+      "seed.terminology__appointment_cancellation_reason",
+      "seed.terminology__appointment_status",
+      "seed.terminology__appointment_type",
+      "seed.terminology__apr_drg",
+      "seed.terminology__bill_type",
+      "seed.terminology__calendar",
+      "seed.terminology__claim_type",
+      "seed.terminology__code_type",
+      "seed.terminology__coderx_classes",
+      "seed.terminology__coderx_drugs",
+      "seed.terminology__coderx_packages",
+      "seed.terminology__cvx",
+      "seed.terminology__discharge_disposition",
+      "seed.terminology__encounter_type",
+      "seed.terminology__ethnicity",
+      "seed.terminology__fips_county",
+      "seed.terminology__hcpcs_level_2",
+      "seed.terminology__icd10_pcs_cms_ontology",
+      "seed.terminology__icd_10_cm",
+      "seed.terminology__icd_10_pcs",
+      "seed.terminology__icd_9_cm",
+      "seed.terminology__icd_9_pcs",
+      "seed.terminology__immunization_route_code",
+      "seed.terminology__immunization_status",
+      "seed.terminology__immunization_status_reason",
+      "seed.terminology__loinc",
+      "seed.terminology__loinc_deprecated_mapping",
+      "seed.terminology__mdc",
+      "seed.terminology__medicare_dual_eligibility",
+      "seed.terminology__medicare_orec",
+      "seed.terminology__medicare_status",
+      "seed.terminology__ms_drg",
+      "seed.terminology__ms_drg_weights_los",
+      "seed.terminology__nitos",
+      "seed.terminology__observation_type",
+      "seed.terminology__payer_type",
+      "seed.terminology__place_of_service",
+      "seed.terminology__present_on_admission",
+      "seed.terminology__race",
+      "seed.terminology__restructured_betos",
+      "seed.terminology__revenue_center",
+      "seed.terminology__sex",
+      "seed.terminology__snomed_ct",
+      "seed.terminology__snomed_ct_transitive_closures",
+      "seed.terminology__snomed_icd_10_map",
+      "seed.terminology__ssa_fips_state",
+      "seed.terminology__ssa_fips_state_county_crosswalk",
+      "seed.terminology__svi_us",
+      "seed.terminology__svi_us_county",
+      "seed.tuva_condition_grouper",
+      "seed.tuva_condition_grouper_code_map",
+      "seed.tuva_procedure_grouper",
+      "seed.tuva_procedure_grouper_code_map",
+      "seed.value_sets__coding_systems",
+      "seed.value_sets__tuva_concepts",
+      "seed.value_sets__tuva_value_set_members"
+     ]
+    }
+   ],
+   "reason": "UNSURE: The step runs when matrix.warehouse is bigquery. The job's matrix is fromJson(needs.resolve.outputs.adapter_matrix): the resolve job's github-script gives ['snowflake'] on pull_request and from ci-external-pr.yml, and the five warehouses from ci-all-warehouses.yml (warehouse 'all'). CI_DBT_SELECTOR is needs.resolve.outputs.selector, which the resolve job's script sets to its literal allPackagesSelector in both scopes ('Both modes build the full ecosystem'): package:integration_tests, package:the_tuva_project and eight standalone packages; read -r -a splits it, so --select gets ten values and builds their union. The repository's nodes are those of integration_tests and of the_tuva_project, the repository's root, installed as local: ../ in both scopes (the all-packages steps rewrite integration_tests/packages.yml with local: ../ first). The selection takes every enabled model and seed of both, so both are listed in full; the command also builds the eight standalone packages, which come from git (release tags in packages.yml, or main revisions from the source lock) and are not listed. Enabled configs use the_tuva_project.tuva_boolean_var with CI_DBT_VARS over integration_tests' vars: claims, clinical and provider attribution on, data_quality_enabled and enable_data_quality_failure_keys on (CLI), parity_enabled off, so parity__metrics is the one disabled model. The ephemeral models core__stg_coderx_classes, core__stg_coderx_drugs, core__stg_coderx_packages, member_month__month_spine, normalized_input__stg_medical_claim, normalized_input__stg_pharmacy_claim are listed, as selected. dbt debug builds nothing. Unsure because the selection is a step output of the resolve job, worked out from the literal in its script."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:13",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 1041,
+   "name": "Build on Databricks",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "matrix.warehouse == 'databricks'",
+   "command": "read -r -a ci_selectors <<< \"$CI_DBT_SELECTOR\"\ndbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/databricks\ndbt build --full-refresh \\\n  --project-dir ./integration_tests \\\n  --profiles-dir ./integration_tests/profiles/databricks \\\n  --sqlparse \"$DBT_SQLPARSE_OPTIONS\" \\\n  --select \"${ci_selectors[@]}\" \\\n  --vars \"$CI_DBT_VARS\"\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests",
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    },
+    "CI_DBT_SELECTOR": {
+     "job": "${{ needs.resolve.outputs.selector }}"
+    },
+    "CI_DBT_VARS": {
+     "job": "{\"synthetic_data_size\": \"small\", \"parity_enabled\": false, \"data_quality_enabled\": true, \"enable_data_quality_failure_keys\": true, \"tuva_schema_prefix\": \"${{ needs.resolve.outputs.schema_prefix }}\"}"
+    },
+    "DBT_DATABRICKS_CI_HOST": {
+     "step": "${{ secrets.DBT_DATABRICKS_CI_HOST }}"
+    },
+    "DBT_DATABRICKS_CI_HTTP_PATH": {
+     "step": "${{ secrets.DBT_DATABRICKS_CI_HTTP_PATH }}"
+    },
+    "DBT_DATABRICKS_CI_TOKEN": {
+     "step": "${{ secrets.DBT_DATABRICKS_CI_TOKEN }}"
+    },
+    "DBT_DATABRICKS_CI_CATALOG": {
+     "step": "${{ secrets.DBT_DATABRICKS_CI_CATALOG }}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/databricks",
+    "dbt build --full-refresh --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/databricks --sqlparse \"$DBT_SQLPARSE_OPTIONS\" --select \"${ci_selectors[@]}\" --vars \"$CI_DBT_VARS\""
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "integration_tests",
+     "models": [
+      "appointment",
+      "condition",
+      "cross_db_macro_expectations",
+      "eligibility",
+      "encounter",
+      "immunization",
+      "lab_result",
+      "location",
+      "medical_claim",
+      "medication",
+      "observation",
+      "patient",
+      "pharmacy_claim",
+      "practitioner",
+      "procedure",
+      "provider_attribution"
+     ],
+     "other_nodes": []
+    },
+    {
+     "project_path": ".",
+     "package": "the_tuva_project",
+     "models": [
+      "acute_inpatient__encounter_grain",
+      "acute_inpatient__generate_encounter_id",
+      "acute_inpatient__prof_claims",
+      "acute_inpatient__start_end_dates",
+      "ambulance__anchor_events",
+      "ambulance__encounter_grain",
+      "ambulance__generate_encounter_id",
+      "ambulance__match_claims_to_anchor",
+      "asc__anchor_events",
+      "asc__encounter_grain",
+      "asc__generate_encounter_id",
+      "asc__match_claims_to_anchor",
+      "asc__start_end_dates",
+      "claims_enrollment__flag_claims_with_enrollment",
+      "claims_enrollment__flag_rx_claims_with_enrollment",
+      "core__appointment",
+      "core__condition",
+      "core__cost",
+      "core__eligibility",
+      "core__encounter",
+      "core__immunization",
+      "core__int_patient_remove_duplicates",
+      "core__lab_result",
+      "core__location",
+      "core__medical_claim",
+      "core__medication",
+      "core__member_month",
+      "core__observation",
+      "core__patient",
+      "core__person_id_crosswalk",
+      "core__pharmacy_claim",
+      "core__practitioner",
+      "core__procedure",
+      "core__stg_claims_encounter",
+      "core__stg_claims_location",
+      "core__stg_claims_medication",
+      "core__stg_claims_practitioner",
+      "core__stg_coderx_classes",
+      "core__stg_coderx_drugs",
+      "core__stg_coderx_packages",
+      "core__utilization",
+      "data_quality__appointment_flags",
+      "data_quality__condition_flags",
+      "data_quality__eligibility_person_flags",
+      "data_quality__eligibility_span_flags",
+      "data_quality__encounter_flags",
+      "data_quality__immunization_flags",
+      "data_quality__input_layer_catalog",
+      "data_quality__lab_result_flags",
+      "data_quality__location_flags",
+      "data_quality__logical_failure_keys",
+      "data_quality__logical_failure_keys_part_1",
+      "data_quality__logical_failure_keys_part_2",
+      "data_quality__logical_failure_keys_part_3",
+      "data_quality__logical_failure_keys_part_4",
+      "data_quality__logical_test_catalog",
+      "data_quality__logical_test_input_columns",
+      "data_quality__logical_test_results",
+      "data_quality__logical_test_results_part_1",
+      "data_quality__logical_test_results_part_2",
+      "data_quality__logical_test_results_part_3",
+      "data_quality__logical_test_results_part_4",
+      "data_quality__medical_claim_claim_flags",
+      "data_quality__medical_claim_line_flags",
+      "data_quality__medication_flags",
+      "data_quality__observation_flags",
+      "data_quality__patient_flags",
+      "data_quality__pharmacy_claim_claim_flags",
+      "data_quality__pharmacy_claim_line_flags",
+      "data_quality__practitioner_flags",
+      "data_quality__procedure_flags",
+      "data_quality__provider_attribution_flags",
+      "data_quality__structural",
+      "data_quality__structural_actual_columns",
+      "data_quality__structural_column_details",
+      "data_quality__structural_data_sources",
+      "data_quality__structural_data_type_mismatches",
+      "data_quality__structural_evaluation_scope",
+      "data_quality__structural_expected_columns",
+      "data_quality__structural_missing_columns",
+      "data_quality__structural_primary_key_failure_counts",
+      "data_quality__structural_primary_key_tests",
+      "data_quality__structural_source_populations",
+      "data_quality__structural_test_results",
+      "dialysis__anchor_events",
+      "dialysis__encounter_grain",
+      "dialysis__generate_encounter_id",
+      "dialysis__match_claims_to_anchor",
+      "dme__anchor_events",
+      "dme__encounter_grain",
+      "dme__generate_encounter_id",
+      "dme__match_claims_to_anchor",
+      "emergency_department__encounter_grain",
+      "emergency_department__generate_encounter_id",
+      "emergency_department__generate_encounter_id_pre_sort",
+      "emergency_department__prof_claims",
+      "emergency_department__start_end_dates",
+      "encounters__combined_claim_line_crosswalk",
+      "encounters__int_institutional_claim_lines",
+      "encounters__orphaned_claims",
+      "encounters__patient_data_source_id",
+      "encounters__prof_and_lower_priority",
+      "encounters__stg_eligibility",
+      "encounters__stg_medical_claim",
+      "encounters__stg_outpatient_institutional",
+      "encounters__stg_professional",
+      "home_health__anchor_events",
+      "home_health__encounter_grain",
+      "home_health__generate_encounter_id",
+      "home_health__match_claims_to_anchor",
+      "inpatient_hospice__encounter_grain",
+      "inpatient_hospice__generate_encounter_id",
+      "inpatient_hospice__prof_claims",
+      "inpatient_hospice__start_end_dates",
+      "inpatient_long_term__encounter_grain",
+      "inpatient_long_term__generate_encounter_id",
+      "inpatient_long_term__prof_claims",
+      "inpatient_long_term__start_end_dates",
+      "inpatient_psych__encounter_grain",
+      "inpatient_psych__generate_encounter_id",
+      "inpatient_psych__prof_claims",
+      "inpatient_psych__start_end_dates",
+      "inpatient_rehab__encounter_grain",
+      "inpatient_rehab__generate_encounter_id",
+      "inpatient_rehab__prof_claims",
+      "inpatient_rehab__start_end_dates",
+      "inpatient_snf__encounter_grain",
+      "inpatient_snf__generate_encounter_id",
+      "inpatient_snf__prof_claims",
+      "inpatient_snf__start_end_dates",
+      "inpatient_substance_use__encounter_grain",
+      "inpatient_substance_use__generate_encounter_id",
+      "inpatient_substance_use__prof_claims",
+      "inpatient_substance_use__start_end_dates",
+      "input_layer__appointment",
+      "input_layer__condition",
+      "input_layer__eligibility",
+      "input_layer__encounter",
+      "input_layer__immunization",
+      "input_layer__lab_result",
+      "input_layer__location",
+      "input_layer__medical_claim",
+      "input_layer__medication",
+      "input_layer__observation",
+      "input_layer__patient",
+      "input_layer__pharmacy_claim",
+      "input_layer__practitioner",
+      "input_layer__procedure",
+      "input_layer__provider_attribution",
+      "int_claim_level_diagnosis",
+      "int_condition_from_claims",
+      "int_cost_service_categories",
+      "int_cost_service_category_1_allowed_pivot",
+      "int_cost_service_category_1_paid_pivot",
+      "int_cost_service_category_2_allowed_pivot",
+      "int_cost_service_category_2_paid_pivot",
+      "int_eligibility_casting",
+      "int_eligibility_dates_normalized",
+      "int_eligibility_state_normalized",
+      "int_procedure_from_claims",
+      "lab__anchor_events",
+      "lab__encounter_grain",
+      "lab__generate_encounter_id",
+      "lab__match_claims_to_anchor",
+      "member_month__member_month",
+      "member_month__month_spine",
+      "metadata__tuva_invocations",
+      "normalized__appointment",
+      "normalized__condition",
+      "normalized__eligibility",
+      "normalized__eligibility_remove_duplicates",
+      "normalized__encounter",
+      "normalized__immunization",
+      "normalized__lab_result",
+      "normalized__location",
+      "normalized__medical_claim",
+      "normalized__medical_claim_diagnoses",
+      "normalized__medical_claim_procedures",
+      "normalized__medication",
+      "normalized__observation",
+      "normalized__patient",
+      "normalized__pharmacy_claim",
+      "normalized__practitioner",
+      "normalized__procedure",
+      "normalized__provider_attribution",
+      "normalized_input__int_admit_source_final",
+      "normalized_input__int_admit_source_voting",
+      "normalized_input__int_admit_type_final",
+      "normalized_input__int_admit_type_voting",
+      "normalized_input__int_bill_type_final",
+      "normalized_input__int_bill_type_voting",
+      "normalized_input__int_discharge_disposition_final",
+      "normalized_input__int_discharge_disposition_voting",
+      "normalized_input__int_drg_final",
+      "normalized_input__int_drg_voting",
+      "normalized_input__int_medical_claim_date_normalize",
+      "normalized_input__int_medical_date_aggregation",
+      "normalized_input__int_medical_npi_normalize",
+      "normalized_input__int_place_of_service_normalize",
+      "normalized_input__int_procedure_code_final",
+      "normalized_input__int_procedure_code_intermediate",
+      "normalized_input__int_procedure_date_final",
+      "normalized_input__int_procedure_date_normalize",
+      "normalized_input__int_procedure_date_voting",
+      "normalized_input__int_revenue_center_normalize",
+      "normalized_input__int_undetermined_claim_type",
+      "normalized_input__stg_medical_claim",
+      "normalized_input__stg_pharmacy_claim",
+      "office_visit__encounter_grain",
+      "office_visits__int_detail_values",
+      "office_visits__int_office_visits",
+      "office_visits__int_office_visits_claim_line",
+      "office_visits__int_office_visits_em",
+      "office_visits__int_office_visits_encounter_ranking",
+      "office_visits__int_office_visits_injections",
+      "office_visits__int_office_visits_ptotst",
+      "office_visits__int_office_visits_radiology",
+      "office_visits__int_office_visits_surgery",
+      "office_visits__int_office_visits_telehealth",
+      "office_visits__int_office_visits_union",
+      "orphaned_claim__encounter_grain",
+      "outpatient_hospice__anchor_events",
+      "outpatient_hospice__encounter_grain",
+      "outpatient_hospice__generate_encounter_id",
+      "outpatient_hospice__match_claims_to_anchor",
+      "outpatient_hospital_or_clinic__anchor_events",
+      "outpatient_hospital_or_clinic__encounter_grain",
+      "outpatient_hospital_or_clinic__generate_encounter_id",
+      "outpatient_hospital_or_clinic__match_claims_to_anchor",
+      "outpatient_injections__anchor_events",
+      "outpatient_injections__encounter_grain",
+      "outpatient_injections__generate_encounter_id",
+      "outpatient_injections__match_claims_to_anchor",
+      "outpatient_psych__anchor_events",
+      "outpatient_psych__encounter_grain",
+      "outpatient_psych__generate_encounter_id",
+      "outpatient_psych__match_claims_to_anchor",
+      "outpatient_ptotst__anchor_events",
+      "outpatient_ptotst__encounter_grain",
+      "outpatient_ptotst__generate_encounter_id",
+      "outpatient_ptotst__match_claims_to_anchor",
+      "outpatient_radiology__anchor_events",
+      "outpatient_radiology__encounter_grain",
+      "outpatient_radiology__generate_encounter_id",
+      "outpatient_radiology__match_claims_to_anchor",
+      "outpatient_rehab__anchor_events",
+      "outpatient_rehab__encounter_grain",
+      "outpatient_rehab__generate_encounter_id",
+      "outpatient_rehab__match_claims_to_anchor",
+      "outpatient_substance_use__anchor_events",
+      "outpatient_substance_use__encounter_grain",
+      "outpatient_substance_use__generate_encounter_id",
+      "outpatient_substance_use__match_claims_to_anchor",
+      "outpatient_surgery__anchor_events",
+      "outpatient_surgery__encounter_grain",
+      "outpatient_surgery__generate_encounter_id",
+      "outpatient_surgery__match_claims_to_anchor",
+      "provider_attribution__assigned_beneficiaries_current",
+      "provider_attribution__assigned_beneficiaries_yearly",
+      "provider_attribution__int_person_years",
+      "provider_attribution__int_primary_care_claims",
+      "provider_attribution__member_month_attribution",
+      "provider_attribution__provider_classification",
+      "provider_attribution__provider_ranking",
+      "provider_attribution__stg_medical_claim",
+      "provider_attribution__tuva_member_month_attribution",
+      "service_category__acute_inpatient_institutional_maternity",
+      "service_category__acute_inpatient_institutional_med_surg",
+      "service_category__acute_inpatient_institutional_other",
+      "service_category__acute_inpatient_professional",
+      "service_category__ambulance_institutional",
+      "service_category__ambulance_professional",
+      "service_category__ambulatory_surgery_institutional",
+      "service_category__ambulatory_surgery_professional",
+      "service_category__combined_institutional_header_level",
+      "service_category__combined_institutional_line_level",
+      "service_category__combined_professional",
+      "service_category__dialysis_institutional",
+      "service_category__dialysis_professional",
+      "service_category__dme_institutional",
+      "service_category__dme_professional",
+      "service_category__emergency_department_institutional",
+      "service_category__emergency_department_professional",
+      "service_category__home_health_institutional",
+      "service_category__home_health_professional",
+      "service_category__inpatient_hospice_institutional",
+      "service_category__inpatient_hospice_professional",
+      "service_category__inpatient_long_term_institutional",
+      "service_category__inpatient_psychiatric_institutional",
+      "service_category__inpatient_psychiatric_professional",
+      "service_category__inpatient_rehab_institutional",
+      "service_category__inpatient_rehab_professional",
+      "service_category__inpatient_skilled_nursing_institutional",
+      "service_category__inpatient_skilled_nursing_professional",
+      "service_category__inpatient_substance_use_institutional",
+      "service_category__inpatient_substance_use_professional",
+      "service_category__lab_institutional",
+      "service_category__lab_professional",
+      "service_category__observation_institutional",
+      "service_category__observation_professional",
+      "service_category__office_based_other_professional",
+      "service_category__office_based_physical_therapy_professional",
+      "service_category__office_based_radiology",
+      "service_category__office_based_surgery_professional",
+      "service_category__office_based_visit_professional",
+      "service_category__outpatient_hospice_institutional",
+      "service_category__outpatient_hospice_professional",
+      "service_category__outpatient_hospital_or_clinic_institutional",
+      "service_category__outpatient_hospital_or_clinic_professional",
+      "service_category__outpatient_physical_therapy_institutional",
+      "service_category__outpatient_physical_therapy_professional",
+      "service_category__outpatient_psychiatric_institutional",
+      "service_category__outpatient_psychiatric_professional",
+      "service_category__outpatient_radiology_institutional",
+      "service_category__outpatient_radiology_professional",
+      "service_category__outpatient_rehab_institutional",
+      "service_category__outpatient_rehab_professional",
+      "service_category__outpatient_skilled_nursing_institutional",
+      "service_category__outpatient_substance_use_institutional",
+      "service_category__outpatient_substance_use_professional",
+      "service_category__outpatient_surgery_institutional",
+      "service_category__outpatient_surgery_professional",
+      "service_category__pharmacy_institutional",
+      "service_category__pharmacy_professional",
+      "service_category__service_category_grouper",
+      "service_category__stg_inpatient_institutional",
+      "service_category__stg_medical_claim",
+      "service_category__stg_office_based",
+      "service_category__stg_outpatient_institutional",
+      "service_category__stg_professional",
+      "service_category__urgent_care_institutional",
+      "service_category__urgent_care_professional",
+      "urgent_care__anchor_events",
+      "urgent_care__encounter_grain",
+      "urgent_care__generate_encounter_id",
+      "urgent_care__match_claims_to_anchor"
+     ],
+     "other_nodes": [
+      "seed.cms_provider_attribution__assignment_windows",
+      "seed.cms_provider_attribution__primary_care_hcpcs_codes",
+      "seed.cms_provider_attribution__provider_specialty_assignment_codes",
+      "seed.provider_data__electing_teaching_hospital_list",
+      "seed.provider_data__medicare_provider_and_supplier_taxonomy_crosswalk",
+      "seed.provider_data__other_provider_taxonomy",
+      "seed.provider_data__provider",
+      "seed.provider_data__provider_taxonomy_unpivot",
+      "seed.service_category__ccs_services_procedures",
+      "seed.service_category__dxccsr_v2023_1_cleaned_map",
+      "seed.service_category__service_categories",
+      "seed.synthetic_data__appointment",
+      "seed.synthetic_data__condition",
+      "seed.synthetic_data__eligibility",
+      "seed.synthetic_data__encounter",
+      "seed.synthetic_data__immunization",
+      "seed.synthetic_data__lab_result",
+      "seed.synthetic_data__location",
+      "seed.synthetic_data__medical_claim",
+      "seed.synthetic_data__medication",
+      "seed.synthetic_data__observation",
+      "seed.synthetic_data__patient",
+      "seed.synthetic_data__pharmacy_claim",
+      "seed.synthetic_data__practitioner",
+      "seed.synthetic_data__procedure",
+      "seed.synthetic_data__provider_attribution",
+      "seed.terminology__act_site",
+      "seed.terminology__admit_source",
+      "seed.terminology__admit_type",
+      "seed.terminology__ansi_fips_state",
+      "seed.terminology__appointment_cancellation_reason",
+      "seed.terminology__appointment_status",
+      "seed.terminology__appointment_type",
+      "seed.terminology__apr_drg",
+      "seed.terminology__bill_type",
+      "seed.terminology__calendar",
+      "seed.terminology__claim_type",
+      "seed.terminology__code_type",
+      "seed.terminology__coderx_classes",
+      "seed.terminology__coderx_drugs",
+      "seed.terminology__coderx_packages",
+      "seed.terminology__cvx",
+      "seed.terminology__discharge_disposition",
+      "seed.terminology__encounter_type",
+      "seed.terminology__ethnicity",
+      "seed.terminology__fips_county",
+      "seed.terminology__hcpcs_level_2",
+      "seed.terminology__icd10_pcs_cms_ontology",
+      "seed.terminology__icd_10_cm",
+      "seed.terminology__icd_10_pcs",
+      "seed.terminology__icd_9_cm",
+      "seed.terminology__icd_9_pcs",
+      "seed.terminology__immunization_route_code",
+      "seed.terminology__immunization_status",
+      "seed.terminology__immunization_status_reason",
+      "seed.terminology__loinc",
+      "seed.terminology__loinc_deprecated_mapping",
+      "seed.terminology__mdc",
+      "seed.terminology__medicare_dual_eligibility",
+      "seed.terminology__medicare_orec",
+      "seed.terminology__medicare_status",
+      "seed.terminology__ms_drg",
+      "seed.terminology__ms_drg_weights_los",
+      "seed.terminology__nitos",
+      "seed.terminology__observation_type",
+      "seed.terminology__payer_type",
+      "seed.terminology__place_of_service",
+      "seed.terminology__present_on_admission",
+      "seed.terminology__race",
+      "seed.terminology__restructured_betos",
+      "seed.terminology__revenue_center",
+      "seed.terminology__sex",
+      "seed.terminology__snomed_ct",
+      "seed.terminology__snomed_ct_transitive_closures",
+      "seed.terminology__snomed_icd_10_map",
+      "seed.terminology__ssa_fips_state",
+      "seed.terminology__ssa_fips_state_county_crosswalk",
+      "seed.terminology__svi_us",
+      "seed.terminology__svi_us_county",
+      "seed.tuva_condition_grouper",
+      "seed.tuva_condition_grouper_code_map",
+      "seed.tuva_procedure_grouper",
+      "seed.tuva_procedure_grouper_code_map",
+      "seed.value_sets__coding_systems",
+      "seed.value_sets__tuva_concepts",
+      "seed.value_sets__tuva_value_set_members"
+     ]
+    }
+   ],
+   "reason": "UNSURE: The step runs when matrix.warehouse is databricks. The job's matrix is fromJson(needs.resolve.outputs.adapter_matrix): the resolve job's github-script gives ['snowflake'] on pull_request and from ci-external-pr.yml, and the five warehouses from ci-all-warehouses.yml (warehouse 'all'). CI_DBT_SELECTOR is needs.resolve.outputs.selector, which the resolve job's script sets to its literal allPackagesSelector in both scopes ('Both modes build the full ecosystem'): package:integration_tests, package:the_tuva_project and eight standalone packages; read -r -a splits it, so --select gets ten values and builds their union. The repository's nodes are those of integration_tests and of the_tuva_project, the repository's root, installed as local: ../ in both scopes (the all-packages steps rewrite integration_tests/packages.yml with local: ../ first). The selection takes every enabled model and seed of both, so both are listed in full; the command also builds the eight standalone packages, which come from git (release tags in packages.yml, or main revisions from the source lock) and are not listed. Enabled configs use the_tuva_project.tuva_boolean_var with CI_DBT_VARS over integration_tests' vars: claims, clinical and provider attribution on, data_quality_enabled and enable_data_quality_failure_keys on (CLI), parity_enabled off, so parity__metrics is the one disabled model. The ephemeral models core__stg_coderx_classes, core__stg_coderx_drugs, core__stg_coderx_packages, member_month__month_spine, normalized_input__stg_medical_claim, normalized_input__stg_pharmacy_claim are listed, as selected. dbt debug builds nothing. Unsure because the selection is a step output of the resolve job, worked out from the literal in its script."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:14",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 1058,
+   "name": "Build on Fabric",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "matrix.warehouse == 'fabric'",
+   "command": "read -r -a ci_selectors <<< \"$CI_DBT_SELECTOR\"\ndbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/fabric\ndbt build --full-refresh --cache-selected-only \\\n  --project-dir ./integration_tests \\\n  --profiles-dir ./integration_tests/profiles/fabric \\\n  --sqlparse \"$DBT_SQLPARSE_OPTIONS\" \\\n  --select \"${ci_selectors[@]}\" \\\n  --vars \"$CI_DBT_VARS\"\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests",
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    },
+    "CI_DBT_SELECTOR": {
+     "job": "${{ needs.resolve.outputs.selector }}"
+    },
+    "CI_DBT_VARS": {
+     "job": "{\"synthetic_data_size\": \"small\", \"parity_enabled\": false, \"data_quality_enabled\": true, \"enable_data_quality_failure_keys\": true, \"tuva_schema_prefix\": \"${{ needs.resolve.outputs.schema_prefix }}\"}"
+    },
+    "DBT_FABRIC_CI_SERVER": {
+     "step": "${{ secrets.DBT_FABRIC_CI_SERVER }}"
+    },
+    "DBT_FABRIC_CI_DATABASE": {
+     "step": "${{ secrets.DBT_FABRIC_CI_DATABASE }}"
+    },
+    "DBT_FABRIC_CI_SCHEMA": {
+     "step": "${{ secrets.DBT_FABRIC_CI_SCHEMA }}"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/fabric",
+    "dbt build --full-refresh --cache-selected-only --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/fabric --sqlparse \"$DBT_SQLPARSE_OPTIONS\" --select \"${ci_selectors[@]}\" --vars \"$CI_DBT_VARS\""
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "integration_tests",
+     "models": [
+      "appointment",
+      "condition",
+      "cross_db_macro_expectations",
+      "eligibility",
+      "encounter",
+      "immunization",
+      "lab_result",
+      "location",
+      "medical_claim",
+      "medication",
+      "observation",
+      "patient",
+      "pharmacy_claim",
+      "practitioner",
+      "procedure",
+      "provider_attribution"
+     ],
+     "other_nodes": []
+    },
+    {
+     "project_path": ".",
+     "package": "the_tuva_project",
+     "models": [
+      "acute_inpatient__encounter_grain",
+      "acute_inpatient__generate_encounter_id",
+      "acute_inpatient__prof_claims",
+      "acute_inpatient__start_end_dates",
+      "ambulance__anchor_events",
+      "ambulance__encounter_grain",
+      "ambulance__generate_encounter_id",
+      "ambulance__match_claims_to_anchor",
+      "asc__anchor_events",
+      "asc__encounter_grain",
+      "asc__generate_encounter_id",
+      "asc__match_claims_to_anchor",
+      "asc__start_end_dates",
+      "claims_enrollment__flag_claims_with_enrollment",
+      "claims_enrollment__flag_rx_claims_with_enrollment",
+      "core__appointment",
+      "core__condition",
+      "core__cost",
+      "core__eligibility",
+      "core__encounter",
+      "core__immunization",
+      "core__int_patient_remove_duplicates",
+      "core__lab_result",
+      "core__location",
+      "core__medical_claim",
+      "core__medication",
+      "core__member_month",
+      "core__observation",
+      "core__patient",
+      "core__person_id_crosswalk",
+      "core__pharmacy_claim",
+      "core__practitioner",
+      "core__procedure",
+      "core__stg_claims_encounter",
+      "core__stg_claims_location",
+      "core__stg_claims_medication",
+      "core__stg_claims_practitioner",
+      "core__stg_coderx_classes",
+      "core__stg_coderx_drugs",
+      "core__stg_coderx_packages",
+      "core__utilization",
+      "data_quality__appointment_flags",
+      "data_quality__condition_flags",
+      "data_quality__eligibility_person_flags",
+      "data_quality__eligibility_span_flags",
+      "data_quality__encounter_flags",
+      "data_quality__immunization_flags",
+      "data_quality__input_layer_catalog",
+      "data_quality__lab_result_flags",
+      "data_quality__location_flags",
+      "data_quality__logical_failure_keys",
+      "data_quality__logical_failure_keys_part_1",
+      "data_quality__logical_failure_keys_part_2",
+      "data_quality__logical_failure_keys_part_3",
+      "data_quality__logical_failure_keys_part_4",
+      "data_quality__logical_test_catalog",
+      "data_quality__logical_test_input_columns",
+      "data_quality__logical_test_results",
+      "data_quality__logical_test_results_part_1",
+      "data_quality__logical_test_results_part_2",
+      "data_quality__logical_test_results_part_3",
+      "data_quality__logical_test_results_part_4",
+      "data_quality__medical_claim_claim_flags",
+      "data_quality__medical_claim_line_flags",
+      "data_quality__medication_flags",
+      "data_quality__observation_flags",
+      "data_quality__patient_flags",
+      "data_quality__pharmacy_claim_claim_flags",
+      "data_quality__pharmacy_claim_line_flags",
+      "data_quality__practitioner_flags",
+      "data_quality__procedure_flags",
+      "data_quality__provider_attribution_flags",
+      "data_quality__structural",
+      "data_quality__structural_actual_columns",
+      "data_quality__structural_column_details",
+      "data_quality__structural_data_sources",
+      "data_quality__structural_data_type_mismatches",
+      "data_quality__structural_evaluation_scope",
+      "data_quality__structural_expected_columns",
+      "data_quality__structural_missing_columns",
+      "data_quality__structural_primary_key_failure_counts",
+      "data_quality__structural_primary_key_tests",
+      "data_quality__structural_source_populations",
+      "data_quality__structural_test_results",
+      "dialysis__anchor_events",
+      "dialysis__encounter_grain",
+      "dialysis__generate_encounter_id",
+      "dialysis__match_claims_to_anchor",
+      "dme__anchor_events",
+      "dme__encounter_grain",
+      "dme__generate_encounter_id",
+      "dme__match_claims_to_anchor",
+      "emergency_department__encounter_grain",
+      "emergency_department__generate_encounter_id",
+      "emergency_department__generate_encounter_id_pre_sort",
+      "emergency_department__prof_claims",
+      "emergency_department__start_end_dates",
+      "encounters__combined_claim_line_crosswalk",
+      "encounters__int_institutional_claim_lines",
+      "encounters__orphaned_claims",
+      "encounters__patient_data_source_id",
+      "encounters__prof_and_lower_priority",
+      "encounters__stg_eligibility",
+      "encounters__stg_medical_claim",
+      "encounters__stg_outpatient_institutional",
+      "encounters__stg_professional",
+      "home_health__anchor_events",
+      "home_health__encounter_grain",
+      "home_health__generate_encounter_id",
+      "home_health__match_claims_to_anchor",
+      "inpatient_hospice__encounter_grain",
+      "inpatient_hospice__generate_encounter_id",
+      "inpatient_hospice__prof_claims",
+      "inpatient_hospice__start_end_dates",
+      "inpatient_long_term__encounter_grain",
+      "inpatient_long_term__generate_encounter_id",
+      "inpatient_long_term__prof_claims",
+      "inpatient_long_term__start_end_dates",
+      "inpatient_psych__encounter_grain",
+      "inpatient_psych__generate_encounter_id",
+      "inpatient_psych__prof_claims",
+      "inpatient_psych__start_end_dates",
+      "inpatient_rehab__encounter_grain",
+      "inpatient_rehab__generate_encounter_id",
+      "inpatient_rehab__prof_claims",
+      "inpatient_rehab__start_end_dates",
+      "inpatient_snf__encounter_grain",
+      "inpatient_snf__generate_encounter_id",
+      "inpatient_snf__prof_claims",
+      "inpatient_snf__start_end_dates",
+      "inpatient_substance_use__encounter_grain",
+      "inpatient_substance_use__generate_encounter_id",
+      "inpatient_substance_use__prof_claims",
+      "inpatient_substance_use__start_end_dates",
+      "input_layer__appointment",
+      "input_layer__condition",
+      "input_layer__eligibility",
+      "input_layer__encounter",
+      "input_layer__immunization",
+      "input_layer__lab_result",
+      "input_layer__location",
+      "input_layer__medical_claim",
+      "input_layer__medication",
+      "input_layer__observation",
+      "input_layer__patient",
+      "input_layer__pharmacy_claim",
+      "input_layer__practitioner",
+      "input_layer__procedure",
+      "input_layer__provider_attribution",
+      "int_claim_level_diagnosis",
+      "int_condition_from_claims",
+      "int_cost_service_categories",
+      "int_cost_service_category_1_allowed_pivot",
+      "int_cost_service_category_1_paid_pivot",
+      "int_cost_service_category_2_allowed_pivot",
+      "int_cost_service_category_2_paid_pivot",
+      "int_eligibility_casting",
+      "int_eligibility_dates_normalized",
+      "int_eligibility_state_normalized",
+      "int_procedure_from_claims",
+      "lab__anchor_events",
+      "lab__encounter_grain",
+      "lab__generate_encounter_id",
+      "lab__match_claims_to_anchor",
+      "member_month__member_month",
+      "member_month__month_spine",
+      "metadata__tuva_invocations",
+      "normalized__appointment",
+      "normalized__condition",
+      "normalized__eligibility",
+      "normalized__eligibility_remove_duplicates",
+      "normalized__encounter",
+      "normalized__immunization",
+      "normalized__lab_result",
+      "normalized__location",
+      "normalized__medical_claim",
+      "normalized__medical_claim_diagnoses",
+      "normalized__medical_claim_procedures",
+      "normalized__medication",
+      "normalized__observation",
+      "normalized__patient",
+      "normalized__pharmacy_claim",
+      "normalized__practitioner",
+      "normalized__procedure",
+      "normalized__provider_attribution",
+      "normalized_input__int_admit_source_final",
+      "normalized_input__int_admit_source_voting",
+      "normalized_input__int_admit_type_final",
+      "normalized_input__int_admit_type_voting",
+      "normalized_input__int_bill_type_final",
+      "normalized_input__int_bill_type_voting",
+      "normalized_input__int_discharge_disposition_final",
+      "normalized_input__int_discharge_disposition_voting",
+      "normalized_input__int_drg_final",
+      "normalized_input__int_drg_voting",
+      "normalized_input__int_medical_claim_date_normalize",
+      "normalized_input__int_medical_date_aggregation",
+      "normalized_input__int_medical_npi_normalize",
+      "normalized_input__int_place_of_service_normalize",
+      "normalized_input__int_procedure_code_final",
+      "normalized_input__int_procedure_code_intermediate",
+      "normalized_input__int_procedure_date_final",
+      "normalized_input__int_procedure_date_normalize",
+      "normalized_input__int_procedure_date_voting",
+      "normalized_input__int_revenue_center_normalize",
+      "normalized_input__int_undetermined_claim_type",
+      "normalized_input__stg_medical_claim",
+      "normalized_input__stg_pharmacy_claim",
+      "office_visit__encounter_grain",
+      "office_visits__int_detail_values",
+      "office_visits__int_office_visits",
+      "office_visits__int_office_visits_claim_line",
+      "office_visits__int_office_visits_em",
+      "office_visits__int_office_visits_encounter_ranking",
+      "office_visits__int_office_visits_injections",
+      "office_visits__int_office_visits_ptotst",
+      "office_visits__int_office_visits_radiology",
+      "office_visits__int_office_visits_surgery",
+      "office_visits__int_office_visits_telehealth",
+      "office_visits__int_office_visits_union",
+      "orphaned_claim__encounter_grain",
+      "outpatient_hospice__anchor_events",
+      "outpatient_hospice__encounter_grain",
+      "outpatient_hospice__generate_encounter_id",
+      "outpatient_hospice__match_claims_to_anchor",
+      "outpatient_hospital_or_clinic__anchor_events",
+      "outpatient_hospital_or_clinic__encounter_grain",
+      "outpatient_hospital_or_clinic__generate_encounter_id",
+      "outpatient_hospital_or_clinic__match_claims_to_anchor",
+      "outpatient_injections__anchor_events",
+      "outpatient_injections__encounter_grain",
+      "outpatient_injections__generate_encounter_id",
+      "outpatient_injections__match_claims_to_anchor",
+      "outpatient_psych__anchor_events",
+      "outpatient_psych__encounter_grain",
+      "outpatient_psych__generate_encounter_id",
+      "outpatient_psych__match_claims_to_anchor",
+      "outpatient_ptotst__anchor_events",
+      "outpatient_ptotst__encounter_grain",
+      "outpatient_ptotst__generate_encounter_id",
+      "outpatient_ptotst__match_claims_to_anchor",
+      "outpatient_radiology__anchor_events",
+      "outpatient_radiology__encounter_grain",
+      "outpatient_radiology__generate_encounter_id",
+      "outpatient_radiology__match_claims_to_anchor",
+      "outpatient_rehab__anchor_events",
+      "outpatient_rehab__encounter_grain",
+      "outpatient_rehab__generate_encounter_id",
+      "outpatient_rehab__match_claims_to_anchor",
+      "outpatient_substance_use__anchor_events",
+      "outpatient_substance_use__encounter_grain",
+      "outpatient_substance_use__generate_encounter_id",
+      "outpatient_substance_use__match_claims_to_anchor",
+      "outpatient_surgery__anchor_events",
+      "outpatient_surgery__encounter_grain",
+      "outpatient_surgery__generate_encounter_id",
+      "outpatient_surgery__match_claims_to_anchor",
+      "provider_attribution__assigned_beneficiaries_current",
+      "provider_attribution__assigned_beneficiaries_yearly",
+      "provider_attribution__int_person_years",
+      "provider_attribution__int_primary_care_claims",
+      "provider_attribution__member_month_attribution",
+      "provider_attribution__provider_classification",
+      "provider_attribution__provider_ranking",
+      "provider_attribution__stg_medical_claim",
+      "provider_attribution__tuva_member_month_attribution",
+      "service_category__acute_inpatient_institutional_maternity",
+      "service_category__acute_inpatient_institutional_med_surg",
+      "service_category__acute_inpatient_institutional_other",
+      "service_category__acute_inpatient_professional",
+      "service_category__ambulance_institutional",
+      "service_category__ambulance_professional",
+      "service_category__ambulatory_surgery_institutional",
+      "service_category__ambulatory_surgery_professional",
+      "service_category__combined_institutional_header_level",
+      "service_category__combined_institutional_line_level",
+      "service_category__combined_professional",
+      "service_category__dialysis_institutional",
+      "service_category__dialysis_professional",
+      "service_category__dme_institutional",
+      "service_category__dme_professional",
+      "service_category__emergency_department_institutional",
+      "service_category__emergency_department_professional",
+      "service_category__home_health_institutional",
+      "service_category__home_health_professional",
+      "service_category__inpatient_hospice_institutional",
+      "service_category__inpatient_hospice_professional",
+      "service_category__inpatient_long_term_institutional",
+      "service_category__inpatient_psychiatric_institutional",
+      "service_category__inpatient_psychiatric_professional",
+      "service_category__inpatient_rehab_institutional",
+      "service_category__inpatient_rehab_professional",
+      "service_category__inpatient_skilled_nursing_institutional",
+      "service_category__inpatient_skilled_nursing_professional",
+      "service_category__inpatient_substance_use_institutional",
+      "service_category__inpatient_substance_use_professional",
+      "service_category__lab_institutional",
+      "service_category__lab_professional",
+      "service_category__observation_institutional",
+      "service_category__observation_professional",
+      "service_category__office_based_other_professional",
+      "service_category__office_based_physical_therapy_professional",
+      "service_category__office_based_radiology",
+      "service_category__office_based_surgery_professional",
+      "service_category__office_based_visit_professional",
+      "service_category__outpatient_hospice_institutional",
+      "service_category__outpatient_hospice_professional",
+      "service_category__outpatient_hospital_or_clinic_institutional",
+      "service_category__outpatient_hospital_or_clinic_professional",
+      "service_category__outpatient_physical_therapy_institutional",
+      "service_category__outpatient_physical_therapy_professional",
+      "service_category__outpatient_psychiatric_institutional",
+      "service_category__outpatient_psychiatric_professional",
+      "service_category__outpatient_radiology_institutional",
+      "service_category__outpatient_radiology_professional",
+      "service_category__outpatient_rehab_institutional",
+      "service_category__outpatient_rehab_professional",
+      "service_category__outpatient_skilled_nursing_institutional",
+      "service_category__outpatient_substance_use_institutional",
+      "service_category__outpatient_substance_use_professional",
+      "service_category__outpatient_surgery_institutional",
+      "service_category__outpatient_surgery_professional",
+      "service_category__pharmacy_institutional",
+      "service_category__pharmacy_professional",
+      "service_category__service_category_grouper",
+      "service_category__stg_inpatient_institutional",
+      "service_category__stg_medical_claim",
+      "service_category__stg_office_based",
+      "service_category__stg_outpatient_institutional",
+      "service_category__stg_professional",
+      "service_category__urgent_care_institutional",
+      "service_category__urgent_care_professional",
+      "urgent_care__anchor_events",
+      "urgent_care__encounter_grain",
+      "urgent_care__generate_encounter_id",
+      "urgent_care__match_claims_to_anchor"
+     ],
+     "other_nodes": [
+      "seed.cms_provider_attribution__assignment_windows",
+      "seed.cms_provider_attribution__primary_care_hcpcs_codes",
+      "seed.cms_provider_attribution__provider_specialty_assignment_codes",
+      "seed.provider_data__electing_teaching_hospital_list",
+      "seed.provider_data__medicare_provider_and_supplier_taxonomy_crosswalk",
+      "seed.provider_data__other_provider_taxonomy",
+      "seed.provider_data__provider",
+      "seed.provider_data__provider_taxonomy_unpivot",
+      "seed.service_category__ccs_services_procedures",
+      "seed.service_category__dxccsr_v2023_1_cleaned_map",
+      "seed.service_category__service_categories",
+      "seed.synthetic_data__appointment",
+      "seed.synthetic_data__condition",
+      "seed.synthetic_data__eligibility",
+      "seed.synthetic_data__encounter",
+      "seed.synthetic_data__immunization",
+      "seed.synthetic_data__lab_result",
+      "seed.synthetic_data__location",
+      "seed.synthetic_data__medical_claim",
+      "seed.synthetic_data__medication",
+      "seed.synthetic_data__observation",
+      "seed.synthetic_data__patient",
+      "seed.synthetic_data__pharmacy_claim",
+      "seed.synthetic_data__practitioner",
+      "seed.synthetic_data__procedure",
+      "seed.synthetic_data__provider_attribution",
+      "seed.terminology__act_site",
+      "seed.terminology__admit_source",
+      "seed.terminology__admit_type",
+      "seed.terminology__ansi_fips_state",
+      "seed.terminology__appointment_cancellation_reason",
+      "seed.terminology__appointment_status",
+      "seed.terminology__appointment_type",
+      "seed.terminology__apr_drg",
+      "seed.terminology__bill_type",
+      "seed.terminology__calendar",
+      "seed.terminology__claim_type",
+      "seed.terminology__code_type",
+      "seed.terminology__coderx_classes",
+      "seed.terminology__coderx_drugs",
+      "seed.terminology__coderx_packages",
+      "seed.terminology__cvx",
+      "seed.terminology__discharge_disposition",
+      "seed.terminology__encounter_type",
+      "seed.terminology__ethnicity",
+      "seed.terminology__fips_county",
+      "seed.terminology__hcpcs_level_2",
+      "seed.terminology__icd10_pcs_cms_ontology",
+      "seed.terminology__icd_10_cm",
+      "seed.terminology__icd_10_pcs",
+      "seed.terminology__icd_9_cm",
+      "seed.terminology__icd_9_pcs",
+      "seed.terminology__immunization_route_code",
+      "seed.terminology__immunization_status",
+      "seed.terminology__immunization_status_reason",
+      "seed.terminology__loinc",
+      "seed.terminology__loinc_deprecated_mapping",
+      "seed.terminology__mdc",
+      "seed.terminology__medicare_dual_eligibility",
+      "seed.terminology__medicare_orec",
+      "seed.terminology__medicare_status",
+      "seed.terminology__ms_drg",
+      "seed.terminology__ms_drg_weights_los",
+      "seed.terminology__nitos",
+      "seed.terminology__observation_type",
+      "seed.terminology__payer_type",
+      "seed.terminology__place_of_service",
+      "seed.terminology__present_on_admission",
+      "seed.terminology__race",
+      "seed.terminology__restructured_betos",
+      "seed.terminology__revenue_center",
+      "seed.terminology__sex",
+      "seed.terminology__snomed_ct",
+      "seed.terminology__snomed_ct_transitive_closures",
+      "seed.terminology__snomed_icd_10_map",
+      "seed.terminology__ssa_fips_state",
+      "seed.terminology__ssa_fips_state_county_crosswalk",
+      "seed.terminology__svi_us",
+      "seed.terminology__svi_us_county",
+      "seed.tuva_condition_grouper",
+      "seed.tuva_condition_grouper_code_map",
+      "seed.tuva_procedure_grouper",
+      "seed.tuva_procedure_grouper_code_map",
+      "seed.value_sets__coding_systems",
+      "seed.value_sets__tuva_concepts",
+      "seed.value_sets__tuva_value_set_members"
+     ]
+    }
+   ],
+   "reason": "UNSURE: The step runs when matrix.warehouse is fabric. The job's matrix is fromJson(needs.resolve.outputs.adapter_matrix): the resolve job's github-script gives ['snowflake'] on pull_request and from ci-external-pr.yml, and the five warehouses from ci-all-warehouses.yml (warehouse 'all'). CI_DBT_SELECTOR is needs.resolve.outputs.selector, which the resolve job's script sets to its literal allPackagesSelector in both scopes ('Both modes build the full ecosystem'): package:integration_tests, package:the_tuva_project and eight standalone packages; read -r -a splits it, so --select gets ten values and builds their union. The repository's nodes are those of integration_tests and of the_tuva_project, the repository's root, installed as local: ../ in both scopes (the all-packages steps rewrite integration_tests/packages.yml with local: ../ first). The selection takes every enabled model and seed of both, so both are listed in full; the command also builds the eight standalone packages, which come from git (release tags in packages.yml, or main revisions from the source lock) and are not listed. Enabled configs use the_tuva_project.tuva_boolean_var with CI_DBT_VARS over integration_tests' vars: claims, clinical and provider attribution on, data_quality_enabled and enable_data_quality_failure_keys on (CLI), parity_enabled off, so parity__metrics is the one disabled model. The ephemeral models core__stg_coderx_classes, core__stg_coderx_drugs, core__stg_coderx_packages, member_month__month_spine, normalized_input__stg_medical_claim, normalized_input__stg_pharmacy_claim are listed, as selected. dbt debug builds nothing. Unsure because the selection is a step output of the resolve job, worked out from the literal in its script."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:build:15",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 1077,
+   "name": "Build on Redshift",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "matrix.warehouse == 'redshift'",
+   "command": "read -r -a ci_selectors <<< \"$CI_DBT_SELECTOR\"\ndbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/redshift\ndbt build --full-refresh \\\n  --project-dir ./integration_tests \\\n  --profiles-dir ./integration_tests/profiles/redshift \\\n  --sqlparse \"$DBT_SQLPARSE_OPTIONS\" \\\n  --select \"${ci_selectors[@]}\" \\\n  --vars \"$CI_DBT_VARS\"\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_call"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ],
+      "types": [
+       "opened",
+       "reopened",
+       "synchronize",
+       "ready_for_review"
+      ]
+     },
+     "workflow_call": {
+      "inputs": {
+       "checkout_ref": {
+        "required": "true",
+        "type": "string"
+       },
+       "warehouse": {
+        "required": "true",
+        "type": "string"
+       },
+       "scope": {
+        "required": "true",
+        "type": "string"
+       },
+       "source_lock": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "schema_prefix": {
+        "required": "true",
+        "type": "string"
+       },
+       "concurrency_key": {
+        "required": "true",
+        "type": "string"
+       },
+       "publish_status": {
+        "required": "false",
+        "type": "boolean",
+        "default": "false"
+       },
+       "pr_number": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "base_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "head_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "merge_sha": {
+        "required": "false",
+        "type": "string",
+        "default": ""
+       },
+       "status_target": {
+        "required": "false",
+        "type": "string",
+        "default": "merge"
+       }
+      }
+     }
+    }
+   },
+   "job": "build",
+   "job_if": "always() && needs.resolve.result == 'success' && needs.resolve.outputs.should_run == 'true' && (needs.mark_pending.result == 'success' || needs.mark_pending.result == 'skipped')",
+   "needs": [
+    "resolve",
+    "mark_pending"
+   ],
+   "matrix": {
+    "warehouse": "${{ fromJson(needs.resolve.outputs.adapter_matrix) }}"
+   },
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "./integration_tests",
+     "./integration_tests"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_CORE_VERSION": {
+     "workflow": "1.11.14"
+    },
+    "DBT_SNOWFLAKE_VERSION": {
+     "workflow": "1.11.6"
+    },
+    "DBT_BIGQUERY_VERSION": {
+     "workflow": "1.11.3"
+    },
+    "DBT_DATABRICKS_VERSION": {
+     "workflow": "1.12.4"
+    },
+    "DBT_FABRIC_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_REDSHIFT_VERSION": {
+     "workflow": "1.11.1"
+    },
+    "DBT_SQLPARSE_OPTIONS": {
+     "workflow": "{\"MAX_GROUPING_DEPTH\": 100, \"MAX_GROUPING_TOKENS\": 100000}"
+    },
+    "CI_DBT_SELECTOR": {
+     "job": "${{ needs.resolve.outputs.selector }}"
+    },
+    "CI_DBT_VARS": {
+     "job": "{\"synthetic_data_size\": \"small\", \"parity_enabled\": false, \"data_quality_enabled\": true, \"enable_data_quality_failure_keys\": true, \"tuva_schema_prefix\": \"${{ needs.resolve.outputs.schema_prefix }}\"}"
+    },
+    "DBT_REDSHIFT_CI_HOST": {
+     "step": "${{ secrets.DBT_REDSHIFT_CI_HOST }}"
+    },
+    "DBT_REDSHIFT_CI_USER": {
+     "step": "${{ secrets.DBT_REDSHIFT_CI_USER }}"
+    },
+    "DBT_REDSHIFT_CI_PASSWORD": {
+     "step": "${{ secrets.DBT_REDSHIFT_CI_PASSWORD }}"
+    },
+    "DBT_REDSHIFT_CI_DATABASE": {
+     "step": "${{ secrets.DBT_REDSHIFT_CI_DATABASE }}"
+    },
+    "DBT_REDSHIFT_CI_THREADS": {
+     "step": "4"
+    },
+    "DBT_REDSHIFT_CI_SEED_BATCH_SIZE": {
+     "step": "2000"
+    }
+   },
+   "called_from": [
+    {
+     "file": ".github/workflows/ci-all-warehouses.yml",
+     "job": "run_all_warehouses",
+     "with": {
+      "warehouse": "all",
+      "scope": "all-packages",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": "${{ needs.resolve.outputs.source_lock }}"
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    },
+    {
+     "file": ".github/workflows/ci-external-pr.yml",
+     "job": "run_snowflake",
+     "with": {
+      "warehouse": "snowflake",
+      "scope": "core",
+      "checkout_ref": "${{ needs.resolve.outputs.merge_sha }}",
+      "source_lock": ""
+     },
+     "triggers": "workflow_dispatch (input pr_number)"
+    }
+   ],
+   "dbt_commands": [
+    "dbt debug --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/redshift",
+    "dbt build --full-refresh --project-dir ./integration_tests --profiles-dir ./integration_tests/profiles/redshift --sqlparse \"$DBT_SQLPARSE_OPTIONS\" --select \"${ci_selectors[@]}\" --vars \"$CI_DBT_VARS\""
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "integration_tests",
+     "package": "integration_tests",
+     "models": [
+      "appointment",
+      "condition",
+      "cross_db_macro_expectations",
+      "eligibility",
+      "encounter",
+      "immunization",
+      "lab_result",
+      "location",
+      "medical_claim",
+      "medication",
+      "observation",
+      "patient",
+      "pharmacy_claim",
+      "practitioner",
+      "procedure",
+      "provider_attribution"
+     ],
+     "other_nodes": []
+    },
+    {
+     "project_path": ".",
+     "package": "the_tuva_project",
+     "models": [
+      "acute_inpatient__encounter_grain",
+      "acute_inpatient__generate_encounter_id",
+      "acute_inpatient__prof_claims",
+      "acute_inpatient__start_end_dates",
+      "ambulance__anchor_events",
+      "ambulance__encounter_grain",
+      "ambulance__generate_encounter_id",
+      "ambulance__match_claims_to_anchor",
+      "asc__anchor_events",
+      "asc__encounter_grain",
+      "asc__generate_encounter_id",
+      "asc__match_claims_to_anchor",
+      "asc__start_end_dates",
+      "claims_enrollment__flag_claims_with_enrollment",
+      "claims_enrollment__flag_rx_claims_with_enrollment",
+      "core__appointment",
+      "core__condition",
+      "core__cost",
+      "core__eligibility",
+      "core__encounter",
+      "core__immunization",
+      "core__int_patient_remove_duplicates",
+      "core__lab_result",
+      "core__location",
+      "core__medical_claim",
+      "core__medication",
+      "core__member_month",
+      "core__observation",
+      "core__patient",
+      "core__person_id_crosswalk",
+      "core__pharmacy_claim",
+      "core__practitioner",
+      "core__procedure",
+      "core__stg_claims_encounter",
+      "core__stg_claims_location",
+      "core__stg_claims_medication",
+      "core__stg_claims_practitioner",
+      "core__stg_coderx_classes",
+      "core__stg_coderx_drugs",
+      "core__stg_coderx_packages",
+      "core__utilization",
+      "data_quality__appointment_flags",
+      "data_quality__condition_flags",
+      "data_quality__eligibility_person_flags",
+      "data_quality__eligibility_span_flags",
+      "data_quality__encounter_flags",
+      "data_quality__immunization_flags",
+      "data_quality__input_layer_catalog",
+      "data_quality__lab_result_flags",
+      "data_quality__location_flags",
+      "data_quality__logical_failure_keys",
+      "data_quality__logical_failure_keys_part_1",
+      "data_quality__logical_failure_keys_part_2",
+      "data_quality__logical_failure_keys_part_3",
+      "data_quality__logical_failure_keys_part_4",
+      "data_quality__logical_test_catalog",
+      "data_quality__logical_test_input_columns",
+      "data_quality__logical_test_results",
+      "data_quality__logical_test_results_part_1",
+      "data_quality__logical_test_results_part_2",
+      "data_quality__logical_test_results_part_3",
+      "data_quality__logical_test_results_part_4",
+      "data_quality__medical_claim_claim_flags",
+      "data_quality__medical_claim_line_flags",
+      "data_quality__medication_flags",
+      "data_quality__observation_flags",
+      "data_quality__patient_flags",
+      "data_quality__pharmacy_claim_claim_flags",
+      "data_quality__pharmacy_claim_line_flags",
+      "data_quality__practitioner_flags",
+      "data_quality__procedure_flags",
+      "data_quality__provider_attribution_flags",
+      "data_quality__structural",
+      "data_quality__structural_actual_columns",
+      "data_quality__structural_column_details",
+      "data_quality__structural_data_sources",
+      "data_quality__structural_data_type_mismatches",
+      "data_quality__structural_evaluation_scope",
+      "data_quality__structural_expected_columns",
+      "data_quality__structural_missing_columns",
+      "data_quality__structural_primary_key_failure_counts",
+      "data_quality__structural_primary_key_tests",
+      "data_quality__structural_source_populations",
+      "data_quality__structural_test_results",
+      "dialysis__anchor_events",
+      "dialysis__encounter_grain",
+      "dialysis__generate_encounter_id",
+      "dialysis__match_claims_to_anchor",
+      "dme__anchor_events",
+      "dme__encounter_grain",
+      "dme__generate_encounter_id",
+      "dme__match_claims_to_anchor",
+      "emergency_department__encounter_grain",
+      "emergency_department__generate_encounter_id",
+      "emergency_department__generate_encounter_id_pre_sort",
+      "emergency_department__prof_claims",
+      "emergency_department__start_end_dates",
+      "encounters__combined_claim_line_crosswalk",
+      "encounters__int_institutional_claim_lines",
+      "encounters__orphaned_claims",
+      "encounters__patient_data_source_id",
+      "encounters__prof_and_lower_priority",
+      "encounters__stg_eligibility",
+      "encounters__stg_medical_claim",
+      "encounters__stg_outpatient_institutional",
+      "encounters__stg_professional",
+      "home_health__anchor_events",
+      "home_health__encounter_grain",
+      "home_health__generate_encounter_id",
+      "home_health__match_claims_to_anchor",
+      "inpatient_hospice__encounter_grain",
+      "inpatient_hospice__generate_encounter_id",
+      "inpatient_hospice__prof_claims",
+      "inpatient_hospice__start_end_dates",
+      "inpatient_long_term__encounter_grain",
+      "inpatient_long_term__generate_encounter_id",
+      "inpatient_long_term__prof_claims",
+      "inpatient_long_term__start_end_dates",
+      "inpatient_psych__encounter_grain",
+      "inpatient_psych__generate_encounter_id",
+      "inpatient_psych__prof_claims",
+      "inpatient_psych__start_end_dates",
+      "inpatient_rehab__encounter_grain",
+      "inpatient_rehab__generate_encounter_id",
+      "inpatient_rehab__prof_claims",
+      "inpatient_rehab__start_end_dates",
+      "inpatient_snf__encounter_grain",
+      "inpatient_snf__generate_encounter_id",
+      "inpatient_snf__prof_claims",
+      "inpatient_snf__start_end_dates",
+      "inpatient_substance_use__encounter_grain",
+      "inpatient_substance_use__generate_encounter_id",
+      "inpatient_substance_use__prof_claims",
+      "inpatient_substance_use__start_end_dates",
+      "input_layer__appointment",
+      "input_layer__condition",
+      "input_layer__eligibility",
+      "input_layer__encounter",
+      "input_layer__immunization",
+      "input_layer__lab_result",
+      "input_layer__location",
+      "input_layer__medical_claim",
+      "input_layer__medication",
+      "input_layer__observation",
+      "input_layer__patient",
+      "input_layer__pharmacy_claim",
+      "input_layer__practitioner",
+      "input_layer__procedure",
+      "input_layer__provider_attribution",
+      "int_claim_level_diagnosis",
+      "int_condition_from_claims",
+      "int_cost_service_categories",
+      "int_cost_service_category_1_allowed_pivot",
+      "int_cost_service_category_1_paid_pivot",
+      "int_cost_service_category_2_allowed_pivot",
+      "int_cost_service_category_2_paid_pivot",
+      "int_eligibility_casting",
+      "int_eligibility_dates_normalized",
+      "int_eligibility_state_normalized",
+      "int_procedure_from_claims",
+      "lab__anchor_events",
+      "lab__encounter_grain",
+      "lab__generate_encounter_id",
+      "lab__match_claims_to_anchor",
+      "member_month__member_month",
+      "member_month__month_spine",
+      "metadata__tuva_invocations",
+      "normalized__appointment",
+      "normalized__condition",
+      "normalized__eligibility",
+      "normalized__eligibility_remove_duplicates",
+      "normalized__encounter",
+      "normalized__immunization",
+      "normalized__lab_result",
+      "normalized__location",
+      "normalized__medical_claim",
+      "normalized__medical_claim_diagnoses",
+      "normalized__medical_claim_procedures",
+      "normalized__medication",
+      "normalized__observation",
+      "normalized__patient",
+      "normalized__pharmacy_claim",
+      "normalized__practitioner",
+      "normalized__procedure",
+      "normalized__provider_attribution",
+      "normalized_input__int_admit_source_final",
+      "normalized_input__int_admit_source_voting",
+      "normalized_input__int_admit_type_final",
+      "normalized_input__int_admit_type_voting",
+      "normalized_input__int_bill_type_final",
+      "normalized_input__int_bill_type_voting",
+      "normalized_input__int_discharge_disposition_final",
+      "normalized_input__int_discharge_disposition_voting",
+      "normalized_input__int_drg_final",
+      "normalized_input__int_drg_voting",
+      "normalized_input__int_medical_claim_date_normalize",
+      "normalized_input__int_medical_date_aggregation",
+      "normalized_input__int_medical_npi_normalize",
+      "normalized_input__int_place_of_service_normalize",
+      "normalized_input__int_procedure_code_final",
+      "normalized_input__int_procedure_code_intermediate",
+      "normalized_input__int_procedure_date_final",
+      "normalized_input__int_procedure_date_normalize",
+      "normalized_input__int_procedure_date_voting",
+      "normalized_input__int_revenue_center_normalize",
+      "normalized_input__int_undetermined_claim_type",
+      "normalized_input__stg_medical_claim",
+      "normalized_input__stg_pharmacy_claim",
+      "office_visit__encounter_grain",
+      "office_visits__int_detail_values",
+      "office_visits__int_office_visits",
+      "office_visits__int_office_visits_claim_line",
+      "office_visits__int_office_visits_em",
+      "office_visits__int_office_visits_encounter_ranking",
+      "office_visits__int_office_visits_injections",
+      "office_visits__int_office_visits_ptotst",
+      "office_visits__int_office_visits_radiology",
+      "office_visits__int_office_visits_surgery",
+      "office_visits__int_office_visits_telehealth",
+      "office_visits__int_office_visits_union",
+      "orphaned_claim__encounter_grain",
+      "outpatient_hospice__anchor_events",
+      "outpatient_hospice__encounter_grain",
+      "outpatient_hospice__generate_encounter_id",
+      "outpatient_hospice__match_claims_to_anchor",
+      "outpatient_hospital_or_clinic__anchor_events",
+      "outpatient_hospital_or_clinic__encounter_grain",
+      "outpatient_hospital_or_clinic__generate_encounter_id",
+      "outpatient_hospital_or_clinic__match_claims_to_anchor",
+      "outpatient_injections__anchor_events",
+      "outpatient_injections__encounter_grain",
+      "outpatient_injections__generate_encounter_id",
+      "outpatient_injections__match_claims_to_anchor",
+      "outpatient_psych__anchor_events",
+      "outpatient_psych__encounter_grain",
+      "outpatient_psych__generate_encounter_id",
+      "outpatient_psych__match_claims_to_anchor",
+      "outpatient_ptotst__anchor_events",
+      "outpatient_ptotst__encounter_grain",
+      "outpatient_ptotst__generate_encounter_id",
+      "outpatient_ptotst__match_claims_to_anchor",
+      "outpatient_radiology__anchor_events",
+      "outpatient_radiology__encounter_grain",
+      "outpatient_radiology__generate_encounter_id",
+      "outpatient_radiology__match_claims_to_anchor",
+      "outpatient_rehab__anchor_events",
+      "outpatient_rehab__encounter_grain",
+      "outpatient_rehab__generate_encounter_id",
+      "outpatient_rehab__match_claims_to_anchor",
+      "outpatient_substance_use__anchor_events",
+      "outpatient_substance_use__encounter_grain",
+      "outpatient_substance_use__generate_encounter_id",
+      "outpatient_substance_use__match_claims_to_anchor",
+      "outpatient_surgery__anchor_events",
+      "outpatient_surgery__encounter_grain",
+      "outpatient_surgery__generate_encounter_id",
+      "outpatient_surgery__match_claims_to_anchor",
+      "provider_attribution__assigned_beneficiaries_current",
+      "provider_attribution__assigned_beneficiaries_yearly",
+      "provider_attribution__int_person_years",
+      "provider_attribution__int_primary_care_claims",
+      "provider_attribution__member_month_attribution",
+      "provider_attribution__provider_classification",
+      "provider_attribution__provider_ranking",
+      "provider_attribution__stg_medical_claim",
+      "provider_attribution__tuva_member_month_attribution",
+      "service_category__acute_inpatient_institutional_maternity",
+      "service_category__acute_inpatient_institutional_med_surg",
+      "service_category__acute_inpatient_institutional_other",
+      "service_category__acute_inpatient_professional",
+      "service_category__ambulance_institutional",
+      "service_category__ambulance_professional",
+      "service_category__ambulatory_surgery_institutional",
+      "service_category__ambulatory_surgery_professional",
+      "service_category__combined_institutional_header_level",
+      "service_category__combined_institutional_line_level",
+      "service_category__combined_professional",
+      "service_category__dialysis_institutional",
+      "service_category__dialysis_professional",
+      "service_category__dme_institutional",
+      "service_category__dme_professional",
+      "service_category__emergency_department_institutional",
+      "service_category__emergency_department_professional",
+      "service_category__home_health_institutional",
+      "service_category__home_health_professional",
+      "service_category__inpatient_hospice_institutional",
+      "service_category__inpatient_hospice_professional",
+      "service_category__inpatient_long_term_institutional",
+      "service_category__inpatient_psychiatric_institutional",
+      "service_category__inpatient_psychiatric_professional",
+      "service_category__inpatient_rehab_institutional",
+      "service_category__inpatient_rehab_professional",
+      "service_category__inpatient_skilled_nursing_institutional",
+      "service_category__inpatient_skilled_nursing_professional",
+      "service_category__inpatient_substance_use_institutional",
+      "service_category__inpatient_substance_use_professional",
+      "service_category__lab_institutional",
+      "service_category__lab_professional",
+      "service_category__observation_institutional",
+      "service_category__observation_professional",
+      "service_category__office_based_other_professional",
+      "service_category__office_based_physical_therapy_professional",
+      "service_category__office_based_radiology",
+      "service_category__office_based_surgery_professional",
+      "service_category__office_based_visit_professional",
+      "service_category__outpatient_hospice_institutional",
+      "service_category__outpatient_hospice_professional",
+      "service_category__outpatient_hospital_or_clinic_institutional",
+      "service_category__outpatient_hospital_or_clinic_professional",
+      "service_category__outpatient_physical_therapy_institutional",
+      "service_category__outpatient_physical_therapy_professional",
+      "service_category__outpatient_psychiatric_institutional",
+      "service_category__outpatient_psychiatric_professional",
+      "service_category__outpatient_radiology_institutional",
+      "service_category__outpatient_radiology_professional",
+      "service_category__outpatient_rehab_institutional",
+      "service_category__outpatient_rehab_professional",
+      "service_category__outpatient_skilled_nursing_institutional",
+      "service_category__outpatient_substance_use_institutional",
+      "service_category__outpatient_substance_use_professional",
+      "service_category__outpatient_surgery_institutional",
+      "service_category__outpatient_surgery_professional",
+      "service_category__pharmacy_institutional",
+      "service_category__pharmacy_professional",
+      "service_category__service_category_grouper",
+      "service_category__stg_inpatient_institutional",
+      "service_category__stg_medical_claim",
+      "service_category__stg_office_based",
+      "service_category__stg_outpatient_institutional",
+      "service_category__stg_professional",
+      "service_category__urgent_care_institutional",
+      "service_category__urgent_care_professional",
+      "urgent_care__anchor_events",
+      "urgent_care__encounter_grain",
+      "urgent_care__generate_encounter_id",
+      "urgent_care__match_claims_to_anchor"
+     ],
+     "other_nodes": [
+      "seed.cms_provider_attribution__assignment_windows",
+      "seed.cms_provider_attribution__primary_care_hcpcs_codes",
+      "seed.cms_provider_attribution__provider_specialty_assignment_codes",
+      "seed.provider_data__electing_teaching_hospital_list",
+      "seed.provider_data__medicare_provider_and_supplier_taxonomy_crosswalk",
+      "seed.provider_data__other_provider_taxonomy",
+      "seed.provider_data__provider",
+      "seed.provider_data__provider_taxonomy_unpivot",
+      "seed.service_category__ccs_services_procedures",
+      "seed.service_category__dxccsr_v2023_1_cleaned_map",
+      "seed.service_category__service_categories",
+      "seed.synthetic_data__appointment",
+      "seed.synthetic_data__condition",
+      "seed.synthetic_data__eligibility",
+      "seed.synthetic_data__encounter",
+      "seed.synthetic_data__immunization",
+      "seed.synthetic_data__lab_result",
+      "seed.synthetic_data__location",
+      "seed.synthetic_data__medical_claim",
+      "seed.synthetic_data__medication",
+      "seed.synthetic_data__observation",
+      "seed.synthetic_data__patient",
+      "seed.synthetic_data__pharmacy_claim",
+      "seed.synthetic_data__practitioner",
+      "seed.synthetic_data__procedure",
+      "seed.synthetic_data__provider_attribution",
+      "seed.terminology__act_site",
+      "seed.terminology__admit_source",
+      "seed.terminology__admit_type",
+      "seed.terminology__ansi_fips_state",
+      "seed.terminology__appointment_cancellation_reason",
+      "seed.terminology__appointment_status",
+      "seed.terminology__appointment_type",
+      "seed.terminology__apr_drg",
+      "seed.terminology__bill_type",
+      "seed.terminology__calendar",
+      "seed.terminology__claim_type",
+      "seed.terminology__code_type",
+      "seed.terminology__coderx_classes",
+      "seed.terminology__coderx_drugs",
+      "seed.terminology__coderx_packages",
+      "seed.terminology__cvx",
+      "seed.terminology__discharge_disposition",
+      "seed.terminology__encounter_type",
+      "seed.terminology__ethnicity",
+      "seed.terminology__fips_county",
+      "seed.terminology__hcpcs_level_2",
+      "seed.terminology__icd10_pcs_cms_ontology",
+      "seed.terminology__icd_10_cm",
+      "seed.terminology__icd_10_pcs",
+      "seed.terminology__icd_9_cm",
+      "seed.terminology__icd_9_pcs",
+      "seed.terminology__immunization_route_code",
+      "seed.terminology__immunization_status",
+      "seed.terminology__immunization_status_reason",
+      "seed.terminology__loinc",
+      "seed.terminology__loinc_deprecated_mapping",
+      "seed.terminology__mdc",
+      "seed.terminology__medicare_dual_eligibility",
+      "seed.terminology__medicare_orec",
+      "seed.terminology__medicare_status",
+      "seed.terminology__ms_drg",
+      "seed.terminology__ms_drg_weights_los",
+      "seed.terminology__nitos",
+      "seed.terminology__observation_type",
+      "seed.terminology__payer_type",
+      "seed.terminology__place_of_service",
+      "seed.terminology__present_on_admission",
+      "seed.terminology__race",
+      "seed.terminology__restructured_betos",
+      "seed.terminology__revenue_center",
+      "seed.terminology__sex",
+      "seed.terminology__snomed_ct",
+      "seed.terminology__snomed_ct_transitive_closures",
+      "seed.terminology__snomed_icd_10_map",
+      "seed.terminology__ssa_fips_state",
+      "seed.terminology__ssa_fips_state_county_crosswalk",
+      "seed.terminology__svi_us",
+      "seed.terminology__svi_us_county",
+      "seed.tuva_condition_grouper",
+      "seed.tuva_condition_grouper_code_map",
+      "seed.tuva_procedure_grouper",
+      "seed.tuva_procedure_grouper_code_map",
+      "seed.value_sets__coding_systems",
+      "seed.value_sets__tuva_concepts",
+      "seed.value_sets__tuva_value_set_members"
+     ]
+    }
+   ],
+   "reason": "UNSURE: The step runs when matrix.warehouse is redshift. The job's matrix is fromJson(needs.resolve.outputs.adapter_matrix): the resolve job's github-script gives ['snowflake'] on pull_request and from ci-external-pr.yml, and the five warehouses from ci-all-warehouses.yml (warehouse 'all'). CI_DBT_SELECTOR is needs.resolve.outputs.selector, which the resolve job's script sets to its literal allPackagesSelector in both scopes ('Both modes build the full ecosystem'): package:integration_tests, package:the_tuva_project and eight standalone packages; read -r -a splits it, so --select gets ten values and builds their union. The repository's nodes are those of integration_tests and of the_tuva_project, the repository's root, installed as local: ../ in both scopes (the all-packages steps rewrite integration_tests/packages.yml with local: ../ first). The selection takes every enabled model and seed of both, so both are listed in full; the command also builds the eight standalone packages, which come from git (release tags in packages.yml, or main revisions from the source lock) and are not listed. Enabled configs use the_tuva_project.tuva_boolean_var with CI_DBT_VARS over integration_tests' vars: claims, clinical and provider attribution on, data_quality_enabled and enable_data_quality_failure_keys on (CLI), parity_enabled off, so parity__metrics is the one disabled model. The ephemeral models core__stg_coderx_classes, core__stg_coderx_drugs, core__stg_coderx_packages, member_month__month_spine, normalized_input__stg_medical_claim, normalized_input__stg_pharmacy_claim are listed, as selected. dbt debug builds nothing. Unsure because the selection is a step output of the resolve job, worked out from the literal in its script."
+  }
+ ],
+ "notes": [
+  "integration_tests/profiles holds one profiles.yml per warehouse; the duckdb profile is not used by any workflow."
+ ]
+}

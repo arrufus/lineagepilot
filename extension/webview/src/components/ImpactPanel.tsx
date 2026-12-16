@@ -6,6 +6,7 @@
 
 import { ExternalLink, Loader2, Target, TriangleAlert, X } from 'lucide-react';
 
+import { pullRequestOnly } from '../../../src/kinds';
 import type { ImpactedNode, ImpactResult, Location, NodeKind } from '../../../src/protocol';
 import { CONFIDENCE_LABELS, KIND_LABELS, kindKey, kindLabel, plural, toolLabel } from '../labels';
 
@@ -19,7 +20,7 @@ export interface ImpactPanelProps {
 }
 
 // dbt's kinds, then what runs them, then what reads them (design_next_phase section 7.5)
-const ORDER: NodeKind[] = ['model', 'snapshot', 'seed', 'source', 'exposure', 'task', 'pipeline', 'consumer', 'airflow_task', 'airflow_dag'];
+const ORDER: NodeKind[] = ['model', 'snapshot', 'seed', 'source', 'exposure', 'task', 'pipeline', 'consumer'];
 
 interface Group {
   key: string;
@@ -46,6 +47,7 @@ export function groups(nodes: ImpactedNode[]): Group[] {
 }
 
 export default function ImpactPanel({ name, result, error, onClose, onOpen, onFocus }: ImpactPanelProps) {
+  const checks = pullRequestOnly(null, result?.pullRequestOnly);
   return (
     <aside className="lp-side" aria-label={`Impact of changing ${name}`}>
       <header>
@@ -71,6 +73,7 @@ export default function ImpactPanel({ name, result, error, onClose, onOpen, onFo
               ))}
               {result.nodes.length === 0 && <p>Nothing downstream.</p>}
             </div>
+            {checks && <p className="lp-muted">{checks}</p>}
             {result.truncated && <p className="lp-muted">Stopped at the depth limit: there is more downstream.</p>}
             {result.columnLineage === 'computing' && (
               <p className="lp-muted">Column lineage is still being computed, so some models are reached at model level.</p>

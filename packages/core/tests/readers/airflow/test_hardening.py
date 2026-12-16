@@ -22,7 +22,8 @@ from lineagepilot_core.readers.airflow.dag_static import (
     resolve_dag_folders,
     scan_dags,
 )
-from lineagepilot_core.readers.common.safe_io import is_absolute, read_capped
+from lineagepilot_core.readers.common import evaluator
+from lineagepilot_core.readers.common.safe_io import Budget, is_absolute, read_capped
 
 HEADER = """
 from airflow import DAG
@@ -169,6 +170,73 @@ class TestResourceLimits:
         result = scan_dags(str(tmp_path), ["dags"])
         assert "the scanner failed on this file: TypeError" in result["unresolved"][0]["reason"]
         assert result["unresolved"][0]["mentions_dbt"] is True
+
+
+class TestTotalBytes:
+    """A scan reads at most so many bytes, as the BI readers do: each file past that is a limit
+    unknown, or a file not checked, and the reader does not fail (LP-3h5)."""
+
+    def test_each_dag_file_past_the_total_is_a_limit_unknown(self, tmp_path, monkeypatch):
+        sizes = [write_dag(tmp_path, f'with DAG("{n}"): pass\n', f"{n}_dag.py") for n in "abc"]
+        monkeypatch.setattr(evaluator, "MAX_TOTAL", sizes[0].stat().st_size)
+        result = scan_dags(str(tmp_path), ["dags"])
+        assert sorted(d["dag_id"] for d in result["dags"]) == ["a", "b"]
+        left = [u for u in result["unresolved"] if "the scan read over" in u["reason"]]
+        assert [(u["file"], u["category"]) for u in left] == [("dags/c_dag.py", "limit")]
+        assert left[0]["reason"] == "the scan read over 0 MB before this file, so it was not read"
+
+    def test_a_sql_file_past_the_total_is_a_limit_unknown(self, tmp_path, monkeypatch):
+        (tmp_path / "dags").mkdir()
+        (tmp_path / "dags" / "q.sql").write_text("select * from marts.orders")
+        monkeypatch.setattr(evaluator, "MAX_TOTAL", 10)
+        result = scan_one(
+            tmp_path,
+            """
+            from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+            with DAG("d") as d:
+                SQLExecuteQueryOperator(task_id="t", sql="q.sql")
+            """,
+        )
+        assert not result["sql"]
+        (left,) = [u for u in result["unresolved"] if "q.sql" in u["reason"]]
+        assert (
+            left["reason"] == "its SQL file q.sql was not read: the scan read over 0 MB before it"
+        )
+        assert (left["category"], left["dag_id"], left["task_id"]) == ("limit", "d", "t")
+
+    def test_an_operator_s_module_past_the_total_is_not_read(self, tmp_path):
+        module = tmp_path / "ops.py"
+        module.write_text("def make():\n    return BashOperator(task_id='t')\n")
+        spent = Budget(0)
+        spent.spend(1)
+        found = dag_static._operators_defined_in(str(module), "make", str(tmp_path), spent)
+        assert found == set() and spent.left_out == 1
+        whole = dag_static._operators_defined_in(str(module), "make", str(tmp_path), Budget(10))
+        assert whole == {"BashOperator"}
+
+    def test_files_past_what_discovery_checks_are_skipped_and_counted(self, tmp_path, monkeypatch):
+        for n in "abc":
+            write_dag(tmp_path, f'with DAG("{n}"): pass\n', f"{n}_dag.py")
+        monkeypatch.setattr(dag_static, "MAX_CHECKED", 10)
+        result = scan_dags(str(tmp_path), ["dags"])
+        assert [d["dag_id"] for d in result["dags"]] == ["a"]
+        why = "not checked: over 0 MB of Python in the DAG folders was read first"
+        assert result["skipped"] == [
+            {"path": "dags/b_dag.py", "why": why},
+            {"path": "dags/c_dag.py", "why": why},
+        ]
+        assert result["problems"] == [
+            "2 Python files were not checked for DAGs: over 0 MB in the DAG folders was read first"
+        ]
+
+    def test_discovery_alone_has_its_own_budget(self, tmp_path):
+        for n in "ab":
+            write_dag(tmp_path, f'with DAG("{n}"): pass\n', f"{n}_dag.py")
+        files, skipped, _ = discover_dag_files(str(tmp_path / "dags"))
+        assert len(files) == 2 and skipped == []
+        checking = Budget(0)
+        files, skipped, _ = discover_dag_files(str(tmp_path / "dags"), checking=checking)
+        assert [Path(f).name for f in files] == ["a_dag.py"] and checking.left_out == 1
 
 
 class TestWhatIsRead:
@@ -427,6 +495,17 @@ class TestUnknownCategories:
             """,
         )
         assert found == {"jinja"}
+
+    def test_the_category_is_the_syntax_met_not_a_word_in_the_reason(self, project):
+        # It was chosen by matching "Jinja" in the reason (S2)
+        found, _ = self.categories(
+            project,
+            """
+            with DAG("d") as d:
+                BashOperator(task_id="t", bash_command="dbt run --select $Jinja_models")
+            """,
+        )
+        assert found == {"not_literal"}
 
     def test_a_shell_variable_is_as_unknown_as_jinja(self, project):
         found, result = self.categories(

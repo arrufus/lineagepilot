@@ -18,19 +18,14 @@ from lineagepilot_core.graph.model import (
     MetadataGraph,
     Node,
     NodeKind,
-    legacy_kind,
 )
 from lineagepilot_core.readers.airflow.link import AIRFLOW_ORIGINS, is_airflow
+from lineagepilot_core.readers.common.summary import clip
 
 _STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-# Free text from the workspace is cut to this many characters (design section 9)
-_TEXT_LIMIT = 4000
-
-
-def _clip(text: str | None) -> str | None:
-    if text is None or len(text) <= _TEXT_LIMIT:
-        return text
-    return text[: _TEXT_LIMIT - 1] + "…"
+# lineage/airflow is protocol 2's, and writes a DAG and a task as protocol 1 did, before the generic
+# kinds (task 7.5). It goes with protocol 2, when protocol 4 comes.
+_KINDS = {NodeKind.PIPELINE: "airflow_dag", NodeKind.TASK: "airflow_task"}
 
 
 def summary_json(summary: AirflowSummary | None) -> dict[str, Any]:
@@ -49,20 +44,20 @@ def summary_json(summary: AirflowSummary | None) -> dict[str, Any]:
         }
     return {
         "analysed": summary.analysed,
-        "reason": _clip(summary.reason),
+        "reason": clip(summary.reason),
         "dagFiles": summary.dag_files,
         "dags": summary.dags,
         "tasks": summary.tasks,
         "links": summary.links,
         "unknowns": summary.unknowns,
         "opaqueTasks": summary.opaque_tasks,
-        "folders": [_clip(f) for f in summary.folders],
-        "problems": [_clip(p) for p in summary.problems],
+        "folders": [clip(f) for f in summary.folders],
+        "problems": [clip(p) for p in summary.problems],
     }
 
 
 def reader_summary_json(summary: AirflowSummary | None) -> dict[str, Any]:
-    """The Airflow reader's summary as the protocol's ``ReaderSummary`` (protocol 2)."""
+    """The Airflow reader's summary as the protocol's ``ReaderSummary``."""
     old = summary_json(summary)
     return {
         "tool": AIRFLOW,
@@ -78,6 +73,7 @@ def reader_summary_json(summary: AirflowSummary | None) -> dict[str, Any]:
         "opaqueTasks": old["opaqueTasks"],
         "unlinked": 0,
         "problems": old["problems"],
+        "export": None,
     }
 
 
@@ -99,9 +95,9 @@ def airflow_view(graph: MetadataGraph, nodes: Iterable[str] | None = None) -> di
         "unknowns": sorted(
             (
                 {
-                    "subject": _clip(u.subject),
-                    "reference": _clip(u.reference),
-                    "reason": _clip(u.reason),
+                    "subject": clip(u.subject),
+                    "reference": clip(u.reference),
+                    "reason": clip(u.reason),
                 }
                 for u in graph.unresolved
                 if u.evidence.origin in AIRFLOW_ORIGINS
@@ -120,8 +116,8 @@ def _dag_json(graph: MetadataGraph, dag_id: str) -> dict[str, Any]:
     node = graph.nodes.get(f"airflow:{dag_id}")
     return {
         "id": f"airflow:{dag_id}",
-        "name": _clip(dag_id),
-        "owner": _clip(node.owner) if node else None,
+        "name": clip(dag_id),
+        "owner": clip(node.owner) if node else None,
         "tasks": [],
     }
 
@@ -134,14 +130,14 @@ def _task_json(node: Node, edges: list[Edge]) -> dict[str, Any]:
     weakest = max(confidences, key=_STRENGTH.index) if confidences else None
     return {
         "id": node.id,
-        "kind": legacy_kind(node.kind_name, node.tool),  # lineage/airflow keeps protocol 1's
-        "name": _clip(node.name),
-        "operator": _clip(node.properties.get("operator")),
-        "owner": _clip(node.owner),
-        "how": sorted({_clip(e.transformation) for e in edges if e.transformation}),
+        "kind": _KINDS[node.kind],
+        "name": clip(node.name),
+        "operator": clip(node.properties.get("operator")),
+        "owner": clip(node.owner),
+        "how": sorted({clip(e.transformation) for e in edges if e.transformation}),
         "nodes": targets,
-        "derivedTasks": [_clip(t) for t in derived],
+        "derivedTasks": [clip(t) for t in derived],
         "confidence": weakest.value if weakest else None,
         "origins": sorted({ev.origin.value for e in edges for ev in e.evidence}),
-        "notes": [_clip(n) for n in node.properties.get("notes", ())],
+        "notes": [clip(n) for n in node.properties.get("notes", ())],
     }

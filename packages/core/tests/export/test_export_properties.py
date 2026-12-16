@@ -57,8 +57,6 @@ KINDS = [
     "exposure",
     "column",
     "relation",
-    "airflow_task",
-    "airflow_dag",
     "pipeline",
     "task",
     "consumer",
@@ -290,15 +288,46 @@ def test_pii_csv_round_trips_with_formulas_neutralised(data):
         assert "\x00" not in "".join(row)
 
 
-@PROPERTY
-@given(pii_graphs())
-def test_pii_markdown_rows_keep_their_shape(data):
-    graph, index = data
+INVENTORY_HEADER = "| Node | Column | PII types | Basis | Confidence | Severity | Masked |"
+
+
+def assert_pii_markdown_rows_keep_their_shape(graph, index):
     output = pii_inventory_markdown(graph, index)
-    table = [line for line in output.splitlines() if line.startswith("| model.")]
+    lines = output.splitlines()
+    # The inventory is the last table. Its rows are taken by their table, not by how they start:
+    # the by-type table's row for a PII type "model." starts "| model." too (LP-vy5)
+    start = lines.index(INVENTORY_HEADER) + 1
+    assert lines[start] == "|" + "---|" * 7
+    table = lines[start + 1 :]
     assert len(table) == len(index.indicators)
     for line in table:
         cells = re.split(r"(?<!\\)\|", line)[1:-1]
         assert len(cells) == 7, line
     assert "<" not in output and "\r" not in output
     assert not re.search(r"(?<!\\)\]\(", output)  # no live links
+
+
+@PROPERTY
+@given(pii_graphs())
+def test_pii_markdown_rows_keep_their_shape(data):
+    assert_pii_markdown_rows_keep_their_shape(*data)
+
+
+def test_pii_markdown_a_type_named_like_a_node_is_not_a_row():
+    """The example Hypothesis found on 14 December 2026 (LP-vy5): the export was right, the test's
+    filter counted the by-type row "| model. | 1 |" as an indicator."""
+    graph = MetadataGraph()
+    graph.add_node(Node("model.p.m0", NodeKind.MODEL, "m0"))
+    graph.add_column(Column("model.p.m0#email", "model.p.m0", "email"))
+    index = PIIIndex()
+    index.indicators["model.p.m0#email"] = PIIIndicator(
+        column="model.p.m0#email",
+        node_id="model.p.m0",
+        pii_types=("model.",),
+        basis=PIIBasis.TAG,
+        confidence=Confidence.HEURISTIC,
+        origins=(),
+    )
+    index.unknown = {"model.p.m0": "x"}
+    assert "| model. | 1 |" in pii_inventory_markdown(graph, index)
+    assert_pii_markdown_rows_keep_their_shape(graph, index)

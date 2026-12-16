@@ -7,7 +7,8 @@ One schema, two outputs:
 
 - ``extension/src/protocol.ts``: zod schemas and their TypeScript types.
 - ``packages/lsp/src/lineagepilot_lsp/protocol.py``: frozen dataclasses whose
-  ``from_json`` validates against the schema, which the module carries as data.
+  ``from_json`` validates against the schema, which the module carries as data, with the
+  definitions of each older version the server still speaks, frozen in ``protocol/v<n>/``.
 
 Only the JSON Schema keywords both outputs implement are accepted; anything else is an
 error here rather than a check one side silently skips. Standard library only.
@@ -68,6 +69,21 @@ def load() -> dict[str, Any]:
         if since not in versions or until not in versions or since > until:
             raise SchemaError(f"{method}: since and until must be protocol versions, in order")
     return schema
+
+
+def frozen(schema: dict[str, Any]) -> dict[int, dict[str, Any]]:
+    """The definitions of each older version in x-protocol-versions, from ``protocol/v<n>/``:
+    the server fits what it sends a client that negotiated one to them (LP-jsw)."""
+    found = {}
+    for version in schema["x-protocol-versions"][:-1]:
+        path = ROOT / "protocol" / f"v{version}" / SCHEMA.name
+        if not path.is_file():
+            raise SchemaError(f"protocol {version} is spoken, but {path.relative_to(ROOT)} is missing")
+        defs = json.loads(path.read_text(encoding="utf-8"))["$defs"]
+        for name, node in defs.items():
+            check_node(node, f"v{version}.{name}", defs, top=True)
+        found[version] = defs
+    return found
 
 
 def request_versions(schema: dict[str, Any], method: str) -> tuple[int, int]:
@@ -454,6 +470,10 @@ def python(schema: dict[str, Any]) -> str:
         "",
         "# The schema's definitions, as data for the validator",
         f"DEFS: dict[str, Any] = {_py_literal(defs)}",
+        "",
+        "# Each older version's definitions, frozen in protocol/v<n>/: what the server sends a client",
+        "# that negotiated one is fitted to them (lineagepilot_lsp.legacy)",
+        f"FROZEN_DEFS: dict[int, dict[str, Any]] = {_py_literal(frozen(schema))}",
         PY_RUNTIME,
     ]
     for name in ordered(defs):

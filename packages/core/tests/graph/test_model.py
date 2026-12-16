@@ -18,6 +18,7 @@ from lineagepilot_core.graph import (
     Origin,
     Unresolved,
 )
+from lineagepilot_core.graph.model import NO_ENTRIES, NO_ITEMS
 
 MANIFEST = Evidence(Origin.MANIFEST, Confidence.DECLARED, ArtifactVersion("manifest.json", "abc"))
 PARSED = Evidence(Origin.COMPILED_SQL, Confidence.INFERRED, location=Location("models/b.sql", 3, 4))
@@ -66,6 +67,75 @@ def test_edges_need_both_ends(graph):
         graph.add_edge(EdgeKind.DEPENDS_ON, "model.p.ghost", "model.p.a", MANIFEST)
     with pytest.raises(GraphError, match="model.p.a#nope is unknown"):
         graph.add_edge(EdgeKind.DERIVES, "model.p.b#id", "model.p.a#nope", PARSED)
+
+
+def test_columns_without_items_share_an_empty_that_cannot_change(graph):
+    """LP-8as: at 5,000 models, an empty list or mapping of its own for each column took 56 MB."""
+    tagged = graph.add_column(
+        Column("model.p.c#id", "model.p.c", "id", tags=["pii"], meta={"owner": "x"})
+    )
+    plain = graph.columns["model.p.a#id"]
+    assert plain.tags is NO_ITEMS and plain.test_types is NO_ITEMS
+    assert plain.meta is NO_ENTRIES and plain.stats is NO_ENTRIES
+    assert graph.columns["model.p.b#id"].tags is NO_ITEMS
+    assert tagged.tags == ["pii"] and tagged.meta == {"owner": "x"}
+    assert tagged.stats is NO_ENTRIES
+    for change in (
+        lambda: plain.tags.append("pii"),
+        lambda: plain.tags.extend(["pii"]),
+        lambda: plain.tags.__iadd__(["pii"]),
+        lambda: plain.test_types.insert(0, "unique"),
+        lambda: plain.meta.__setitem__("owner", "x"),
+        lambda: plain.meta.update(owner="x"),
+        lambda: plain.stats.setdefault("rows", 1),
+        lambda: plain.stats.__ior__({"rows": 1}),
+    ):
+        with pytest.raises(TypeError, match="shared empty"):
+            change()
+    assert NO_ITEMS == [] and NO_ENTRIES == {}
+    assert list(NO_ITEMS) == [] and dict(NO_ENTRIES) == {}
+
+
+def test_nodes_without_items_share_the_empties_but_not_properties(graph):
+    node = graph.nodes["model.p.a"]
+    assert node.tags is NO_ITEMS and node.test_types is NO_ITEMS and node.primary_key is NO_ITEMS
+    assert node.meta is NO_ENTRIES
+    node.properties["airflow"] = {"dag": "d"}  # readers fill these in as they link
+    assert graph.nodes["model.p.b"].properties == {}
+    tagged = graph.add_node(Node("model.p.t", NodeKind.MODEL, "t", tags=["pii"]))
+    assert tagged.tags == ["pii"] and tagged.meta is NO_ENTRIES
+
+
+def test_columns_share_texts_equal_to_another_columns(graph):
+    """LP-8as: at 5,000 models, columns' copies of the same name, type or description took
+    23 MB."""
+
+    def text(value: str) -> str:
+        return "".join(value)  # equal, but not the same string
+
+    first = graph.add_column(
+        Column("model.p.c#id", "model.p.c", text("id"), text("integer"), description=text("Key"))
+    )
+    second = graph.add_column(
+        Column("model.p.c#k", "model.p.c", text("k"), text("integer"), description=text("Key"))
+    )
+    assert second.data_type is first.data_type and second.description is first.description
+    assert first.name is graph.columns["model.p.a#id"].name
+    assert (second.name, second.semantic_type, second.pii_type) == ("k", None, None)
+
+
+def test_records_hold_their_ends_own_ids(graph):
+    """LP-8as: a column and an edge hold the ID strings of the records they name, not the copies
+    they were given: at 5,000 models with every reader on, the copies took 51 MB."""
+    node = "".join(["model.p.", "c"])  # equal to the node's ID, but not the same string
+    column = graph.add_column(Column("model.p.c#id", node, "id"))
+    assert column.node_id is graph.nodes["model.p.c"].id
+    upstream, downstream = "".join(["model.p.", "b"]), "".join(["model.p.c", "#id"])
+    edge = graph.add_edge(EdgeKind.DERIVES, upstream, downstream, PARSED)
+    assert edge.upstream is graph.nodes["model.p.b"].id
+    assert edge.downstream is graph.columns["model.p.c#id"].id
+    assert graph.add_edge(EdgeKind.DERIVES, "model.p.b", "model.p.c#id", GUESSED) is edge
+    assert graph.in_edges("model.p.c#id") == [edge]
 
 
 def test_the_same_edge_collects_evidence(graph):
@@ -146,6 +216,12 @@ def test_stats(graph):
         "node_kinds": {"model": 3},
         "edge_kinds": {"depends_on": 2, "derives": 1},
     }
+
+
+def test_stats_without_edge_kinds(graph):
+    stats = graph.stats(edge_kinds=False)
+    assert "edge_kinds" not in stats
+    assert stats == {k: v for k, v in graph.stats().items() if k != "edge_kinds"}
 
 
 def test_remove_edge(graph):

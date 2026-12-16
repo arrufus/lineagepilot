@@ -6,6 +6,8 @@
 //   path              no setting: Python is found on PATH
 //   python-extension  no setting: the Python extension's selected interpreter
 //   review            trusted, on fixtures/impact-shop: the Change Impact Review's acceptance scenario
+//   monorepo          trusted, on impact-shop in analytics/, its DAG files, LookML and Power BI
+//                     Project at the workspace's root (U3)
 //   coverage          trusted, plus the unit tests, against the source build (--coverage)
 //
 // LP_TEST_PYTHON must name a Python 3.10+ interpreter with nothing installed. LP_EXTENSION_DIR
@@ -35,8 +37,10 @@ for (const name of Object.keys(process.env)) {
 }
 
 // Short paths: VS Code's IPC socket lives in the user-data dir and macOS caps socket paths at
-// 103 characters (S1).
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'lp-'));
+// 103 characters (S1). CI puts it where it can keep VS Code's logs, the server's among them.
+const parent = process.env.LP_TEST_WORK ?? os.tmpdir();
+fs.mkdirSync(parent, { recursive: true });
+const work = fs.mkdtempSync(path.join(parent, 'lp-'));
 const markers = path.join(work, 'markers');
 fs.mkdirSync(markers);
 
@@ -53,9 +57,23 @@ function recorder(file, name, then = '') {
     : script(file, `#!/bin/sh\necho "$@" >> "${path.join(markers, name)}"\n${then}\n`);
 }
 
-function workspace(label, hostile = {}, fixture = 'pilot-shop') {
+// The folders a monorepo keeps beside its dbt project, which the project's readers read (U3)
+const BESIDE = ['dags', 'looker', 'powerbi'];
+
+function workspace(label, hostile = {}, fixture = 'pilot-shop', layout = undefined) {
   const dir = path.join(work, label, fixture);
-  fs.cpSync(path.join(repo, 'fixtures', fixture), dir, { recursive: true });
+  if (layout === 'monorepo') {
+    const project = path.join(dir, 'analytics');
+    fs.cpSync(path.join(repo, 'fixtures', fixture), project, { recursive: true });
+    for (const folder of BESIDE) {
+      fs.renameSync(path.join(project, folder), path.join(dir, folder));
+    }
+    // Its DbtTaskGroup names the project by where it is
+    const dag = path.join(dir, 'dags', 'daily_marts.py');
+    fs.writeFileSync(dag, fs.readFileSync(dag, 'utf8').replace(/parent\.parent(\r?\n)/, 'parent.parent / "analytics"$1'));
+  } else {
+    fs.cpSync(path.join(repo, 'fixtures', fixture), dir, { recursive: true });
+  }
   // Source files older than the manifest, so nothing is stale until a test makes it so
   const past = new Date(Date.now() - 3_600_000);
   for (const entry of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
@@ -154,10 +172,10 @@ async function withWorkspaceTrust() {
   return { useInstallation: { fromPath: shim } };
 }
 
-function config(label, { trusted, settings = {}, env = {}, files, extensions, install = vscode, fixture }) {
+function config(label, { trusted, settings = {}, env = {}, files, extensions, install = vscode, fixture, layout }) {
   // A restricted configuration: VS Code must ignore the workspace's value in Restricted Mode,
   // or nothing would be indexed. (A trusted workspace may set it, so only this one does.)
-  const ws = workspace(label, trusted ? {} : { 'lineagePilot.index.maxArtifactMB': 0.001 }, fixture);
+  const ws = workspace(label, trusted ? {} : { 'lineagePilot.index.maxArtifactMB': 0.001 }, fixture, layout);
   const ud = userData(label, {
     'security.workspace.trust.enabled': !trusted,
     'security.workspace.trust.startupPrompt': 'never',
@@ -220,6 +238,14 @@ export default defineConfig({
       env: { LP_EXPECT_SOURCE: 'setting' },
       fixture: 'impact-shop',
       files: ['out/test/review/*.test.js'],
+    }),
+    config('monorepo', {
+      trusted: true,
+      settings: withSetting,
+      env: { LP_EXPECT_SOURCE: 'setting' },
+      fixture: 'impact-shop',
+      layout: 'monorepo',
+      files: ['out/test/monorepo/*.test.js'],
     }),
     config('coverage', {
       trusted: true,

@@ -131,9 +131,15 @@ export interface ReviewChanges {
   files: ChangedFile[];
 }
 
-/** Everything that differs from the base, in the working tree as it is now. */
-export async function collectChanges(repository: GitRepository, requested?: string | null): Promise<ReviewChanges> {
-  await repository.status();
+/** Everything that differs from the base, in the working tree as it is now: `refresh` brings
+ * Git's status up to date first. Each status run fires the repository's change event, which a
+ * caller that watches it must tell from a change in the working tree (LP-l21). */
+export async function collectChanges(
+  repository: GitRepository,
+  requested?: string | null,
+  refresh: () => Promise<void> = () => repository.status(),
+): Promise<ReviewChanges> {
+  await refresh();
   const base = await resolveBase(repository, requested);
   const tracked = await repository.diffWith(base.commit);
   // git.untrackedChanges decides which group untracked files are in, and "hidden" lists them nowhere

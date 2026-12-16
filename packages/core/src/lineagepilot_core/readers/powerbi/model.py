@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from lineagepilot_core.parsers import _json
+from lineagepilot_core.readers.common.scan_file import objects
 from lineagepilot_core.readers.powerbi.tmdl import Expression, TmdlObject
 
 DATA, CALCULATED, TABLE_COLUMN, MEASURE = "column", "calculated", "calculated_table", "measure"
@@ -197,13 +198,13 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
     if isinstance(level, int) and not isinstance(level, bool):
         model.compatibility = level
     body = document["model"]
-    for raw in _records(body.get("tables")):
+    for raw in objects(body.get("tables")):
         table_name = raw.get("name")
         if not isinstance(table_name, str) or not table_name:
             continue
         table = Table(table_name, path, lines.find(table_name, 0))
         start = table.line
-        for column in _records(raw.get("columns")):
+        for column in objects(raw.get("columns")):
             column_name = column.get("name")
             if not isinstance(column_name, str) or not column_name:
                 continue
@@ -223,7 +224,7 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
                     type=_string(column.get("dataType")),
                 )
             )
-        for measure in _records(raw.get("measures")):
+        for measure in objects(raw.get("measures")):
             measure_name = measure.get("name")
             if not isinstance(measure_name, str) or not measure_name:
                 continue
@@ -237,7 +238,7 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
                     expression=_bim_expression(measure.get("expression"), line),
                 )
             )
-        for partition in _records(raw.get("partitions")):
+        for partition in objects(raw.get("partitions")):
             partition_name = partition.get("name")
             source = partition.get("source")
             if not isinstance(partition_name, str) or not isinstance(source, dict):
@@ -259,10 +260,10 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
                     },
                 )
             )
-        for hierarchy in _records(raw.get("hierarchies")):
+        for hierarchy in objects(raw.get("hierarchies")):
             if isinstance(hierarchy.get("name"), str) and hierarchy["name"]:
                 levels = table.hierarchies.setdefault(hierarchy["name"].lower(), {})
-                for level in _records(hierarchy.get("levels")):
+                for level in objects(hierarchy.get("levels")):
                     if isinstance(level.get("name"), str) and isinstance(level.get("column"), str):
                         levels[level["name"].lower()] = level["column"]
         policy = raw.get("refreshPolicy")
@@ -270,7 +271,7 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
             table.refresh = _bim_expression(policy.get("sourceExpression"), start)
         _table_columns(table)
         model.tables.append(table)
-    for raw in _records(body.get("expressions")):
+    for raw in objects(body.get("expressions")):
         expression_name = raw.get("name")
         if not isinstance(expression_name, str) or not expression_name:
             continue
@@ -314,10 +315,6 @@ def _bim_expression(value: Any, line: int) -> Expression | None:
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
         return Expression("\n".join(value), line)
     return None
-
-
-def _records(value: Any) -> list[dict[str, Any]]:
-    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
 
 
 def _string(value: Any) -> str | None:

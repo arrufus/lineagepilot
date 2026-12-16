@@ -229,6 +229,12 @@ suite('impact panel', () => {
   test('nothing downstream', () => {
     panel({ result: impactResult() });
     assert.ok(screen.getByText('Nothing downstream.'));
+    assert.equal(screen.queryByText(/on pull requests only/), null);
+  });
+
+  test('pipelines that run on pull requests only are counted (D-p)', () => {
+    panel({ result: impactResult({ pullRequestOnly: { runs: 1, mayRun: 0 } }) });
+    assert.ok(screen.getByText('1 pipeline that runs on pull requests only also runs a changed or downstream node: counted, not listed.'));
   });
 
   test("each tool's tasks and consumers apart, after dbt's own nodes (task 7.6)", () => {

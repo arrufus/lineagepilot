@@ -2,7 +2,7 @@
 
 Compared with the merge-base of `HEAD` and `main` (`abc`).
 
-**1 changed node · 1 changed column · 7 impacted (1 model, 1 exposure, 1 metric, 2 tasks (Airflow 1, Dagster 1), 2 consumers (Looker 1, Tableau 1)) · 4 unknowns**
+**1 changed node · 1 changed column · 7 impacted (1 model, 1 exposure, 1 metric, 2 tasks (Airflow 1, Dagster 1), 2 consumers (Looker 1, Tableau 1)) · 1 upstream · 4 unknowns**
 
 ### Changed
 
@@ -42,7 +42,7 @@ Compared with the merge-base of `HEAD` and `main` (`abc`).
 
 | Code location | Task | What it has to do with this | Confidence | Evidence | Owner |
 |---|---|---|---|---|---|
-| `nightly` | `load_b` | dbt run: `b` | heuristic | annotation | No owner |
+| `nightly` | `load_b` | dbt run: `b`; loads `raw_b` | heuristic | annotation | No owner |
 
 ### Consumers
 
@@ -63,6 +63,14 @@ Not analysed: no .SemanticModel folder was found.
 | Name | Reached | Confidence | Evidence | Owner |
 |---|---|---|---|---|
 | `gl` | Model level | declared | annotation | No owner |
+
+### Upstream
+
+#### Airflow (1 task in 1 DAG)
+
+| DAG | Task | What it has to do with this | Confidence | Evidence | Owner |
+|---|---|---|---|---|---|
+| `ingest` | `load_orders` | loads `raw_orders` | declared | annotation `dags/ingest.py` | `platform` |
 
 ### Owners
 

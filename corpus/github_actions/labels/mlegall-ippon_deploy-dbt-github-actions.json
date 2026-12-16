@@ -1,0 +1,502 @@
+{
+ "repo": "mlegall-ippon/deploy-dbt-github-actions",
+ "url": "https://github.com/mlegall-ippon/deploy-dbt-github-actions",
+ "sha": "4ed13c4a790e271f64166fcafe91001cc64895b9",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": "requirements.txt",
+   "requirement": "dbt-snowflake==1.5.3",
+   "installed_by": "the local composite action .github/actions/install-python, in every job that runs dbt"
+  }
+ ],
+ "dbt_projects": [
+  "."
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/cron_dev.yml",
+   "name": "scheduled_run_dev",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "55 16 1 * *"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/cron_prod.yml",
+   "name": "scheduled_run_prod",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "50 15 1 * *"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/main.yml",
+   "name": "Deploy_dbt_dev",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/pr.yml",
+   "name": "CI_PR",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/prod.yml",
+   "name": "Deploy_dbt_prod",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "prod"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/actions/get-manifest-dbt/action.yml",
+   "name": "Get manifest dbt from s3",
+   "kind": "composite action"
+  },
+  {
+   "file": ".github/actions/install-python/action.yml",
+   "name": "Install Python tooling",
+   "kind": "composite action"
+  },
+  {
+   "file": ".github/actions/publish-manifest-dbt/action.yml",
+   "name": "Publish manifest dbt to s3",
+   "kind": "composite action"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/main.yml",
+   "what": "step 3, Publish manifest to s3: the local composite action publish-manifest-dbt copies target/manifest.json to S3; no dbt"
+  },
+  {
+   "file": ".github/workflows/pr.yml",
+   "what": "job lint_dbt, step 2: sqlfluff lint --dialect snowflake, with no .sqlfluff in the repository (so not the dbt templater); no dbt command"
+  },
+  {
+   "file": ".github/workflows/pr.yml",
+   "what": "job test_ci, step 2 (get-manifest-dbt, aws s3 cp of manifest.json) and step 3 (cicd/check_manifest.sh): no dbt"
+  },
+  {
+   "file": ".github/actions/install-python/action.yml",
+   "what": "composite action: sets up Python and pip installs requirements.txt; no dbt command"
+  },
+  {
+   "file": ".github/actions/get-manifest-dbt/action.yml",
+   "what": "composite action: aws s3 cp of manifest.json; no dbt command"
+  },
+  {
+   "file": ".github/actions/publish-manifest-dbt/action.yml",
+   "what": "composite action: aws s3 cp of target/manifest.json; no dbt command"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/cron_dev.yml:scheduled_run:2",
+   "unit": "step",
+   "file": ".github/workflows/cron_dev.yml",
+   "line": 23,
+   "name": "Run dbt",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --target dev\ndbt run --target dev\ndbt test --target dev\n",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "55 16 1 * *"
+    ],
+    "filters": {}
+   },
+   "job": "scheduled_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_ENV_SECRET_GIT_TOKEN": {
+     "job": "${{ secrets.DBT_ENV_SECRET_GIT_TOKEN }}"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "${{ vars.DBT_PROFILES_DIR }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps --target dev",
+    "dbt run --target dev",
+    "dbt test --target dev"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "deploy_dbt_github_actions",
+   "models": [
+    "base_collaborators",
+    "stg_collaborators"
+   ],
+   "other_nodes": [],
+   "reason": "dbt run with no selection runs every model. base_collaborators is ephemeral (its config() block), so dbt compiles it into stg_collaborators rather than building it; it is listed because the command selects it. The project defines no tests, so dbt test tests nothing. DBT_PROFILES_DIR comes from the vars context and does not change the nodes."
+  },
+  {
+   "id": "step:.github/workflows/cron_prod.yml:scheduled_run:2",
+   "unit": "step",
+   "file": ".github/workflows/cron_prod.yml",
+   "line": 25,
+   "name": "Run dbt",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --target prod\ndbt run --target prod\ndbt test --target prod\n",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "50 15 1 * *"
+    ],
+    "filters": {}
+   },
+   "job": "scheduled_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_ENV_SECRET_GIT_TOKEN": {
+     "job": "${{ secrets.DBT_ENV_SECRET_GIT_TOKEN }}"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "${{ vars.DBT_PROFILES_DIR }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps --target prod",
+    "dbt run --target prod",
+    "dbt test --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "deploy_dbt_github_actions",
+   "models": [
+    "base_collaborators",
+    "stg_collaborators"
+   ],
+   "other_nodes": [],
+   "reason": "UNSURE: the job's checkout step has ref: prod, so the step runs the project as it is on the prod branch, not at the pinned commit; labelled from the pinned commit's files. dbt run with no selection runs every model. base_collaborators is ephemeral (its config() block), so dbt compiles it into stg_collaborators rather than building it; it is listed because the command selects it. The project defines no tests, so dbt test tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/main.yml:dev:2",
+   "unit": "step",
+   "file": ".github/workflows/main.yml",
+   "line": 25,
+   "name": "Deploy dbt dev",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps\ndbt run --target dev\ndbt compile --target dev #génère la documentation \n",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dev",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_ENV_SECRET_GIT_TOKEN": {
+     "job": "${{ secrets.DBT_ENV_SECRET_GIT_TOKEN }}"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "${{ vars.DBT_PROFILES_DIR }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps",
+    "dbt run --target dev",
+    "dbt compile --target dev"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "deploy_dbt_github_actions",
+   "models": [
+    "base_collaborators",
+    "stg_collaborators"
+   ],
+   "other_nodes": [],
+   "reason": "dbt run with no selection runs every model; deps and compile build nothing. base_collaborators is ephemeral (its config() block), so dbt compiles it into stg_collaborators rather than building it; it is listed because the command selects it."
+  },
+  {
+   "id": "step:.github/workflows/main.yml:dev:4",
+   "unit": "step",
+   "file": ".github/workflows/main.yml",
+   "line": 40,
+   "name": "Publish docs gh-pages",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "./cicd/publish_docs.sh",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dev",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_ENV_SECRET_GIT_TOKEN": {
+     "job": "${{ secrets.DBT_ENV_SECRET_GIT_TOKEN }}"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "${{ vars.DBT_PROFILES_DIR }}"
+    }
+   },
+   "scripts_followed": [
+    "cicd/publish_docs.sh"
+   ],
+   "dbt_commands": [
+    "dbt deps",
+    "dbt docs generate --target dev"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "deploy_dbt_github_actions",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step runs cicd/publish_docs.sh, which runs dbt deps and dbt docs generate from the repository root and pushes target/ to gh-pages. Neither command builds or tests a node."
+  },
+  {
+   "id": "step:.github/workflows/pr.yml:test_ci:4",
+   "unit": "step",
+   "file": ".github/workflows/pr.yml",
+   "line": 51,
+   "name": "Integration tests",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "if [ $REMOTE_MANIFEST_EXISTS = \"True\" ]; then modified=\"--select @state:modified --state ./\"; else modified=\"\"; fi\ndbt deps --target ci\ndbt seed --full-refresh --target ci\ndbt run $modified --target ci\ndbt test $modified --target ci\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "test_ci",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_ENV_SECRET_GIT_TOKEN": {
+     "job": "${{ secrets.DBT_ENV_SECRET_GIT_TOKEN }}"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "${{ vars.DBT_PROFILES_DIR }}"
+    },
+    "REMOTE_MANIFEST_EXISTS": {
+     "step": "${{ steps.check_manifest.outputs.REMOTE_MANIFEST_EXISTS }}"
+    }
+   },
+   "scripts_followed": [
+    "cicd/check_manifest.sh (step 3, sets REMOTE_MANIFEST_EXISTS)"
+   ],
+   "dbt_commands": [
+    "dbt deps --target ci",
+    "dbt seed --full-refresh --target ci",
+    "dbt run --select @state:modified --state ./ --target ci",
+    "dbt test --select @state:modified --state ./ --target ci",
+    "dbt run --target ci",
+    "dbt test --target ci"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "With a manifest.json fetched from S3 (REMOTE_MANIFEST_EXISTS, the output of check_manifest.sh), dbt run and dbt test select @state:modified against it; that manifest is outside the repository.",
+   "project_path": ".",
+   "package": "deploy_dbt_github_actions",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script sets modified to '--select @state:modified --state ./' when step 3 found ./manifest.json, which step 2's composite action copies from S3, else to nothing. dbt seed has no seeds to load (src/seeds holds only .gitkeep). Without the manifest, dbt run would run both models, base_collaborators (ephemeral) and stg_collaborators, and dbt test would test nothing."
+  },
+  {
+   "id": "step:.github/workflows/prod.yml:prod:2",
+   "unit": "step",
+   "file": ".github/workflows/prod.yml",
+   "line": 22,
+   "name": "Deploy dbt prod",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --target prod\ndbt run --target prod\ndbt compile --target prod #génère la documentation \n",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "prod"
+      ]
+     }
+    }
+   },
+   "job": "prod",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_ENV_SECRET_GIT_TOKEN": {
+     "job": "${{ secrets.DBT_ENV_SECRET_GIT_TOKEN }}"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "${{ vars.DBT_PROFILES_DIR }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps --target prod",
+    "dbt run --target prod",
+    "dbt compile --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "deploy_dbt_github_actions",
+   "models": [
+    "base_collaborators",
+    "stg_collaborators"
+   ],
+   "other_nodes": [],
+   "reason": "dbt run with no selection runs every model; deps and compile build nothing. base_collaborators is ephemeral (its config() block), so dbt compiles it into stg_collaborators rather than building it; it is listed because the command selects it."
+  }
+ ]
+}

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from lightdash_graph import CUSTOMERS, ORDERS, STG, lightdash_graph
+from lightdash_graph import CUSTOMERS, ORDERS, STG, lightdash_graph, write_manifest
 
 from lineagepilot_core.analysis import impact
 from lineagepilot_core.graph.model import (
@@ -34,6 +34,7 @@ def linked(root: Path, files: dict[str, str], graph: MetadataGraph | None = None
     for relative, text in files.items():
         write(root, relative, text)
     graph = graph or lightdash_graph()
+    write_manifest(root, graph)
     link_lightdash(graph, scan_lightdash(root, root, ["."]))
     return graph
 

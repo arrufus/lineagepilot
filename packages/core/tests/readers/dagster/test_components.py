@@ -18,6 +18,7 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.parsers import safe_yaml
+from lineagepilot_core.readers.common import evaluator
 from lineagepilot_core.readers.dagster import components
 from lineagepilot_core.readers.dagster.keys import KeyRule
 from lineagepilot_core.readers.dagster.projects import read_tables
@@ -242,6 +243,17 @@ class TestHostileFiles:
         write(repo, f"{DEFS}/dbt/defs.yaml", component(select="orders"))
         scan = read(repo)
         assert scan["definitions"] == [] and any("over" in p for p in scan["problems"])
+
+    def test_a_file_past_the_scan_s_total_is_not_read(self, repo, monkeypatch):
+        """Unread, it may hold no dbt component: a problem, as a file too large is (LP-3h5)."""
+        monkeypatch.setattr(evaluator, "MAX_TOTAL", 1)
+        write(repo, f"{DEFS}/a/defs.yaml", component(select="orders"))
+        write(repo, f"{DEFS}/b/defs.yaml", component(select="orders"))
+        scan = read(repo)
+        assert only(scan)["name"] == "a"
+        assert scan["problems"] == [
+            f"{DEFS}/b/defs.yaml was not read: the scan read over 0 MB before it"
+        ]
 
 
 class TestLinked:

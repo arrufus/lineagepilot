@@ -1,6 +1,6 @@
 """Task 2.3 end to end: the lineage/* requests on the pilot-shop fixture.
 
-Every response is validated against the shared schema, as the extension does.
+Every response is validated against the schema of protocol 3, which the extension speaks (LP-jsw).
 """
 
 from __future__ import annotations
@@ -56,9 +56,18 @@ async def test_graph_downstream(start, workspace):
         {"root": f"{J}.orders", "direction": "downstream", "depth": 3, "granularity": "model"},
     )
     nodes = {n["id"]: n for n in result["nodes"]}
-    # Three steps reach the end of the semantic layer on the marts, which a protocol 1 client
-    # does not see: it has no consumers (task 7.8)
-    assert not any(n["kind"] == "consumer" for n in result["nodes"])
+    # Three steps reach the end of the semantic layer on the marts (task 7.8)
+    consumers = {n["id"]: n["depth"] for n in result["nodes"] if n["kind"] == "consumer"}
+    assert consumers == {
+        "semantic_model.pilot_shop.orders": 1,
+        "semantic_model.pilot_shop.customers": 2,
+        "metric.pilot_shop.orders_placed": 2,
+        "metric.pilot_shop.revenue": 2,
+        "metric.pilot_shop.customers_served": 3,
+        "metric.pilot_shop.spend_per_customer": 3,
+        "saved_query.pilot_shop.revenue_by_customer_type": 3,
+    }
+    assert {n["tool"] for n in result["nodes"] if n["kind"] == "consumer"} == {"dbt_semantic"}
     assert nodes[f"{J}.orders"]["side"] == "root" and nodes[f"{J}.orders"]["depth"] == 0
     assert nodes[f"{J}.customers"]["side"] == "downstream" and nodes[f"{J}.customers"]["depth"] == 1
     assert nodes[f"{J}.orders"]["location"] == {
@@ -147,11 +156,21 @@ async def test_impact_of_a_column(start):
     client = await ready(start)
     result = await call(client, "lineage/impact", {"targets": [f"{J}.stg_orders#order_total"]})
     nodes = {n["id"]: n for n in result["nodes"]}
-    assert set(nodes) == {f"{J}.orders", f"{J}.customers"}
+    models = {i for i, n in nodes.items() if n["kind"] == "model"}
+    assert models == {f"{J}.orders", f"{J}.customers"}
     assert nodes[f"{J}.orders"]["columns"] == [f"{J}.orders#order_total"]
     assert nodes[f"{J}.customers"]["columns"] == [f"{J}.customers#lifetime_spend"]
     assert nodes[f"{J}.customers"]["granularity"] == "column"
-    assert result["counts"] == {"model": 2} and result["columnLineage"] == "done"
+    # The semantic layer on them, column by column where it reads the columns (task 7.8): the
+    # count of orders reads none of them, and what is built on other metrics uses them whole
+    assert {i: n["granularity"] for i, n in nodes.items() if n["kind"] == "consumer"} == {
+        "semantic_model.pilot_shop.orders": "column",
+        "semantic_model.pilot_shop.customers": "column",
+        "metric.pilot_shop.revenue": "column",
+        "metric.pilot_shop.spend_per_customer": "model",
+        "saved_query.pilot_shop.revenue_by_customer_type": "model",
+    }
+    assert result["counts"] == {"consumer": 5, "model": 2} and result["columnLineage"] == "done"
 
 
 async def test_impact_of_a_model_with_depth(start):
@@ -251,7 +270,13 @@ async def test_nodes_for_file(start, workspace):
         return sorted(n["id"] for n in result["nodes"])
 
     assert await ids(workspace / "models" / "marts" / "orders.sql") == [f"{J}.orders"]
-    assert await ids(workspace / "models" / "marts" / "orders.yml") == [f"{J}.orders"]
+    # The properties file defines the semantic layer on the mart too (task 7.8)
+    assert await ids(workspace / "models" / "marts" / "orders.yml") == [
+        "metric.pilot_shop.orders_placed",
+        "metric.pilot_shop.revenue",
+        f"{J}.orders",
+        "semantic_model.pilot_shop.orders",
+    ]
     assert len(await ids(workspace / "models" / "staging" / "__sources.yml")) == 5
     assert await ids(workspace / "README.md") == []
     assert await ids(workspace.parent / "elsewhere.sql") == []

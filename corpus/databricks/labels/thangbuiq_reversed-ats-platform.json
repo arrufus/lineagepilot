@@ -1,0 +1,470 @@
+{
+  "repo": "thangbuiq/reversed-ats-platform",
+  "url": "https://github.com/thangbuiq/reversed-ats-platform",
+  "sha": "47e9c1da8f1e031f71cc4cbb2e60254026eb4b85",
+  "license": "Apache-2.0",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-core==1.11.5 and dbt-databricks==1.11.5 (the dbt job's serverless environment)"
+  },
+  "dbt_projects": [
+    "rats-dbt-transformer"
+  ],
+  "targets": {
+    "rats-dbt-transformer/databricks.yml": {
+      "bundle_name": "rats-dbt-transformer",
+      "include": [
+        "deploy/databricks/resources/*.yml"
+      ],
+      "targets": {
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "prod",
+      "why": "the only target",
+      "variables_that_matter": {
+        "dbt_select": {
+          "value": "+linkedin_jobs",
+          "from": "default"
+        },
+        "dbt_catalog": {
+          "value": "workspace",
+          "from": "default"
+        },
+        "dbt_schema": {
+          "value": "analytical_layer",
+          "from": "default"
+        }
+      },
+      "notes": "One target, prod (mode: production): the CLI picks it. dbt_select +linkedin_jobs, dbt_catalog workspace and dbt_schema analytical_layer come from the variables' defaults."
+    },
+    "rats-kafka-consumer/databricks.yml": {
+      "bundle_name": "rats-kafka-consumer",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "prod",
+      "why": "the only target",
+      "variables_that_matter": {
+        "datacontract_kafka_topic": {
+          "value": "rats.jobs.listing.v1",
+          "from": "default"
+        },
+        "checkpoint_base_path": {
+          "value": "/Volumes/workspace/bronze_layer/spark_streaming_checkpoints",
+          "from": "default"
+        }
+      },
+      "notes": "One target, prod: the CLI picks it. The Kafka and schema-registry credentials have no default and must be given at deploy time; none names a table. The topic defaults to rats.jobs.listing.v1."
+    },
+    "rats-vectordb-materializer/databricks.yml": {
+      "bundle_name": "rats-vectordb-materializer",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "prod",
+      "why": "the only target",
+      "variables_that_matter": {
+        "databricks_table": {
+          "value": "analytical_layer.linkedin_jobs",
+          "from": "default"
+        }
+      },
+      "notes": "One target, prod: the CLI picks it. databricks_table defaults to analytical_layer.linkedin_jobs (the task passes that literal)."
+    },
+    "rats-kafka-producer/databricks.yml": {
+      "bundle_name": "rats-kafka-producer",
+      "include": [
+        "resources/*.yml",
+        "targets.yml"
+      ],
+      "targets": {},
+      "chosen_without_t": "default",
+      "why": "no targets: the CLI defines a target named default",
+      "variables_that_matter": {
+        "job_location": {
+          "value": "Ho Chi Minh City, Vietnam",
+          "from": "default"
+        },
+        "results_wanted": {
+          "value": "50",
+          "from": "default"
+        },
+        "hours_old": {
+          "value": "24",
+          "from": "default"
+        },
+        "site_names": {
+          "value": "linkedin",
+          "from": "default"
+        },
+        "search_terms": {
+          "value": "[\"Data Engineer\", \"Data Analyst\", \"Data Scientist\", \"AI Engineer\", \"Software Engineer\", \"DevOps Engineer\"]",
+          "from": "default"
+        },
+        "linkedin_fetch_description": {
+          "value": "true",
+          "from": "default"
+        },
+        "log_level": {
+          "value": "INFO",
+          "from": "default"
+        },
+        "datacontract_kafka_bootstrap_servers": {
+          "value": null,
+          "from": "unset"
+        },
+        "datacontract_kafka_sasl_username": {
+          "value": null,
+          "from": "unset"
+        },
+        "datacontract_kafka_sasl_password": {
+          "value": null,
+          "from": "unset"
+        },
+        "datacontract_kafka_topic": {
+          "value": "rats.jobs.listing.v1",
+          "from": "default"
+        },
+        "confluent_schema_registry_url": {
+          "value": null,
+          "from": "unset"
+        },
+        "confluent_schema_registry_api_key": {
+          "value": null,
+          "from": "unset"
+        },
+        "confluent_schema_registry_api_secret": {
+          "value": null,
+          "from": "unset"
+        },
+        "confluent_kafka_client_id": {
+          "value": "rats-kafka-producer-databricks",
+          "from": "default"
+        },
+        "daily_quartz_cron": {
+          "value": "0 0 2,8,14 * * ?",
+          "from": "default"
+        },
+        "schedule_timezone": {
+          "value": "UTC",
+          "from": "default"
+        },
+        "schedule_pause_status": {
+          "value": "UNPAUSED",
+          "from": "default"
+        }
+      },
+      "notes": "include names targets.yml, which is not in the repository (rats-kafka-producer/.gitignore lists it). An include entry without glob characters that matches no file is an error, so the CLI cannot load this bundle from the repository's files alone; with no targets in the committed files it would define one named default. Its only task publishes scraped postings to Kafka."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "rats-kafka-producer/resources/rats_kafka_producer.job.yml",
+      "what": "job_task:rats_kafka_producer_daily.produce_linkedin_jobs (python_wheel_task): scrapes job postings and publishes them to Kafka, upstream of the bronze table the consumer writes; its bundle cannot be loaded without the uncommitted targets.yml"
+    },
+    {
+      "file": ".github/workflows",
+      "what": "GitHub Actions workflows (deploy, daily pipeline, smoke tests); not bundle units"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:rats_kafka_consumer_confluent_to_delta.consume_confluent_to_delta",
+      "unit": "job_task",
+      "bundle": "rats-kafka-consumer/databricks.yml",
+      "file": "rats-kafka-consumer/resources/rats_kafka_consumer.job.yml",
+      "line": 13,
+      "job": "rats_kafka_consumer_confluent_to_delta",
+      "task_key": "consume_confluent_to_delta",
+      "task_type": "python_wheel_task",
+      "task_as_written": {
+        "package_name": "databricks_confluent_streaming",
+        "entry_point": "databricks-confluent-streaming",
+        "parameters": [
+          "--job_name",
+          "confluent_to_delta",
+          "--datacontract_kafka_bootstrap_servers",
+          "${var.datacontract_kafka_bootstrap_servers}",
+          "--datacontract_kafka_sasl_username",
+          "${var.datacontract_kafka_sasl_username}",
+          "--datacontract_kafka_sasl_password",
+          "${var.datacontract_kafka_sasl_password}",
+          "--datacontract_kafka_sasl_mechanism",
+          "${var.datacontract_kafka_sasl_mechanism}",
+          "--datacontract_kafka_topic",
+          "${var.datacontract_kafka_topic}",
+          "--confluent_schema_registry_url",
+          "${var.confluent_schema_registry_url}",
+          "--confluent_schema_registry_api_key",
+          "${var.confluent_schema_registry_api_key}",
+          "--confluent_schema_registry_api_secret",
+          "${var.confluent_schema_registry_api_secret}",
+          "--checkpoint_base_path",
+          "${var.checkpoint_base_path}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "${var.daily_quartz_cron}",
+          "timezone_id": "${var.schedule_timezone}",
+          "pause_status": "${var.schedule_pause_status}"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "package_name": "databricks_confluent_streaming",
+        "entry_point": "databricks-confluent-streaming",
+        "parameters": [
+          "--job_name",
+          "confluent_to_delta",
+          "--datacontract_kafka_bootstrap_servers",
+          "${var.datacontract_kafka_bootstrap_servers}",
+          "--datacontract_kafka_sasl_username",
+          "${var.datacontract_kafka_sasl_username}",
+          "--datacontract_kafka_sasl_password",
+          "${var.datacontract_kafka_sasl_password}",
+          "--datacontract_kafka_sasl_mechanism",
+          "PLAIN",
+          "--datacontract_kafka_topic",
+          "rats.jobs.listing.v1",
+          "--confluent_schema_registry_url",
+          "${var.confluent_schema_registry_url}",
+          "--confluent_schema_registry_api_key",
+          "${var.confluent_schema_registry_api_key}",
+          "--confluent_schema_registry_api_secret",
+          "${var.confluent_schema_registry_api_secret}",
+          "--checkpoint_base_path",
+          "/Volumes/workspace/bronze_layer/spark_streaming_checkpoints"
+        ]
+      },
+      "project_path": "rats-dbt-transformer",
+      "package": "rats_dbt_transformer",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "linkedin.rats_jobs_listing_v1"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: entry point databricks-confluent-streaming runs jobs/confluent_to_delta/job.py, which streams the topic (${var.datacontract_kafka_topic} = rats.jobs.listing.v1) into .table(f'bronze_layer.{table_name}'), table_name = topic_to_table_name(topic) = rats_jobs_listing_v1. Source linkedin.rats_jobs_listing_v1 has database env_var('DATABRICKS_CATALOG', 'workspace') and schema env_var('DBT_LINKEDIN_SOURCE_SCHEMA', 'bronze_layer'); the dbt job sets neither variable, so it is workspace.bronze_layer.rats_jobs_listing_v1. The name has two parts, so its catalog is the session's default catalog, which the files do not set; the dbt side uses catalog workspace (the bundle's dbt_catalog default, and the source's DATABRICKS_CATALOG default), the streaming checkpoints default to /Volumes/workspace/..., and a Free Edition workspace's default catalog is workspace, so the label takes it to be workspace."
+    },
+    {
+      "id": "job_task:dbt_transform_schedule.dbt_build",
+      "unit": "job_task",
+      "bundle": "rats-dbt-transformer/databricks.yml",
+      "file": "rats-dbt-transformer/deploy/databricks/resources/jobs.yml",
+      "line": 17,
+      "job": "dbt_transform_schedule",
+      "task_key": "dbt_build",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "${workspace.file_path}/deploy/databricks/scripts/run_dbt.py",
+        "parameters": [
+          "--project-dir",
+          "${workspace.file_path}",
+          "--profiles-dir",
+          "/tmp/dbt_profiles",
+          "--catalog",
+          "${var.dbt_catalog}",
+          "--schema",
+          "${var.dbt_schema}",
+          "--host",
+          "${var.dbt_host}",
+          "--http-path",
+          "${var.dbt_http_path}",
+          "--token",
+          "${var.dbt_token}",
+          "--select",
+          "${var.dbt_select}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt build --select +linkedin_jobs"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "${var.quartz_cron_expression}",
+          "timezone_id": "${var.timezone_id}",
+          "pause_status": "${var.pause_status}"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "python_file": "${workspace.file_path}/deploy/databricks/scripts/run_dbt.py",
+        "parameters": [
+          "--project-dir",
+          "${workspace.file_path}",
+          "--profiles-dir",
+          "/tmp/dbt_profiles",
+          "--catalog",
+          "workspace",
+          "--schema",
+          "analytical_layer",
+          "--host",
+          "https://dbc-<workspace>.cloud.databricks.com",
+          "--http-path",
+          "/sql/1.0/warehouses/<warehouse-id>",
+          "--token",
+          "{{secrets/<scope>/<key>}}",
+          "--select",
+          "+linkedin_jobs"
+        ]
+      },
+      "project_path": "rats-dbt-transformer",
+      "package": "rats_dbt_transformer",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "linkedin_jobs",
+          "stg_linkedin__jobs_posting"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task whose script, deploy/databricks/scripts/run_dbt.py, writes a profile from its parameters and runs 'dbt deps' then 'dbt build --select <--select>' in --project-dir ${workspace.file_path} (the bundle root, rats-dbt-transformer). --select is ${var.dbt_select} = +linkedin_jobs: linkedin_jobs and its ancestors. int_linkedin__jobs_posting is ephemeral, so it is left out; the source's tests run too."
+    },
+    {
+      "id": "job_task:rats_vectordb_materializer.materialize_to_qdrant",
+      "unit": "job_task",
+      "bundle": "rats-vectordb-materializer/databricks.yml",
+      "file": "rats-vectordb-materializer/resources/rats_vectordb_materializer.job.yml",
+      "line": 13,
+      "job": "rats_vectordb_materializer",
+      "task_key": "materialize_to_qdrant",
+      "task_type": "python_wheel_task",
+      "task_as_written": {
+        "package_name": "rats_vectordb_materializer",
+        "entry_point": "rats-vectordb-materializer",
+        "parameters": [
+          "--job_name",
+          "materialize_to_qdrant",
+          "--qdrant_url",
+          "${var.qdrant_url}",
+          "--qdrant_api_key",
+          "${var.qdrant_api_key}",
+          "--databricks_table",
+          "${var.databricks_table}",
+          "--batch_size",
+          "${var.batch_size}",
+          "--recreate_collection",
+          "${var.recreate_collection}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "${var.daily_quartz_cron}",
+          "timezone_id": "${var.schedule_timezone}",
+          "pause_status": "${var.schedule_pause_status}"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "package_name": "rats_vectordb_materializer",
+        "entry_point": "rats-vectordb-materializer",
+        "parameters": [
+          "--job_name",
+          "materialize_to_qdrant",
+          "--qdrant_url",
+          "${var.qdrant_url}",
+          "--qdrant_api_key",
+          "${var.qdrant_api_key}",
+          "--databricks_table",
+          "analytical_layer.linkedin_jobs",
+          "--batch_size",
+          "128",
+          "--recreate_collection",
+          "true"
+        ]
+      },
+      "project_path": "rats-dbt-transformer",
+      "package": "rats_dbt_transformer",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [
+          "linkedin_jobs"
+        ],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: entry point rats-vectordb-materializer runs jobs/materialize_to_qdrant.py, which SELECTs from params_databricks_table, the --databricks_table parameter analytical_layer.linkedin_jobs, and upserts embeddings into Qdrant. linkedin_jobs builds in workspace.analytical_layer (the dbt job's catalog and schema; the project's generate_schema_name always gives target.schema). The name has two parts, so its catalog is the session's default catalog, which the files do not set; the dbt side uses catalog workspace (the bundle's dbt_catalog default, and the source's DATABRICKS_CATALOG default), the streaming checkpoints default to /Volumes/workspace/..., and a Free Edition workspace's default catalog is workspace, so the label takes it to be workspace."
+    }
+  ]
+}

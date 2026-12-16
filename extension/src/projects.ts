@@ -54,3 +54,25 @@ export function projectOf<T extends { root: string }>(
     .filter((project) => isInside(file, project.root, platform))
     .sort((a, b) => b.root.length - a.root.length)[0];
 }
+
+/** The projects that may have read a file: the one it is in, or, for a file in no project, each
+ * project of the workspace folder it is in, the nearest first. A reader reads files beside its
+ * project, such as DAG files at the repository's root, and the graph has them (U3). */
+export function projectsFor<T extends Project>(file: string, projects: T[], platform: NodeJS.Platform): T[] {
+  const inside = projectOf(file, projects, platform);
+  if (inside) {
+    return [inside];
+  }
+  const p = platform === 'win32' ? path.win32 : path.posix;
+  const fold = (s: string) => p.resolve(platform === 'linux' ? s : s.toLowerCase());
+  // How deep the folder that holds both the project and the file is
+  const shared = (root: string) => {
+    const up = p.relative(fold(root), fold(file)).split(p.sep).filter((part) => part === '..').length;
+    return fold(root).split(p.sep).filter(Boolean).length - up;
+  };
+  return projects
+    .filter((project) => isInside(file, project.folder, platform))
+    .map((project) => ({ project, depth: shared(project.root) }))
+    .sort((a, b) => b.depth - a.depth || a.project.root.localeCompare(b.project.root))
+    .map(({ project }) => project);
+}

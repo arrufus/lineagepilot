@@ -4,7 +4,12 @@ Modelled on dbt-core's ``graph/selector_methods.py``, ``selector_spec.py`` and `
 (read as the reference). Supported:
 
 - methods: ``fqn`` (default), ``path``, ``file``, ``tag``, ``config.<key>``, ``resource_type``,
-  ``source``, ``package``, ``selector`` (YAML selectors stored in the manifest);
+  ``source``, ``package``, ``selector`` (YAML selectors stored in the manifest), and ``group``,
+  ``access`` and ``version`` (task 10.3, S2), which a stand-in manifest does not read but for
+  versions;
+- ``state:modified``, the usual selection in CI: what differs from the manifest ``--state`` names.
+  It is the nodes that changed, when the caller knows them, as a review does. Otherwise the
+  selection is unknown, and says that it is what changed (``Selection.state``);
 - graph operators ``+``, ``n+``, ``+n``, ``@``;
 - union (space), intersection (comma), ``--exclude``;
 - YAML selector definitions with ``union``/``intersection``/``exclude`` and graph keys.
@@ -42,6 +47,10 @@ SUPPORTED_METHODS = {
     "source",
     "package",
     "selector",
+    "group",
+    "access",
+    "version",
+    "state",
 }
 KNOWN_DBT_METHODS = SUPPORTED_METHODS | {
     "group",
@@ -80,6 +89,12 @@ NODE_TYPES = {
     "function",
 }
 NON_SOURCE_TYPES_EXCLUDED = {"source"}
+# dbt-core 1.12's groupable_nodes: the manifest's nodes and its metrics, not sources, exposures,
+# semantic models, saved queries or unit tests
+UNGROUPABLE = {"source", "exposure", "semantic_model", "saved_query", "unit_test"}
+VERSION_SELECTORS = ("latest", "prerelease", "old", "none")
+# A stand-in manifest is read from the project's files without dbt, and has no groups or access
+NOT_IN_STANDIN = {"group": "groups", "access": "access levels"}
 WILDCARDS = ("*", "?", "[", "]")
 # A selector comes from a workspace file and becomes a regular expression
 MAX_SELECTOR = 1000
@@ -90,15 +105,36 @@ class UnsupportedSelector(Exception):
     """The selector uses syntax or a method this engine does not implement."""
 
 
+class NeedsChanges(UnsupportedSelector):
+    """``state:modified`` was asked for with no changes to answer it."""
+
+
+@dataclass
+class Changes:
+    """What ``state:modified`` selects: the IDs of the nodes that changed, or None when they are
+    not known. ``asked`` collects the specs that needed them."""
+
+    ids: frozenset[str] | None = None
+    asked: list[str] = field(default_factory=list)
+
+
 @dataclass
 class Selection:
     ids: set[str] | None
     reason: str | None = None
     notes: list[str] = field(default_factory=list)
+    # Unknown only because it selects what changed (state:modified), which the caller did not give
+    state: bool = False
 
     @property
     def unknown(self) -> bool:
         return self.ids is None
+
+    @property
+    def why(self) -> str:
+        """Why it is unknown, as a link's reason says it. ``state:modified`` is supported, and
+        needs what changed, which a scan does not have."""
+        return (self.reason or "") if self.state else f"selector not supported: {self.reason}"
 
 
 @dataclass
@@ -404,7 +440,53 @@ class SelectorEngine:
             return out
         if c.method == "selector":
             return self.select_yaml_selector(v)
+        if c.method == "group":
+            self._not_in_standin(c)
+            return {
+                n.unique_id
+                for n in self._all()
+                if n.resource_type not in UNGROUPABLE
+                and isinstance(n.config.get("group"), str)
+                and n.config["group"]
+                and fnmatchcase(n.config["group"], v)
+            }
+        if c.method == "access":
+            self._not_in_standin(c)
+            return {
+                n.unique_id for n in self._all() if n.resource_type == "model" and n.access == v
+            }
+        if c.method == "version":
+            if v not in VERSION_SELECTORS:
+                raise UnsupportedSelector(
+                    f"invalid version selector {v!r}: dbt takes latest, prerelease, old or none"
+                )
+            return {
+                n.unique_id for n in self._all() if n.resource_type == "model" and _version_is(n, v)
+            }
         raise UnsupportedSelector(f"method {c.method!r} not supported")  # pragma: no cover
+
+    def _not_in_standin(self, c: Criteria) -> None:
+        if self.m.approximate:
+            raise UnsupportedSelector(
+                f"{c.method}: selects by {NOT_IN_STANDIN[c.method]}, which a stand-in manifest, "
+                f"read from the project's files without dbt, does not have ({c.raw!r})"
+            )
+
+    @staticmethod
+    def _changed(c: Criteria, changes: Changes | None, nodes: dict[str, Node]) -> set[str]:
+        """``state:modified``: dbt compares the project with the manifest ``--state`` names. What
+        differs is what changed, so the caller says what that is, as a review knows it."""
+        if c.value != "modified":
+            raise UnsupportedSelector(
+                f"state:{c.value} needs dbt's own comparison with the manifest --state names; "
+                f"only state:modified is read, as what changed ({c.raw!r})"
+            )
+        if changes is None:
+            raise NeedsChanges(_needs_changes([c.raw]))
+        if changes.ids is None:
+            changes.asked.append(c.raw)
+            return set()
+        return {uid for uid in changes.ids if uid in nodes}
 
     @staticmethod
     def _config_match(value: Any, sel: str, args: list[str]) -> bool:
@@ -443,8 +525,11 @@ class SelectorEngine:
             i += 1
         return found
 
-    def criteria(self, c: Criteria) -> set[str]:
-        base = self._method(c)
+    def criteria(self, c: Criteria, changes: Changes | None = None) -> set[str]:
+        if c.method == "state":
+            base = self._changed(c, changes, self.m.nodes)
+        else:
+            base = self._method(c)
         extra: set[str] = set()
         if c.childrens_parents:
             anc_for = self._children(base) | base
@@ -456,14 +541,14 @@ class SelectorEngine:
         return base | extra
 
     # --- CLI-style expressions ---------------------------------------------------------------
-    def union(self, components: list[str]) -> set[str]:
+    def union(self, components: list[str], changes: Changes | None = None) -> set[str]:
         out: set[str] = set()
         for raw in (part for comp in components for part in comp.split(" ")):
             if not raw:
                 continue
             inter: set[str] | None = None
             for piece in raw.split(","):
-                ids = self.criteria(parse_spec(piece))
+                ids = self.criteria(parse_spec(piece), changes)
                 inter = ids if inter is None else inter & ids
             out |= inter or set()
         return out
@@ -473,7 +558,9 @@ class SelectorEngine:
         return set(self.m.nodes)
 
     # --- YAML selectors ----------------------------------------------------------------------
-    def select_yaml_selector(self, name: str, _depth: int = 0) -> set[str]:
+    def select_yaml_selector(
+        self, name: str, _depth: int = 0, changes: Changes | None = None
+    ) -> set[str]:
         if _depth > 20:
             raise UnsupportedSelector("selector recursion too deep")
         entry = self.m.selectors.get(name)
@@ -482,11 +569,11 @@ class SelectorEngine:
         definition = entry.get("definition") if isinstance(entry, dict) else None
         if definition is None:
             raise UnsupportedSelector(f"YAML selector {name!r} has no definition")
-        return self._definition(definition, _depth + 1)
+        return self._definition(definition, _depth + 1, changes)
 
-    def _definition(self, d: Any, depth: int) -> set[str]:
+    def _definition(self, d: Any, depth: int, changes: Changes | None = None) -> set[str]:
         if isinstance(d, str):
-            return self.criteria(parse_spec(d))
+            return self.criteria(parse_spec(d), changes)
         if not isinstance(d, dict):
             raise UnsupportedSelector(f"unsupported selector definition {d!r}")
         if "union" in d or "intersection" in d:
@@ -498,9 +585,9 @@ class SelectorEngine:
             exclude: set[str] | None = None
             for item in items:
                 if isinstance(item, dict) and "exclude" in item:
-                    exclude = self._exclusions(item["exclude"], depth)
+                    exclude = self._exclusions(item["exclude"], depth, changes)
                 else:
-                    include.append(self._definition(item, depth))
+                    include.append(self._definition(item, depth, changes))
             if key == "union":
                 result = set().union(*include) if include else set()
             else:
@@ -528,7 +615,7 @@ class SelectorEngine:
         if unknown_keys:
             raise UnsupportedSelector(f"unsupported selector keys {sorted(unknown_keys)}")
         if method == "selector":
-            base = self.select_yaml_selector(value, depth)
+            base = self.select_yaml_selector(value, depth, changes)
         else:
             parts = method.split(".")
             if parts[0] not in KNOWN_DBT_METHODS:
@@ -552,18 +639,47 @@ class SelectorEngine:
                 if d.get("children_depth") is not None
                 else None,
             )
-            base = self.criteria(c)
+            base = self.criteria(c, changes)
         if "exclude" in d:
-            base = base - self._exclusions(d["exclude"], depth)
+            base = base - self._exclusions(d["exclude"], depth, changes)
         return base
 
-    def _exclusions(self, items: Any, depth: int) -> set[str]:
+    def _exclusions(self, items: Any, depth: int, changes: Changes | None = None) -> set[str]:
         if not isinstance(items, list):
             raise UnsupportedSelector("exclude must be a list")
         out: set[str] = set()
         for item in items:
-            out |= self._definition(item, depth)
+            out |= self._definition(item, depth, changes)
         return out
+
+
+def _needs_changes(asked: list[str]) -> str:
+    return (
+        f"{', '.join(dict.fromkeys(asked))} selects what differs from the manifest --state names: "
+        "the nodes a change touches, so they are known for a given change only"
+    )
+
+
+def _version_order(a: Any, b: Any) -> int:
+    """dbt's ``UnparsedVersion`` order: as numbers where both are numbers, else as text."""
+    try:
+        x: Any = float(a)
+        y: Any = float(b)
+    except (TypeError, ValueError):
+        x, y = str(a), str(b)
+    return (x > y) - (x < y)
+
+
+def _version_is(node: Node, which: str) -> bool:
+    """dbt-core 1.12's ``VersionSelectorMethod``, for one model."""
+    if which == "latest":
+        return node.version is not None and node.version == node.latest_version
+    if which == "none":
+        return node.version is None
+    if not (node.version and node.latest_version):
+        return False
+    order = _version_order(node.version, node.latest_version)
+    return order > 0 if which == "prerelease" else order < 0
 
 
 def select(
@@ -573,22 +689,29 @@ def select(
     selector: str | None = None,
     resource_types: Iterable[str] | None = ("model",),
     include_external: bool = False,
+    changed: Iterable[str] | None = None,
 ) -> Selection:
-    """Evaluate a dbt selection. Returns ``Selection(ids=None, reason=...)`` when unsupported."""
+    """Evaluate a dbt selection. Returns ``Selection(ids=None, reason=...)`` when unsupported.
+
+    ``changed`` is the IDs of the nodes a change touches, which ``state:modified`` selects. Without
+    it, a selection that needs them is unknown, with ``state`` set."""
     eng = manifest.selector_engine(SelectorEngine)
     notes: list[str] = []
+    changes = Changes(frozenset(changed) if changed is not None else None)
     try:
         if selector:
             # dbt: a YAML selector replaces --select/--exclude entirely
             if select or exclude:
                 notes.append("--selector given: --select/--exclude are ignored, as dbt does")
-            included = eng.select_yaml_selector(selector)
+            included = eng.select_yaml_selector(selector, changes=changes)
         else:
-            included = eng.union(list(select)) if select else eng.everything()
+            included = eng.union(list(select), changes) if select else eng.everything()
             if exclude:
-                included -= eng.union(list(exclude))
+                included -= eng.union(list(exclude), changes)
     except UnsupportedSelector as exc:
         return Selection(ids=None, reason=str(exc))
+    if changes.asked:
+        return Selection(ids=None, reason=_needs_changes(changes.asked), notes=notes, state=True)
     types = set(resource_types) if resource_types else None
     out = set()
     for uid in included:

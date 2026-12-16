@@ -1,0 +1,1819 @@
+{
+  "repo": "kiranskmr/workflows_automation",
+  "url": "https://github.com/kiranskmr/workflows_automation",
+  "sha": "8c114ca0f76441ee66f4bdfa71776269bbd485e4",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": "channel CURRENT",
+    "dbt": "dbt-databricks>=1.0.0,<2.0.0 (the dbt task's library); packages dbt_utils 1.1.1 and spark_utils 0.3.0"
+  },
+  "dbt_projects": [
+    "."
+  ],
+  "targets": {
+    "databricks.yml": {
+      "bundle_name": "workflow_automation",
+      "include": [
+        "dab_resources/*.yml",
+        "resources/__generated__/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": {
+            "dbt_catalog": "dev",
+            "dlt_catalog": "dev",
+            "dlt_schema": "dlt",
+            "dbt_schema": "dbt"
+          },
+          "overrides_resources": [
+            "jobs"
+          ],
+          "presets": null
+        },
+        "test": {
+          "default": null,
+          "mode": "development",
+          "variables": {
+            "dbt_catalog": "test",
+            "dlt_catalog": "test",
+            "dlt_schema": "dlt",
+            "dbt_schema": "dbt"
+          },
+          "overrides_resources": [
+            "jobs"
+          ],
+          "presets": null
+        },
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": {
+            "dbt_catalog": "prod",
+            "dlt_catalog": "prod",
+            "dlt_schema": "dlt",
+            "dbt_schema": "dbt",
+            "experiment_name": "/Shared/${bundle.target}-mlops-experiment"
+          },
+          "overrides_resources": [
+            "jobs"
+          ],
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "dbt_catalog": {
+          "value": "dev",
+          "from": "target"
+        },
+        "dlt_catalog": {
+          "value": "dev",
+          "from": "target"
+        },
+        "dbt_schema": {
+          "value": "dbt",
+          "from": "target"
+        },
+        "dlt_schema": {
+          "value": "dlt",
+          "from": "target"
+        },
+        "warehouse_id": {
+          "value": null,
+          "from": "unset"
+        },
+        "git_url": {
+          "value": null,
+          "from": "unset"
+        }
+      },
+      "notes": "Three targets: dev (default: true, mode development), test (development) and prod (production). With no -t the CLI picks dev. dbt_catalog and dlt_catalog are dev, test or prod by target; dbt_schema dbt and dlt_schema dlt in all. git_url and warehouse_id have no default and must be given (--var or BUNDLE_VAR_). The dev and test targets set dbt_dss_job's git branch to main, prod to release. The include resources/__generated__/*.yml is a glob that matches no committed file."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "databricks.yml (experimental.scripts.preinit) and src/jobs",
+      "what": "resources/__generated__/*.yml is written at deploy time by generate-resources.sh (python -m databricks.bundles.build over src/jobs): PyDABs jobs 'Detect Anomalies', 'Task Values' and one notebook job per databricks_notebooks/*.ipynb. Not committed; their tasks print or call a web API and touch no table"
+    },
+    {
+      "file": "terraform/",
+      "what": "Terraform modules defining a dbt job, a DLT pipeline, ML jobs and a wheel job: not bundle units"
+    },
+    {
+      "file": ".github/workflows, .azure, Jenkinsfile, buildspec.yml",
+      "what": "CI and CD definitions that validate and deploy the bundle: not bundle units"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:dbt_dss_job.Set-up-UC-Catalog-and-Schema",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 13,
+      "job": "dbt_dss_job",
+      "task_key": "Set-up-UC-Catalog-and-Schema",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "base_parameters": {
+          "dbt_catalog": "${var.dbt_catalog}",
+          "dbt_schema": "${var.dbt_schema}",
+          "dlt_catalog": "${var.dlt_catalog}",
+          "dlt_schema": "${var.dlt_schema}",
+          "volume_schema": "${var.volume_schema}",
+          "pii_volume_schema": "${var.pii_volume_schema}"
+        },
+        "notebook_path": "${var.initial_job}",
+        "source": "GIT"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "${var.git_url}",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "base_parameters": {
+          "dbt_catalog": "dev",
+          "dbt_schema": "dbt",
+          "dlt_catalog": "dev",
+          "dlt_schema": "dlt",
+          "volume_schema": "wine",
+          "pii_volume_schema": "pii"
+        },
+        "notebook_path": "databricks_notebooks/Initial_Setup",
+        "source": "GIT"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: source GIT takes the files from the job's git_source, whose git_url is ${var.git_url}; that variable has no default and the CI passes vars.git_url, which the files do not give, but Azuredevops.md says it is this repository (https://github.com/kiranskmr/workflows_automation), and under dev the branch is main, the pinned commit's branch. The notebook databricks_notebooks/Initial_Setup creates catalogs dev and schemas dev.dbt, dev.dlt and dev.wine; it creates no table. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:dbt_dss_job.DBT-Ingest-customer-data-and-transformation",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 27,
+      "job": "dbt_dss_job",
+      "task_key": "DBT-Ingest-customer-data-and-transformation",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "",
+        "commands": [
+          "dbt deps",
+          "dbt build"
+        ],
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.dbt_catalog}",
+        "schema": "${var.dbt_schema}"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt build"
+      ],
+      "commands_derived": null,
+      "project_directory": "",
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "Set-up-UC-Catalog-and-Schema"
+      ],
+      "run_if": "ALL_SUCCESS",
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "${var.git_url}",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "",
+        "commands": [
+          "dbt deps",
+          "dbt build"
+        ],
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "dev",
+        "schema": "dbt"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "customers",
+          "dim_customer",
+          "dim_part",
+          "dim_part_supplier_xrf",
+          "dim_supplier",
+          "fct_orders",
+          "fct_orders_items",
+          "nations",
+          "orders",
+          "orders_items",
+          "parts",
+          "parts_suppliers",
+          "regions",
+          "rpt_minimum_cost_suppliers",
+          "rpt_pricing_summary",
+          "suppliers"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: source GIT takes the files from the job's git_source, whose git_url is ${var.git_url}; that variable has no default and the CI passes vars.git_url, which the files do not give, but Azuredevops.md says it is this repository (https://github.com/kiranskmr/workflows_automation), and under dev the branch is main, the pinned commit's branch. project_directory '' is the repository root, which holds dbt_project.yml (dbsql_dbt_tpch). 'dbt build' selects everything: 16 table models in catalog dev, schema dbt (warehouse_id is set, so the profile comes from the task's catalog and schema). The 8 base_* models are ephemeral and are left out; there are no seeds or snapshots; the tests run too."
+    },
+    {
+      "id": "job_task:dbt_dss_job.Assigning-UC-masking-and-filtering-funtions",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 44,
+      "job": "dbt_dss_job",
+      "task_key": "Assigning-UC-masking-and-filtering-funtions",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "base_parameters": {
+          "dbt_catalog": "${var.dbt_catalog}",
+          "dbt_schema": "${var.dbt_schema}",
+          "dlt_catalog": "${var.dlt_catalog}",
+          "dlt_schema": "${var.dlt_schema}"
+        },
+        "notebook_path": "${var.security_job}",
+        "source": "GIT"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "DBT-Ingest-customer-data-and-transformation"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "${var.git_url}",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "base_parameters": {
+          "dbt_catalog": "dev",
+          "dbt_schema": "dbt",
+          "dlt_catalog": "dev",
+          "dlt_schema": "dlt"
+        },
+        "notebook_path": "databricks_notebooks/Security",
+        "source": "GIT"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: source GIT takes the files from the job's git_source, whose git_url is ${var.git_url}; that variable has no default and the CI passes vars.git_url, which the files do not give, but Azuredevops.md says it is this repository (https://github.com/kiranskmr/workflows_automation), and under dev the branch is main, the pinned commit's branch. The notebook databricks_notebooks/Security creates three SQL functions in dev.dbt and runs ALTER TABLE dev.dbt.customers to set two column masks and a row filter. dev.dbt.customers is the dbt model customers, but these statements change only the table's governance metadata: they read and write no rows, so under this corpus's convention they are neither a read nor a write."
+    },
+    {
+      "id": "job_task:dbt_dss_job.DLT-Ingest-customer-data-and-transformation",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 57,
+      "job": "dbt_dss_job",
+      "task_key": "DLT-Ingest-customer-data-and-transformation",
+      "task_type": "pipeline_task",
+      "task_as_written": {
+        "pipeline_id": "${resources.pipelines.dlt_sales_pipeline.id}"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "Set-up-UC-Catalog-and-Schema"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "${var.git_url}",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "pipeline_id": "${resources.pipelines.dlt_sales_pipeline.id}"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.customer",
+          "tpch.lineitem",
+          "tpch.nation",
+          "tpch.orders",
+          "tpch.part",
+          "tpch.partsupp",
+          "tpch.region",
+          "tpch.supplier"
+        ]
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A pipeline_task running ${resources.pipelines.dlt_sales_pipeline.id}, this bundle's dlt_sales_pipeline. Taken from that pipeline's datasets: its eight base_* temporary tables read samples.tpch.*, the tables of the dbt sources tpch.* (source catalog samples, schema tpch). It publishes to dev.dlt, which holds no dbt relation and no table of a dbt source, so it writes none."
+    },
+    {
+      "id": "job_task:dbt_dss_job.VOLUME-Ingest-Data",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 64,
+      "job": "dbt_dss_job",
+      "task_key": "VOLUME-Ingest-Data",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "base_parameters": {
+          "volume_catalog": "${var.volume_catalog}",
+          "volume_schema": "${var.volume_schema}",
+          "pii_volume_schema": "${var.pii_volume_schema}"
+        },
+        "notebook_path": "${var.volume_job}",
+        "source": "GIT"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "Set-up-UC-Catalog-and-Schema"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "${var.git_url}",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "base_parameters": {
+          "volume_catalog": "dev",
+          "volume_schema": "wine",
+          "pii_volume_schema": "pii"
+        },
+        "notebook_path": "databricks_notebooks/Volume",
+        "source": "GIT"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: source GIT takes the files from the job's git_source, whose git_url is ${var.git_url}; that variable has no default and the CI passes vars.git_url, which the files do not give, but Azuredevops.md says it is this repository (https://github.com/kiranskmr/workflows_automation), and under dev the branch is main, the pinned commit's branch. The notebook databricks_notebooks/Volume copies the wine-quality CSVs into volumes and writes dev.wine.white_wine and dev.wine.red_wine. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:batch_inference_job.batch_inference_job",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/batch-inference-workflow-resource.yml",
+      "line": 12,
+      "job": "batch_inference_job",
+      "task_key": "batch_inference_job",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../deployment/batch_inference/notebooks/BatchInference.py",
+        "base_parameters": {
+          "env": "${bundle.target}",
+          "input_table_name": "${bundle.target}.mlops.feature_store_inference_input",
+          "output_table_name": "${bundle.target}.mlops.predictions",
+          "model_name": "${bundle.target}.mlops.${var.model_name}",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 11 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../deployment/batch_inference/notebooks/BatchInference.py",
+        "base_parameters": {
+          "env": "dev",
+          "input_table_name": "dev.mlops.feature_store_inference_input",
+          "output_table_name": "dev.mlops.predictions",
+          "model_name": "dev.mlops.dev_mlops_model",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "BatchInference.py scores dev.mlops.feature_store_inference_input with model dev.mlops.dev_mlops_model into dev.mlops.predictions. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:write_feature_table_job.PickupFeatures",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/feature-engineering-workflow-resource.yml",
+      "line": 7,
+      "job": "write_feature_table_job",
+      "task_key": "PickupFeatures",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../feature_engineering/notebooks/GenerateAndWriteFeatures.py",
+        "base_parameters": {
+          "input_table_path": "/databricks-datasets/nyctaxi-with-zipcodes/subsampled",
+          "input_start_date": "",
+          "input_end_date": "",
+          "timestamp_column": "tpep_pickup_datetime",
+          "output_table_name": "${bundle.target}.mlops.trip_pickup_features",
+          "features_transform_module": "pickup_features",
+          "primary_keys": "zip",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 7 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../feature_engineering/notebooks/GenerateAndWriteFeatures.py",
+        "base_parameters": {
+          "input_table_path": "/databricks-datasets/nyctaxi-with-zipcodes/subsampled",
+          "input_start_date": "",
+          "input_end_date": "",
+          "timestamp_column": "tpep_pickup_datetime",
+          "output_table_name": "dev.mlops.trip_pickup_features",
+          "features_transform_module": "pickup_features",
+          "primary_keys": "zip",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "GenerateAndWriteFeatures.py reads /databricks-datasets/nyctaxi-with-zipcodes/subsampled and writes feature table dev.mlops.trip_pickup_features. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:write_feature_table_job.DropoffFeatures",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/feature-engineering-workflow-resource.yml",
+      "line": 23,
+      "job": "write_feature_table_job",
+      "task_key": "DropoffFeatures",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../feature_engineering/notebooks/GenerateAndWriteFeatures.py",
+        "base_parameters": {
+          "input_table_path": "/databricks-datasets/nyctaxi-with-zipcodes/subsampled",
+          "input_start_date": "",
+          "input_end_date": "",
+          "timestamp_column": "tpep_dropoff_datetime",
+          "output_table_name": "${bundle.target}.mlops.trip_dropoff_features",
+          "features_transform_module": "dropoff_features",
+          "primary_keys": "zip",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 7 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../feature_engineering/notebooks/GenerateAndWriteFeatures.py",
+        "base_parameters": {
+          "input_table_path": "/databricks-datasets/nyctaxi-with-zipcodes/subsampled",
+          "input_start_date": "",
+          "input_end_date": "",
+          "timestamp_column": "tpep_dropoff_datetime",
+          "output_table_name": "dev.mlops.trip_dropoff_features",
+          "features_transform_module": "dropoff_features",
+          "primary_keys": "zip",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "GenerateAndWriteFeatures.py reads /databricks-datasets/nyctaxi-with-zipcodes/subsampled and writes feature table dev.mlops.trip_dropoff_features. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:model_training_job.Train",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/model-workflow-resource.yml",
+      "line": 8,
+      "job": "model_training_job",
+      "task_key": "Train",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../training/notebooks/TrainWithFeatureStore.py",
+        "base_parameters": {
+          "env": "${bundle.target}",
+          "training_data_path": "/databricks-datasets/nyctaxi-with-zipcodes/subsampled",
+          "experiment_name": "${var.experiment_name}",
+          "model_name": "${bundle.target}.mlops.${var.model_name}",
+          "pickup_features_table": "${bundle.target}.mlops.trip_pickup_features",
+          "dropoff_features_table": "${bundle.target}.mlops.trip_dropoff_features",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 9 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../training/notebooks/TrainWithFeatureStore.py",
+        "base_parameters": {
+          "env": "dev",
+          "training_data_path": "/databricks-datasets/nyctaxi-with-zipcodes/subsampled",
+          "experiment_name": "/Users/${workspace.current_user.userName}/dev-mlops-experiment",
+          "model_name": "dev.mlops.dev_mlops_model",
+          "pickup_features_table": "dev.mlops.trip_pickup_features",
+          "dropoff_features_table": "dev.mlops.trip_dropoff_features",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "TrainWithFeatureStore.py reads the NYC taxi dataset and the two dev.mlops feature tables and registers a model. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:model_training_job.ModelValidation",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/model-workflow-resource.yml",
+      "line": 22,
+      "job": "model_training_job",
+      "task_key": "ModelValidation",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../validation/notebooks/ModelValidation.py",
+        "base_parameters": {
+          "experiment_name": "${var.experiment_name}",
+          "run_mode": "dry_run",
+          "enable_baseline_comparison": "false",
+          "validation_input": "SELECT * FROM delta.`dbfs:/databricks-datasets/nyctaxi-with-zipcodes/subsampled`",
+          "model_type": "regressor",
+          "targets": "fare_amount",
+          "custom_metrics_loader_function": "custom_metrics",
+          "validation_thresholds_loader_function": "validation_thresholds",
+          "evaluator_config_loader_function": "evaluator_config",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "Train"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 9 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../validation/notebooks/ModelValidation.py",
+        "base_parameters": {
+          "experiment_name": "/Users/${workspace.current_user.userName}/dev-mlops-experiment",
+          "run_mode": "dry_run",
+          "enable_baseline_comparison": "false",
+          "validation_input": "SELECT * FROM delta.`dbfs:/databricks-datasets/nyctaxi-with-zipcodes/subsampled`",
+          "model_type": "regressor",
+          "targets": "fare_amount",
+          "custom_metrics_loader_function": "custom_metrics",
+          "validation_thresholds_loader_function": "validation_thresholds",
+          "evaluator_config_loader_function": "evaluator_config",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "ModelValidation.py validates the model against the NYC taxi dataset. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:model_training_job.ModelDeployment",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/model-workflow-resource.yml",
+      "line": 65,
+      "job": "model_training_job",
+      "task_key": "ModelDeployment",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../deployment/model_deployment/notebooks/ModelDeployment.py",
+        "base_parameters": {
+          "env": "${bundle.target}",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "ModelValidation"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 9 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../deployment/model_deployment/notebooks/ModelDeployment.py",
+        "base_parameters": {
+          "env": "dev",
+          "git_source_info": "url:${bundle.git.origin_url}; branch:${bundle.git.branch}; commit:${bundle.git.commit}"
+        }
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "ModelDeployment.py promotes the model version. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:DABS_Serverless_Python_Script_w_Environment.whl_file_environment",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/serverless_wf.yml",
+      "line": 6,
+      "job": "DABS_Serverless_Python_Script_w_Environment",
+      "task_key": "whl_file_environment",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../databricks_notebooks/python_serverless_task.py"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../databricks_notebooks/python_serverless_task.py"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "python_serverless_task.py builds a two-row DataFrame in memory and shows it. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "job_task:run-dabdemo-notebook.Run-Wheel-File-Dependency",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/wheel_wf_job.yml",
+      "line": 12,
+      "job": "run-dabdemo-notebook",
+      "task_key": "Run-Wheel-File-Dependency",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "${var.wheeljob}",
+        "source": "GIT"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "${var.git_url}",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "databricks_notebooks/dabdemo_notebook",
+        "source": "GIT"
+      },
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "With source GIT, the notebook databricks_notebooks/dabdemo_notebook builds a two-row DataFrame in memory and displays it. It names no dbt relation and no table of a dbt source, so it touches no dbt node."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_customer",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 2,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_customer",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.customer"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.customer, the table of dbt source tpch.customer (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_line_item",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 15,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_line_item",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.lineitem"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.lineitem, the table of dbt source tpch.lineitem (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_nation",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 36,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_nation",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.nation"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.nation, the table of dbt source tpch.nation (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_orders",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 45,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_orders",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.orders"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.orders, the table of dbt source tpch.orders (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_part_supplier",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 59,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_part_supplier",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.partsupp"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.partsupp, the table of dbt source tpch.partsupp (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_part",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 69,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_part",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.part"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.part, the table of dbt source tpch.part (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_region",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 83,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_region",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.region"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.region, the table of dbt source tpch.region (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.base_supplier",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 91,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "base_supplier",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "tpch.supplier"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published (no full name). It selects FROM samples.tpch.supplier, the table of dbt source tpch.supplier (source catalog samples, schema tpch). It is not the table of any dbt source."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.customers",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 2,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "customers",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.customers",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.customers (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_customer). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.nations",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 17,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "nations",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.nations",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.nations (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_nation). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.orders_items",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 28,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "orders_items",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.orders_items",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.orders_items (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_orders, live.base_line_item). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.orders",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 75,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "orders",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.orders",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.orders (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_orders). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.parts_suppliers",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 91,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "parts_suppliers",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.parts_suppliers",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.parts_suppliers (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_part, live.base_part_supplier, live.base_supplier). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.parts",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 122,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "parts",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.parts",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.parts (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_part). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.regions",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 138,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "regions",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.regions",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.regions (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_region). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.suppliers",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 148,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "suppliers",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.suppliers",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.suppliers (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.base_supplier). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_customer",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 2,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "dim_customer",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.dim_customer",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.dim_customer (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.customers, live.nations, live.regions). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_part_supplier_xrf",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 28,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "dim_part_supplier_xrf",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.dim_part_supplier_xrf",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.dim_part_supplier_xrf (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.parts, live.parts_suppliers, live.suppliers, live.nations, live.regions). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_part",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 73,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "dim_part",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.dim_part",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.dim_part (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.parts). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_supplier",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 89,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "dim_supplier",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.dim_supplier",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.dim_supplier (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.suppliers, live.nations, live.regions). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.fct_orders_items",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 112,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "fct_orders_items",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.fct_orders_items",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.fct_orders_items (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.orders_items, live.parts_suppliers). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.order_item_summary",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 155,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "order_item_summary",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published. It reads only this pipeline's datasets (live.orders_items). no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.fct_orders",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 168,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "fct_orders",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.fct_orders",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.fct_orders (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.orders, live.order_item_summary). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.rpt_minimum_cost_suppliers_tmp",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 193,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "rpt_minimum_cost_suppliers_tmp",
+      "dataset_type": "temporary materialized view (CREATE OR REFRESH TEMPORARY LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": null,
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Temporary, so it is not published. It reads only this pipeline's datasets (live.dim_part_supplier_xrf). no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.rpt_minimum_cost_suppliers",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 215,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "rpt_minimum_cost_suppliers",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.rpt_minimum_cost_suppliers",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.rpt_minimum_cost_suppliers (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.rpt_minimum_cost_suppliers_tmp). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    },
+    {
+      "id": "pipeline_table:dlt_sales_pipeline.rpt_pricing_summary",
+      "unit": "pipeline_table",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 228,
+      "pipeline": "dlt_sales_pipeline",
+      "pipeline_file": "dab_resources/dlt_dab_wf_job.yml",
+      "pipeline_line": 5,
+      "dataset": "rpt_pricing_summary",
+      "dataset_type": "materialized view (CREATE OR REFRESH LIVE TABLE)",
+      "pipeline_catalog_as_written": "${var.dlt_catalog}",
+      "pipeline_schema_as_written": null,
+      "pipeline_target_as_written": "dlt",
+      "resolved_under_target": "dev",
+      "pipeline_catalog": "dev",
+      "pipeline_schema": "dlt",
+      "full_name": "dev.dlt.rpt_pricing_summary",
+      "project_path": ".",
+      "package": "dbsql_dbt_tpch",
+      "expect": "none",
+      "unknown_reason": null,
+      "loads": {
+        "sources": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Published as dev.dlt.rpt_pricing_summary (pipeline catalog dev, target dlt). It reads only this pipeline's datasets (live.fct_orders_items). The dbt project builds models of the same names in dev.dbt, a different schema; no dbt source's table is in dev.dlt, so it loads no source and reads no dbt relation."
+    }
+  ]
+}

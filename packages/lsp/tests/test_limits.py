@@ -1,28 +1,15 @@
-"""The child processes' memory limit, and the cap on reading a DAG scan (audit LP-SEC-05)."""
+"""The server's watch on its children's memory, on its event loop (audit LP-SEC-05, LP-q9h). The
+limit itself, and the CLI's watch, are the core's: packages/core/tests/test_children.py."""
 
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
+import asyncio
+import logging
 
 import pytest
+from lineagepilot_core import children, limits
 
-from lineagepilot_lsp import indexing, limits, readers, worker
-
-
-def test_the_limit_scales_with_the_artifact_limit_within_the_machine():
-    assert limits.memory_limit(1) >= min(limits.MIN_LIMIT, limits.physical_memory() or 1 << 62)
-    total = limits.physical_memory()
-    huge = limits.memory_limit(1 << 40)
-    assert huge <= total * limits.MAX_SHARE if total else huge == 16 << 40
-
-
-def test_the_command_carries_the_limit_for_the_server_to_watch():
-    cmd = worker.command(sys.executable, {"task": "read", "maxArtifactBytes": 1 << 30})
-    assert worker.memory_limit_of(cmd) == limits.memory_limit(1 << 30)
-    assert json.loads(cmd[5])["task"] == "read"
-    assert worker.memory_limit_of([sys.executable, "-c", "pass"]) is None
+from lineagepilot_lsp import indexing, readers
 
 
 @pytest.mark.skipif(
@@ -30,7 +17,7 @@ def test_the_command_carries_the_limit_for_the_server_to_watch():
     reason="resident memory is not measured on this platform",
 )
 async def test_the_server_stops_a_child_that_uses_too_much_memory(monkeypatch):
-    monkeypatch.setattr(worker, "memory_limit_of", lambda cmd: 300 * 2**20)
+    monkeypatch.setattr(children, "memory_limit_of", lambda cmd: 300 * 2**20)
     grow = (
         "import time\n"
         "blocks = []\n"
@@ -46,40 +33,34 @@ async def test_the_server_stops_a_child_that_uses_too_much_memory(monkeypatch):
 
     # The interpreter the server starts its children with: on Windows a virtual environment's
     # python.exe is a launcher, whose memory says nothing about the child it starts (LP-qy0.10)
-    exit_ = await indexing.run_worker([worker.interpreter(), "-c", grow], on_event)
+    exit_ = await indexing.run_worker([children.interpreter(), "-c", grow], on_event)
     assert exit_.over_memory == 300 * 2**20
     assert events == []
     assert "used more than 0.3 GB of memory" in exit_.stopped("the indexer")
 
 
-@pytest.mark.skipif(
-    not sys.platform.startswith("linux"),
-    reason="only Linux limits the child itself; elsewhere the server's watch applies",
-)
-def test_the_operating_system_stops_an_allocation_past_the_limit():
-    code = (
-        "from lineagepilot_lsp import limits\n"
-        "print(limits.apply_in_child(512 * 2**20))\n"
-        "try:\n"
-        "    bytearray(2 * 2**30)\n"
-        "    print('allocated')\n"
-        "except MemoryError:\n"
-        "    print('MemoryError')\n"
-    )
-    out = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=True
-    ).stdout.split()
-    assert out[-1] == "MemoryError", out
+async def test_the_watch_reads_a_childs_memory_again_while_it_runs(monkeypatch, caplog):
+    """LP-q9h: on macOS and Windows the watch is the only limit, and one failed reading used to
+    end it, with nothing said."""
+    readings = iter([None, None, None, None, 10, 100])
+    monkeypatch.setattr(limits, "resident_bytes", lambda pid: next(readings))
+    monkeypatch.setattr(limits, "MEMORY_POLL_S", 0)
+    killed: list[int] = []
+    exceeded: list[int] = []
+    with caplog.at_level(logging.WARNING, logger=indexing.__name__):
+        watch = indexing._watch_memory(1, 50, lambda: killed.append(1), exceeded, lambda: True)
+        await asyncio.wait_for(watch, 5)
+    assert killed == [1] and exceeded == [50]
+    said = [r.getMessage() for r in caplog.records]
+    assert len([m for m in said if "could not be read 3 times in a row" in m]) == 1, said
 
 
-def test_a_scan_over_the_cap_is_not_read(tmp_path, monkeypatch):
-    path = tmp_path / "scan.json"
-    path.write_text(json.dumps({"links": ["x" * 100]}))
-    monkeypatch.setattr(readers, "MAX_SCAN_BYTES", 50)
-    with pytest.raises(readers.ScanTooLarge):
-        readers._read(path)
-    monkeypatch.setattr(readers, "MAX_SCAN_BYTES", 1000)
-    assert readers._read(path) == {"links": ["x" * 100]}
+async def test_the_watch_ends_quietly_once_the_child_has_exited(monkeypatch, caplog):
+    monkeypatch.setattr(limits, "resident_bytes", lambda pid: None)
+    with caplog.at_level(logging.WARNING, logger=indexing.__name__):
+        watch = indexing._watch_memory(1, 50, lambda: None, [], lambda: False)
+        await asyncio.wait_for(watch, 5)
+    assert caplog.records == []
 
 
 async def test_a_scan_that_fails_as_it_is_stopped_does_not_stop_the_shutdown():
@@ -88,6 +69,7 @@ async def test_a_scan_that_fails_as_it_is_stopped_does_not_stop_the_shutdown():
     import asyncio
 
     scanner = readers.ReaderRunner.__new__(readers.ReaderRunner)
+    scanner.scan = None
 
     async def fails_in_cleanup():
         try:
@@ -99,9 +81,3 @@ async def test_a_scan_that_fails_as_it_is_stopped_does_not_stop_the_shutdown():
     await asyncio.sleep(0)
     await scanner.stop()
     assert scanner._task.done()
-
-
-def test_a_scan_is_read_by_its_size(tmp_path):
-    path = tmp_path / "scan.json"
-    path.write_text('{"links": []}')
-    assert readers._read(path) == {"links": []}

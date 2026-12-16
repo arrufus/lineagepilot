@@ -24,6 +24,8 @@ export function node(id: string, fields: Partial<GraphNode> = {}): GraphNode {
     columnLineage: null,
     columnLineageReason: null,
     pii: false,
+    tool: null,
+    subkind: null,
     ...fields,
   };
 }
@@ -84,7 +86,7 @@ export function nodeResult(graphNode: GraphNode, fields: Partial<NodeResult> = {
 export function impacted(id: string, fields: Partial<ImpactedNode> = {}): ImpactedNode {
   return {
     id, kind: 'model', name: id.split('.').pop()!, depth: 1, granularity: 'model', confidence: 'declared', columns: [], reason: null,
-    location: null, owner: null, ...fields,
+    location: null, owner: null, tool: null, subkind: null, ...fields,
   };
 }
 

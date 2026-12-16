@@ -6,7 +6,7 @@ import * as path from 'path';
 
 import { RestartPolicy } from '../../backoff';
 import { errorCode, isNotReady, parseNotification, ProtocolError, request } from '../../lineage';
-import { projectOf, projectsFrom } from '../../projects';
+import { projectOf, projectsFor, projectsFrom } from '../../projects';
 import * as protocol from '../../protocol';
 import { age, describe as describeProject, readerDetail, readersKey, statusBar } from '../../status';
 import { which } from '../../which';
@@ -62,11 +62,11 @@ function status(overrides: Partial<protocol.Status> = {}): protocol.Status {
 
 const AIRFLOW_READ: protocol.ReaderSummary = {
   tool: 'airflow', analysed: false, reason: 'the DAG files were not analysed', paths: [], files: 0, pipelines: 0, tasks: 0,
-  consumers: 0, links: 0, unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [],
+  consumers: 0, links: 0, unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], export: null,
 };
 
 const EXAMPLE_STATUS: protocol.Status = {
-  protocolVersion: 2,
+  protocolVersion: 3,
   server: { version: '0.1.0', python: '3.13.3', executable: '/py', pid: 1, isolated: true, modules: {} },
   project: { root: '/w/shop', name: 'shop', problems: [] },
   trusted: true,
@@ -88,7 +88,6 @@ const EXAMPLE_STATUS: protocol.Status = {
   fromCache: false,
   indexedAt: null,
   rules: { pack: null, packLoaded: false, restricted: false, problems: [], findings: 0, score: null, coverage: null },
-  airflow: { stage: 'done', generation: 1, summary: { analysed: false, reason: 'the DAG files were not analysed', dagFiles: 0, dags: 0, tasks: 0, links: 0, unknowns: 0, opaqueTasks: 0, folders: [], problems: [] } },
   readers: [{ tool: 'airflow', stage: 'done', generation: 1, message: null, summary: AIRFLOW_READ }],
 };
 
@@ -183,6 +182,25 @@ suite('projects', () => {
     const projects = projectsFrom(['C:\\w\\repo\\dbt_project.yml'], ['c:\\w\\repo'], 'win32');
     assert.deepEqual(projects, [{ root: 'C:\\w\\repo', folder: 'c:\\w\\repo' }]);
   });
+
+  test("a file in no project may be read by each project of its folder, the nearest first (U3)", () => {
+    const projects = projectsFrom([
+      '/w/repo/analytics/dbt_project.yml',
+      '/w/repo/finance/dbt/dbt_project.yml',
+      '/w/other/dbt_project.yml',
+    ], ['/w/repo', '/w/other'], 'linux');
+    const roots = (file: string) => projectsFor(file, projects, 'linux').map((project) => project.root);
+    // A file in a project is that project's alone
+    assert.deepEqual(roots('/w/repo/analytics/models/a.sql'), ['/w/repo/analytics']);
+    assert.deepEqual(roots('/w/repo/dags/daily.py'), ['/w/repo/analytics', '/w/repo/finance/dbt']);
+    assert.deepEqual(roots('/w/repo/finance/dags/daily.py'), ['/w/repo/finance/dbt', '/w/repo/analytics']);
+    // Not a project of another folder, nor anything outside every folder
+    assert.deepEqual(roots('/w/elsewhere/daily.py'), []);
+    assert.deepEqual(roots('/w/repo-two/daily.py'), []);
+    const windows = projectsFrom(['C:\\w\\repo\\analytics\\dbt_project.yml'], ['c:\\w\\repo'], 'win32');
+    assert.deepEqual(projectsFor('c:\\W\\Repo\\dags\\daily.py', windows, 'win32').map((project) => project.root),
+      ['C:\\w\\repo\\analytics']);
+  });
 });
 
 suite('protocol', () => {
@@ -207,14 +225,14 @@ suite('protocol', () => {
     ]);
   });
 
-  test('each method says which protocol versions have it (task 7.5)', () => {
-    assert.deepEqual([...protocol.PROTOCOL_VERSIONS], [1, 2]);
+  test('each method says which protocol versions have it (task 7.5, LP-jsw)', () => {
+    assert.deepEqual([...protocol.PROTOCOL_VERSIONS], [2, 3]);
     const versions = (method: keyof typeof protocol.requests) =>
       [protocol.requests[method].since, protocol.requests[method].until];
-    assert.deepEqual(versions('lineage/airflow'), [1, 2]);
-    assert.deepEqual(versions('lineage/pipelines'), [2, 2]);
-    assert.deepEqual(versions('lineage/consumers'), [2, 2]);
-    assert.deepEqual(versions('lineage/graph'), [1, 2]);
+    assert.deepEqual(versions('lineage/airflow'), [2, 2]);
+    assert.deepEqual(versions('lineage/pipelines'), [2, 3]);
+    assert.deepEqual(versions('lineage/consumers'), [2, 3]);
+    assert.deepEqual(versions('lineage/graph'), [2, 3]);
   });
 });
 

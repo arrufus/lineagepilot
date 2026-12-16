@@ -46,6 +46,7 @@ from lineagepilot_core.readers.common.evaluator import (
     clone,
 )
 from lineagepilot_core.readers.common.projects import ProjectIndex
+from lineagepilot_core.readers.common.safe_io import Budget
 from lineagepilot_core.readers.common.shell import mentions_dbt
 from lineagepilot_core.readers.common.values import (
     CallV,
@@ -1154,10 +1155,15 @@ def _written_at(key: str) -> str:
     return key.split("@", 1)[0]
 
 
-def read_python(space: str, root: str, files: list[str], index: ProjectIndex) -> PythonRead:
+def read_python(
+    space: str, root: str, files: list[str], index: ProjectIndex, budget: Budget | None = None
+) -> PythonRead:
     """The dbt asset definitions, asset jobs and schedules in ``files`` (relative to ``space``)
-    that are for the dbt project at ``root``."""
+    that are for the dbt project at ``root``. The files, and the modules they import, are read
+    from ``budget``, the scan's, if given (LP-3h5)."""
     loader = ModuleLoader(space, index, DagsterScanner)
+    if budget is not None:
+        loader.budget = budget
     read = PythonRead()
     for relative in files:
         scanner = DagsterScanner(os.path.join(space, relative), index, loader)

@@ -1,0 +1,467 @@
+{
+ "repo": "dataforgoodfr/quotaclimat",
+ "url": "https://github.com/dataforgoodfr/quotaclimat",
+ "sha": "9da98127b1fc0dbd53da4209a05993ae21e26cf9",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": "pyproject.toml",
+   "requirement": "dbt-core = \"^1.9.2\"",
+   "installed_by": "the local composite action .github/actions/setup (poetry install, when the cached .venv is missing)"
+  },
+  {
+   "file": "pyproject.toml",
+   "requirement": "dbt-postgres = \"^1.9.0\"",
+   "installed_by": "the local composite action .github/actions/setup"
+  },
+  {
+   "file": "poetry.lock",
+   "requirement": "the locked versions of dbt-core and dbt-postgres",
+   "installed_by": "the local composite action .github/actions/setup"
+  }
+ ],
+ "dbt_projects": [
+  "my_dbt_project",
+  "my_dbt_project_print_media"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/dependabot-auto-approve.yml",
+   "name": "Dependabot auto-approve",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/deploy-main.yml",
+   "name": "Build & Deploy to Scaleway",
+   "triggers": {
+    "events": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths-ignore": [
+       "rrs/**",
+       "infrastructure/**",
+       ".github/workflows/rrs.yaml",
+       "detect_misinformation/**",
+       ".github/workflows/label-misinformation.yml"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/docker-compose.yml",
+   "name": "Docker Compose CI",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/label-misinformation.yml",
+   "name": "Label misinformation - Test & Build & Deploy to Scaleway",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "opened",
+       "synchronize"
+      ],
+      "paths": [
+       "detect_misinformation/jobs/label_misinformation/**",
+       "pyproject.toml",
+       "poetry.lock",
+       ".github/workflows/label-misinformation.yml"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "detect_misinformation/jobs/label_misinformation/**",
+       "pyproject.toml",
+       "poetry.lock",
+       ".github/workflows/label-misinformation.yml"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/reingest-be.yml",
+   "name": "Reingest BE Flanders program update (issue 620)",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/rrs.yaml",
+   "name": "RRS Migrations",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "opened",
+       "synchronize"
+      ],
+      "paths": [
+       "rrs/**",
+       ".github/workflows/rrs.yaml",
+       "infrastructure/kestra/flows"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       "rrs/**",
+       ".github/workflows/rrs.yaml",
+       "infrastructure/kestra/flows"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/scaleway-down.yml",
+   "name": "Stop Scaleway",
+   "triggers": {
+    "events": [
+     "workflow_dispatch",
+     "schedule"
+    ],
+    "schedule": [
+     "49 21 * * *"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/scaleway-start-import-job-update.yml",
+   "name": "Import job Scaleway",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/scaleway-up.yml",
+   "name": "Start Scaleway",
+   "triggers": {
+    "events": [
+     "workflow_dispatch",
+     "schedule"
+    ],
+    "schedule": [
+     "52 05 * * *"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/test.yml",
+   "name": "tests",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "paths-ignore": [
+       "rrs/**",
+       "infrastructure/**",
+       ".github/workflows/rrs.yaml"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/actions/setup/action.yml",
+   "name": "Setup Python and Poetry",
+   "kind": "composite action"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/test.yml",
+   "what": "jobs test_first_update_keywords, stop_word, test_print_media_keywords, test_everything_else and test_advertising run pytest on test/, which runs no dbt (the factiva module that does is not imported by those tests); verify_poetry_lock, coverage_and_reporting and build_and_push_docker_image run no dbt; test_everything_else's docker compose up -d nginxtest starts nginx only"
+  },
+  {
+   "file": ".github/workflows/label-misinformation.yml",
+   "what": "docker compose up test in detect_misinformation/jobs/label_misinformation (its own compose file, pytest only), image builds and pushes; no dbt"
+  },
+  {
+   "file": ".github/workflows/deploy-main.yml",
+   "what": "version bump, image builds and Scaleway job updates; the images hold the dbt entrypoints, but no step runs dbt"
+  },
+  {
+   "file": ".github/workflows/rrs.yaml",
+   "what": "RRS image builds and a Scaleway migrate-and-seed job; no dbt in the repository's steps"
+  },
+  {
+   "file": ".github/workflows/reingest-be.yml",
+   "what": "starts a Scaleway job through jawher/action-scw; no dbt"
+  },
+  {
+   "file": ".github/workflows/scaleway-up.yml",
+   "what": "Scaleway CLI calls; no dbt"
+  },
+  {
+   "file": ".github/workflows/scaleway-down.yml",
+   "what": "Scaleway CLI calls; no dbt"
+  },
+  {
+   "file": ".github/workflows/scaleway-start-import-job-update.yml",
+   "what": "starts a Scaleway job; no dbt"
+  },
+  {
+   "file": ".github/workflows/dependabot-auto-approve.yml",
+   "what": "approves Dependabot pull requests; no dbt"
+  },
+  {
+   "file": ".github/actions/setup/action.yml",
+   "what": "composite action: Python, Poetry, cached venv, poetry install; no dbt"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/test.yml:dbt:2",
+   "unit": "step",
+   "file": ".github/workflows/test.yml",
+   "line": 129,
+   "name": "pytest dbt",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "set -o pipefail\nsource .venv/bin/activate\npoetry run dbt debug\npoetry run pytest --log-level DEBUG -vv my_dbt_project/pytest_tests\n",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "paths-ignore": [
+       "rrs/**",
+       "infrastructure/**",
+       ".github/workflows/rrs.yaml"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": {
+     "step": "my_dbt_project"
+    },
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROJECT_DIR": {
+     "step": "my_dbt_project"
+    },
+    "DBT_PROFILES_DIR": {
+     "step": "my_dbt_project/dbt"
+    },
+    "DBT_ENABLE_FIXTURE_SEEDS": {
+     "step": "true"
+    }
+   },
+   "scripts_followed": [
+    "my_dbt_project/pytest_tests/test_curated_conventions.py",
+    "my_dbt_project/pytest_tests/test_dbt_model_homepage.py",
+    "my_dbt_project/pytest_tests/test_dbt_model_analytics.py"
+   ],
+   "dbt_commands": [
+    "dbt debug",
+    "pytest --log-level DEBUG -vv my_dbt_project/pytest_tests"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "my_dbt_project",
+   "package": "my_dbt_project",
+   "models": [
+    "ad_airtime_intervals",
+    "ad_airtime_program_day",
+    "ad_brand_agencies",
+    "ad_brands",
+    "ad_coverage",
+    "ad_keyword_mentions",
+    "ad_keyword_overlap",
+    "ad_keyword_overlap_channel_week",
+    "ad_occurrence_mesinfo",
+    "ad_occurrence_tunnels",
+    "ad_tunnel_programs",
+    "ad_tunnels",
+    "cas_affirmation_cible",
+    "cas_categorie_visee",
+    "cas_de_mesinformation",
+    "cas_mesinformation",
+    "chaine",
+    "core_query_environmental_shares",
+    "core_query_environmental_shares_be",
+    "core_query_environmental_shares_i8n",
+    "core_query_keywords_macro_category",
+    "core_query_keywords_macro_category_be",
+    "core_query_thematics_keywords",
+    "core_query_thematics_keywords_be",
+    "core_query_thematics_keywords_i8n",
+    "curated_emission_jour",
+    "dbt_objects",
+    "emission_jour",
+    "environmental_shares_with_desinfo_counts",
+    "homepage_environment_by_media_by_month",
+    "keywords_hors_pub",
+    "program",
+    "pub_annonceur_emission_jour",
+    "publicite",
+    "publicites",
+    "task_global_completion",
+    "thematic_query_ocean"
+   ],
+   "other_nodes": [
+    "seed.chaine_communaute_belgique",
+    "seed.dictionary",
+    "seed.keyword_macro_category",
+    "seed.keywords",
+    "seed.labelstudio_task_aggregate",
+    "seed.labelstudio_task_completion_aggregate",
+    "seed.pollution_chimique_mots_cles",
+    "seed.program_metadata",
+    "seed.time_monitored"
+   ],
+   "commands_in_scripts": [
+    "dbt parse --project-dir my_dbt_project --profiles-dir my_dbt_project/dbt (test_curated_conventions.py)",
+    "dbt seed --select program_metadata --select time_monitored --select keywords --select dictionary --select keyword_macro_category --select chaine_communaute_belgique --full-refresh (test_dbt_model_homepage.py, at import)",
+    "dbt run --models core_query_thematics_keywords | core_query_thematics_keywords_i8n | core_query_environmental_shares | core_query_environmental_shares_i8n | homepage_environment_by_media_by_month | thematic_query_ocean --full-refresh (test_dbt_model_homepage.py fixtures, one command each)",
+    "dbt seed --select labelstudio_task_aggregate --select labelstudio_task_completion_aggregate --full-refresh (test_dbt_model_analytics.py, at import)",
+    "dbt seed --select program_metadata --select time_monitored --select keywords --select dictionary --select keyword_macro_category --full-refresh (test_dbt_model_analytics.py, at import)",
+    "dbt seed --full-refresh --no-partial-parse --select path:seeds/ref; dbt test --select path:seeds/ref (fixture load_test_external_sources)",
+    "dbt seed --full-refresh --select path:seeds/themes; dbt test --select path:seeds/themes (fixture run_analytics)",
+    "dbt run --exclude task_global_completion --exclude environmental_shares_with_desinfo_counts --exclude path:models/advertising --exclude cas_de_mesinformation --exclude cas_affirmation_cible --exclude cas_categorie_visee --exclude publicites --exclude emission_jour --exclude pub_annonceur_emission_jour --exclude path:models/curated --full-refresh (fixture run_analytics)",
+    "dbt run --select task_global_completion --select environmental_shares_with_desinfo_counts --target analytics --full-refresh (fixture run_analytics)",
+    "dbt run --select path:models/advertising --select cas_affirmation_cible --select cas_categorie_visee --select cas_de_mesinformation --select publicites --select emission_jour --select pub_annonceur_emission_jour --vars '{\"ad_analysis_start_date\": \"2000-01-01\", \"ad_keyword_start_date\": \"2025-01-01\"}' --full-refresh (fixture run_analytics)",
+    "dbt run --select path:models/curated --full-refresh; dbt test --select path:models/curated (fixture run_analytics)",
+    "dbt run --select emission_jour [--full-refresh] (several tests)",
+    "dbt run --select publicite [--vars '{\"mediatree_link_max_age_days\": 100000}'] (a test)",
+    "dbt run --select publicites --vars '{\"ad_analysis_start_date\": \"2000-01-01 10:30:00\"}' (test_publicites_start_date)",
+    "dbt run --select ad_airtime_intervals --select ad_airtime_program_day --select keywords_hors_pub --select emission_jour --select core_query_environmental_shares --select homepage_environment_by_media_by_month --full-refresh [--vars '{\"ad_keyword_start_date\": \"2025-01-01\"}'] (test_ad_airtime, twice)",
+    "dbt --quiet ls --resource-type seed --output path (list_enabled_seeds)"
+   ],
+   "reason": "UNSURE: The step runs dbt debug, then pytest on my_dbt_project/pytest_tests, whose files call dbt through subprocess.run(['poetry', 'run', 'dbt', ...]) in my_dbt_project (DBT_PROJECT_DIR and DBT_PROFILES_DIR are set in the step's env). The nodes are the union of the commands listed in commands_in_scripts; repeated --select or --exclude flags add up. DBT_ENABLE_FIXTURE_SEEDS='true' (step env) enables the seeds under seeds/fixtures, which the seed commands select by name. Together the run commands cover every model of the project: the run with ten --exclude flags builds all the others, and the excluded ones are built by the later commands. The seeds selected by path:seeds/ref are CSV files that the fixture load_test_external_sources writes at run time (and deletes after); they are not in the repository, so they are not listed, and test --select path:seeds/ref adds no repository node. test --select path:models/curated adds the parents of the curated models' tests. dbt debug, parse and ls build nothing. Unsure because the step's dbt commands are reached only through pytest files, and because part of what the step loads is written at run time."
+  },
+  {
+   "id": "step:.github/workflows/docker-compose.yml:build:1",
+   "unit": "step",
+   "file": ".github/workflows/docker-compose.yml",
+   "line": 11,
+   "name": "init and load data",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "docker compose up -d",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {}
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {},
+   "scripts_followed": [
+    "docker-compose.yml",
+    "entrypoints/mediatree_import.sh",
+    "entrypoints/curated.sh",
+    "quotaclimat/data_processing/factiva/s3_to_postgre/s3_factiva_to_postgre.py"
+   ],
+   "dbt_commands": [
+    "docker compose up -d"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "the dbt commands run inside detached containers that the job does not wait for, and the services that run them mount secrets from secrets/*.txt, files that are not in the repository and that this workflow does not create",
+   "project_path": null,
+   "package": null,
+   "models": [],
+   "other_nodes": [],
+   "projects": [
+    {
+     "project_path": "my_dbt_project",
+     "package": "my_dbt_project",
+     "models": [],
+     "other_nodes": []
+    },
+    {
+     "project_path": "my_dbt_project_print_media",
+     "package": "dbt_print_media",
+     "models": [],
+     "other_nodes": []
+    }
+   ],
+   "reason": "UNSURE: The step runs no dbt itself. docker compose up -d starts every service of the root docker-compose.yml (none sets a profile). Two of them run dbt: mediatree, whose entrypoint entrypoints/mediatree_import.sh (no set -e) runs dbt seed and test --select path:seeds/ref, seed and test --select path:seeds/themes, dbt run with nine --exclude flags, dbt run --target analytics --select task_global_completion --select environmental_shares_with_desinfo_counts, the advertising run, dbt run --select emission_jour, then entrypoints/curated.sh (run and test --select path:models/curated), all in my_dbt_project (DBT_PROJECT_DIR=/app/my_dbt_project); and s3_factiva_to_postgre, whose Python (RUN_DBT='true') runs dbt run --full-refresh --select print_media_crises_indicators+ and --select print_media_thematics_keywords+ in my_dbt_project_print_media, after its import. Whether any of this runs in the job cannot be told from the files: the containers are detached and the job only sleeps 60 seconds, then reads the logs of containers named sitemap, ingest_to_db and streamlit (the compose file defines only ingest_to_db of these); and both services need secret files that are not committed (secrets/ holds only .empty). A careful person could also call this step no link at all."
+  }
+ ],
+ "notes": [
+  "entrypoints/dbt.sh, entrypoints/curated.sh and the other entrypoints run dbt in the production Scaleway/Kestra jobs; only the compose step above reaches them from a workflow."
+ ]
+}

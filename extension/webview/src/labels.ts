@@ -11,6 +11,7 @@ export const CONFIDENCE_LABELS: Record<Confidence, string> = {
   declared: 'declared',
   inferred: 'inferred',
   heuristic: 'heuristic',
+  observed: 'observed',
 };
 
 /** sqlglot's expression kinds, as the column view shows them. */

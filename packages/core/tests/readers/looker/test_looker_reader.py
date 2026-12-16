@@ -40,7 +40,15 @@ def write(root: Path, relative: str, text: str) -> None:
 class TestRegistry:
     def test_looker_is_the_third_reader(self):
         assert isinstance(reader(LOOKER), LookerReader) and isinstance(LOOKER_READER, Reader)
-        assert sorted(READERS) == ["airflow", "dagster", "lightdash", LOOKER, "powerbi"]
+        assert sorted(READERS) == [
+            "airflow",
+            "dagster",
+            "databricks",
+            "github_actions",
+            "lightdash",
+            LOOKER,
+            "powerbi",
+        ]
         assert LOOKER_READER.option == "lookerPaths" and LOOKER_READER.default_paths == (".",)
         assert LOOKER_READER.kinds == frozenset({NodeKind.CONSUMER})
         assert LOOKER_READER.origins == frozenset({Origin.LOOKML})
@@ -250,6 +258,7 @@ class TestSummaryJson:
             "opaqueTasks": 0,
             "unlinked": 0,
             "problems": ["p"],
+            "export": None,
         }
 
     def test_before_any_read(self):

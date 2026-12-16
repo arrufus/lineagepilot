@@ -5,8 +5,7 @@ import * as vscode from 'vscode';
 
 import { subkindLabel, toolLabel } from '../kinds';
 import type { Consumer, ConsumerRead, GraphNode, ReaderStatus } from '../protocol';
-import type { ProjectServer } from '../server';
-import { DBT_KINDS, escapeMarkdown, messageOf, ViewMessage } from './common';
+import { DBT_KINDS, escapeMarkdown, fileNodes, messageOf, PIPELINE_KINDS, type ServersFor, ViewMessage } from './common';
 
 export type ConsumersItem = ConsumerToolItem | ConsumerItem | ReadItem | ViewMessage;
 
@@ -54,24 +53,28 @@ export class ConsumersTree implements vscode.TreeDataProvider<ConsumersItem> {
   readonly onDidChangeTreeData = this.changed.event;
   private generation = 0;
 
-  constructor(private readonly serverFor: (file: string) => ProjectServer | undefined) {}
+  constructor(private readonly serversFor: ServersFor) {}
 
-  /** Show what reads a file's nodes. With no file of a project open, the view's welcome text. */
+  /** Show what reads a file's nodes: its dbt nodes, or, in a file that has none, such as a LookML
+   * view or a TMDL table, what a reader read in it, save pipelines and tasks, which nothing reads
+   * (U3). With no such file open, the view's welcome text. */
   async showFile(uri: vscode.Uri | undefined): Promise<void> {
     const generation = ++this.generation;
-    const server = uri?.scheme === 'file' ? this.serverFor(uri.fsPath) : undefined;
-    if (!uri || !server) {
+    const servers = uri?.scheme === 'file' ? this.serversFor(uri.fsPath) : [];
+    if (!uri || servers.length === 0) {
       this.setRoots([], new Map(), generation);
       return;
     }
     try {
-      const nodes: GraphNode[] = (await server.request('lineage/nodesForFile', { uri: uri.toString() })).nodes
-        .filter((node) => DBT_KINDS.has(node.kind)).slice(0, 200);
-      if (nodes.length === 0) {
+      const found = await fileNodes(servers, uri);
+      const all = found?.nodes ?? [];
+      const dbt = all.filter((node) => DBT_KINDS.has(node.kind));
+      const nodes: GraphNode[] = (dbt.length > 0 ? dbt : all.filter((node) => !PIPELINE_KINDS.has(node.kind))).slice(0, 200);
+      if (!found || nodes.length === 0) {
         this.setRoots([], new Map(), generation);
         return;
       }
-      const { consumers, readers } = await server.request('lineage/consumers', { nodes: nodes.map((node) => node.id) });
+      const { consumers, readers } = await found.server.request('lineage/consumers', { nodes: nodes.map((node) => node.id) });
       this.setRoots(itemsOf(consumers, readers ?? []), new Map(nodes.map((node) => [node.id, node.name])), generation);
     } catch (error) {
       this.setRoots([new ViewMessage(messageOf(error))], new Map(), generation);

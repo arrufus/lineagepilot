@@ -1,7 +1,7 @@
 {
  "dbt_version": "1.12.6",
  "adapter_type": "duckdb",
- "generated_at": "2026-11-06T14:27:38.961674Z",
+ "generated_at": "2026-12-14T08:05:26.289326Z",
  "cases": [
   {
    "label": "bare name",
@@ -691,6 +691,168 @@
     "model.shop.int_customer_orders",
     "model.shop.int_order_items",
     "model.shop.stg_payments"
+   ]
+  },
+  {
+   "label": "group",
+   "select": [
+    "group:finance"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary"
+   ]
+  },
+  {
+   "label": "group wildcard + children",
+   "select": [
+    "group:fin*+"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ]
+  },
+  {
+   "label": "access public",
+   "select": [
+    "access:public"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ]
+  },
+  {
+   "label": "access protected",
+   "select": [
+    "access:protected"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_products",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ]
+  },
+  {
+   "label": "access private",
+   "select": [
+    "access:private"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2"
+   ]
+  },
+  {
+   "label": "access intersect group",
+   "select": [
+    "access:public,group:finance"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
+   ]
+  },
+  {
+   "label": "version latest",
+   "select": [
+    "version:latest"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_revenue.v2"
+   ]
+  },
+  {
+   "label": "version old",
+   "select": [
+    "version:old"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_revenue.v1"
+   ]
+  },
+  {
+   "label": "version prerelease",
+   "select": [
+    "version:prerelease"
+   ],
+   "exclude": [],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": []
+  },
+  {
+   "label": "version none + exclude group",
+   "select": [
+    "version:none"
+   ],
+   "exclude": [
+    "group:finance"
+   ],
+   "selector": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ]
+  },
+  {
+   "label": "yaml selector group and access",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_group_public",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
    ]
   },
   {

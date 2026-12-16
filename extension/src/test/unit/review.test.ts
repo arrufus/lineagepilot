@@ -134,6 +134,13 @@ suite('review changes', () => {
     assert.deepEqual(found.files.map((f) => f.uri), ['file:///repo/a.sql', 'file:///repo/b.sql', 'file:///repo/c.sql']);
   });
 
+  test('a refresh given in place of git status is run first, and status is not', async () => {
+    const calls: string[] = [];
+    await collectChanges(repository({ bases: { main: 'c' }, calls }), null, async () => { calls.push('refresh'); });
+    assert.deepEqual(calls[0], 'refresh');
+    assert.ok(!calls.includes('status'));
+  });
+
   test('without a separate untracked group it still works', async () => {
     const found = await collectChanges(repository({ bases: { main: 'c' }, working: [change(UNTRACKED, 'b.sql')] }));
     assert.deepEqual(found.files.map((f) => f.status), ['untracked']);

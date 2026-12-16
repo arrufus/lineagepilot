@@ -1,0 +1,1004 @@
+{
+ "repo": "C00ldudeNoonan/simple-dbt-runner",
+ "url": "https://github.com/C00ldudeNoonan/simple-dbt-runner",
+ "sha": "d836935cf0ab96a83c0d00b99e8dca04ae701b30",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": "requirements.txt",
+   "requirement": "dbt-bigquery==1.6.3",
+   "installed_by": "pip install -q -r requirements.txt in every job that runs dbt"
+  }
+ ],
+ "dbt_projects": [
+  "project_goes_here"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/project_setup.yml",
+   "name": "Project Setup",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "DatawarehouseType": {
+        "type": "choice",
+        "required": "true",
+        "options": [
+         "postgres",
+         "snowflake",
+         "redshift",
+         "bigquery"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt.yml",
+   "name": "Manual dbt build - prod",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_cleanup.yml",
+   "name": "scheduled clean up job - drop non-prod scheams",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "0 12 * * *"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_force.yml",
+   "name": "Manual dbt run force - prod",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "name": "Scheduled dbt run - prod",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_on_pr.yml",
+   "name": "Run dbt on PR to main",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     },
+     "push": {
+      "branches": [
+       "!main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_incremental_dbt_on_merge.yml",
+   "name": "Incremental run dbt on merge to Main",
+   "triggers": {
+    "events": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/project_setup.yml",
+   "what": "workflow_dispatch job that edits profiles.yml with update_profile_with_prod.py and opens a PR; no dbt command"
+  },
+  {
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "what": "step 7 runs save_and_publish_docs.sh, which copies target/ files and runs ghp-import; no dbt command"
+  },
+  {
+   "file": ".github/workflows/run_incremental_dbt_on_merge.yml",
+   "what": "step 6 runs save_and_publish_docs.sh; no dbt command"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/run_dbt.yml:run_dbt:4",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt.yml",
+   "line": 40,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. dbt deps installs dbt_utils from the hub; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt.yml:run_dbt:5",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt.yml",
+   "line": 45,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt build --target prod\ndbt snapshot --target prod\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt build --target prod",
+    "dbt snapshot --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [
+    "customers",
+    "orders",
+    "stg_customers",
+    "stg_orders",
+    "stg_payments"
+   ],
+   "other_nodes": [
+    "seed.raw_customers",
+    "seed.raw_orders",
+    "seed.raw_payments"
+   ],
+   "reason": "The script changes into project_goes_here first. dbt build with no selection builds every model and seed and runs their tests. dbt snapshot finds no snapshot: the project has no snapshots folder."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_cleanup.yml:dbt_scheduled_cleanup_run:2",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_cleanup.yml",
+   "line": 18,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "0 12 * * *"
+    ],
+    "filters": {}
+   },
+   "job": "dbt_scheduled_cleanup_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. dbt deps installs dbt_utils from the hub; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_cleanup.yml:dbt_scheduled_cleanup_run:3",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_cleanup.yml",
+   "line": 23,
+   "name": "dbt run operation",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt run-operation drop_old_relations --args '{dry_run: \"true\"}'\n",
+   "triggers": {
+    "events": [
+     "schedule"
+    ],
+    "schedule": [
+     "0 12 * * *"
+    ],
+    "filters": {}
+   },
+   "job": "dbt_scheduled_cleanup_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt run-operation drop_old_relations --args '{dry_run: \"true\"}'"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. run-operation runs the macro drop_old_relations (macros/drop_orphanate_tables.sql), here as a dry run that logs drop statements for PR schemas; it runs no node."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_force.yml:run_dbt:2",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_force.yml",
+   "line": 35,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. dbt deps installs dbt_utils from the hub; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_force.yml:run_dbt:3",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_force.yml",
+   "line": 40,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt run --target prod\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt run --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [
+    "customers",
+    "orders",
+    "stg_customers",
+    "stg_orders",
+    "stg_payments"
+   ],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. The step is named dbt build but runs dbt run with no selection: every model, without tests or seeds."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_cron.yml:dbt_scheduled_run:4",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "line": 44,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "dbt_scheduled_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. dbt deps installs dbt_utils from the hub; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_cron.yml:dbt_scheduled_run:6",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "line": 53,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \nif [ -f \"prev_run_state/manifest.json\" ]; then\n  dbt build --full-refresh --fail-fast --select state:modified+ --state prev_run_state\n  dbt docs generate\nelse\n  dbt build\n  dbt docs generate\nfi\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "dbt_scheduled_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "scripts_followed": [
+    "get_manifest.sh (step 5)"
+   ],
+   "dbt_commands": [
+    "dbt build --full-refresh --fail-fast --select state:modified+ --state prev_run_state",
+    "dbt docs generate",
+    "dbt build",
+    "dbt docs generate"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with the manifest.json of an earlier run, which get_manifest.sh takes from the gh-pages branch; it is not in the pinned commit.",
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. The script runs the state:modified+ build when prev_run_state/manifest.json exists, else a full dbt build. Step 5's get_manifest.sh runs under set -e and fails the job when gh-pages has no manifest.json, so this step runs only with the manifest in place, on the state branch. (The full build would cover customers, orders, stg_customers, stg_orders, stg_payments; seed.raw_customers, seed.raw_orders, seed.raw_payments.) The workflow's schedule is commented out; it runs on workflow_dispatch only."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_pr.yml:dbt_run_on_pr:4",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_pr.yml",
+   "line": 31,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     },
+     "push": {
+      "branches": [
+       "!main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_run_on_pr",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. dbt deps installs dbt_utils from the hub; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_pr.yml:dbt_run_on_pr:7",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_pr.yml",
+   "line": 46,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt build --target dev --select state:modified+ --state prev_run_state\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     },
+     "push": {
+      "branches": [
+       "!main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_run_on_pr",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "scripts_followed": [
+    "get_manifest.sh (step 5)"
+   ],
+   "dbt_commands": [
+    "dbt build --target dev --select state:modified+ --state prev_run_state"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with the manifest.json that get_manifest.sh takes from the gh-pages branch, from an earlier run; it is not in the pinned commit.",
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. The selection is a state selector and nothing else."
+  },
+  {
+   "id": "step:.github/workflows/run_incremental_dbt_on_merge.yml:dbt_run_on_merge_incremental:3",
+   "unit": "step",
+   "file": ".github/workflows/run_incremental_dbt_on_merge.yml",
+   "line": 38,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd project_goes_here \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "dbt_run_on_merge_incremental",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. dbt deps installs dbt_utils from the hub; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/run_incremental_dbt_on_merge.yml:dbt_run_on_merge_incremental:5",
+   "unit": "step",
+   "file": ".github/workflows/run_incremental_dbt_on_merge.yml",
+   "line": 47,
+   "name": "dbt build",
+   "step_id": "build",
+   "uses": null,
+   "with": null,
+   "if": "${{ always() && '!cancelled()' }}",
+   "command": "cd project_goes_here \nif [ -f \"prev_run_state/manifest.json\" ]; then\n  dbt build --full-refresh --fail-fast --select state:modified+ --state prev_run_state\n  dbt docs generate\nelse\n  dbt build\n  dbt docs generate\nfi\n",
+   "triggers": {
+    "events": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "dbt_run_on_merge_incremental",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "project_goes_here"
+    ]
+   },
+   "env": {},
+   "scripts_followed": [
+    "get_manifest.sh (step 4)"
+   ],
+   "dbt_commands": [
+    "dbt build --full-refresh --fail-fast --select state:modified+ --state prev_run_state",
+    "dbt docs generate",
+    "dbt build",
+    "dbt docs generate"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "With prev_run_state/manifest.json from the gh-pages branch the build selects state:modified+ against it; whether the file exists, and what it holds, are outside the pinned commit.",
+   "project_path": "project_goes_here",
+   "package": "jaffle_shop",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into project_goes_here first. The step has if: always() && '!cancelled()', so it runs even when get_manifest.sh failed; it then takes the full dbt build (customers, orders, stg_customers, stg_orders, stg_payments; seed.raw_customers, seed.raw_orders, seed.raw_payments). With the manifest it takes the state:modified+ build. Which branch runs depends on the gh-pages branch at run time."
+  }
+ ],
+ "notes": [
+  "The dbt project is dbt Labs' jaffle_shop example (project_goes_here/README.md says so); the workflows that run it are the repository owner's own, which is why the repository was taken."
+ ]
+}

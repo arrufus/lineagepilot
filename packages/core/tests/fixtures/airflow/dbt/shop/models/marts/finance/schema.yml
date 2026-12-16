@@ -1,6 +1,11 @@
 version: 2
+groups:
+  - name: finance
+    owner:
+      name: Finance team
 models:
   - name: fct_orders
+    access: public
     columns:
       - name: order_id
         data_tests: [not_null]
@@ -10,6 +15,7 @@ models:
               to: ref('dim_customers')
               field: customer_id
   - name: fct_revenue
+    access: private
     latest_version: 2
     versions:
       - v: 1

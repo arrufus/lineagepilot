@@ -16,9 +16,10 @@ from typing import Any
 
 from lineagepilot_core.graph.model import DAGSTER
 from lineagepilot_core.parsers.data_flow_annotations import DataFlowAnnotationLoader
+from lineagepilot_core.readers.common import evaluator
 from lineagepilot_core.readers.common.evaluator import scrub
 from lineagepilot_core.readers.common.projects import ProjectIndex
-from lineagepilot_core.readers.common.safe_io import to_posix
+from lineagepilot_core.readers.common.safe_io import Budget, to_posix
 from lineagepilot_core.readers.common.workspace import load_annotations, project_and_workspace
 from lineagepilot_core.readers.dagster.components import read_components
 from lineagepilot_core.readers.dagster.discovery import DEFAULT_PATHS, discover
@@ -77,9 +78,11 @@ def scan_dagster(
         )
         records: list[dict[str, Any]] = []
         read: list[str] = []
+        # What the component files and the Python files, with the modules they import, read
+        budget = Budget(evaluator.MAX_TOTAL)
         if found.components:
             done, open_, more_hashes, more = read_components(
-                space, root, found.components, dg_projects, index
+                space, root, found.components, dg_projects, index, budget
             )
             records += done + open_
             hashes.update(more_hashes)
@@ -88,7 +91,7 @@ def scan_dagster(
             # A component is named in no Python selection, but jobs select its assets by key
             record.setdefault("key", f"{record['file']}:{record['line']}:component")
         if found.python:
-            python = read_python(space, root, found.python, index)
+            python = read_python(space, root, found.python, index, budget)
             entries, unread = read_entries(space, found.workspaces, tools)
             assign(
                 python.definitions + python.jobs + python.schedules + python.assets,

@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 
 import { baseChoices, collectChanges, GitProblem, type GitRepository, RefType } from './git';
+import { Runs } from './runs';
 import { NoRepository, repositoryFor } from './gitExtension';
 import { isNotReady } from './lineage';
 import { openOutsidePanel } from './panel';
@@ -50,7 +51,10 @@ export class ReviewPanel implements vscode.Disposable {
   readonly onDidPost = this.posted.event;
   private ready = false;
   private disposed = false;
-  private runs = 0;
+  private readonly runs = new Runs();
+  // Git status runs that a review asked for, still going: each fires the repository's change
+  // event, which must not start another review, or the panel would review for ever (LP-l21)
+  private refreshing = 0;
   private last: Run | undefined;
   private dirty = false;
   private indexKey: string | undefined;
@@ -156,24 +160,28 @@ export class ReviewPanel implements vscode.Disposable {
     }
   }
 
-  /** Review what has changed now. A run that a later one overtakes is dropped. */
+  /** Review what has changed now. A review is shown as it ends, unless one that started later
+   * has been shown already (`Runs`). */
   async run(): Promise<void> {
     if (!this.panel.visible) {
       this.dirty = true;
       return;
     }
     this.dirty = false;
-    const run = ++this.runs;
+    const run = this.runs.start();
     if (this.ready) {
       await this.post({ type: 'reviewStarted' });
     }
     const outcome = await this.review();
-    if (run !== this.runs) {
+    if (!this.runs.show(run)) {
       return;
     }
     this.last = outcome;
     if (this.ready) {
       await this.post(outcome);
+      if (this.runs.overtaken(run)) {
+        await this.post({ type: 'reviewStarted' }); // a later review is still going
+      }
     }
   }
 
@@ -181,7 +189,7 @@ export class ReviewPanel implements vscode.Disposable {
     try {
       const repository = await repositoryFor(this.server.project.root);
       this.watch(repository);
-      const { base, files } = await collectChanges(repository, this.chosenBase);
+      const { base, files } = await collectChanges(repository, this.chosenBase, () => this.refresh(repository));
       const result = await this.server.request('lineage/reviewChanges', {
         changedFiles: files,
         baseline: { ref: base.ref, commit: base.commit, manifestPath: this.baselineManifest() },
@@ -189,6 +197,17 @@ export class ReviewPanel implements vscode.Disposable {
       return { type: 'reviewResult', result };
     } catch (error) {
       return { type: 'reviewFailed', problem: problemOf(error), message: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  /** Git's status brought up to date for a review: the change event it fires is the review's
+   * own, not a change in the working tree. */
+  private async refresh(repository: GitRepository): Promise<void> {
+    this.refreshing++;
+    try {
+      await repository.status();
+    } finally {
+      this.refreshing--;
     }
   }
 
@@ -205,6 +224,11 @@ export class ReviewPanel implements vscode.Disposable {
     this.repositoryWatch?.dispose();
     this.repository = repository;
     this.repositoryWatch = repository.state.onDidChange(() => {
+      // Fired by every status run, the review's own too, changed or not (LP-l21). Git runs one
+      // status at a time, and the review's after any already going, so it saw what those saw.
+      if (this.refreshing > 0) {
+        return;
+      }
       clearTimeout(this.debounce);
       this.debounce = setTimeout(() => void this.run(), WORKING_TREE_DEBOUNCE_MS);
     });
@@ -261,6 +285,11 @@ export class ReviewPanel implements vscode.Disposable {
       return;
     }
     await vscode.commands.executeCommand('lineagePilot.refreshArtifacts', 'compile', this.server.project.root);
+  }
+
+  /** How many reviews have started (integration tests read it). */
+  get reviewsStarted(): number {
+    return this.runs.count;
   }
 
   /** The latest review (integration tests read it). */

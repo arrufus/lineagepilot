@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
+from lineagepilot_core.steps import Steps, finish
 
 # The meta keys that show Lightdash reads a model (D-i), at model and at column level
 MODEL_KEYS = frozenset({"metrics", "joins", "additional_dimensions"})
@@ -126,6 +127,12 @@ class Table:
 
 def tables(graph: MetadataGraph) -> dict[str, Table]:
     """Every model and seed as Lightdash would make it a table, by the table's name."""
+    return finish(tables_in_steps(graph))
+
+
+def tables_in_steps(graph: MetadataGraph) -> Steps[dict[str, Table]]:
+    """``tables``, a model at a step: at 5,000 models, reading every model's ``meta`` and columns
+    takes about 0.15 s (LP-qji)."""
     nodes = [
         n
         for n in graph.nodes.values()
@@ -136,6 +143,7 @@ def tables(graph: MetadataGraph) -> dict[str, Table]:
         named[node.name].append(node)
     out: dict[str, Table] = {}
     for name, found in named.items():
+        yield
         packages = {n.package for n in found}
         for node in _latest(found):
             table = name if len(packages) == 1 else f"{node.package}__{name}"

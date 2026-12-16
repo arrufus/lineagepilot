@@ -15,6 +15,14 @@ change to any column of that node, and the consumer's other columns are not.
 
 From a changed node, impact is model level throughout.
 
+What a task loads is impacted only when the task is: a changed task, or one that reads what changed.
+A task that runs a changed model, or runs after one, writes nothing the model made, so what it
+loads is not reached through it (``traversal.closes``, LP-5d3).
+
+A pipeline that runs on pull requests only, as a GitHub Actions workflow can, checks a change
+rather than runs in production: it is counted, and neither it nor its tasks are impacted nodes
+(``Impact.checks``, design D-p).
+
 Each impacted node carries a confidence: the strongest, over the paths that reach it, of
 the weakest evidence on the path. Model-level fallback steps count as ``inferred`` at
 best. The unknowns met on the way (unresolved references, and models whose column
@@ -31,11 +39,14 @@ from lineagepilot_core.analysis.traversal import (
     Direction,
     Granularity,
     Step,
+    closes,
     column_readers,
+    needs_open,
     steps,
 )
 from lineagepilot_core.graph.ids import split_column_id
 from lineagepilot_core.graph.model import (
+    PIPELINE_KINDS,
     ColumnLineageStatus,
     Confidence,
     Edge,
@@ -43,24 +54,26 @@ from lineagepilot_core.graph.model import (
     LineageState,
     MetadataGraph,
     NodeKind,
-    Origin,
     Unresolved,
     kind_name,
 )
-from lineagepilot_core.readers.tools import count_key
+from lineagepilot_core.readers.registry import PIPELINE_ORIGINS
+from lineagepilot_core.readers.tools import count_key, tool_of_id
+from lineagepilot_core.readers.views import pull_request_pipeline
 
 _STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
+# Each level's place in _STRENGTH, the strongest 0: looked up, not searched for (LP-6ny)
+_RANK = {level: n for n, level in enumerate(_STRENGTH)}
+_INFERRED = _RANK[Confidence.INFERRED]
 _SQL_KINDS = frozenset({NodeKind.MODEL, NodeKind.SNAPSHOT})
-# What pipeline readers find: an unknown from any of them may hide a task that runs the change
-_PIPELINE_ORIGINS = frozenset({Origin.DAG_STATIC, Origin.DAGSTER_DEFS, Origin.ANNOTATION})
 
 
 def weakest(*levels: Confidence) -> Confidence:
-    return max(levels, key=_STRENGTH.index)
+    return max(levels, key=_RANK.__getitem__)
 
 
 def strongest(*levels: Confidence) -> Confidence:
-    return min(levels, key=_STRENGTH.index)
+    return min(levels, key=_RANK.__getitem__)
 
 
 @dataclass(slots=True)
@@ -90,12 +103,41 @@ class ImpactedNode:
 
 
 @dataclass
+class Checks:
+    """The pipelines that run on pull requests only, by ID (design D-p): those that run something
+    impacted, and those with an unknown, which may. Counted where people read of an impact, never
+    listed, so one with both is in the first alone."""
+
+    runs: set[str] = field(default_factory=set)
+    may_run: set[str] = field(default_factory=set)
+
+    def __or__(self, other: Checks) -> Checks:
+        runs = self.runs | other.runs
+        return Checks(runs, (self.may_run | other.may_run) - runs)
+
+    def __bool__(self) -> bool:
+        return bool(self.runs or self.may_run)
+
+    def of(self, tool: str) -> Checks:
+        """One tool's."""
+        return Checks(
+            *({p for p in ids if tool_of_id(p) == tool} for ids in (self.runs, self.may_run))
+        )
+
+    def to_json(self) -> dict[str, int]:
+        """The protocol's ``PullRequestOnly``."""
+        return {"runs": len(self.runs), "mayRun": len(self.may_run)}
+
+
+@dataclass
 class Impact:
     targets: tuple[str, ...]
     nodes: dict[str, ImpactedNode] = field(default_factory=dict)
     # Unresolved records on the targets and on everything impacted
     unknowns: list[Unresolved] = field(default_factory=list)
     truncated: bool = False
+    # What runs on pull requests only, which is not in ``nodes``, nor are its unknowns listed
+    checks: Checks = field(default_factory=Checks)
 
     def counts(self) -> dict[str, int]:
         """Impacted nodes per kind, for the protocol's impact result and the CLI."""
@@ -119,6 +161,8 @@ class _Hit:
     depth: int
     fallback: str | None = None  # the fallback reason, for model-level hits from a column
     via: list[tuple[str, Step, bool]] = field(default_factory=list)  # (from, step, fallback)
+    # Reached only by paths through control flow, which take no ``loads`` (traversal.closes)
+    closed: bool = False
 
 
 def impact(
@@ -140,27 +184,23 @@ def impact(
         if ref not in graph.nodes and ref not in graph.columns:
             raise KeyError(f"unknown node or column: {ref}")
     status_of = column_lineage or graph.column_lineage.get
+    is_target = frozenset(targets)
 
     hits: dict[str, _Hit] = {ref: _Hit(0) for ref in targets}
     truncated = False
-    queue = deque(targets)
-
-    def visit(origin: str, step: Step, depth: int, fallback: str | None = None) -> None:
-        nonlocal truncated
-        hit = hits.get(step.ref)
-        if hit is not None:
-            if step.ref not in targets:
-                hit.via.append((origin, step, fallback is not None))
-            return
-        if max_depth is not None and depth > max_depth:
-            truncated = True
-            return
-        hits[step.ref] = _Hit(depth, fallback, [(origin, step, fallback is not None)])
-        queue.append(step.ref)
+    checks: set[str] = set()
+    # Each ref, with its depth on its path and whether the path is closed. A ref reached first by
+    # a closed path is expanded again if an open one reaches it, as ``traverse`` does (LP-5d3).
+    queue: deque[tuple[str, int, bool]] = deque((ref, 0, False) for ref in targets)
+    expanded: dict[str, bool] = {}
 
     while queue:
-        ref = queue.popleft()
-        depth = hits[ref].depth + 1
+        ref, at, shut = queue.popleft()
+        depth = at + 1
+        again = not shut and expanded.get(ref, False)
+        expanded[ref] = shut
+        # Each step from ref, with its fallback reason, visited once they are all known
+        moves: list[tuple[Step, str | None]] = []
         if ref in graph.columns:
             node_id, _ = split_column_id(ref)
             model_steps = sorted(
@@ -176,17 +216,15 @@ def impact(
             column_steps = sorted(
                 steps(graph, ref, Direction.DOWNSTREAM, Granularity.COLUMN), key=_order
             )
-            for step in column_steps:
-                visit(ref, step, depth)
-            for step in sorted(column_readers(graph, ref), key=_order):
-                visit(ref, step, depth)
+            moves += ((step, None) for step in column_steps)
+            moves += ((step, None) for step in sorted(column_readers(graph, ref), key=_order))
             # A column that reads this node whole, as a Looker field whose SQL cannot be read
             # (task 9.4), is reached by a change to any column of it
             for edge in sorted(
                 graph.in_edges(node_id, (EdgeKind.CONSUMES,)), key=lambda e: e.upstream
             ):
                 if edge.upstream in graph.columns:
-                    visit(ref, Step(edge.upstream, (edge,)), depth, "reads the whole node")
+                    moves.append((Step(edge.upstream, (edge,)), "reads the whole node"))
             reached_by_column = {split_column_id(s.ref)[0] for s in column_steps}
             for step in model_steps:
                 downstream = graph.nodes[step.ref]
@@ -199,16 +237,16 @@ def impact(
                         if status
                         else "column lineage not computed"
                     )
-                    visit(ref, step, depth, reason)
+                    moves.append((step, reason))
                 elif downstream.kind is NodeKind.SOURCE:
                     if step.ref not in reached_by_column:
-                        visit(ref, step, depth, "the source does not list this column")
+                        moves.append((step, "the source does not list this column"))
                 elif (reads := graph.consumer_lineage.get(step.ref)) is not None:
                     if reads.state is not LineageState.UNKNOWN:
                         continue  # its consumes edges say exactly which columns it reads
-                    visit(ref, step, depth, f"column lineage unknown: {reads.reason}")
+                    moves.append((step, f"column lineage unknown: {reads.reason}"))
                 else:  # exposures and Airflow tasks use the whole node
-                    visit(ref, step, depth, "uses the whole node")
+                    moves.append((step, "uses the whole node"))
         else:
             # What reads a consumer that a column reached, such as a saved query reading a
             # metric, uses the whole of it
@@ -218,61 +256,98 @@ def impact(
                 and any(origin in graph.columns for origin, _, _ in hits[ref].via)
                 else None
             )
-            for step in sorted(
-                steps(graph, ref, Direction.DOWNSTREAM, Granularity.MODEL), key=_order
-            ):
-                visit(ref, step, depth, whole)
+            onwards = list(steps(graph, ref, Direction.DOWNSTREAM, Granularity.MODEL))
+            if not onwards:
+                continue  # most of what a review reaches: a task, or a chart
+            if len(onwards) > 1:
+                onwards.sort(key=_order)
+            moves = [(step, whole) for step in onwards]
+        for step, fallback in moves:
+            barred = needs_open(step, Direction.DOWNSTREAM)
+            if shut and barred:
+                continue
+            onward = shut or closes(step, Direction.DOWNSTREAM)
+            target = step.ref
+            hit = hits.get(target)
+            if hit is not None:
+                # On a second, open, expansion, a step not barred was taken on the first
+                if target not in is_target and (barred or not again):
+                    hit.via.append((ref, step, fallback is not None))
+                if hit.closed and not onward:
+                    hit.closed = False
+                    queue.append((target, depth, False))
+                continue
+            if max_depth is not None and depth > max_depth:
+                truncated = True
+                continue
+            reached = graph.nodes.get(target)
+            if reached is not None and reached.kind in PIPELINE_KINDS:
+                check = pull_request_pipeline(graph, reached)
+                if check is not None:
+                    checks.add(check)
+                    continue
+            hits[target] = _Hit(depth, fallback, [(ref, step, fallback is not None)], onward)
+            queue.append((target, depth, onward))
 
-    result = Impact(targets, truncated=truncated)
-    confidence = _confidences(graph, hits, targets)
-    _collect(graph, hits, targets, confidence, result)
+    result = Impact(targets, truncated=truncated, checks=Checks(checks))
+    confidence = _confidences(hits, is_target)
+    _collect(graph, hits, is_target, confidence, result)
     _unknowns(graph, hits, result)
     return result
 
 
-def _order(step: Step) -> tuple[str, str]:
-    return (step.ref, step.edges[0].kind.value)
+def _order(step: Step) -> tuple[str, EdgeKind]:
+    # An edge kind is a str, and sorts as its value does
+    return (step.ref, step.edges[0].kind)
 
 
-def _step_confidence(edges: tuple[Edge, ...], fallback: bool) -> Confidence:
-    level = weakest(*(e.confidence for e in edges))
-    return weakest(level, Confidence.INFERRED) if fallback else level
+def _step_rank(edges: tuple[Edge, ...], fallback: bool) -> int:
+    """A step's confidence, as its rank in ``_STRENGTH``: its weakest edge's, and ``inferred`` at
+    best for a model-level fallback."""
+    if len(edges) == 1:
+        rank = _RANK[edges[0].confidence]
+    else:
+        rank = max(_RANK[e.confidence] for e in edges)
+    return max(rank, _INFERRED) if fallback else rank
 
 
-def _confidences(
-    graph: MetadataGraph, hits: dict[str, _Hit], targets: tuple[str, ...]
-) -> dict[str, Confidence]:
-    """Strongest-weakest path confidence, by relaxation over the three levels."""
-    level = {ref: Confidence.DECLARED for ref in targets}
-    changed = True
-    while changed:
-        changed = False
-        for ref, hit in hits.items():
-            if ref in targets:
-                continue
+def _confidences(hits: dict[str, _Hit], is_target: frozenset[str]) -> dict[str, Confidence]:
+    """Strongest-weakest path confidence: for each ref, the strongest over the paths that reach
+    it of the weakest step on the path. Found as Dijkstra's algorithm finds shortest paths, with
+    the three levels for distances: refs are taken strongest level first, a path's level only
+    weakens along it, so a ref taken at a level has its own. Each step's level is worked out
+    once, and a ref is taken again only if a stronger path reaches it (LP-6ny)."""
+    onward: dict[str, list[tuple[str, int]]] = {}
+    for ref, hit in hits.items():
+        if ref not in is_target:
             for origin, step, fallback in hit.via:
-                if origin not in level:
-                    continue
-                candidate = weakest(level[origin], _step_confidence(step.edges, fallback))
-                current = level.get(ref)
-                best = candidate if current is None else strongest(current, candidate)
-                if best != current:
-                    level[ref] = best
-                    changed = True
-    return level
+                onward.setdefault(origin, []).append((ref, _step_rank(step.edges, fallback)))
+    rank = dict.fromkeys(is_target, 0)
+    levels: list[list[str]] = [list(is_target), [], []]
+    for level, taken in enumerate(levels):
+        for origin in taken:  # a ref put at this level meanwhile is taken in this loop too
+            if rank[origin] != level:
+                continue  # taken already, at a stronger level
+            for ref, step in onward.get(origin, ()):
+                candidate = level if level > step else step  # the weaker
+                current = rank.get(ref)
+                if current is None or candidate < current:
+                    rank[ref] = candidate
+                    levels[candidate].append(ref)
+    return {ref: _STRENGTH[n] for ref, n in rank.items()}
 
 
 def _collect(
     graph: MetadataGraph,
     hits: dict[str, _Hit],
-    targets: tuple[str, ...],
+    is_target: frozenset[str],
     confidence: dict[str, Confidence],
     result: Impact,
 ) -> None:
     """Group hits by node; a node's columns and model-level hits become one entry."""
-    changed_nodes = {split_column_id(t)[0] if t in graph.columns else t for t in targets}
+    changed_nodes = {split_column_id(t)[0] if t in graph.columns else t for t in is_target}
     for ref, hit in sorted(hits.items(), key=lambda item: (item[1].depth, item[0])):
-        if ref in targets:
+        if ref in is_target:
             continue
         is_column = ref in graph.columns
         node_id = split_column_id(ref)[0] if is_column else ref
@@ -282,14 +357,15 @@ def _collect(
         by_column = is_column or bool(reads)
         entry = result.nodes.get(node_id)
         if entry is None:
+            node = graph.nodes[node_id]
             entry = ImpactedNode(
                 id=node_id,
-                kind=graph.nodes[node_id].kind,
+                kind=node.kind,
                 depth=hit.depth,
                 granularity=Granularity.COLUMN if by_column else Granularity.MODEL,
                 confidence=confidence[ref],
-                tool=graph.nodes[node_id].tool,
-                subkind=graph.nodes[node_id].subkind,
+                tool=node.tool,
+                subkind=node.subkind,
             )
             result.nodes[node_id] = entry
         else:
@@ -301,11 +377,14 @@ def _collect(
             entry.columns.append(ref)
         elif hit.fallback and entry.reason is None:
             entry.reason = hit.fallback
-        entry.reads.extend(reads)
-        entry.via.extend((origin, step) for origin, step, _ in hit.via)
+        if reads:
+            entry.reads.extend(reads)
+        entry.via.extend([(origin, step) for origin, step, _ in hit.via])
     for entry in result.nodes.values():
-        entry.columns.sort()
-        entry.reads.sort()
+        if len(entry.columns) > 1:
+            entry.columns.sort()
+        if len(entry.reads) > 1:
+            entry.reads.sort()
 
 
 def _read_columns(graph: MetadataGraph, hit: _Hit) -> list[str]:
@@ -323,23 +402,36 @@ def _unknowns(graph: MetadataGraph, hits: dict[str, _Hit], result: Impact) -> No
     """Unresolved records on any target or impacted node, or on any of their columns.
 
     An unresolved reference on a column of an impacted model may hide more impact, so it
-    is listed even when that column was not reached. So is every unknown from the DAG files and
-    the Dagster definitions: a task or job whose selection cannot be read may run any of these
-    nodes (task 8.9). A reader can widen where one is listed (``graph.unknown_scope``): a Looker
-    view whose table cannot be read may read any of them (task 9.3).
+    is listed even when that column was not reached. So is every unknown from a reader of
+    pipelines (``PIPELINE_ORIGINS``), such as the DAG files and the Dagster definitions: a task or
+    job whose selection cannot be read may run any of these nodes (task 8.9). A reader can widen
+    where one is listed (``graph.unknown_scope``): a Looker view whose table cannot be read may
+    read any of them (task 9.3).
+
+    One of a pipeline that runs on pull requests only is counted (``Checks.may_run``), unless the
+    change is to its own task (D-p).
     """
     nodes = {r.partition("#")[0] for r in hits}
     scopes = graph.unknown_scope
 
     def listed(u: Unresolved) -> bool:
-        if u.subject.partition("#")[0] in nodes or u.evidence.origin in _PIPELINE_ORIGINS:
+        if u.subject.partition("#")[0] in nodes or u.evidence.origin in PIPELINE_ORIGINS:
             return True
         if u not in scopes:
             return False
         scope = scopes[u]
         return scope is None or not scope.isdisjoint(nodes)
 
-    result.unknowns = sorted(
-        (u for u in graph.unresolved if listed(u)),
-        key=lambda u: (u.subject, u.reference, u.reason),
-    )
+    found = []
+    for u in graph.unresolved:
+        if not listed(u):
+            continue
+        node = graph.nodes.get(u.subject.partition("#")[0])
+        if node is not None and node.kind in PIPELINE_KINDS and node.id not in hits:
+            check = pull_request_pipeline(graph, node)
+            if check is not None:
+                result.checks.may_run.add(check)
+                continue
+        found.append(u)
+    result.checks.may_run -= result.checks.runs
+    result.unknowns = sorted(found, key=lambda u: (u.subject, u.reference, u.reason))

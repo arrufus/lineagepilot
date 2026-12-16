@@ -1,8 +1,9 @@
 // What node kinds and tools are called where people read them: the tree views, the graph and the
 // review (task 7.6). Tools are named in plain text, never with a logo (design_next_phase section
-// 7.4), and a tool missing here is shown by its own name. The language server keeps the same
-// table of tools, for CodeLens, in lineagepilot_core/readers/tools.py; each phase that adds a
-// reader adds its tool to both. Kept free of the vscode module, so the webviews use it too.
+// 7.4), and a tool missing here is shown by its own name. The core keeps the same tables of tools,
+// for CodeLens and the review's Markdown, in lineagepilot_core/readers/tools.py; each phase that
+// adds a reader adds its tool to both, and the core's tests/readers/test_tools.py fails when they
+// differ (LP-m5a). Kept free of the vscode module, so the webviews use it too.
 
 import type { NodeKind } from './protocol';
 
@@ -13,9 +14,6 @@ export const KIND_LABELS: Readonly<Record<NodeKind, string>> = {
   source: 'source',
   exposure: 'exposure',
   relation: 'table',
-  // Protocol 1's words for an Airflow DAG and task; the extension speaks protocol 2
-  airflow_dag: 'Airflow DAG',
-  airflow_task: 'Airflow task',
   pipeline: 'pipeline',
   task: 'task',
   consumer: 'consumer',
@@ -52,21 +50,107 @@ export function boundaryOf(tool: string | null | undefined): string | undefined 
 }
 
 // What a tool calls its pipelines, where that is not "pipeline": [one, many]
-const PIPELINE_WORDS: ReadonlyMap<string, readonly [string, string]> = new Map([['airflow', ['DAG', 'DAGs']]]);
+const PIPELINE_WORDS: ReadonlyMap<string, readonly [string, string]> = new Map([
+  ['airflow', ['DAG', 'DAGs']],
+  ['github_actions', ['workflow', 'workflows']],
+]);
 
 // What the review groups a tool's rows by, where that is not its pipelines: Dagster's are grouped
 // by code location, with its jobs and schedules among them (task 8.9). As GROUP_WORDS in the core.
 const GROUP_WORDS: ReadonlyMap<string, readonly [string, string]> = new Map([['dagster', ['code location', 'code locations']]]);
 
-/** A row in the review that is one of these is labelled with what it is, in this order within its
- * pipeline, as Dagster's are: its definitions, its jobs each with its schedules, and the assets
- * downstream (task 8.9). The core keeps the same table, as ROW_WORDS in readers/tools.py. */
-export const ROW_WORDS: ReadonlyMap<string, readonly [number, string, string]> = new Map([
-  ['dbt_assets', [0, 'dbt asset definition', 'dbt asset definitions']],
-  ['job', [1, 'job', 'jobs']],
-  ['schedule', [2, 'schedule', 'schedules']],
-  ['asset', [3, 'asset', 'assets']],
+// A tool's rows in the review that are one of these are each labelled with what it is, in this
+// order within their pipeline: Dagster's definitions, its jobs each with its schedules, and the
+// assets downstream (task 8.9). By tool, since a subkind is one thing in one tool and another in
+// the next: a Databricks job or a GitHub Actions schedule is not Dagster's (LP-mwj). As ROW_WORDS
+// in the core: [subkind, one, many], by tool.
+const ROW_WORDS: ReadonlyMap<string, readonly (readonly [string, string, string])[]> = new Map([
+  ['dagster', [
+    ['dbt_assets', 'dbt asset definition', 'dbt asset definitions'],
+    ['job', 'job', 'jobs'],
+    ['schedule', 'schedule', 'schedules'],
+    ['asset', 'asset', 'assets'],
+  ]],
 ]);
+
+/** How a row of a tool that is a subkind is labelled, with its place among the tool's rows:
+ * [rank, one, many]; undefined for a row that is not labelled. */
+export function rowWords(
+  tool: string | null | undefined, subkind: string | null | undefined,
+): readonly [number, string, string] | undefined {
+  const rows = ROW_WORDS.get(tool ?? '') ?? [];
+  const rank = rows.findIndex(([each]) => each === subkind);
+  return rank < 0 ? undefined : [rank, rows[rank][1], rows[rank][2]];
+}
+
+/** The subkinds a tool's rows are labelled with, in their order: [subkind, one, many]. */
+export function rowsOf(tool: string | null | undefined): readonly (readonly [string, string, string])[] {
+  return ROW_WORDS.get(tool ?? '') ?? [];
+}
+
+/** What a tool's rows are called and counted as, and what they are in: each [one, many]. */
+export type InWords = readonly [readonly [string, string], readonly [string, string]];
+
+// What a tool's rows that are not labelled are called and counted as, and what each is in, where
+// that is not a task in one of the tool's pipelines (task 10.9). The first is any row's, and each
+// after it the rows' of the subkinds it names: a Databricks job has tasks, and a Databricks
+// pipeline has the datasets it defines, each shown with what it is (design_next_phase section 7.1,
+// D-n). As IN_WORDS in the core: [subkinds, [row, rows], [group, groups]], by tool.
+const IN_WORDS: ReadonlyMap<string, readonly (readonly [readonly string[], ...InWords])[]> = new Map([
+  ['databricks', [
+    [[], ['task', 'tasks'], ['job', 'jobs']],
+    [['table', 'materialized_view', 'streaming_table', 'view', 'declarative_pipeline'], ['dataset', 'datasets'], ['pipeline', 'pipelines']],
+  ]],
+  ['github_actions', [[[], ['job', 'jobs'], ['workflow', 'workflows']]]],
+]);
+
+/** What a row of a tool that is a subkind is called and counted as, and what it is in, with its
+ * place among the tool's: above 0 for a row that is shown with its subkind. */
+export function inWords(
+  tool: string | null | undefined, subkind: string | null | undefined,
+): readonly [number, ...InWords] {
+  const found = IN_WORDS.get(tool ?? '');
+  if (!found) {
+    return [0, ['task', 'tasks'], [groupWord(tool, 1), groupWord(tool, 2)]];
+  }
+  const at = Math.max(0, found.findIndex(([subkinds]) => subkinds.includes(subkind ?? '')));
+  return [at, found[at][1], found[at][2]];
+}
+
+/** What a row that is a pipeline itself is the whole of: a ``DAG``, or a Databricks ``job``. */
+export function wholeWord(tool: string | null | undefined, subkind: string | null | undefined): string {
+  return IN_WORDS.has(tool ?? '') ? inWords(tool, subkind)[2][0] : pipelineWord(tool, 1);
+}
+
+// What a tool's files are called, where that is not what its pipelines are. As FILE_WORDS in the core
+const FILE_WORDS: ReadonlyMap<string, string> = new Map([['databricks', 'bundle']]);
+
+/** What a file of a tool is called: a ``DAG`` file, a ``workflow`` file, a ``bundle`` file. */
+export function fileWord(tool: string | null | undefined): string {
+  return FILE_WORDS.get(tool ?? '') ?? pipelineWord(tool, 1);
+}
+
+/** A tool's tasks whose commands could not be read and do not mention dbt: counted, not listed. As
+ * not_listed in the core's readers/tools.py. */
+export function notListed(tool: string | null | undefined, count: number): string {
+  const [, [one, many]] = inWords(tool, null);
+  return count === 1
+    ? `1 ${one} could not be read and does not mention dbt, so it is not listed.`
+    : `${count} ${many} could not be read and do not mention dbt, so they are not listed.`;
+}
+
+/** Which of a Databricks bundle's targets it was read with, or why with none
+ * (design_next_phase section 7.1, D-o). As bundle_target in the core's readers/tools.py. */
+export function bundleTarget(name: string, target: string | null, reason: string | null): string {
+  if (target !== null) {
+    return `Bundle ${name} is read with its target ${target}, which the Databricks CLI picks when none is named.`;
+  }
+  return `Bundle ${name} is read with no target${reason ? `: ${reason}` : ''}.`;
+}
+
+/** What a task's derived task IDs are called: those Cosmos should render for the dbt nodes a
+ * DbtDag or DbtTaskGroup runs, which only Airflow's reader derives. As DERIVED_TASKS in the core. */
+export const DERIVED_TASKS = 'Tasks Cosmos should render';
 
 // A subkind as people write it, where that is not the subkind with spaces for underscores
 const SUBKIND_LABELS: ReadonlyMap<string, string> = new Map([['dag', 'DAG']]);
@@ -92,6 +176,24 @@ export function toolLabel(tool: string | null | undefined): string {
 export function pipelineWord(tool: string | null | undefined, count: number): string {
   const [one, many] = PIPELINE_WORDS.get(tool ?? '') ?? ['pipeline', 'pipelines'];
   return count === 1 ? one : many;
+}
+
+/** How many of a tool's pipelines that run on pull requests only run something changed or
+ * downstream, and how many may: they check a change, so they are counted, without rows
+ * (design_next_phase section 7.1, D-p). As pull_request_only in the core's readers/tools.py. */
+export function pullRequestOnly(tool: string | null, checks: { runs: number; mayRun: number } | undefined): string | undefined {
+  const { runs, mayRun } = checks ?? { runs: 0, mayRun: 0 };
+  const count = runs || mayRun;
+  if (count === 0) {
+    return undefined;
+  }
+  const run = count === 1 ? 'runs' : 'run';
+  const which = `${count} ${pipelineWord(tool, count)} that ${run} on pull requests only`;
+  if (runs === 0) {
+    return `${which} may run a changed or downstream node: counted, not listed.`;
+  }
+  const more = mayRun > 0 ? `, and ${mayRun} more may` : '';
+  return `${which} also ${run} a changed or downstream node${more}: counted, not listed.`;
 }
 
 /** What the review groups ``count`` of a tool's rows by: its pipelines, or Dagster's code locations. */

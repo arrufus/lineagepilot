@@ -16,7 +16,15 @@ from lineagepilot_core.analysis.pii import pii_index
 from lineagepilot_core.analysis.traversal import Direction, Granularity, steps
 from lineagepilot_core.export import export_graph, graph_view
 from lineagepilot_core.export.graph import ExportFormat
-from lineagepilot_core.graph.model import Confidence, EdgeKind, NodeKind, Origin
+from lineagepilot_core.graph.model import (
+    Confidence,
+    EdgeKind,
+    Evidence,
+    MetadataGraph,
+    Node,
+    NodeKind,
+    Origin,
+)
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.readers.airflow.link import link_airflow, mark_not_analysed, unlink_airflow
 from lineagepilot_core.readers.airflow.scan import scan_airflow, scan_workspace
@@ -32,6 +40,8 @@ GROUP = "airflow:daily_marts.marts"
 BASH = "airflow:operations.refresh_counts"
 SQL = "airflow:operations.export_orders"
 NOTIFY = "airflow:daily_marts.notify_finance"
+LOADER = "airflow:ingest.load_orders"
+RAW = "source.impact_shop.shop.raw_orders"
 
 
 @pytest.fixture(scope="module")
@@ -132,7 +142,7 @@ class TestAcceptanceFixture:
 
     def test_the_summary(self, linked):
         summary = linked.airflow
-        assert summary.analysed and summary.dag_files == 3 and summary.dags == 3
+        assert summary.analysed and summary.dag_files == 4 and summary.dags == 4
         assert summary.tasks >= 4 and summary.links >= 5 and summary.unknowns == 1
 
     def test_the_view_of_one_node(self, linked):
@@ -146,8 +156,38 @@ class TestAcceptanceFixture:
 
     def test_the_view_of_everything(self, linked):
         view = airflow_view(linked)
-        assert {d["name"] for d in view["dags"]} == {"daily_marts", "operations", "backfill"}
+        assert {d["name"] for d in view["dags"]} == {
+            "daily_marts",
+            "operations",
+            "backfill",
+            "ingest",
+        }
         assert view["summary"]["analysed"] and view["unknowns"]
+
+    def test_the_view_writes_a_dag_and_a_task_as_protocol_2_did(self):
+        """lineage/airflow is protocol 2's, and keeps its kinds until protocol 4 (LP-kex): a DAG
+        that is one link as a whole, as a Cosmos DbtDag is, is written among the tasks."""
+        graph = MetadataGraph()
+        graph.add_node(Node(ORDERS, NodeKind.MODEL, "orders"))
+        for node_id, kind in (("whole", NodeKind.PIPELINE), ("d", NodeKind.PIPELINE)):
+            graph.add_node(Node(f"airflow:{node_id}", kind, node_id, tool="airflow"))
+        task = Node("airflow:d.t", NodeKind.TASK, "t", tool="airflow", properties={"dag": "d"})
+        graph.add_node(task)
+        evidence = Evidence(Origin.DAG_STATIC, Confidence.HEURISTIC)
+        graph.add_edge(EdgeKind.ORCHESTRATES, "airflow:whole", ORDERS, evidence)
+        graph.add_edge(EdgeKind.ORCHESTRATES, task.id, ORDERS, evidence)
+        kinds = {t["id"]: t["kind"] for d in airflow_view(graph)["dags"] for t in d["tasks"]}
+        assert kinds == {"airflow:whole": "airflow_dag", "airflow:d.t": "airflow_task"}
+
+    def test_a_sql_task_that_fills_a_source_s_table_loads_the_source(self, linked):
+        """LP-d1q: it is upstream of the source, not downstream; the seed that builds the same
+        table is not what it writes into (LP-7yh)."""
+        [edge] = linked.out_edges(LOADER, tuple(EdgeKind))
+        assert (edge.kind, edge.downstream, edge.transformation) == (EdgeKind.LOADS, RAW, "writes")
+        # Named in part, main_raw.raw_orders, so heuristic, as any partial name is
+        assert edge.confidence is Confidence.HEURISTIC
+        assert edge.evidence[0].origin is Origin.DAG_STATIC
+        assert linked.nodes[LOADER].owner == "ingest-eng"
 
 
 class TestReLinking:
@@ -420,6 +460,124 @@ class TestAnnotations:
         monkeypatch.setattr(data_flow_annotations, "MAX_ANNOTATION_BYTES", 5)
         graph, _ = self.annotated(tmp_path, "path_map:\n  /x: .\n")
         assert any("under 5 bytes" in p for p in graph.airflow.problems)
+
+
+class TestWhatATaskWrites:
+    """LP-d1q, the owner's decision on LP-7yh: a write into a dbt source, or into a table a source
+    reads, loads the source; a write into anything else dbt builds runs it, as before."""
+
+    def edges(self, graph, task):
+        return {
+            (e.kind, e.downstream, e.transformation) for e in graph.out_edges(task, tuple(EdgeKind))
+        }
+
+    @pytest.mark.parametrize(
+        "reference",
+        [RAW, "main_raw.raw_orders", "impact_shop.main_raw.raw_orders"],
+    )
+    def test_what_an_annotation_produces_into_a_source_it_loads(self, tmp_path, reference):
+        # By its ID, or by the table it reads, which the seed raw_orders builds too
+        annotation = f"""
+        pipelines:
+          - pipeline_id: ingest
+            tasks:
+              - task_id: load
+                produces: [{reference}]
+        """
+        graph, _ = linked_graph(*workspace_with(tmp_path, "pass\n", textwrap.dedent(annotation)))
+        task = "airflow:ingest.load"
+        assert self.edges(graph, task) == {(EdgeKind.LOADS, RAW, "produces")}
+        [edge] = graph.out_edges(task, (EdgeKind.LOADS,))
+        assert edge.confidence is Confidence.DECLARED
+        assert edge.evidence[0].origin is Origin.ANNOTATION
+
+    def test_a_name_the_seed_and_the_source_share_is_an_unknown_still(self, tmp_path):
+        """raw_orders is the seed's name and the source's: not a guess at either, written or read."""
+        annotation = """
+        pipelines:
+          - pipeline_id: ingest
+            tasks:
+              - task_id: load
+                produces: [raw_orders]
+        """
+        graph, _ = linked_graph(*workspace_with(tmp_path, "pass\n", textwrap.dedent(annotation)))
+        assert self.edges(graph, "airflow:ingest.load") == set()
+        assert {u.reference for u in graph.unresolved if u.subject == "airflow:ingest.load"} == {
+            "raw_orders"
+        }
+
+    def test_what_an_annotation_produces_into_a_model_it_runs(self, tmp_path):
+        annotation = """
+        pipelines:
+          - pipeline_id: ingest
+            tasks:
+              - task_id: load
+                produces: [model.impact_shop.stg_orders, seed.impact_shop.raw_orders]
+                consumes: [source.impact_shop.shop.raw_customers]
+                validates: [main_raw.raw_customers]
+        """
+        graph, _ = linked_graph(*workspace_with(tmp_path, "pass\n", textwrap.dedent(annotation)))
+        assert self.edges(graph, "airflow:ingest.load") == {
+            (EdgeKind.ORCHESTRATES, "model.impact_shop.stg_orders", "produces"),
+            # The seed by its ID is the seed, which dbt builds, though a source reads its table
+            (EdgeKind.ORCHESTRATES, "seed.impact_shop.raw_orders", "produces"),
+            # What it reads is not what it writes, a source too
+            (EdgeKind.ORCHESTRATES, "source.impact_shop.shop.raw_customers", "consumes"),
+            # A table it checks, which a seed builds and a source reads, is the seed's, as before
+            (EdgeKind.ORCHESTRATES, "seed.impact_shop.raw_customers", "validates"),
+        }
+
+    def test_a_sql_task_loads_the_source_it_writes_into_and_runs_the_model(self, tmp_path):
+        dag = """
+        from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+
+        with DAG("d") as d:
+            SQLExecuteQueryOperator(
+                task_id="t",
+                conn_id="warehouse",
+                sql="insert into impact_shop.main_raw.raw_orders select * from main.orders",
+            )
+            SQLExecuteQueryOperator(
+                task_id="u",
+                conn_id="warehouse",
+                sql="insert into impact_shop.main.orders select * from main_raw.raw_customers",
+            )
+        """
+        graph, _ = linked_graph(*workspace_with(tmp_path, dag))
+        assert self.edges(graph, "airflow:d.t") == {
+            (EdgeKind.LOADS, RAW, "writes"),
+            (EdgeKind.ORCHESTRATES, ORDERS, "reads"),
+        }
+        # Its full name: the SQL's own confidence, not a partial name's heuristic
+        assert graph.edge(EdgeKind.LOADS, "airflow:d.t", RAW).confidence is Confidence.INFERRED
+        assert self.edges(graph, "airflow:d.u") == {
+            (EdgeKind.ORCHESTRATES, ORDERS, "writes"),
+            # What it reads of a table a seed builds is the seed, as before
+            (EdgeKind.ORCHESTRATES, "seed.impact_shop.raw_customers", "reads"),
+        }
+
+    def test_what_a_sql_task_reads_of_a_source_it_does_not_load(self, tmp_path):
+        """As in most projects, and unlike impact-shop's, nothing in dbt builds the source's
+        table: a read of it is the source's, and is still a read."""
+        dag = """
+        from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+
+        with DAG("d") as d:
+            SQLExecuteQueryOperator(
+                task_id="t",
+                conn_id="warehouse",
+                sql="insert into main_raw.raw_orders select * from main_raw.raw_customers",
+            )
+        """
+        root, project = workspace_with(tmp_path, dag)
+        graph = index_project(project).graph
+        for seed in ("seed.impact_shop.raw_orders", "seed.impact_shop.raw_customers"):
+            graph.remove_node(seed)
+        link_airflow(graph, scan_airflow(project, root, ["dags"]))
+        assert self.edges(graph, "airflow:d.t") == {
+            (EdgeKind.LOADS, RAW, "writes"),
+            (EdgeKind.ORCHESTRATES, "source.impact_shop.shop.raw_customers", "reads"),
+        }
 
 
 class TestWhatTheGraphSays:

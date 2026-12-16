@@ -9,7 +9,7 @@ import type {
 } from '../../protocol';
 import type { ProjectServer } from '../../server';
 import { ConsumersTree, itemsOf } from '../../views/consumersTree';
-import { PipelinesTree, type ToolItem } from '../../views/pipelinesTree';
+import { definedIn, PipelinesTree, type ToolItem } from '../../views/pipelinesTree';
 
 const FILE = vscode.Uri.file('/w/shop/models/orders.sql');
 const ORDERS = 'model.shop.orders';
@@ -27,7 +27,7 @@ function reader(tool: string, fields: Partial<ReaderStatus> = {}, summary: Parti
     tool, stage: 'done', generation: 1, message: null,
     summary: {
       tool, analysed: true, reason: null, paths: ['**/dags'], files: 2, pipelines: 1, tasks: 2, consumers: 0, links: 2,
-      unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], ...summary,
+      unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], export: null, ...summary,
     },
     ...fields,
   };
@@ -86,7 +86,7 @@ suite('Pipelines view', () => {
 
   test('each tool is a group, by name, with what its reader read', async () => {
     const { server, asked } = fakeServer({ nodes: [graphNode(ORDERS)], pipelines: result });
-    const tree = new PipelinesTree(() => server, () => [server]);
+    const tree = new PipelinesTree(() => [server], () => [server]);
     await tree.showFile(FILE);
     assert.deepEqual(asked.map(([method]) => method), ['lineage/nodesForFile', 'lineage/pipelines']);
     assert.deepEqual(asked[1][1], { nodes: [ORDERS] });
@@ -105,7 +105,7 @@ suite('Pipelines view', () => {
 
   test("a tool's pipelines, tasks and unknowns, and a pipeline that is one link", async () => {
     const { server } = fakeServer({ pipelines: result });
-    const tree = new PipelinesTree(() => undefined, () => [server]);
+    const tree = new PipelinesTree(() => [], () => [server]);
     await tree.showFile(undefined);
     const [airflow] = tree.items;
     const children = tree.getChildren(airflow);
@@ -122,6 +122,22 @@ suite('Pipelines view', () => {
     assert.equal(tree.getParent(children[2]), airflow);
   });
 
+  test('a workflow that runs on pull requests only says so (D-p)', async () => {
+    const workflow = (name: string, fields: Partial<Pipeline>) => pipeline(
+      `github_actions:${name}`, [task(`github_actions:${name}.build`, { tool: 'github_actions', subkind: 'job' })], fields);
+    const pipelines = [
+      workflow('checks.yml', { pullRequestOnly: true }), workflow('lint.yml', { pullRequestOnly: true, owner: 'etl' }), workflow('nightly.yml', {}),
+    ];
+    const { server } = fakeServer({ pipelines: { readers: [reader('github_actions')], pipelines, unknowns: [] } });
+    const tree = new PipelinesTree(() => [], () => [server]);
+    await tree.showFile(undefined);
+    const [github] = tree.items;
+    assert.equal(tree.getTreeItem(github).description, '3 workflows · 3 tasks');
+    assert.deepEqual(tree.getChildren(github).map((item) => tree.getTreeItem(item).description), [
+      'runs on pull requests only', 'etl · runs on pull requests only', undefined,
+    ]);
+  });
+
   test('a reader not analysed, or failed, says so under its tool', async () => {
     const { server } = fakeServer({
       pipelines: {
@@ -133,7 +149,7 @@ suite('Pipelines view', () => {
         unknowns: [{ subject: 'dags/a.py', reference: 'x', reason: 'y' }],
       },
     });
-    const tree = new PipelinesTree(() => undefined, () => [server]);
+    const tree = new PipelinesTree(() => [], () => [server]);
     await tree.showFile(undefined);
     const [airflow, dagster, loose] = tree.items;
     assert.equal(tree.getTreeItem(airflow).description, 'not analysed');
@@ -143,23 +159,83 @@ suite('Pipelines view', () => {
     assert.equal(tree.getTreeItem(loose).label, 'Could not be read (1)');
   });
 
+  test('a tool with nothing in the graph says how many tasks could not be read (LP-4dz6)', async () => {
+    const readers = [reader('databricks', {}, { pipelines: 0, opaqueTasks: 2 }), reader('github_actions', {}, { pipelines: 0 })];
+    const { server } = fakeServer({ pipelines: { readers, pipelines: [], unknowns: [] } });
+    const tree = new PipelinesTree(() => [], () => [server]);
+    await tree.showFile(undefined);
+    assert.deepEqual(tree.items.map((tool) => tree.getChildren(tool).map((item) => tree.getTreeItem(item).label)), [
+      [
+        'No task in the bundle files read runs dbt.',
+        '2 tasks could not be read and do not mention dbt, so they are not listed.',
+      ],
+      ['No task in the workflow files read runs dbt.'],
+    ]);
+  });
+
   test('while a reader reads, and with no reader or no server', async () => {
     const reading = fakeServer({ pipelines: { readers: [reader('airflow', { stage: 'scanning' })], pipelines: [], unknowns: [] } });
-    const tree = new PipelinesTree(() => undefined, () => [reading.server]);
+    const tree = new PipelinesTree(() => [], () => [reading.server]);
     await tree.showFile(undefined);
     assert.equal(tree.getTreeItem(tree.items[0]).description, 'reading…');
     const none = fakeServer({ pipelines: { readers: [], pipelines: [], unknowns: [] } });
-    const empty = new PipelinesTree(() => undefined, () => [none.server]);
+    const empty = new PipelinesTree(() => [], () => [none.server]);
     await empty.showFile(undefined);
     assert.equal(empty.getTreeItem(empty.items[0]).label, 'No reader of pipelines is turned on.');
-    const nothing = new PipelinesTree(() => undefined, () => []);
+    const nothing = new PipelinesTree(() => [], () => []);
     await nothing.showFile(undefined);
     assert.deepEqual(nothing.items, []);
   });
 
+  test('a DAG or definitions file shows the pipelines and tasks it defines, of its tools alone (U3)', async () => {
+    const airflow: PipelinesResult = {
+      readers: [result.readers[1]], pipelines: result.pipelines.filter((p) => p.tool === 'airflow'), unknowns: [],
+    };
+    const { server, asked } = fakeServer({
+      nodes: [
+        graphNode('airflow:daily', { kind: 'pipeline', tool: 'airflow', subkind: 'dag' }),
+        graphNode('airflow:daily.marts', { kind: 'task', tool: 'airflow', subkind: 'task_group' }),
+      ],
+      pipelines: airflow,
+    });
+    const tree = new PipelinesTree(() => [server], () => [server]);
+    await tree.showFile(vscode.Uri.file('/w/dags/daily.py'));
+    assert.deepEqual(asked[1], ['lineage/pipelines', { nodes: null, tools: ['airflow'] }]);
+    const [group] = tree.items;
+    assert.deepEqual(tree.items.map((item) => tree.getTreeItem(item).label), ['Airflow']);
+    const [daily, ...rest] = tree.getChildren(group);
+    assert.equal(tree.getTreeItem(daily).label, 'daily');
+    assert.deepEqual(rest, []);
+    assert.deepEqual(tree.getChildren(daily).map((item) => tree.getTreeItem(item).label), ['marts']);
+    // A Dagster file's assets, under their code location, without the location's other files'
+    const load = task('dagster:nightly.load', { tool: 'dagster', subkind: 'asset' });
+    const other = task('dagster:nightly.other', { tool: 'dagster', subkind: 'asset' });
+    const nightly = pipeline('dagster:nightly', [load, other]);
+    const mine = definedIn({ readers: [], pipelines: [nightly], unknowns: [] }, [graphNode(load.id, { kind: 'task' })]);
+    assert.deepEqual(mine.pipelines, [{ ...nightly, tasks: [load] }]);
+  });
+
+  test("a file beside two projects is the one's whose graph has it, else the nearest's (U3)", async () => {
+    const near = fakeServer({ pipelines: { readers: [], pipelines: [], unknowns: [] } });
+    const far = fakeServer({
+      nodes: [graphNode('airflow:daily', { kind: 'pipeline', tool: 'airflow', subkind: 'dag' })],
+      pipelines: { readers: [result.readers[1]], pipelines: [result.pipelines[0]], unknowns: [] },
+    });
+    const tree = new PipelinesTree(() => [near.server, far.server], () => []);
+    await tree.showFile(vscode.Uri.file('/w/dags/daily.py'));
+    assert.deepEqual(near.asked.map(([method]) => method), ['lineage/nodesForFile']);
+    assert.deepEqual(far.asked.map(([method]) => method), ['lineage/nodesForFile', 'lineage/pipelines']);
+    // A file neither graph has: everything, from the nearest
+    const nowhere = fakeServer({});
+    const readme = new PipelinesTree(() => [near.server, nowhere.server], () => []);
+    await readme.showFile(vscode.Uri.file('/w/README.md'));
+    assert.deepEqual(near.asked.at(-1), ['lineage/pipelines', { nodes: null }]);
+    assert.deepEqual(nowhere.asked.map(([method]) => method), ['lineage/nodesForFile']);
+  });
+
   test('a failed request is said in the view', async () => {
     const { server } = fakeServer({});
-    const tree = new PipelinesTree(() => undefined, () => [server]);
+    const tree = new PipelinesTree(() => [], () => [server]);
     await tree.showFile(undefined);
     assert.equal(tree.getTreeItem(tree.items[0]).label, 'not answered: lineage/pipelines');
   });
@@ -184,7 +260,7 @@ suite('Consumers view', () => {
       nodes: [graphNode(ORDERS), graphNode('model.shop.items'), graphNode('airflow:d.t', { kind: 'task', tool: 'airflow' })],
       consumers: { readers: [], consumers: [view, metric] },
     });
-    const tree = new ConsumersTree(() => server);
+    const tree = new ConsumersTree(() => [server]);
     await tree.showFile(FILE);
     // Only dbt's nodes are asked about
     assert.deepEqual(asked[1], ['lineage/consumers', { nodes: [ORDERS, 'model.shop.items'] }]);
@@ -208,11 +284,32 @@ suite('Consumers view', () => {
     assert.match((tree.getTreeItem(revenue).tooltip as vscode.MarkdownString).value, /dbt semantic layer/);
   });
 
+  test('a file with no dbt node asks about what a reader read in it, as a TMDL table its pages (U3)', async () => {
+    const table = 'powerbi:table.Shop/Orders';
+    const page: Consumer = {
+      id: 'powerbi:page.Shop/a1', tool: 'powerbi', subkind: 'page', name: 'Sales', owner: null, location: null,
+      reads: [{ node: table, columns: ['Amount'], confidence: 'declared', origins: ['powerbi_project'] }],
+    };
+    const nodes = [graphNode(table, { kind: 'consumer', tool: 'powerbi', subkind: 'table', name: 'Orders' })];
+    const near = fakeServer({});
+    const { server, asked } = fakeServer({ nodes, consumers: { readers: [], consumers: [page] } });
+    // Beside two projects, the one whose graph has the file answers
+    const tree = new ConsumersTree(() => [near.server, server]);
+    await tree.showFile(vscode.Uri.file('/w/powerbi/Shop.SemanticModel/definition/tables/Orders.tmdl'));
+    assert.deepEqual(near.asked.map(([method]) => method), ['lineage/nodesForFile']);
+    assert.deepEqual(asked[1], ['lineage/consumers', { nodes: [table] }]);
+    const [powerbi] = tree.items;
+    assert.equal(tree.getTreeItem(powerbi).label, 'Power BI');
+    const [sales] = tree.getChildren(powerbi);
+    assert.equal(tree.getTreeItem(sales).label, 'Sales');
+    assert.deepEqual(tree.getChildren(sales).map((read) => tree.getTreeItem(read).label), ['Orders']);
+  });
+
   test('a reader still reading, or that failed, is named, so nothing found is not taken for nothing (LP-vd1)', async () => {
     const looker = reader('looker', { stage: 'scanning' });
     const powerbi = reader('powerbi', { stage: 'failed', message: 'reading them took longer than 120 s' });
     const lightdash = reader('lightdash', { stage: 'pending' });
-    const labels = (items: ReturnType<typeof itemsOf>) => items.map((item) => new ConsumersTree(() => undefined).getTreeItem(item).label);
+    const labels = (items: ReturnType<typeof itemsOf>) => items.map((item) => new ConsumersTree(() => []).getTreeItem(item).label);
     assert.deepEqual(labels(itemsOf([], [powerbi, looker, lightdash, reader('airflow')])), [
       'Still being read: Lightdash, Looker',
       'Power BI could not be read: reading them took longer than 120 s',
@@ -220,26 +317,26 @@ suite('Consumers view', () => {
     assert.deepEqual(labels(itemsOf([view], [looker])), ['Looker', 'Still being read: Looker']);
     assert.deepEqual(labels(itemsOf([], [reader('looker'), reader('powerbi')])), ['Nothing outside dbt is known to read this.']);
     const scanning = fakeServer({ nodes: [graphNode(ORDERS)], consumers: { readers: [looker], consumers: [] } });
-    const tree = new ConsumersTree(() => scanning.server);
+    const tree = new ConsumersTree(() => [scanning.server]);
     await tree.showFile(FILE);
     assert.equal(tree.getTreeItem(tree.items[0]).label, 'Still being read: Looker');
   });
 
   test('nothing reads it, no dbt node in the file, no project, and a failure', async () => {
     const nobody = fakeServer({ nodes: [graphNode(ORDERS)], consumers: { readers: [], consumers: [] } });
-    const tree = new ConsumersTree(() => nobody.server);
+    const tree = new ConsumersTree(() => [nobody.server]);
     await tree.showFile(FILE);
     assert.equal(tree.getTreeItem(tree.items[0]).label, 'Nothing outside dbt is known to read this.');
     const dagFile = fakeServer({ nodes: [graphNode('airflow:d.t', { kind: 'task', tool: 'airflow' })] });
-    const forDag = new ConsumersTree(() => dagFile.server);
+    const forDag = new ConsumersTree(() => [dagFile.server]);
     await forDag.showFile(FILE);
     assert.deepEqual(forDag.items, []);
     assert.deepEqual(dagFile.asked.map(([method]) => method), ['lineage/nodesForFile']);
-    const outside = new ConsumersTree(() => undefined);
+    const outside = new ConsumersTree(() => []);
     await outside.showFile(FILE);
     assert.deepEqual(outside.items, []);
     const failing = fakeServer({ nodes: [graphNode(ORDERS)], consumers: new Error('the language server is not running') });
-    const failed = new ConsumersTree(() => failing.server);
+    const failed = new ConsumersTree(() => [failing.server]);
     await failed.showFile(FILE);
     assert.equal(failed.getTreeItem(failed.items[0]).label, 'the language server is not running');
   });

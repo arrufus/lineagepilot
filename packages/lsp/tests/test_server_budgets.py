@@ -1,4 +1,4 @@
-"""The budget harness's own parts (task 7.10): each reader's workload, and the budget check.
+"""The budget harness's own parts (task 7.10, LP-rpj): each reader's workload, and the budget check.
 
 The harness itself runs by hand on the 5,000-model synthetic project (scripts/server_budgets.py).
 These check, on fixtures/impact-shop, that a workload is what the readers read, so a measurement
@@ -8,12 +8,14 @@ is of real work.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 from lineagepilot_core.graph.build import build_dbt_graph
 from lineagepilot_core.parsers import DbtParser
+from lineagepilot_core.readers import registry
 
 from lineagepilot_lsp.locate import Locator
 from lineagepilot_lsp.project import read_project
@@ -84,13 +86,81 @@ def test_the_airflow_workload_and_none(tmp_path):
     assert (bare / orders["original_file_path"]).read_text() == orders["raw_code"]
 
 
+def test_every_reader_of_the_server_has_a_workload_and_its_folder():
+    assert set(registry.READERS) <= set(server_budgets.READERS)
+    assert set(server_budgets.FOLDERS) == set(registry.READERS)
+    options = server_budgets.reader_options(["looker", "dbt_semantic"])
+    assert options == {
+        reader.option: ["looker"] if tool == "looker" else []
+        for tool, reader in registry.READERS.items()
+    }
+    # None chosen: every reader is given no folders, so it reads nothing
+    assert set(map(tuple, server_budgets.reader_options([]).values())) == {()}
+
+
+WORKLOADS = {
+    "airflow": {"dag_files": 51, "shell_tasks": 2000, "cosmos_dags": 1},
+    "dagster": {"locations": 3, "jobs": 8, "schedules": 8, "downstream_assets": 5},
+    "databricks": {
+        "jobs": 8,
+        "dbt_tasks": 8,
+        "sql_tasks": 5,
+        "schedules": 8,
+        "declarative_pipelines": 6,
+        "datasets": 12,
+    },
+    "github_actions": {
+        "workflows": 8,
+        "jobs": 16,
+        "actions": 1,
+        "reusable_workflows": 1,
+        "pull_request_workflows": 1,
+    },
+    "looker": {"views": 4, "dimensions": 11, "explores": 4, "dashboards": 100},
+    "lightdash": {"tables": 4, "metrics": 7, "charts": 2000, "dashboards": 200},
+    "powerbi": {"semantic_models": 4, "tables": 4, "visuals": 800},
+}
+
+
+@pytest.mark.parametrize("tool", sorted(registry.READERS))
+def test_a_reader_s_workload_is_read_and_linked_whole(tool, tmp_path):
+    """On impact-shop: what the workload writes, its reader reads and links, with no unknowns and
+    no problems, so a measurement on 5,000 models is of real work."""
+    project = tmp_path / "project"
+    assert server_budgets.make_project(ARTIFACTS, project, [tool]) == {tool: WORKLOADS[tool]}
+    reader = registry.READERS[tool]
+    manifest = project / "target" / "manifest.json"
+    # Lightdash's tables are in the manifest's meta, so its manifest is the workload's own
+    assert manifest.is_symlink() is (tool not in server_budgets.IN_MANIFEST)
+    scan = reader.read(project, project, server_budgets.FOLDERS[tool], manifest)
+    graph = build_dbt_graph(parse(project))
+    reader.link(graph, scan)
+    summary = reader.summary_json(graph)
+    assert summary["analysed"] and summary["links"] > 0
+    assert summary["unknowns"] == 0 and summary["unlinked"] == 0 and summary["problems"] == []
+    if tool in registry.PIPELINE_READERS:
+        assert summary["pipelines"] > 0 and summary["tasks"] > 0
+    else:
+        assert summary["consumers"] > 0
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the harness runs on macOS and Linux")
+def test_the_server_keeps_its_peak_memory_in_bytes(tmp_path):
+    out = tmp_path / "peak"
+    wrapper = server_budgets.SERVER.replace('"lineagepilot_lsp"', '"this"')  # a module that exits
+    subprocess.run([sys.executable, "-I", "-c", wrapper, str(out)], check=True, capture_output=True)
+    assert 2**20 < int(out.read_text()) < 2**32
+
+
 def run_with(**values) -> dict:
     run = {
         "first_graph_s": 0.8,
         "codelens_p95_ms": 1.0,
+        "codelens_p95_while_reading_ms": 5.0,
         "impact_max_ms": 2.0,
+        "impact_max_while_reading_ms": 50.0,
         "review_100_models_ms": 120.0,
-        "server_rss_mb": 400.0,
+        "server_peak_mb": 400.0,
     }
     return {**run, **values}
 
@@ -101,12 +171,46 @@ def test_every_budget_is_checked_and_a_miss_is_said():
     review = [b for b in held if b["measure"] == "review_100_models_ms"]
     assert {b["budget"] for b in review} == {300} and {b["run"] for b in review} == {"cold", "warm"}
     missed = server_budgets.checked(
-        {"cold": run_with(server_rss_mb=610.0), "warm": run_with(review_100_models_ms=None)}
+        {
+            "cold": run_with(server_peak_mb=610.0, impact_max_while_reading_ms=420.0),
+            "warm": run_with(review_100_models_ms=None),
+        }
     )
     assert [(b["run"], b["measure"]) for b in missed if not b["held"]] == [
+        ("cold", "impact_max_while_reading_ms"),
         ("warm", "review_100_models_ms"),
-        ("cold", "server_rss_mb"),
+        ("cold", "server_peak_mb"),
     ]
+
+
+def test_a_versioned_mart_is_read_by_its_latest_version_only():
+    def model(uid, path, **version):
+        return {"unique_id": uid, "resource_type": "model", "original_file_path": path, **version}
+
+    nodes = [
+        model("model.p.carts.v1", "models/marts/carts_v1.sql", version=1, latest_version=2),
+        model("model.p.carts.v2", "models/marts/carts_v2.sql", version=2, latest_version=2),
+        model("model.p.orders", "models/marts/orders.sql"),
+        model("model.p.stg_orders", "models/staging/stg_orders.sql"),
+    ]
+    manifest = {"nodes": {n["unique_id"]: n for n in nodes}}
+    assert [n["unique_id"] for n in server_budgets.marts_of(manifest)] == [
+        "model.p.carts.v2",
+        "model.p.orders",
+    ]
+
+
+def test_a_reader_that_did_not_read_its_workload_whole_is_said():
+    linked = {"links": 40, "unknowns": 0}
+    results = {
+        "cold": {"readers": {"looker": linked, "dagster": {"links": 0, "unknowns": 4012}}},
+        "warm": {"readers": {"looker": {"links": 40, "unknowns": 2}, "dagster": linked}},
+    }
+    assert server_budgets.not_read_whole(results) == [
+        "cold dagster: 0 links, 4012 unknowns",
+        "warm looker: 40 links, 2 unknowns",
+    ]
+    assert server_budgets.not_read_whole({"cold": {"readers": {}}, "warm": {"readers": {}}}) == []
 
 
 @pytest.mark.parametrize("value", ["nope", "airflow,nope"])

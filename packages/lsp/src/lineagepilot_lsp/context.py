@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from lineagepilot_core.analysis.impact import Impact, impact
-from lineagepilot_core.analysis.pii import PIIIndex, pii_index
+from lineagepilot_core.analysis.pii import PIIIndex, pii_index_in_steps
 from lineagepilot_core.graph.column_lineage import SQL_KINDS, Traced, catalog_schema, record, trace
 from lineagepilot_core.graph.model import (
     ColumnLineageStatus,
@@ -24,9 +24,10 @@ from lineagepilot_core.graph.model import (
     MetadataGraph,
     Node,
 )
+from lineagepilot_core.steps import Steps, finish
 
 from lineagepilot_lsp.locate import Locator, location_json
-from lineagepilot_lsp.project import DbtProject, relative_to
+from lineagepilot_lsp.project import DbtProject, relative_to, relative_to_project
 
 logger = logging.getLogger(__name__)
 
@@ -157,9 +158,12 @@ class OnDemandColumns:
     def _compiled(self, node: Node) -> str | None:
         if not node.compiled_path:
             return None
-        path = self.project.root / node.compiled_path
-        if relative_to(path, self.project.root) is None:  # the manifest is untrusted
+        # The manifest is untrusted: placed in the project through any link without the system
+        # resolving it (LP-j5h), and read where it leads
+        relative = relative_to(self.project.root / node.compiled_path, self.project.root)
+        if relative is None:
             return None
+        path = self.project.root / relative
         try:
             if not path.is_file() or path.stat().st_size > MAX_COMPILED_SQL_BYTES:
                 return None
@@ -182,6 +186,7 @@ class GraphContext:
         self.on_demand = OnDemandColumns(graph, project)
         self._columns_computing = columns_computing
         self._pii: PIIIndex | None = None
+        self._pii_steps: Steps[PIIIndex] | None = None  # building it, a step at a time
         self._pii_nodes: set[str] | None = None
         self._downstream: dict[str, dict[tuple[str, str | None], int]] = {}
 
@@ -197,14 +202,50 @@ class GraphContext:
 
     @property
     def pii(self) -> PIIIndex:
+        """The PII index. While ``build_pii`` is building it, what is left is done now: a
+        request that needs it waits for it."""
         if self._pii is None:
-            self._pii = pii_index(self.graph)
+            steps, self._pii_steps = self._pii_steps, None
+            self._pii = finish(steps if steps is not None else pii_index_in_steps(self.graph))
         return self._pii
+
+    def build_pii(self) -> Steps[None]:
+        """Build the PII index a step at a time, for the server to run without holding its event
+        loop when a graph has loaded: at 5,000 models it is 0.14 s of work (LP-uf9). It is being
+        built from this call, not from the first step. A request that needs it meanwhile
+        finishes it (``pii``), and then these steps end."""
+        if self._pii is None and self._pii_steps is None:
+            self._pii_steps = pii_index_in_steps(self.graph)
+        return self._build_pii()
+
+    def _build_pii(self) -> Steps[None]:
+        while self._pii is None:
+            # Taken out while it runs: one that raises is not run again, but started again
+            steps, self._pii_steps = self._pii_steps, None
+            if steps is None:
+                steps = pii_index_in_steps(self.graph)
+            try:
+                next(steps)
+            except StopIteration as done:
+                self._pii = done.value
+                return
+            self._pii_steps = steps
+            yield
 
     def has_pii(self, node_id: str) -> bool:
         if self._pii_nodes is None:
             self._pii_nodes = self.pii.nodes()
         return node_id in self._pii_nodes
+
+    def pii_built(self) -> bool:
+        return self._pii is not None
+
+    def pii_badge(self, node_id: str) -> bool:
+        """``has_pii`` for a CodeLens, which does not wait for the index: false while
+        ``build_pii`` is still building it. The server refreshes the lenses once it is built."""
+        if self._pii is None and self._pii_steps is not None:
+            return False
+        return self.has_pii(node_id)
 
     def impact(self, targets: list[str], max_depth: int | None = None) -> Impact:
         """Impact, computing column lineage on demand while the indexer still is."""
@@ -225,7 +266,9 @@ class GraphContext:
     # Files
 
     def nodes_for_file(self, path: Path) -> list[Node]:
-        relative = relative_to(path, self.project.root)
+        """The nodes a file defines or documents. A file beside the project in the workspace, such
+        as a DAG file at the repository's root, is the graph's ``../`` path (U3)."""
+        relative = relative_to_project(path, self.project.root, self.locator.workspace)
         if relative is None:
             return []
         nodes = self.graph.nodes_for_file(relative)
@@ -239,12 +282,20 @@ class GraphContext:
         """Many locations in one request, more cheaply (``Locator.batch``)."""
         return self.locator.batch()
 
+    def read_ahead(self) -> Steps[None]:
+        """The YAML entries that place the graph's nodes, read before a request places them
+        (``Locator.read_ahead``). Over the nodes as they are now: a reader may link more between
+        steps."""
+        return self.locator.read_ahead(list(self.graph.nodes.values()))
+
     def location(self, ref: str) -> dict[str, Any] | None:
+        locator = self.locator
         if ref in self.graph.columns:
             column = self.graph.columns[ref]
-            return location_json(self.locator.column(self.graph.nodes[column.node_id], ref))
+            found = locator.column(self.graph.nodes[column.node_id], ref)
+            return location_json(found, locator.uri)
         node = self.graph.nodes.get(ref)
-        return location_json(self.locator.node(node)) if node is not None else None
+        return locator.location(node) if node is not None else None
 
     # Protocol shapes
 

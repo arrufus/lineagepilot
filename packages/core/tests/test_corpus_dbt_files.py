@@ -1,4 +1,4 @@
-"""The manifest the corpus scorer writes from a dbt project's files (task 9.9):
+"""The manifest the corpus scorer writes from a dbt project's files (tasks 9.9 and 10.9):
 corpus/dbt_files.py.
 
 It stands in for the manifest ``dbt parse`` would write, for the readers that link to the dbt
@@ -33,7 +33,8 @@ def test_it_writes_impact_shop_s_manifest_as_dbt_does():
             for uid, node in real[group].items()
             if node["resource_type"] in ("model", "seed", "snapshot", "source")
         }
-        assert set(written[group]) == set(expected)
+        mine = {u for u, n in written[group].items() if n["resource_type"] != "test"}
+        assert mine == set(expected)
         for uid, node in expected.items():
             mine = written[group][uid]
             assert mine["relation_name"] == node["relation_name"], uid
@@ -45,6 +46,17 @@ def test_it_writes_impact_shop_s_manifest_as_dbt_does():
                 assert sorted(mine["depends_on"]["nodes"]) == sorted(
                     node["depends_on"].get("nodes", [])
                 )
+    said = ("name", "fqn", "original_file_path", "column_name", "attached_node", "tags")
+
+    def tests(manifest: dict) -> list:
+        return sorted(
+            ([n[k] for k in said], n["test_metadata"]["name"], n["depends_on"]["nodes"])
+            for n in manifest["nodes"].values()
+            if n["resource_type"] == "test"
+        )
+
+    assert tests(written) == tests(real) and tests(real)
+    assert written["selectors"] == real["selectors"] == {}
 
 
 def project(tmp_path: Path, files: dict[str, str]) -> Path:
@@ -99,12 +111,22 @@ def test_configs_add_up_from_the_folders_the_yaml_and_the_file(tmp_path):
     assert written["nodes"]["model.shop.stg"]["relation_name"] is None
 
 
-@pytest.mark.parametrize(("rule", "schema"), [("default", "analytics_marts"), ("custom", "marts")])
+@pytest.mark.parametrize(
+    ("rule", "schema"),
+    [("default", "analytics_marts"), ("custom", "marts"), ("target", "analytics")],
+)
 def test_a_custom_schema_follows_the_project_s_rule(tmp_path, rule, schema):
     root = project(tmp_path, {"dbt_project.yml": DBT_PROJECT, "models/marts/orders.sql": "1"})
     entry = {"adapter": "snowflake", "database": "DB", "schema": "analytics", "schema_rule": rule}
     written, _ = dbt_files.write_manifest(root, entry)
     assert written["nodes"]["model.shop.orders"]["relation_name"] == f"DB.{schema}.orders"
+
+
+def test_a_schema_rule_it_does_not_know_is_refused(tmp_path):
+    root = project(tmp_path, {"dbt_project.yml": DBT_PROJECT})
+    entry = {"adapter": "snowflake", "database": "DB", "schema": "s", "schema_rule": "prefix"}
+    with pytest.raises(ValueError, match="prefix"):
+        dbt_files.write_manifest(root, entry)
 
 
 @pytest.mark.parametrize(
@@ -121,6 +143,94 @@ def test_a_relation_is_quoted_as_its_adapter_quotes_it(tmp_path, adapter, relati
         root, {"adapter": adapter, "database": "p", "schema": "d"}
     )
     assert written["nodes"]["model.shop.orders"]["relation_name"] == relation
+
+
+@pytest.mark.parametrize(
+    ("adapter", "database", "schema", "relations"),
+    [
+        ("databricks", "catalog", "schema", ["`samples`.`tpch`.`nation`", "`gold`.`s_x`.`orders`"]),
+        ("bigquery", "project", "dataset", ["`samples`.`tpch`.`nation`", "`gold`.`s_x`.`orders`"]),
+        # Another adapter has no such names, so dbt reads them as any other key
+        ("snowflake", "catalog", "dataset", ["DB.raw.nation", "DB.s.orders"]),
+    ],
+)
+def test_an_adapter_s_own_names_for_database_and_schema_are_dbt_s(
+    tmp_path, adapter, database, schema, relations
+):
+    root = project(
+        tmp_path,
+        {
+            "dbt_project.yml": f"name: shop\nmodels:\n  shop:\n    +{database}: silver\n",
+            "models/orders.sql": f"{{{{ config({database}='gold', {schema}='x') }}}} select 1",
+            "models/sources.yml": (
+                f"sources:\n  - name: raw\n    {database}: samples\n    {schema}: tpch\n"
+                "    tables: [{name: nation}]\n"
+            ),
+        },
+    )
+    entry = {"adapter": adapter, "database": "DB", "schema": "s"}
+    written, _ = dbt_files.write_manifest(root, entry)
+    assert [
+        written["sources"]["source.shop.raw.nation"]["relation_name"],
+        written["nodes"]["model.shop.orders"]["relation_name"],
+    ] == relations
+
+
+def test_a_call_outside_jinja_is_no_call(tmp_path):
+    root = project(
+        tmp_path,
+        {
+            "dbt_project.yml": DBT_PROJECT,
+            "models/orders.sql": (
+                "-- no config(pre_hook=...) here, nor ref('old')\n"
+                "{# config(enabled=false) #}\n"
+                "{{ config(post_hook=\"grant select on {{ this }} to 'bi'\", tags='daily') }}\n"
+                "select * from {{ ref('stg') }} {% if true %}join {{ ref('items') }}{% endif %}"
+            ),
+            "models/stg.sql": "select 1",
+            "models/items.sql": "select 1",
+            "models/old.sql": "select 1",
+            "tests/no_orders.sql": "-- ref('old')\nselect 1 from {{ ref('orders') }}",
+        },
+    )
+    written, notes = dbt_files.write_manifest(root, {"adapter": "postgres", "schema": "public"})
+    orders = written["nodes"]["model.shop.orders"]
+    assert "pre-hook" not in orders["config"] and "pre_hook" not in orders["config"]
+    assert orders["tags"] == ["daily"]
+    assert sorted(orders["depends_on"]["nodes"]) == ["model.shop.items", "model.shop.stg"]
+    test = written["nodes"]["test.shop.no_orders"]
+    assert test["depends_on"]["nodes"] == ["model.shop.orders"]
+    assert notes == []
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n"])
+def test_a_tab_at_a_line_s_end_is_nothing_as_in_dbt(tmp_path, end):
+    root = project(tmp_path, {"dbt_project.yml": DBT_PROJECT, "models/orders.sql": "select 1"})
+    text = f"models:{end}  - name: orders\t{end}    description: Orders \t{end}"
+    (root / "models/schema.yml").write_bytes(text.encode())
+    written, notes = dbt_files.write_manifest(root, {"adapter": "postgres", "schema": "public"})
+    assert written["nodes"]["model.shop.orders"]["description"] == "Orders"
+    assert notes == []
+
+
+def test_a_value_nobody_worked_out_is_left_out_of_meta(tmp_path):
+    root = project(
+        tmp_path,
+        {
+            "dbt_project.yml": DBT_PROJECT,
+            "models/orders.sql": "select 1",
+            "models/schema.yml": (
+                "models:\n  - name: orders\n    meta: {owner: ops, uri: \"{{ var('uri') }}\"}\n"
+                "    columns:\n      - name: id\n        meta: {uri: \"{{ var('uri') }}\"}\n"
+            ),
+        },
+    )
+    written, notes = dbt_files.write_manifest(root, {"adapter": "postgres", "schema": "public"})
+    orders = written["nodes"]["model.shop.orders"]
+    assert orders["meta"] == {"owner": "ops"}
+    assert orders["columns"]["id"]["meta"] == {}
+    json.dumps(written)
+    assert notes == ["not literal, and not worked out: {{ var('uri') }}"]
 
 
 def test_jinja_is_looked_up_never_rendered(tmp_path):
@@ -167,3 +277,158 @@ def test_jinja_is_looked_up_never_rendered(tmp_path):
 def test_a_project_with_no_entry_is_refused():
     with pytest.raises(SystemExit, match="no entry"):
         dbt_files.entry_for({}, "owner/name", ".")
+
+
+TESTS = {
+    "dbt_project.yml": (
+        "name: shop\nmodels:\n  shop:\n    old:\n      +enabled: false\n"
+        "data_tests:\n  shop:\n    slow:\n      +enabled: false\n"
+    ),
+    "models/orders.sql": "select * from {{ source('raw', 'orders') }}",
+    "models/customers.sql": "select 1",
+    "models/untested.sql": "select 1",
+    "models/old/gone.sql": "select 1",
+    "models/marts/schema.yml": """
+sources:
+  - name: raw
+    tables:
+      - name: orders
+        columns:
+          - name: id
+            tests: [unique]
+models:
+  - name: orders
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('customers')
+      - unique:
+          name: one_row_per_order
+          column_name: id
+          config: {tags: [nightly], severity: warn}
+      - not_null:
+          column_name: id
+          enabled: false
+    columns:
+      - name: customer_id
+        tests:
+          - relationships: {to: "ref('customers')", field: id}
+          - test_name: accepted_values
+            values: [1, 2]
+  - name: gone
+    columns:
+      - name: id
+        tests: [unique]
+unit_tests:
+  - name: totals_add_up
+    model: customers
+    given: []
+    expect: {rows: []}
+""",
+    "tests/no_lost_orders.sql": "select * from {{ ref('orders') }} -- {# ref('customers') #}",
+    "tests/slow/all_orders.sql": "select * from {{ ref('orders') }}",
+    "tests/generic/positive.sql": "{% test positive(model) %} select * from {{ ref('orders') }} "
+    "{% endtest %}",
+    "snapshots/kept.yml": "snapshots:\n  - name: kept\n    relation: ref('orders')\n",
+    "selectors.yml": "selectors:\n  - name: nightly\n    definition: {method: tag, value: x}\n",
+}
+
+
+def test_tests_are_written_with_what_they_depend_on(tmp_path):
+    written, notes = dbt_files.write_manifest(project(tmp_path, TESTS), SHOP)
+    assert notes == []
+    tests = {n["name"]: n for n in written["nodes"].values() if n["resource_type"] == "test"}
+    deps = {name: test["depends_on"]["nodes"] for name, test in tests.items()}
+    orders, customers = "model.shop.orders", "model.shop.customers"
+    assert deps == {
+        "unique_source_raw_orders_id": ["source.shop.raw.orders"],
+        "dbt_utils_equal_rowcount_orders": [customers, orders],
+        "one_row_per_order": [orders],
+        "relationships_orders_customer_id": [customers, orders],
+        "accepted_values_orders_customer_id": [orders],
+        "no_lost_orders": [orders],
+    }
+    assert tests["one_row_per_order"]["tags"] == ["nightly"]
+    assert tests["one_row_per_order"]["config"]["severity"] == "warn"
+    assert tests["unique_source_raw_orders_id"]["attached_node"] is None
+    assert tests["relationships_orders_customer_id"]["attached_node"] == orders
+    assert tests["relationships_orders_customer_id"]["fqn"][:2] == ["shop", "marts"]
+    assert tests["dbt_utils_equal_rowcount_orders"]["test_metadata"]["namespace"] == "dbt_utils"
+    assert tests["accepted_values_orders_customer_id"]["test_metadata"]["kwargs"] == {
+        "values": [1, 2]
+    }
+    (unit,) = written["unit_tests"].values()
+    assert (unit["resource_type"], unit["depends_on"]["nodes"]) == ("unit_test", [customers])
+
+
+def test_a_snapshot_in_yaml_and_the_yaml_selectors_are_written(tmp_path):
+    written, _ = dbt_files.write_manifest(project(tmp_path, TESTS), SHOP)
+    kept = written["nodes"]["snapshot.shop.kept"]
+    assert kept["depends_on"]["nodes"] == ["model.shop.orders"]
+    assert kept["original_file_path"] == "snapshots/kept.yml"
+    assert written["selectors"]["nightly"]["definition"] == {"method": "tag", "value": "x"}
+
+
+def test_the_reader_finds_the_tested_nodes_in_it_and_it_is_indexed(tmp_path):
+    from lineagepilot_core.readers.common.manifest import load_manifest
+
+    root = project(tmp_path / "shop", TESTS)
+    graph, manifest, _ = dbt_files.index(tmp_path, "shop", SHOP, tmp_path / "scratch")
+    assert root.is_dir() and "model.shop.orders" in graph.nodes
+    tested = load_manifest(str(manifest)).tested
+    assert tested == {"model.shop.orders", "model.shop.customers", "source.shop.raw.orders"}
+
+
+def test_a_package_of_the_same_repository_is_written_with_the_project(tmp_path):
+    """As dbt writes it: under its own name, with its own configs and the project's for it last."""
+    root = project(
+        tmp_path / "repo",
+        {
+            "dbt_project.yml": "name: kit\nmodels:\n  kit:\n    +schema: kit\n    +tags: [own]\n",
+            "packages.yml": "packages:\n  - package: dbt-labs/dbt_utils\n    version: 1.3.0\n",
+            "models/base.sql": "select * from {{ source('raw', 'orders') }}",
+            "models/spare.sql": "{{ config(enabled=true) }} select 1",
+            "models/kit.yml": (
+                "sources:\n  - name: raw\n    tables: [{name: orders}]\n"
+                "models:\n  - name: base\n    columns: [{name: id, tests: [unique]}]\n"
+            ),
+            "integration_tests/dbt_project.yml": (
+                "name: try_kit\nmodels:\n  kit:\n    +materialized: table\n"
+                "    spare: {+enabled: false}\n"
+            ),
+            # dbt_packages may hold it too, and it may name the project that installs it
+            "integration_tests/packages.yml": "packages:\n  - local: ../\n  - local: ../../gone\n",
+            "integration_tests/models/check.sql": (
+                "select * from {{ ref('kit', 'base') }} join {{ ref('base') }} "
+                "join {{ source('raw', 'orders') }}"
+            ),
+            "integration_tests/seeds/orders.csv": "id\n1\n",
+            "integration_tests/tests/same.sql": "select * from {{ ref('base') }}",
+        },
+    )
+    entry = {**SHOP, "adapter": "postgres"}
+    written, notes = dbt_files.write_manifest(root / "integration_tests", entry, root)
+    tests = {u for u, n in written["nodes"].items() if n["resource_type"] == "test"}
+    assert set(written["nodes"]) - tests == {
+        "model.kit.base",
+        "model.try_kit.check",
+        "seed.try_kit.orders",
+    }
+    base = written["nodes"]["model.kit.base"]
+    assert (base["config"]["materialized"], base["tags"]) == ("table", ["own"])
+    assert base["relation_name"] == '"impact_shop"."main_kit"."base"'
+    assert base["original_file_path"] == "models/base.sql"
+    assert written["nodes"]["model.try_kit.check"]["depends_on"]["nodes"] == [
+        "model.kit.base",
+        "source.kit.raw.orders",
+    ]
+    assert {u.rsplit(".", 1)[0] for u in tests} == {"test.kit.unique_base_id", "test.try_kit"}
+    assert written["metadata"]["project_name"] == "try_kit"
+    assert [n.split(":")[0] for n in notes] == [
+        "packages.yml",
+        "packages.yml installs a package whose models are not written",
+    ]
+    # The package alone is the repository's other project, without the one that tests it
+    alone, _ = dbt_files.write_manifest(root, entry, root)
+    models = {u for u, n in alone["nodes"].items() if n["resource_type"] == "model"}
+    assert models == {"model.kit.base", "model.kit.spare"}

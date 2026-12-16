@@ -17,7 +17,7 @@ The annotation file is read with the DAG files, in the scan's child process, and
 links its consumers with its tasks; the CLI's ``--no-airflow`` reads the file alone
 (``read_declared``). Like everything a reader adds, they are never part of a snapshot.
 
-A consumer declared with the tool of a reader of consumers (``OWNED``: Looker from task 9.4,
+A consumer declared with the tool of a reader of consumers (``owned``: Looker from task 9.4,
 Lightdash from 9.5, Power BI from 9.6) is that reader's: it takes the place of the reader's node
 of that ID, or is made if the reader found none, as a declared Dagster task is the Dagster
 reader's (task 8.8). So the Airflow linker leaves it alone, and the reader links it with
@@ -32,9 +32,6 @@ from typing import Any
 
 from lineagepilot_core.graph.ids import column_id
 from lineagepilot_core.graph.model import (
-    LIGHTDASH,
-    LOOKER,
-    POWERBI,
     ArtifactVersion,
     ColumnLineageStatus,
     Confidence,
@@ -52,11 +49,10 @@ from lineagepilot_core.parsers.data_flow_annotations import DataFlowAnnotationLo
 from lineagepilot_core.readers.common.references import References
 from lineagepilot_core.readers.common.safe_io import to_posix
 from lineagepilot_core.readers.common.workspace import load_annotations, project_and_workspace
+from lineagepilot_core.steps import Steps, finish
 
 # Marks a node as one the annotation file declares, so it can be taken out again
 DECLARED = "declared"
-# The tools whose reader links the consumers declared for it
-OWNED = frozenset({LOOKER, LIGHTDASH, POWERBI})
 
 
 def read_declared(project_root: str | Path, workspace: str | Path | None = None) -> dict[str, Any]:
@@ -72,14 +68,22 @@ def read_declared(project_root: str | Path, workspace: str | Path | None = None)
     }
 
 
+def owned() -> frozenset[str]:
+    """The tools whose reader links the consumers declared for it: every reader of consumers."""
+    from lineagepilot_core.readers.registry import CONSUMER_READERS  # the registry imports this
+
+    return CONSUMER_READERS
+
+
 def is_declared(node: Node) -> bool:
     return node.kind is NodeKind.CONSUMER and bool(node.properties.get(DECLARED))
 
 
 def unlink_declared(graph: MetadataGraph) -> None:
     """Take out every declared consumer, with its edges and its unknowns, but those a reader of
-    their tool links (``OWNED``)."""
-    gone = {n.id for n in graph.nodes.values() if is_declared(n) and n.tool not in OWNED}
+    their tool links (``owned``)."""
+    theirs = owned()
+    gone = {n.id for n in graph.nodes.values() if is_declared(n) and n.tool not in theirs}
     for node_id in gone:
         graph.remove_node(node_id)
         graph.consumer_lineage.pop(node_id, None)
@@ -96,9 +100,10 @@ def link_declared(
     file's path, relative to the project. Returns how many were added."""
     unlink_declared(graph)
     references = references or References(graph)
+    theirs = owned()
     added = 0
     for entry in consumers:
-        if entry["tool"] in OWNED:
+        if entry["tool"] in theirs:
             continue  # its reader links it
         if entry["id"] in graph.nodes:
             continue  # the loader keeps one of each ID; nothing else has a tool's prefix
@@ -133,9 +138,23 @@ def link_owned(
     ID's). What one says it reads is added, and the reader's unknowns about the node, from
     ``origin``, are answered. ``path`` is the annotation file's, relative to the project. Returns
     how many were made."""
+    return finish(link_owned_in_steps(graph, consumers, tool, origin, path, references, subkinds))
+
+
+def link_owned_in_steps(
+    graph: MetadataGraph,
+    consumers: list[dict[str, Any]],
+    tool: str,
+    origin: Origin,
+    path: str | None,
+    references: References,
+    subkinds: dict[str, str],
+) -> Steps[int]:
+    """``link_owned``, a consumer at a step."""
     added = 0
     prefix = f"{tool}:"
     for entry in consumers:
+        yield
         identity = entry.get("id")
         if not (isinstance(identity, str) and identity.startswith(prefix)):
             continue

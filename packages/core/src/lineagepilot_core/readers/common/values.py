@@ -15,6 +15,9 @@ from typing import Any
 
 from lineagepilot_core.readers.common.safe_io import is_absolute
 
+# A reason can hold the reason before it, as each f-string of a chain does, so it is kept to this
+MAX_REASON = 1_000
+
 CONFIDENCE_RANK = {"declared": 3, "inferred": 2, "heuristic": 1}
 
 
@@ -131,6 +134,10 @@ class Unknown(Val):
     reason: str
     line: int = 0
     col: int = 0
+
+    def __post_init__(self) -> None:
+        if len(self.reason) > MAX_REASON:
+            self.reason = self.reason[:MAX_REASON] + "…"
 
 
 @dataclass

@@ -31,7 +31,7 @@ import yaml
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.projects import ProjectIndex
-from lineagepilot_core.readers.common.safe_io import read_capped, to_posix
+from lineagepilot_core.readers.common.safe_io import Budget, read_capped, to_posix
 from lineagepilot_core.readers.dagster.keys import (
     DEFAULT,
     KeyRule,
@@ -75,22 +75,31 @@ def read_components(
     files: list[str],
     projects: list[DgProject],
     index: ProjectIndex,
+    budget: Budget,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, str], list[str]]:
     """The dbt components in ``files`` (``defs.yaml``, relative to ``space``) that are for the
     dbt project at ``root``: each a definition record, or an unknown record. Also each file's
-    SHA-256, for the evidence, and problems that are about no one component."""
+    SHA-256, for the evidence, and problems that are about no one component. Each file is read
+    from the scan's ``budget``: past it, the file is a problem, as one too large is, since
+    unread it may hold no dbt component (LP-3h5)."""
     definitions: list[dict[str, Any]] = []
     unknowns: list[dict[str, Any]] = []
     hashes: dict[str, str] = {}
     problems: list[str] = []
     for relative in files:
         full = os.path.join(space, relative)
+        if not budget.allows():
+            problems.append(
+                f"{relative} was not read: the scan read over {budget.megabytes} MB before it"
+            )
+            continue
         data = read_capped(full, FILE_SIZE_CAP, space)
         if data is None:
             problems.append(
                 f"{relative} is over {FILE_SIZE_CAP // 2**20} MB, or not a regular file"
             )
             continue
+        budget.spend(len(data))
         hashes[relative] = hashlib.sha256(data).hexdigest()
         try:
             documents = safe_yaml.load_documents(data)

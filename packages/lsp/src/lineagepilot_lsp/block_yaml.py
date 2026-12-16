@@ -72,21 +72,29 @@ def _is_dash(content: str) -> bool:
 
 class _Reader:
     def __init__(self, text: str) -> None:
-        self.raw = [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
+        lines = text.split("\n")
+        if "\r" in text:
+            lines = [line[:-1] if line.endswith("\r") else line for line in lines]
+        self.raw = lines
         # (line, indent, content) for each line with something on it but a comment
         self.tokens: list[tuple[int, int, str]] = []
-        for number, line in enumerate(self.raw):
+        append = self.tokens.append
+        for number, line in enumerate(lines):
             content = line.lstrip(" ")
-            if not content or content.startswith("#"):
+            if not content:
                 continue
-            if content.startswith("\t"):
+            first = content[0]
+            if first == "#":
+                continue
+            if first == "\t":
                 raise NotPlain(f"a tab indents line {number + 1}")
             indent = len(line) - len(content)
-            if indent == 0 and content.startswith(("---", "...", "%")):
+            if indent == 0 and first in "-.%" and content.startswith(("---", "...", "%")):
                 if content.rstrip() == "---" and not self.tokens:
                     continue  # the one document's start
                 raise NotPlain(f"line {number + 1} starts or ends a document")
-            self.tokens.append((number, indent, content.rstrip()))
+            append((number, indent, content.rstrip()))
+        self.count = len(self.tokens)  # it never changes: a token may be replaced, not added
 
     def node(self, i: int) -> tuple[Mapping | Sequence, int]:
         _, indent, content = self.tokens[i]
@@ -97,8 +105,8 @@ class _Reader:
         raise NotPlain(f"line {self.tokens[i][0] + 1} is neither a key nor an item")
 
     def mapping(self, i: int, indent: int) -> tuple[Mapping, int]:
-        found, tokens = Mapping(), self.tokens
-        while i < len(tokens):
+        found, tokens, count = Mapping(), self.tokens, self.count
+        while i < count:
             line, at, content = tokens[i]
             if at < indent:
                 break
@@ -108,17 +116,17 @@ class _Reader:
             if key is None:
                 raise NotPlain(f"line {line + 1} is not a key")
             value, i = self.value(content[key.end() :], i, at, at + key.end())
-            if value is None:
-                if i < len(tokens) and tokens[i][1] > at:
+            if value is None and i < count:
+                if tokens[i][1] > at:
                     value, i = self.node(i)
-                elif i < len(tokens) and tokens[i][1] == at and _is_dash(tokens[i][2]):
+                elif tokens[i][1] == at and _is_dash(tokens[i][2]):
                     value, i = self.sequence(i, at)  # an indentless sequence
             found.append((key.group(1).rstrip(), value))
         return found, i
 
     def sequence(self, i: int, indent: int) -> tuple[Sequence, int]:
-        found, tokens = Sequence(), self.tokens
-        while i < len(tokens):
+        found, tokens, count = Sequence(), self.tokens, self.count
+        while i < count:
             line, at, content = tokens[i]
             if at != indent or not _is_dash(content):
                 break
@@ -134,7 +142,7 @@ class _Reader:
             else:
                 value, i = self.value(item, i, at, column)
             found.append(value)
-        if i < len(tokens) and tokens[i][1] > indent:
+        if i < count and tokens[i][1] > indent:
             raise NotPlain(f"line {tokens[i][0] + 1} is deeper than its sequence")
         return found, i
 
@@ -144,10 +152,12 @@ class _Reader:
         """The value that starts on token ``i`` after its key or dash, at ``column``, under a
         node at indent ``parent``: a scalar, a flow collection, a skipped block scalar
         (``OTHER``), or None for nothing; and the next token to read."""
-        line = self.tokens[i][0]
-        if not rest or rest.startswith("#"):
+        if not rest:
             return None, i + 1
         first = rest[0]
+        if first == "#":
+            return None, i + 1
+        line = self.tokens[i][0]
         if first in "|>":
             if not _BLOCK_HEADER.match(rest):
                 raise NotPlain(
@@ -193,7 +203,10 @@ class _Reader:
         value = (rest[:cut] if cut >= 0 else rest).rstrip()
         if ": " in value or value.endswith(":") or "\t" in value:
             raise NotPlain(f"line {line + 1} has a plain scalar this reader does not read")
-        end = self._past(i + 1, lambda t: t[1] > parent)
+        end = i + 1
+        # Most scalars end on their line: only one that goes on needs the lines below read
+        if end < self.count and self.tokens[end][1] > parent:
+            end = self._past(end, lambda t: t[1] > parent)
         if end == i + 1:
             return Scalar(value, line, column, column + len(value)), end
         # Wrapped onto the lines below: no comment may end it, and no line may be a mapping
@@ -207,13 +220,14 @@ class _Reader:
         return Scalar(None, line, column, len(self.raw[last].rstrip())), end
 
     def _past(self, i: int, inside) -> int:
-        while i < len(self.tokens) and inside(self.tokens[i]):
+        tokens, count = self.tokens, self.count
+        while i < count and inside(tokens[i]):
             i += 1
         return i
 
     def _deeper(self, i: int, parent: int) -> int:
         """After a value that ends on its own line, nothing may sit deeper."""
-        if i < len(self.tokens) and self.tokens[i][1] > parent:
+        if i < self.count and self.tokens[i][1] > parent:
             raise NotPlain(f"line {self.tokens[i][0] + 1} continues a value")
         return i
 

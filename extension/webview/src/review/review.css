@@ -39,6 +39,7 @@
 .lp-changed h3 { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; margin: 0; }
 .lp-changed-meta { font-weight: normal; }
 .lp-files { margin: 2px 0 6px; }
+.lp-changed-task { margin: 0 0 6px; }
 .lp-column-unknown { color: var(--vscode-editorWarning-foreground); max-width: 76ch; }
 .lp-column-unknown strong { font-weight: 600; }
 .lp-node-title { display: inline-flex; align-items: center; gap: 4px; }

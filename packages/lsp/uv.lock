@@ -493,6 +493,7 @@ audit = [{ name = "pip-audit", specifier = ">=2.7" }]
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "import-linter", specifier = ">=2.1" },
+    { name = "jsonschema", specifier = ">=4.23" },
     { name = "markdown-it-py", specifier = ">=3.0" },
     { name = "orjson", specifier = ">=3.10" },
     { name = "pydot", specifier = ">=3.0" },

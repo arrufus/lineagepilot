@@ -11,25 +11,23 @@ Only files the reader found are matched (``lineagePilot.looker.paths``), and onl
 the path names: a path that climbs out of its project is not followed. A path with no wildcard
 that matches nothing is an unknown, as Looker warns about it; a wildcard that matches nothing is
 not. Each component is matched with ``fnmatch``, which does not backtrack, and the work is counted
-so that no workspace can make it unbounded.
+so that no workspace can make it unbounded (``readers.common.globs``, LP-96p).
 """
 
 from __future__ import annotations
 
 import posixpath
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
 
+from lineagepilot_core.readers.common.globs import (
+    MAX_MATCH_WORK,
+    TooMuchWork,
+    match_across_folders,
+)
 from lineagepilot_core.readers.looker.discovery import LOOKML_SUFFIX
 from lineagepilot_core.readers.looker.projects import Project
 
-# Component matches across every include of one read: far beyond any real project
-MAX_MATCH_WORK = 5_000_000
 _LEFT_OUT = (LOOKML_SUFFIX, ".lookml")
-
-
-class TooMuchWork(Exception):
-    """The includes would take more matching than ``MAX_MATCH_WORK``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,18 +97,13 @@ class Includes:
 
     def _matches(self, wanted: tuple[str, ...], parts: tuple[str, ...]) -> bool:
         """Whether the path's components match the pattern's, ``**`` matching any number of them."""
-        reach = {0}
-        for want in wanted:
-            if want == "**":
-                reach = set(range(min(reach), len(parts) + 1))
-                continue
-            self.work += len(reach)
-            if self.work > MAX_MATCH_WORK:
-                raise TooMuchWork
-            reach = {j + 1 for j in reach if j < len(parts) and fnmatchcase(parts[j], want)}
-            if not reach:
-                return False
-        return len(parts) in reach
+        return match_across_folders(wanted, parts, self._spend)
+
+    def _spend(self, work: int) -> None:
+        """Work counted across every include of one read, against ``MAX_MATCH_WORK``."""
+        self.work += work
+        if self.work > MAX_MATCH_WORK:
+            raise TooMuchWork
 
 
 def _inside(root: str, file: str) -> str:

@@ -16,12 +16,31 @@ from hypothesis import strategies as st
 from support import apply_rename, copy_impact_shop, link_readers
 
 from lineagepilot_core.analysis.review import BaseRef, ChangedFile, FileStatus, review_changes
-from lineagepilot_core.export.review_markdown import MAX_CHARS, render_markdown
+from lineagepilot_core.export.review_markdown import (
+    MAX_CHARS,
+    _first,
+    _groups,
+    _headings,
+    _labelled,
+    _listed,
+    _row_order,
+    _row_word,
+    _what,
+    render_markdown,
+)
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.project import read_project
-from lineagepilot_core.readers.tools import BOUNDARIES
+from lineagepilot_core.readers.tools import (
+    BOUNDARIES,
+    bundle_target,
+    file_word,
+    not_listed,
+    pull_request_only,
+    whole_word,
+)
 
 GOLDEN = Path(__file__).parents[1] / "fixtures" / "review" / "rename-order-total.md"
+SOURCE_GOLDEN = GOLDEN.with_name("changed-source.md")
 BASE = BaseRef("origin/main", "0123456789abcdef0123456789abcdef01234567")
 FILES = [
     ChangedFile("models/marts/orders.sql", FileStatus.MODIFIED),
@@ -34,7 +53,9 @@ FILES = [
 
 @pytest.fixture
 def root(tmp_path):
-    root = copy_impact_shop(tmp_path / "impact_shop", dagster=True, bi=True)
+    root = copy_impact_shop(
+        tmp_path / "impact_shop", dagster=True, bi=True, databricks=True, github=True
+    )
     apply_rename(root)
     # The untracked model FILES lists is there, as in the CLI's run of the same scenario: the
     # readers say the manifest may be stale (LP-gi7)
@@ -45,9 +66,9 @@ def root(tmp_path):
 def render(root, files=FILES, **kwargs):
     graph = index_project(root).graph
     link_readers(graph, root)
-    return review_changes(graph, files, read_project(root), base=BASE, outside_project=2, **kwargs)[
-        "markdown"
-    ]
+    project = read_project(root)
+    review = review_changes(graph, files, project, base=BASE, outside_workspace=2, **kwargs)
+    return review["markdown"]
 
 
 def test_the_review_matches_the_golden_file(root):
@@ -59,6 +80,22 @@ def test_the_review_matches_the_golden_file(root):
 
 def test_the_order_of_the_input_does_not_matter(root):
     assert render(root, list(reversed(FILES))) == render(root)
+
+
+def test_a_changed_source_s_review_matches_its_golden_file(tmp_path):
+    """LP-d1q, 10.2's exit: a ``loads`` edge a reader wrote, in the review. impact-shop's ingest
+    DAG fills the table the source raw_orders reads, so it is listed under Upstream."""
+    root = copy_impact_shop(
+        tmp_path / "impact_shop", dagster=True, bi=True, databricks=True, github=True
+    )
+    graph = index_project(root).graph
+    link_readers(graph, root)
+    files = [ChangedFile("models/staging/__sources.yml", FileStatus.MODIFIED)]
+    review = review_changes(graph, files, read_project(root), base=BASE)
+    assert review["markdown"] == SOURCE_GOLDEN.read_text(encoding="utf-8"), (
+        "the output changed: if that is intended, regenerate "
+        "tests/fixtures/review/changed-source.md and read the diff"
+    )
 
 
 _RENDER_SCRIPT = """
@@ -112,6 +149,7 @@ def reader(tool="airflow", **fields):
         "opaqueTasks": 0,
         "unlinked": 0,
         "problems": [],
+        "export": None,
         **fields,
     }
 
@@ -173,23 +211,12 @@ def minimal(**overrides):
             }
         ],
         "owners": [{"owner": "o", "nodes": ["model.s.b"]}],
-        "airflow": {
-            "analysed": True,
-            "reason": None,
-            "dagFiles": 1,
-            "dags": 0,
-            "tasks": 0,
-            "links": 0,
-            "unknowns": 0,
-            "opaqueTasks": 0,
-            "folders": ["dags"],
-            "problems": [],
-        },
         "pipelines": [reader()],
         "consumers": [],
+        "upstream": [],
         "unknowns": [{"subject": "model.s.b", "reference": "r", "reason": "why"}],
         "otherFiles": [{"path": "README.md", "status": "modified"}],
-        "outsideProject": 0,
+        "outsideWorkspace": 0,
         "notes": [],
     }
     review.update(overrides)
@@ -346,7 +373,7 @@ def test_an_impossibly_long_review_is_still_cut_to_the_limit():
         }}, "nothing downstream"),
         ({"changedNodes": []}, "No changed file maps to a node."),
         ({"unknowns": []}, "### Unknowns (0)\n\nNone."),
-        ({"otherFiles": [], "outsideProject": 1}, "1 file outside this dbt project"),
+        ({"otherFiles": [], "outsideWorkspace": 1}, "1 file outside the workspace"),
         ({"pipelines": [reader(analysed=False, reason="no")]}, "Airflow\n\nNot analysed: no."),
         ({"pipelines": [reader(files=3)]}, "No task in the 3 DAG files read runs a changed"),
         ({"project": None}, "`dbt project`"),
@@ -357,10 +384,19 @@ def test_each_section_says_something_when_empty_or_missing(change, expected):
 
 
 def test_every_origin_has_words():
+    """The core's, and those protocol 3 has for the readers to come (LP-jsw), so a reader that
+    adds one need not remember its words here."""
     from lineagepilot_core.export import review_markdown
     from lineagepilot_core.graph.model import Origin
 
-    assert set(review_markdown._ORIGINS) == {o.value for o in Origin}
+    core = {o.value for o in Origin}
+    assert core <= set(review_markdown._ORIGINS)
+    assert set(review_markdown._ORIGINS) - core == {
+        "dlt_static",
+        "meltano",
+        "openlineage",
+        "export",
+    }
 
 
 def test_a_reader_that_found_none_of_its_files_says_nothing():
@@ -467,10 +503,19 @@ def task(node_id, name, tool, pipeline, **fields):
         "tasksMore": 0,
         "after": [],
         "notes": [],
+        "loads": [],
+        "loadsMore": 0,
     }
     return hit(
         node_id, "task", name, tool, "task", confidence="heuristic", pipeline=detail, **fields
     )
+
+
+def loader(node_id, name, tool, pipeline, loads, **fields):
+    """A task that loads a changed source: an upstream row (LP-b1i)."""
+    row = task(node_id, name, tool, pipeline, depth=1, **fields)
+    row["pipeline"].update({"how": [], "runs": [], "loads": loads})
+    return {**row, "confidence": "declared"}
 
 
 def every_section():
@@ -493,6 +538,20 @@ def every_section():
             owner="bi",
         ),
         hit("tableau:finance/gl", "consumer", "gl", "tableau"),
+    ]
+    # A Dagster task that reads b and writes a source: what it loads is downstream too
+    load_b = next(n for n in review["impacted"] if n["id"] == "dagster:nightly.load_b")
+    load_b["pipeline"]["loads"] = ["raw_b"]
+    review["upstream"] = [
+        loader(
+            "airflow:ingest.load_orders",
+            "load_orders",
+            "airflow",
+            "ingest",
+            ["raw_orders"],
+            owner="platform",
+            file="dags/ingest.py",
+        )
     ]
     review["pipelines"] = [reader(), reader("dagster", paths=["defs.yaml"], files=2)]
     review["consumers"] = [
@@ -534,6 +593,8 @@ def test_every_section_in_the_design_s_order():
         "#### Looker (1)",
         "#### Power BI",
         "#### Tableau (1)",
+        "### Upstream",
+        "#### Airflow (1 task in 1 DAG)",
         "### Owners",
         "### Unknowns (4)",
         "#### dbt (2)",
@@ -600,6 +661,55 @@ def test_one_tool_s_long_list_is_cut_and_every_other_section_stays_whole():
     for unknown in ("`airflow:backfill`", "`macros/m.sql`", "`model.s.b`"):
         assert unknown in markdown
     assert "### Owners" in markdown and "<details><summary>Other changed files" in markdown
+
+
+def test_a_long_upstream_list_is_cut_on_its_own():
+    """The Upstream section is cut like the others (design_next_phase section 7.5)."""
+    review = every_section()
+    row = review["upstream"][0]
+    review["upstream"] = [
+        {**row, "id": f"airflow:ingest.t{i}", "name": f"t{i}_" + "t" * 100} for i in range(3000)
+    ]
+    whole = render_markdown(every_section())
+    markdown = render_markdown(review)
+    assert len(markdown) <= MAX_CHARS
+    assert re.search(r"\n\.\.\.and \d+ more Airflow tasks\.\n", markdown)
+    start = whole.index("### Pipelines")
+    assert whole[start : whole.index("### Upstream")] in markdown
+    assert "3000 upstream" in markdown and "### Owners" in markdown
+
+
+def test_an_upstream_row_s_tool_names_its_unknowns():
+    """A tool no reader knows is still a tool when a row has it, upstream as downstream."""
+    review = every_section()
+    review["upstream"][0] = {**review["upstream"][0], "id": "stitch:tap.orders", "tool": "stitch"}
+    review["unknowns"].append({"subject": "stitch:tap.orders", "reference": "r", "reason": "x"})
+    review["summary"]["unknowns"] = len(review["unknowns"])
+    markdown = render_markdown(review)
+    assert "#### stitch (1 task in 1 pipeline)" in markdown
+    assert "#### stitch (1)\n\n- `stitch:tap.orders`, `r`: x" in markdown
+
+
+def test_upstream_rows_are_ordered_by_pipeline_whatever_order_they_come_in():
+    """The review sorts its rows already; the Markdown keeps its own order, by pipeline, as the
+    Pipelines section does, so the same loaders always read the same way."""
+    review = every_section()
+    review["upstream"] = [
+        loader(f"airflow:{dag}.load", "load", "airflow", dag, [table])
+        for dag, table in (("zeta", "raw_z"), ("alpha", "raw_a"))
+    ]
+    upstream = render_markdown(review).split("### Upstream", 1)[1]
+    assert upstream.index("`alpha`") < upstream.index("`zeta`")
+
+
+def test_each_row_of_a_table_is_written_once_however_many_numbers_are_tried():
+    nodes = [{"name": str(n)} for n in range(10)]
+    written = []
+    rows = _first(nodes, lambda node: written.append(node["name"]) or node["name"])
+    assert rows(5) == ["0", "1", "2", "3", "4"]
+    assert rows(2) == ["0", "1"] and rows(0) == []
+    assert rows(7) == ["0", "1", "2", "3", "4", "5", "6"]
+    assert rows(100) == [node["name"] for node in nodes] == written
 
 
 def test_the_longest_part_is_cut_first():
@@ -682,6 +792,39 @@ def test_a_schedule_s_job_and_cron_are_text_like_any_name(text):
     markdown = render_markdown(review)
     assert_safe(markdown)
     rows = [line for line in dagster_part(markdown).splitlines()[4:] if line.strip()]
+    assert len(rows) == 1 and len(split_cells(rows[0])) == 6, rows
+
+
+def github(name, **detail):
+    """A GitHub Actions workflow's job, as task 10.8's reader will give it, in ``dbt.yml``."""
+    row = task(f"github_actions:dbt.yml.{name}", name, "github_actions", "dbt.yml")
+    row["pipeline"].update(detail)
+    return {**row, "subkind": "job", "origins": ["github_workflow"]}
+
+
+def test_a_cron_is_shown_whatever_the_row_s_subkind():
+    """A workflow's job runs on its workflow's cron, and has no job of its own to show it beside
+    (LP-1wo, the final phases' L2). A Dagster schedule's stays beside its job."""
+    review = minimal()
+    review["impacted"] += [github("build", cron="0 6 * * *; 30 1 * * 1"), github("lint")]
+    review["pipelines"] = [reader("github_actions", paths=[".github/workflows"])]
+    part = render_markdown(review).split("#### GitHub Actions")[1].split("\n\n### ")[0]
+    what = {cells(line)[1]: cells(line)[2] for line in part.splitlines()[4:] if line.strip()}
+    assert what == {
+        "`build`": "dbt run: `b`; cron `0 6 * * *; 30 1 * * 1`",
+        "`lint`": "dbt run: `b`",
+    }
+
+
+@pytest.mark.parametrize("text", HOSTILE)
+def test_a_cron_on_its_own_is_text_like_any_name(text):
+    review = minimal()
+    review["impacted"].append(github("build", cron=text))
+    review["pipelines"] = [reader("github_actions", paths=[".github/workflows"])]
+    markdown = render_markdown(review)
+    assert_safe(markdown)
+    part = markdown.split("#### GitHub Actions")[1].split("\n\n### ")[0]
+    rows = [line for line in part.splitlines()[4:] if line.strip()]
     assert len(rows) == 1 and len(split_cells(rows[0])) == 6, rows
 
 
@@ -777,3 +920,260 @@ def test_a_readers_problems_are_in_its_part():
     assert "Problems" not in text(
         _pipelines({"pipelines": [summary_with("airflow", [])], "impacted": []})
     )
+
+
+# The rows of a tool's pipelines, ordered and counted as the review page does (LP-m5a)
+
+ROWS = json.loads((Path(__file__).parents[1] / "fixtures" / "review" / "rows.json").read_text())
+
+
+@pytest.mark.parametrize("case", ROWS["cases"], ids=[c["name"] for c in ROWS["cases"]])
+def test_a_tools_rows_are_ordered_and_counted_as_the_review_page_does(case):
+    """The page checks the same cases (extension/webview/test/rows.test.ts)."""
+    nodes = case["nodes"]
+    assert [n["name"] for n in sorted(nodes, key=_row_order)] == case["order"]
+    assert _what(nodes) == case["what"]
+    assert _labelled(nodes) is case["labelled"]
+    assert _groups(nodes) == case["in"]
+    assert list(_headings(nodes)) == case["headings"]
+    assert _listed(nodes) == case["listed"]
+
+
+def test_a_tools_words_are_the_review_pages():
+    """Task 10.9: what a row says it is, what it is the whole of, and what its files are called."""
+    assert [_row_word(case) for case in ROWS["rowWords"]] == [c["text"] for c in ROWS["rowWords"]]
+    for case in ROWS["whole"]:
+        assert whole_word(case["tool"], case["subkind"]) == case["text"]
+    for case in ROWS["files"]:
+        assert file_word(case["tool"]) == case["text"]
+    for case in ROWS["notListed"]:
+        assert not_listed(case["tool"], case["count"]) == case["text"]
+
+
+@pytest.mark.parametrize("case", ROWS["bundleTargets"], ids=lambda c: c["text"][:60])
+def test_a_bundles_target_is_said_as_the_review_page_says_it(case):
+    """Design D-o: the same cases as the page's."""
+    assert bundle_target(case["name"], case["target"], case["reason"]) == case["text"]
+
+
+def databricks(group, name, subkind, **detail):
+    """A Databricks job's task, or a declarative pipeline's dataset."""
+    row = task(f"databricks:{group}.{name}", name, "databricks", group)
+    row["pipeline"].update(detail)
+    return {**row, "subkind": subkind, "origins": ["databricks_bundle"]}
+
+
+def databricks_part(review: dict) -> str:
+    markdown = render_markdown(review)
+    assert_safe(markdown)
+    return markdown.split("#### Databricks")[1].split("\n\n### ")[0]
+
+
+def bundle(name, target="dev", reason=None):
+    return {"name": name, "target": target, "reason": reason}
+
+
+def test_databricks_rows_are_by_bundle_and_job_and_name_the_target():
+    """Task 10.9: a job's tasks, then a pipeline's datasets, each saying what it is (D-n), and
+    the target the bundle was read with (D-o)."""
+    review = minimal()
+    review["impacted"] += [
+        databricks("shop/pipeline/landing", "orders", "streaming_table"),
+        databricks("shop/job/nightly", "build", "dbt_task"),
+        databricks("shop/job/nightly", "report", "sql_task"),
+    ]
+    review["pipelines"] = [reader("databricks", files=4, bundles=[bundle("shop")])]
+    part = databricks_part(review)
+    assert part.startswith(" (2 tasks and 1 dataset in 1 job and 1 pipeline)\n")
+    lines = part.splitlines()
+    assert cells(lines[2])[:2] == ["Job or pipeline", "Task or dataset"]
+    assert [cells(line)[:2] for line in lines[4:7]] == [
+        ["`shop/job/nightly`", "`build`"],
+        ["`shop/job/nightly`", "`report`"],
+        ["`shop/pipeline/landing`", "streaming table `orders`"],
+    ]
+    assert lines[7:] == [
+        "",
+        "Bundle `shop` is read with its target `dev`, which the Databricks CLI picks when none is "
+        "named.",
+    ]
+
+
+def test_with_no_rows_the_target_is_still_named():
+    """Without it, "no task runs it" could be another target's answer, and nothing would say so."""
+    review = minimal()
+    why = "none of its targets (dev, prod) is marked default: true"
+    review["pipelines"] = [reader("databricks", files=2, bundles=[bundle("shop", None, why)])]
+    part = databricks_part(review)
+    assert "No task in the 2 bundle files read runs a changed or downstream node." in part
+    assert f"Bundle `shop` is read with no target: {why}." in part
+
+
+def test_only_the_first_bundles_are_named():
+    review = minimal()
+    bundles = [bundle(f"b{i}") for i in range(7)]
+    review["pipelines"] = [reader("databricks", files=9, bundles=bundles)]
+    part = databricks_part(review)
+    assert part.count("is read with") == 5 and part.endswith("...and 2 more bundles.")
+    review["pipelines"] = [reader("databricks", files=9, bundles=bundles[:6])]
+    assert databricks_part(review).endswith("...and 1 more bundle.")
+
+
+@pytest.mark.parametrize("text", HOSTILE)
+def test_a_bundle_s_name_and_target_are_text_like_any_name(text):
+    review = minimal()
+    bundles = [bundle(text, text), bundle("b", None, text)]
+    review["pipelines"] = [reader("databricks", files=1, bundles=bundles)]
+    assert "#### Databricks" in render_markdown(review)
+    databricks_part(review)
+
+
+def test_a_changed_dataset_says_the_pipeline_it_is_in_and_a_task_its_job():
+    review = minimal()
+    review["changedNodes"] = [
+        changed_task(
+            f"databricks:{group}.{name}", name, tool="databricks", subkind=subkind, pipeline=group
+        )
+        for group, name, subkind in (
+            ("shop/job/nightly", "build", "dbt_task"),
+            ("shop/pipeline/landing", "orders", "view"),
+        )
+    ]
+    changed = render_markdown(review).split("### Changed")[1].split("\n### ")[0]
+    assert "  - job `shop/job/nightly`; " in changed
+    assert "  - pipeline `shop/pipeline/landing`; " in changed
+
+
+def test_a_tools_unread_tasks_are_called_what_its_rows_are():
+    review = minimal()
+    review["pipelines"] = [reader("github_actions", files=3, opaqueTasks=1), reader(opaqueTasks=2)]
+    markdown = render_markdown(review)
+    assert "No job in the 3 workflow files read runs" in markdown
+    assert (
+        "\n\n1 job could not be read and does not mention dbt, so it is not listed.\n" in markdown
+    )
+    assert "2 tasks could not be read and do not mention dbt" in markdown
+
+
+@pytest.mark.parametrize("case", ROWS["pullRequestOnly"], ids=lambda c: str(c["text"])[:60])
+def test_what_runs_on_pull_requests_only_is_counted_as_the_review_page_does(case):
+    """Design D-p: the same cases as the page's."""
+    assert pull_request_only(case["tool"], case["runs"], case["mayRun"]) == case["text"]
+
+
+@pytest.mark.parametrize(
+    ("runs", "may_run", "rows", "nothing_runs_it"),
+    [(2, 0, False, False), (0, 1, False, True), (1, 1, True, False), (0, 0, False, True)],
+)
+def test_a_tools_part_counts_what_runs_on_pull_requests_only(runs, may_run, rows, nothing_runs_it):
+    """With no rows, "no task runs it" is said only where that is so."""
+    review = minimal()
+    review["impacted"] += [github("build")] if rows else []
+    summary = reader("github_actions", paths=["."], files=3)
+    if runs or may_run:
+        summary["pullRequestOnly"] = {"runs": runs, "mayRun": may_run}
+    review["pipelines"] = [summary]
+    markdown = render_markdown(review)
+    assert_safe(markdown)
+    part = markdown.split("#### GitHub Actions")[1].split("\n\n### ")[0]
+    counted = pull_request_only("github_actions", runs, may_run)
+    assert (counted in part) if counted else ("pull requests" not in part)
+    nothing = "No job in the 3 workflow files read runs a changed or downstream node."
+    assert (nothing in part) is nothing_runs_it
+    assert ("| Workflow | Job |" in part) is rows
+
+
+def changed_task(node_id, name, kind="task", subkind="task", tool="airflow", **detail):
+    """A changed node of a tool, a DAG file's task by default, with its own detail (U3)."""
+    pipeline = {**task(node_id, name, tool, "daily")["pipeline"], **detail}
+    return {
+        "id": node_id,
+        "kind": kind,
+        "name": name,
+        "owner": None,
+        "status": "modified",
+        "files": [{"path": "../dags/daily.py", "status": "modified", "role": "definition"}],
+        "columns": {
+            "state": "not_compared",
+            "baseline": "none",
+            "added": [],
+            "removed": [],
+            "typeChanged": [],
+            "reason": "a change to Airflow's files is followed as a whole",
+            "stale": False,
+        },
+        "tool": tool,
+        "subkind": subkind,
+        "pipeline": pipeline if kind in ("task", "pipeline") else None,
+    }
+
+
+def test_a_changed_task_says_what_it_is_and_what_it_runs_follows_and_loads():
+    """LP-o59: a changed DAG file lists its tasks, each with what it touches."""
+    review = minimal(impacted=[], owners=[], pipelines=[reader(files=2)])
+    review["changedNodes"] = [
+        changed_task(
+            "airflow:daily.marts",
+            "marts",
+            subkind="task_group",
+            how=["dbt, through Cosmos"],
+            runs=["a", "b", "c", "d", "e", "f"],
+            runsMore=2,
+            tasks=["marts.a_run"],
+        ),
+        changed_task("airflow:daily.load", "load", how=[], runs=[], after=["marts"], loads=["raw"]),
+        changed_task("airflow:daily", "daily", kind="pipeline", subkind="dag", how=[], runs=[]),
+        changed_task("looker:view.v", "v", kind="consumer", subkind="view", tool="looker"),
+        changed_task(
+            "dagster:loc/job/nightly", "nightly", kind="pipeline", subkind="job", tool="dagster"
+        ),
+        changed_task("metric.s.m", "m", kind="consumer", subkind="metric", tool="dbt_semantic"),
+    ]
+    lines = render_markdown(review).splitlines()
+    marts = lines.index("- `marts` (Airflow task group, modified): `../dags/daily.py`")
+    assert lines[marts + 1] == (
+        "  - DAG `daily`; dbt, through Cosmos: `a`, `b`, `c`, `d`, `e` and 3 more; "
+        "Tasks Cosmos should render: `marts.a_run`"
+    )
+    load = lines.index("- `load` (Airflow task, modified): `../dags/daily.py`")
+    assert lines[load + 1] == "  - DAG `daily`; runs after `marts`; loads `raw`"
+    # A DAG is not said to be in itself, and has nothing more to say
+    dag = lines.index("- `daily` (Airflow DAG, modified): `../dags/daily.py`")
+    assert not lines[dag + 1].startswith("  - ")
+    assert "- `v` (Looker view, modified): `../dags/daily.py`" in lines
+    # Dagster's rows are grouped by code location, and a job is in one too
+    job = lines.index("- `nightly` (Dagster job, modified): `../dags/daily.py`")
+    assert lines[job + 1] == "  - code location `daily`; dbt run: `b`"
+    # The semantic layer's nodes are dbt's own, named as before
+    assert "- `m` (consumer, modified): `../dags/daily.py`" in lines
+    # Its part does not say that no task touches the change, when its own did
+    assert "No other task in the 2 DAG files read runs a changed or downstream node." in lines
+
+
+def test_a_tool_with_nothing_changed_says_no_task_as_before():
+    review = minimal(impacted=[], owners=[], pipelines=[reader(files=2)])
+    assert "No task in the 2 DAG files read runs a changed or downstream node." in (
+        render_markdown(review).splitlines()
+    )
+
+
+@pytest.mark.parametrize("text", HOSTILE)
+def test_a_changed_tasks_names_cannot_escape_their_code_spans(text):
+    review = minimal()
+    review["changedNodes"].append(
+        changed_task(
+            "airflow:x",
+            text,
+            subkind=text,
+            tool=text,
+            how=[text],
+            runs=[text],
+            after=[text],
+            loads=[text],
+            tasks=[text],
+            job=text,
+            cron=text,
+        )
+    )
+    review["changedNodes"][-1]["pipeline"]["pipeline"] = text
+    assert_safe(render_markdown(review))

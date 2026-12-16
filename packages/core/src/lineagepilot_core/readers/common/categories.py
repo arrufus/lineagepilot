@@ -39,6 +39,7 @@ class UnknownCategory(str, Enum):
     NO_PROJECT = "no_project"
     DEPENDENCY = "dependency"
     SQL = "sql"
+    DBT_TABLE = "dbt_table"
     LIMIT = "limit"
 
 
@@ -63,7 +64,7 @@ _EXPLANATIONS = {
     ),
     UnknownCategory.LOOP_OR_FACTORY: (
         "loop or factory",
-        "Tasks or assets are made a number of times that is only known when the file runs.",
+        "How many tasks, assets or datasets are made is only known when the file runs.",
     ),
     UnknownCategory.GENERATED_PROJECT: (
         "generated project",
@@ -112,7 +113,7 @@ _EXPLANATIONS = {
     ),
     UnknownCategory.NOT_FOLLOWED: (
         "call not followed",
-        "A function or module that makes tasks is called or loaded, and it is not followed.",
+        "A function or module that makes tasks or reads tables is used, and it is not followed.",
     ),
     UnknownCategory.SHELL_SCRIPT: (
         "shell script",
@@ -140,7 +141,13 @@ _EXPLANATIONS = {
     ),
     UnknownCategory.SQL: (
         "SQL not read",
-        "The SQL cannot be parsed, or a table name in it is only known at run time.",
+        "The SQL cannot be parsed, is of a kind not read, or names a table only when it runs.",
+    ),
+    # What a Spark Declarative Pipeline defines in the place of a table dbt builds (task 10.6, D-u):
+    # neither loads nor consumes says it
+    UnknownCategory.DBT_TABLE: (
+        "table dbt builds",
+        "Two tools write this table, so which of them its readers get is not known.",
     ),
     UnknownCategory.LIMIT: (
         "limit reached",

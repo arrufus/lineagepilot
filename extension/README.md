@@ -2,18 +2,18 @@
 
 See what is upstream and downstream of the model you are editing, and what a change to it would reach, from the dbt artifacts already in your workspace. LineagePilot runs locally: no server, no account, no warehouse connection.
 
-> **What to expect.** What LineagePilot shows is accurate as far as it goes, and it says where it could not tell: anything it cannot check is listed under **Unknowns**, never left out. The Airflow linkage is the part to judge carefully. On 35 task links in 12 repositories it had never seen, it linked 15 correctly and listed 19 of the other 20 as unknown. One was wrong, and it made no link where there was none. See [Airflow](#airflow). The Dagster linkage, new in 0.4.0, made no wrong link on 110 links in 12 repositories it had never seen, but linked only 16: it reads dagster-dbt's own APIs, and lists most of what projects build with their own helpers as unknown. See [Dagster](#dagster). The readers of Looker, Lightdash and Power BI are new in 0.5.0. On repositories they had never seen, Looker got 452 of 493 links right, Lightdash 1,565 of 1,722, and Power BI 437 of 646, most of whose misses are in projects on databases it does not read yet. Across the three, 6 links were made where there was none. See [Looker](#looker), [Lightdash](#lightdash) and [Power BI](#power-bi).
+> **What to expect.** What LineagePilot shows is accurate as far as it goes, and it says where it could not tell: what it could not check is listed under **Unknowns**. A task whose code it does not read, and that does not mention dbt, is counted. The Airflow linkage is the part to judge carefully. On 35 task links in 12 repositories it had never seen, it linked 15 correctly and listed 19 of the other 20 as unknown. One was wrong, and it made no link where there was none. See [Airflow](#airflow). The Dagster linkage, new in 0.4.0, made no wrong link on 110 links in 12 repositories it had never seen, but linked only 16: it reads dagster-dbt's own APIs, and lists most of what projects build with their own helpers as unknown. See [Dagster](#dagster). The readers of Looker, Lightdash and Power BI are new in 0.5.0. On repositories they had never seen, Looker got 452 of 493 links right, Lightdash 1,565 of 1,722, and Power BI 437 of 646, most of whose misses are in projects on databases it does not read yet. Across the three, 6 links were made where there was none. See [Looker](#looker), [Lightdash](#lightdash) and [Power BI](#power-bi). The readers of Databricks and GitHub Actions are new in 0.6.0, and the samples are small. On repositories they had never seen they made no link where there was none, but found only 14 of the 41 Databricks links to dbt, and 14 of the 38 from GitHub workflows. See [Databricks](#databricks) and [GitHub Actions](#github-actions).
 
 ## What you get
 
 - **CodeLens** on each model file and on each entry in a YAML properties file: everything downstream, for example `↓ 14 models · 1 exposure · 2 metrics · 3 Airflow tasks · PII`. Click it to see the downstream in the Lineage view.
 - **Hovers** on `ref()` and `source()` calls, and on the columns of the model you are editing: the direct upstream and downstream, with how each link is known (declared in the manifest, inferred from compiled SQL) and the column-lineage state.
 - **Problems**: conformance and PII rules, each linked to its documentation. Results LineagePilot could not check are shown as "Not checked", never as passes. PII findings are *indicators*, from tags, names and lineage, not verified exposure.
-- **Lineage view** in the activity bar: the upstream and downstream of the open file, one level at a time. Click a node to open it.
-- **Pipelines view** in the activity bar, grouped by tool: for Airflow, the DAGs and tasks that run or read the open model, or all of them; for Dagster, the code locations, with their dbt asset definitions, jobs, schedules and the assets that read dbt. Each comes with how sure the link is and why, then what could not be read. Click one to open its file at the line. DAG files and Dagster definitions are only ever parsed, never imported or run. See [Airflow](#airflow) and [Dagster](#dagster).
-- **Consumers view** in the activity bar, grouped by tool: what reads the open model from outside dbt, such as a metric, a Looker view, a Lightdash chart or a Power BI report page, and which of its columns. LookML, Lightdash charts and Power BI Projects are only ever parsed. See [Looker](#looker), [Lightdash](#lightdash) and [Power BI](#power-bi).
+- **Lineage view** in the activity bar: the upstream and downstream of the open file, one level at a time. Click a node to open it. A DAG file, Databricks bundle, GitHub workflow, LookML view or Power BI table shows what was read in it, also when it is beside the dbt project, such as at the root of the repository.
+- **Pipelines view** in the activity bar, grouped by tool: for Airflow, the DAGs and tasks that run or read the open model, those of the open DAG file, or all of them; for Dagster, the code locations, with their dbt asset definitions, jobs, schedules and the assets that read dbt; for Databricks, the bundles' jobs and declarative pipelines, with their tasks and datasets; for GitHub Actions, the workflows and their jobs. Each comes with how sure the link is and why, then what could not be read. Click one to open its file at the line. All these files are only ever parsed, never imported or run. See [Airflow](#airflow), [Dagster](#dagster), [Databricks](#databricks) and [GitHub Actions](#github-actions).
+- **Consumers view** in the activity bar, grouped by tool: what reads the open model from outside dbt, such as a metric, a Looker view, a Lightdash chart or a Power BI report page, and which of its columns. With a LookML view or a Power BI table open, what reads that. LookML, Lightdash charts and Power BI Projects are only ever parsed. See [Looker](#looker), [Lightdash](#lightdash) and [Power BI](#power-bi).
 - **Lineage graph** (**Show Lineage Graph**, or the graph icon on a node in the Lineage view): the model, or one of its columns, with everything around it to the depth you choose. Filter by kind and tool, highlight by name, and press **+** on a node at the edge to see further. Click a node for its details, its columns and its links, with a preview of its file beside the graph; double-click to open it, or **Impact** to see everything a change could reach. Solid edges are declared in the manifest, dashed ones inferred from SQL. The graph follows your theme and works from the keyboard: Tab to a node, the arrow keys to follow its edges (the view moves along with them), Enter for details, O to open.
-- **Change Impact Review** (**Review Changes**, or the compare icon on the Lineage view): what your branch and working tree change, against the merge-base with the default branch or a base you choose. It shows each changed model and its columns as a diff, then what that reaches, grouped by models, exposures and the dbt semantic layer (down to the metrics whose measures read a changed column), then the pipelines that run them and the consumers that read them, each by tool, then owners, each with how sure it is and what says so, then an **Unknowns** section for everything that could not be checked. **Copy as Markdown** puts it on the clipboard for your pull request; `lineagepilot review` prints the same text for the same inputs. See [Reviewing a change](#reviewing-a-change).
+- **Change Impact Review** (**Review Changes**, or the compare icon on the Lineage view): what your branch and working tree change, against the merge-base with the default branch or a base you choose. It shows each changed model and its columns as a diff, then what that reaches, grouped by models, exposures and the dbt semantic layer (down to the metrics whose measures read a changed column), then the pipelines that run them and the consumers that read them, each by tool, then, when a source changed, what loads it, then owners, each with how sure it is and what says so, then an **Unknowns** section for everything that could not be checked. **Copy as Markdown** puts it on the clipboard for your pull request; `lineagepilot review` prints the same text for the same inputs. See [Reviewing a change](#reviewing-a-change).
 - **Status bar**: node count and manifest age, or a warning when model files are newer than the manifest.
 - **Commands** (LineagePilot: …): Show Lineage Graph, Analyze Impact of Current Model, Review Changes, Refresh dbt Artifacts, Re-index Lineage, Export Lineage Graph (JSON, Mermaid, DOT, GraphML, Cypher), Export PII Inventory (Markdown, CSV), Show Status, Restart Language Server, Show Output, Open Sample Project, Apply the Sample Change.
 
@@ -44,15 +44,15 @@ The same VSIX works on macOS, Linux and Windows: the language server is pure Pyt
 
 ## Get started
 
-When it is installed, VS Code opens the **Get Started with LineagePilot** walkthrough. Open it again at any time with **Help** › **Welcome**, or **Welcome: Open Walkthrough…** in the Command Palette. It covers Python, your dbt artifacts, the sample project, lineage, the review, Airflow and Dagster, and what reads your models in BI tools.
+When it is installed, VS Code opens the **Get Started with LineagePilot** walkthrough. Open it again at any time with **Help** › **Welcome**, or **Welcome: Open Walkthrough…** in the Command Palette. It covers Python, your dbt artifacts, the sample project, lineage, the review, your pipelines, and what reads your models in BI tools.
 
-**No dbt project to hand?** **LineagePilot: Open Sample Project** copies a small project written for LineagePilot to a folder you choose and opens it. It has real dbt 1.12 artifacts, three Airflow DAG files, two Dagster code locations, LookML, a Lightdash chart, a Power BI Project and a prepared change, and needs neither dbt, Airflow, Dagster nor any BI tool:
+**No dbt project to hand?** **LineagePilot: Open Sample Project** copies a small project written for LineagePilot to a folder you choose and opens it. It has real dbt 1.12 artifacts, three Airflow DAG files, two Dagster code locations, a Databricks bundle, GitHub Actions workflows, LookML, a Lightdash chart, a Power BI Project and a prepared change, and needs neither dbt, Airflow, Dagster, the Databricks CLI nor any BI tool:
 
 1. Trust the folder when VS Code asks. The review needs Git, which Restricted Mode turns off.
 2. Open `models/marts/orders.sql` for the CodeLens, hovers, the Lineage, Pipelines and Consumers views and the graph.
 3. In **Source Control**, initialize a repository and commit everything.
 4. **LineagePilot: Apply the Sample Change** renames a column of the mart, and puts the manifest `dbt compile` would write in `target/`.
-5. **LineagePilot: Review Changes** shows what the rename reaches: four models, a dashboard, the metrics and the saved query of the dbt semantic layer, four Airflow tasks, the Dagster definitions, job and schedule that run the models, with the assets that read them, and the Looker view and explore, the Lightdash chart, and the Power BI table and report page that read the renamed column, all with their owners, and five unknowns.
+5. **LineagePilot: Review Changes** shows what the rename reaches: four models, a dashboard, the metrics and the saved query of the dbt semantic layer, four Airflow tasks, the Dagster definitions, job and schedule that run the models, with the assets that read them, three tasks of a Databricks job and three datasets of a pipeline, three jobs of a GitHub workflow, and the Looker view and explore, the Lightdash chart, and the Power BI table and report page that read the renamed column, all with their owners, and seven unknowns.
 
 The sample's own `README.md` says what each file is for.
 
@@ -73,6 +73,8 @@ What the rows mean:
 - **Confidence** uses the graph's line styles: solid when an artifact declares the link, dashed when parsing inferred it, dotted when a pattern suggested it.
 
 What goes under **Unknowns**, rather than being left out: a changed macro or `dbt_project.yml` (which models they affect is not worked out), a new file the manifest has not seen, a downstream model whose SQL cannot be parsed, and a change to a properties file, which is listed but not followed downstream because it documents the data rather than changing it.
+
+A changed file that a reader read, such as a DAG file, a LookML view or a Power BI table, lists what the reader found in it, and what is below that at model level: a DAG file its DAG and tasks, each with what it runs, the tasks it follows and what it loads. That works anywhere in the workspace, so DAG files at the root of the repository beside a dbt project in a folder are reviewed too, by their path from the project (`../dags/daily.py`). Files outside the workspace are only counted.
 
 ## Workspace Trust
 
@@ -97,6 +99,8 @@ The interpreter and dbt executable settings are machine-scoped: a workspace's `.
 | `lineagePilot.baseline.manifestPath` | empty | The manifest **Review Changes** compares columns with. Absolute, or relative to the dbt project. |
 | `lineagePilot.airflow.dagFolders` | `["**/dags"]` | Folders in the workspace that hold Airflow DAG files. `**/dags` finds any folder called `dags`, up to six levels down. A folder that is a link out of the workspace is not read. |
 | `lineagePilot.dagster.paths` | `["."]` | Folders in the workspace that hold Dagster definitions. `.` is the whole workspace. A folder that is a link out of the workspace is not read. See [Dagster](#dagster). |
+| `lineagePilot.databricks.paths` | `["."]` | Folders in the workspace that hold Databricks Asset Bundles. `.` is the whole workspace. A folder that is a link out of the workspace is not read. See [Databricks](#databricks). |
+| `lineagePilot.githubActions.paths` | `["."]` | Folders in the workspace that hold a `.github/workflows` folder with GitHub Actions workflows. `.` is the workspace folder itself, not the folders inside it. See [GitHub Actions](#github-actions). |
 | `lineagePilot.looker.paths` | `["."]` | Folders in the workspace that hold LookML. `.` is the whole workspace. Includes are followed only to LookML files found here. See [Looker](#looker). |
 | `lineagePilot.looker.sqlDialect` | empty (the dbt adapter's) | The SQL dialect of the LookML's `sql_table_name` and derived tables. See [Looker](#looker). |
 | `lineagePilot.lightdash.paths` | `["."]` | Folders in the workspace that hold the charts and dashboards `lightdash download` writes. `.` is the whole workspace. See [Lightdash](#lightdash). |
@@ -151,6 +155,63 @@ A job or asset built on something that cannot be read is an unknown too, not lef
 `lineagePilot.dagster.paths` sets the folders to look in. By default LineagePilot looks in the whole workspace, for `defs.yaml` files, `pyproject.toml` files with `[tool.dg]` or `[tool.dagster]`, and Python files that import Dagster. If you narrow it, keep the folder that holds your `dg` project's `pyproject.toml` or your `workspace.yaml` in it: without them, code locations cannot be named and a component's `{{ project_root }}` cannot be filled.
 
 `lineagepilot review` and `lineagepilot impact` read Dagster too: `--dagster-path` sets the folders, and `--no-dagster` leaves Dagster out.
+
+## Databricks
+
+LineagePilot reads your Databricks Asset Bundles as text, to work out which dbt models each job and pipeline runs, reads or feeds. It never runs the Databricks CLI or any code in a bundle, and never connects to Databricks. It follows the **Databricks CLI 1.28.0**, and reads:
+
+- **The bundle:** `databricks.yml` and the files its `include:` names, with variables, `${bundle.…}` and `${resources.…}` filled in where their values are literal.
+- **One target,** the one the CLI picks when none is named: the bundle's only target, or the one marked `default: true`. That is usually your development target, as your dbt manifest usually is, so their table names line up. Where the CLI would refuse to choose, only the values outside the targets are read. **Review Changes** says which target was read.
+- **Jobs** and the order of their tasks, with the job's schedule:
+  - a `dbt_task`: the models each of its `commands` runs, in its `project_directory`;
+  - a `sql_task` with a file, or a `notebook_task` with a SQL notebook: the dbt tables its SQL reads and writes;
+  - a `pipeline_task` or `run_job_task`: the bundle's pipeline or job that it runs.
+- **Spark Declarative Pipelines,** from the files, notebooks and folders in `libraries`:
+  - in SQL: materialized views, streaming tables and views, also in the older `LIVE` syntax;
+  - in Python: `pyspark.pipelines` and the older `dlt` module, with `spark.read.table`, `dlt.read`, `spark.sql` and the helpers a dataset's function calls.
+
+A dataset that is a dbt source's table loads that source, so a change to the pipeline's code is reviewed through the source to the models below it. Tables are matched to your dbt relations by name: a full name is `inferred`, a partial name that exactly one relation ends with is `heuristic`.
+
+What cannot be read is listed as an unknown, at the line that caused it, rather than guessed:
+- a task whose code the job takes from Git when it runs (`source: GIT`, or a `git_source`);
+- a path in the Databricks workspace, such as `${workspace.file_path}`;
+- a task that runs a Python file, a wheel or a Python notebook and names dbt: in its key, in what it is given, or in the file itself;
+- a Python notebook in a job that also runs dbt or reads its tables, whatever the notebook names;
+- a saved query, dashboard or alert, a dbt Cloud job, and a loop (`for_each_task`);
+- resources defined in Python (`databricks-bundles`);
+- a pipeline's flows and change-data statements, and a table whose name is worked out when the pipeline runs;
+- a selection that uses `state:` or `test_type:`.
+
+**Python is not analysed, only searched for the word dbt.** Any other task that runs Python is counted, in the review and in the tooltip on **Databricks** in the Pipelines view. It may still read or write a table of your dbt project. To link such a task, or one that runs dbt from Python, declare it in the [annotation file](#the-annotation-file), with `tool: databricks`.
+
+**One gap is known.** A pipeline whose only link to dbt is in a part that could not be read is left out, and nothing says so. Declare it too.
+
+[corpus/databricks/README.md](https://github.com/arrufus/lineagepilot/blob/main/corpus/databricks/README.md) says how often the reader gets it right on repositories it had never seen, and why it misses. The sample is small: 76 links in 12 repositories. 42 were right, and none was a link where there was none. Of the 41 that should lead to dbt, it found 14. One repository holds 39 of the links; without it, 7 of 37 were right. **Expect it to do well on `dbt_task`s whose project is in the repository and on SQL pipelines, and to miss jobs that run dbt from Python or take their code from Git.**
+
+`lineagePilot.databricks.paths` sets the folders to look in: by default the whole workspace. `lineagepilot review` and `lineagepilot impact` read bundles too: `--databricks-path` sets the folders, and `--no-databricks` leaves Databricks out.
+
+## GitHub Actions
+
+LineagePilot reads your GitHub Actions workflows as text, to work out which dbt models each job runs. Nothing in them is run, and LineagePilot never connects to GitHub. It reads `.github/workflows/*.yml` and `*.yaml`, and understands:
+
+- **Steps** whose `run:` runs dbt, with `working-directory` and `defaults.run`: several commands in one step, `cd x && dbt build`, `if` blocks, and wrappers such as `uv run` and `poetry run`.
+- **`env:`** values set in the same file, as `$NAME` or `${{ env.NAME }}`. Such a link is `heuristic`, as an earlier step can set another value.
+- **Local composite actions** and **reusable workflows** in the repository, followed one level.
+- **The order** of the jobs, from `needs`, and the workflow's schedule, from `on.schedule`.
+
+A workflow that runs on pull requests only checks a change, and breaks nothing in production. The Pipelines view lists it and says so. **Review Changes** counts it, without rows.
+
+What cannot be read is listed as an unknown, at the line that caused it, rather than guessed:
+- a `${{ … }}` expression in what dbt selects, such as an input or a secret, and a `matrix`;
+- a script, a Python file or a task runner that a step names with dbt;
+- an action or a workflow from another repository that runs dbt;
+- a selection that uses `state:` or `test_type:`.
+
+A job that runs a script or a container and says nothing of dbt is counted, in the review and in the tooltip on **GitHub Actions** in the Pipelines view. A job that only starts a task runner, such as `make` or `npm run`, without naming dbt is not counted. Answer unknowns, or declare such a job, in the [annotation file](#the-annotation-file), with `tool: github_actions`.
+
+[corpus/github_actions/README.md](https://github.com/arrufus/lineagepilot/blob/main/corpus/github_actions/README.md) says how often the reader gets it right on repositories it had never seen, and why it misses. The sample is small: 85 links in 10 repositories. 47 were right, and none was a link where there was none. Of the 38 that should lead to dbt, it found 14. **Expect it to do well on steps that run `dbt` themselves.** Most misses were one selector, `test_type:`, and one third-party action.
+
+`lineagePilot.githubActions.paths` sets the folders that hold a `.github/workflows`: by default the workspace folder itself, not the folders inside it, since GitHub runs only the workflows at a repository's root. `lineagepilot review` and `lineagepilot impact` read workflows too: `--github-actions-path` sets the folders, and `--no-github-actions` leaves GitHub Actions out.
 
 ## Looker
 
@@ -260,13 +321,15 @@ acknowledged:                     # unknowns you have answered
 ```
 
 - **References** are a dbt node's ID, a table's name (`analytics.facts.gl`), or a model's name when only one model has it. A table found by part of its name is shown as `heuristic`.
+- **What a task `produces:`** into a dbt source, or into a table a source reads, it loads: the task is above the source, and **Review Changes** lists it under **Upstream** when the source changes. A `produces:` of a model means the task runs it. An Airflow SQL task's write is read the same way.
 - **A consumer** is shown in the **Consumers** view, the lineage graph, CodeLens and **Review Changes**, under its tool. Start its `id` with the tool (`tableau:`), or give it a `tool:`. A consumer that names only columns is listed only when one of those columns changes; one that names a model is listed whenever the model changes.
 - **What cannot be used**, such as a name that matches no node or a column the model does not list, is shown as an unknown. Problems with the file itself, such as an entry with no `id`, are in the tooltip on **Airflow** in the **Pipelines** view.
 - **A Looker, Lightdash or Power BI consumer** is declared with the ID LineagePilot gives it, such as `looker:dashboard.revenue`, `lightdash:chart.weekly-sales` or `powerbi:table.Sales/Orders`. It takes the place of what the reader found for that ID, or is added if the reader found nothing: what it names is what it reads, and the reader's unknowns about it are answered. The IDs are in the Consumers view's tooltips. `acknowledged` answers any of these readers' unknowns by `file`, or `file` and `line`.
 - **A Dagster task** is declared with `tool: dagster`: its `pipeline_id` is the code location, and its `task_id` the asset or definition. `acknowledged` answers a Dagster unknown by `file` and `line`, by code location (`dag_id`) or by task (`task_id`).
+- **A Databricks task** is declared with `tool: databricks`: its `pipeline_id` is `<bundle>/job/<job>` or `<bundle>/pipeline/<pipeline>`, by their keys in the bundle, and its `task_id` the task's `task_key` or the dataset. **A GitHub Actions job** is declared with `tool: github_actions`: its `pipeline_id` is the workflow's file name, such as `dbt.yml`, and its `task_id` the job's ID. For both, `transforms:` names the models the task runs.
 - **`.lineagepilot/airflow.yml`**, the file's name before 0.3.0, is still read. When both files exist, `lineage.yml` is read, and the status says the other was ignored.
 
-The file is read with the DAG files, the Dagster definitions and the BI files, and read again whenever it changes.
+The file is read with every tool's files, and read again whenever it changes.
 
 ## Custom rules
 
@@ -293,6 +356,8 @@ In the editor:
 - **Refresh dbt Artifacts is unavailable**: the workspace is not trusted, and dbt never runs in Restricted Mode. Otherwise, when dbt is not on `PATH`, set `lineagePilot.dbt.executablePath` in your user settings. On Windows it must point at `dbt.exe`, not a batch file.
 - **The Pipelines view shows nothing under Airflow**: LineagePilot looks in folders called `dags`. Set `lineagePilot.airflow.dagFolders` if yours are elsewhere. DAG files over 2 MB are not read, nor more than 5,000 files. **No task in the DAG files read runs dbt** means it read them and found nothing that runs dbt: see [Airflow](#airflow) for what it understands, and use the [annotation file](#the-annotation-file) for the rest.
 - **The Pipelines view shows nothing under Dagster**: LineagePilot looks in the whole workspace, unless `lineagePilot.dagster.paths` says otherwise, for `defs.yaml` files, `pyproject.toml` files with `[tool.dg]` or `[tool.dagster]`, and Python files that import Dagster. A Dagster definition that no `Definitions` call or defs folder is found to load is shown in a code location named after its file, and the tooltip on **Dagster** says how many are.
+- **The Pipelines view shows nothing under Databricks**: LineagePilot looks in the whole workspace, unless `lineagePilot.databricks.paths` says otherwise, for folders with a `databricks.yml`. A job or pipeline is listed only when something in it runs dbt, or reads or writes a table of your dbt project. So is one with a task that was not read and names dbt. Any other task that was not read is only counted: declare it in the [annotation file](#the-annotation-file). If a pipeline that feeds a source is missing, check that the `catalog` and `schema` of the target that was read are the source's.
+- **The Pipelines view shows nothing under GitHub Actions**: LineagePilot reads the `.github/workflows` at the workspace's root. If you opened a folder above or below your repository's root, set `lineagePilot.githubActions.paths` to the folder that holds `.github`. A workflow is listed only when a step in it names dbt.
 - **The Consumers view shows nothing under Looker, Lightdash or Power BI**: LineagePilot looks in the whole workspace, unless `lineagePilot.looker.paths`, `lineagePilot.lightdash.paths` or `lineagePilot.powerbi.paths` says otherwise. A view, chart or table whose tables are none of your dbt project's relations reads nothing from it and is not listed; the review counts them. Check that the database and schema your BI files name are the ones your manifest's target builds into: LookML that reads production does not match a manifest built for development. A Lightdash model is a table only when its `meta` sets a Lightdash key or a downloaded chart is on it. A Power BI table on a connector other than the four is an unknown, and a `.pbix` file is never read.
 
 In the review:

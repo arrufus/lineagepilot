@@ -123,6 +123,54 @@ class TestSqlParser:
         result = parse_sql("DROP TABLE IF EXISTS s.a, b")
         assert [r.qualified_name for r in result.writes] == ["s.a", "b"]
 
+    @pytest.mark.parametrize(
+        ("sql", "dialect", "reads", "writes"),
+        [
+            # Loading a table from files writes it, as Databricks and Snowflake jobs do
+            (
+                "COPY INTO raw.orders FROM 's3://landing/' FILEFORMAT = CSV",
+                "databricks",
+                [],
+                ["raw.orders"],
+            ),
+            # A path is read as a table named by it, as in a query, which no relation is named
+            (
+                "COPY INTO raw.orders FROM (SELECT * FROM 's3://landing/')",
+                "databricks",
+                ["s3://landing/"],
+                ["raw.orders"],
+            ),
+            ("COPY INTO raw.orders FROM @landing", "snowflake", [], ["raw.orders"]),
+            ("COPY raw.orders FROM '/tmp/orders.csv'", "postgres", [], ["raw.orders"]),
+            # Unloading one reads it
+            ("COPY INTO @exports FROM mart.orders", "snowflake", ["mart.orders"], []),
+            (
+                "COPY INTO @exports FROM (SELECT * FROM mart.orders)",
+                "snowflake",
+                ["mart.orders"],
+                [],
+            ),
+            ("COPY mart.orders TO '/tmp/orders.csv'", "postgres", ["mart.orders"], []),
+        ],
+    )
+    def test_copy(self, sql, dialect, reads, writes):
+        result = parse_sql(sql, dialect)
+        assert result.operation_type == "copy"
+        assert [r.qualified_name for r in result.reads] == reads
+        assert [r.qualified_name for r in result.writes] == writes
+
+    @pytest.mark.parametrize(
+        ("sql", "dialect"),
+        [
+            ("USE CATALOG shop", "databricks"),
+            ("USE shop.main", "databricks"),
+            ("USE WAREHOUSE w", "snowflake"),
+        ],
+    )
+    def test_use_names_no_table(self, sql, dialect):
+        result = parse_sql(sql, dialect)
+        assert (result.operation_type, result.reads, result.writes) == ("use", [], [])
+
     def test_union_is_read_best_effort(self):
         result = parse_sql("SELECT a FROM x UNION ALL SELECT a FROM y")
         assert result.operation_type == "unknown"
@@ -147,6 +195,34 @@ class TestSqlParser:
             "WITH orders AS (SELECT * FROM raw.orders) SELECT * FROM orders JOIN ORDERS USING (id)"
         )
         assert [r.qualified_name for r in result.reads] == ["raw.orders"]
+
+    @pytest.mark.parametrize("dialect", ["postgres", "databricks"])
+    @pytest.mark.parametrize(
+        ("sql", "reads"),
+        [
+            # Its own query does not see it, so what that reads is the table
+            ("WITH orders AS (SELECT * FROM orders) SELECT * FROM orders", {"orders"}),
+            # Nor do those before it
+            ("WITH a AS (SELECT * FROM b), b AS (SELECT * FROM a) SELECT * FROM b", {"b"}),
+            # Unless it is recursive
+            (
+                "WITH RECURSIVE t AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM t) SELECT * FROM t",
+                set(),
+            ),
+            # Every query inside the statement does
+            (
+                "WITH c AS (SELECT * FROM x) "
+                "SELECT * FROM (WITH d AS (SELECT * FROM c) SELECT * FROM d) AS y, c",
+                {"x"},
+            ),
+            # And none outside it
+            ("SELECT * FROM (WITH d AS (SELECT * FROM e) SELECT * FROM d) AS x, d", {"d", "e"}),
+            ("WITH c AS (SELECT * FROM x) SELECT * FROM c UNION ALL SELECT * FROM c", {"x"}),
+        ],
+    )
+    def test_where_sql_sees_a_cte(self, sql, reads, dialect):
+        """LP-255.3: a model's ``WITH orders AS (SELECT * FROM orders)`` reads ``orders``."""
+        assert {r.qualified_name for r in parse_sql(sql, dialect).reads} == reads
 
     def test_insert_from_cte(self):
         result = parse_sql("INSERT INTO t WITH s AS (SELECT * FROM src) SELECT * FROM s")

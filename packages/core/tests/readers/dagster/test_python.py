@@ -453,6 +453,22 @@ class TestUnknowns:
         write(repo, "orch/shop/assets.py", assets() + "\n" + "x = 1\n" * 100)
         assert any("analysis stopped after 50 steps" in p for p in read(repo)["problems"])
 
+    def test_a_file_past_the_scan_s_total_is_a_problem_not_a_failure(self, repo, monkeypatch):
+        """The files read, with the modules they import, draw on one total (LP-3h5)."""
+        first = write(repo, "orch/shop/assets.py", assets())
+        write(repo, "orch/shop/more_assets.py", assets().replace("shop_assets", "more"))
+        project = repo / "orch/shop/project.py"
+        # assets.py is read, and the project it imports crosses the total: the files after are not
+        total = first.stat().st_size + project.stat().st_size - 1
+        monkeypatch.setattr(evaluator, "MAX_TOTAL", total)
+        scan = read(repo)
+        assert only(scan)["name"] == "shop_assets"
+        why = "the scan read over 0 MB before this file, so it was not read"
+        assert [p for p in scan["problems"] if "the scan read over" in p] == [
+            f"orch/shop/more_assets.py:0: {why}",
+            f"orch/shop/project.py:0: {why}",
+        ]
+
     def test_nothing_about_the_machine_is_in_the_result(self, repo):
         write(repo, "orch/shop/assets.py", assets(select="+orders", exclude="UNKNOWN"))
         scan = read(repo)

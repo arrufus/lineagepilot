@@ -1,0 +1,14 @@
+# Started by hand with the models to rebuild typed in, so what it runs is only known then
+name: Rebuild
+on:
+  workflow_dispatch:
+    inputs:
+      models: { type: string, required: true }
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: dbt run --select "$MODELS"
+        env:
+          MODELS: ${{ inputs.models }}

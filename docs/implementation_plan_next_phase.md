@@ -212,6 +212,8 @@ Continue widening, into phases 10 and 11, only if all three criteria of §10 hol
 1. **How G2 is measured.** The weekly check-in form and the usage counts were removed on 13 November 2026 (design.md §15, D-7 revised), and G1 had no check-ins filed. Criteria 2 and 3 therefore need a channel. Proposed: the product owner asks the teams directly and records the answers in the G2 beads issue. A GitHub issue form, "a review that changed a decision", can add to that. Neither counts anything automatically, so the no-telemetry promise holds. Decide this before 0.5.0 ships. **Decided 26 November 2026, as proposed:** both. The owner records the answers in LP-254, and the issue form ships with 0.5.0 (LP-253.18). **The form was built on 26 November 2026:** `.github/ISSUE_TEMPLATE/decision.yml`, "A review that changed a decision". It asks which tool the row was about, the row, the decision, and optionally the team. It reaches the public repository with 0.5.0. Its label, `decision`, must be created there before then (task 9.9). **The owner created it on 30 November 2026,** and the form reached the public repository with 0.5.0.
 2. **When the four weeks start.** At the release of 0.5.0. Teams that use Dagster can start counting at 0.4.0. **0.5.0 was released on 30 November 2026,** so the four weeks run to 28 December 2026 (LP-254).
 
+**Decided 10 December 2026: G2 passed**, by the owner's judgment, so phases 10 and 11 follow (LP-254). What the judgment rested on is under [Gate G2](implementation_plan_final_phases.md#gate-g2) in the final phases' plan.
+
 ### Inside the G2 window
 
 The window is work that pays off whichever way G2 goes:
@@ -326,6 +328,6 @@ Filed in beads on 16 November 2026, when D-8 to D-14 were approved: one epic per
 | Entry | LP-250, done. It gathers LP-0o1, LP-z2x, LP-c05, LP-aax, LP-dtt and LP-qy0.10 | |
 | 7 A multi-tool graph and the semantic layer | LP-251, done | |
 | 8 Dagster | LP-252, done | |
-| 9 BI | LP-253, done | G2: LP-254 |
+| 9 BI | LP-253, done | G2: LP-254, passed |
 | 10 Declarative orchestrators | LP-255 | |
 | 11 Upstream | LP-256 | |

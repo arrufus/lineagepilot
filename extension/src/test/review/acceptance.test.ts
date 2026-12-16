@@ -10,7 +10,7 @@ import * as vscode from 'vscode';
 import type { ReviewResult } from '../../protocol';
 import type { ReviewPanel } from '../../reviewPanel';
 import type { PipelineItem, TaskItem } from '../../views/pipelinesTree';
-import { api, ran, readerOf, readersSettled, readyServer, root, until } from '../integration/helpers';
+import { api, ran, readDone, readerOf, readersSettled, readyServer, root, until } from '../integration/helpers';
 
 const S = 'model.impact_shop';
 
@@ -55,7 +55,7 @@ suite('acceptance: rename a mart column', () => {
     review = await until('the review of the rename', 90_000, async () => {
       const latest = panel.latest;
       // Every reader analysed: a review taken while one is still reading says it was not
-      const read = (summaries: ReviewResult['pipelines']) => !!summaries?.length && summaries.every((r) => r.analysed);
+      const read = (summaries: ReviewResult['pipelines'] | undefined) => !!summaries?.length && summaries.every((r) => r.analysed);
       if (read(latest?.pipelines) && read(latest?.consumers) && latest!.changedNodes.some((n) => n.columns.removed.length > 0)) {
         return latest;
       }
@@ -68,6 +68,15 @@ suite('acceptance: rename a mart column', () => {
   });
 
   suiteTeardown(() => panel?.dispose());
+
+  test('a review left alone does not run again by itself', async () => {
+    // Each review brings Git's status up to date, and every status run fires the repository's
+    // change event: the panel reviewed again a second later, for ever (LP-l21)
+    await new Promise((resolve) => setTimeout(resolve, 2000)); // a review still going ends
+    const started = panel.reviewsStarted;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    assert.equal(panel.reviewsStarted - started, 0);
+  });
 
   test('the rename is found by comparing the compiled SQL with the catalog', () => {
     assert.deepEqual(review.changedNodes.map((n) => n.id), [`${S}.orders`]);
@@ -118,7 +127,8 @@ suite('acceptance: rename a mart column', () => {
   });
 
   test('the review lists the Airflow task and its owner', () => {
-    assert.deepEqual(review.pipelines?.map((r) => [r.tool, r.analysed]), [['airflow', true], ['dagster', true]]);
+    assert.deepEqual(review.pipelines?.map((r) => [r.tool, r.analysed]),
+      [['airflow', true], ['dagster', true], ['databricks', true], ['github_actions', true]]);
     const group = review.impacted.find((n) => n.id === 'airflow:daily_marts.marts');
     // Protocol 2's words (D-9): a task, of Airflow, that Airflow calls a task group
     assert.deepEqual([group?.kind, group?.tool, group?.subkind], ['task', 'airflow', 'task_group']);
@@ -128,7 +138,7 @@ suite('acceptance: rename a mart column', () => {
     assert.ok(group?.pipeline?.tasks.includes('marts.orders.run'));
     const owners = new Map(review.owners.map((o) => [o.owner, o.nodes]));
     assert.ok(owners.get('data-platform')?.includes('airflow:daily_marts.marts'));
-    assert.match(review.markdown, /\| `daily_marts` \| `marts`\. Derived: /);
+    assert.match(review.markdown, /\| `daily_marts` \| `marts`\. Tasks Cosmos should render: /);
   });
 
   test('heuristic links are shown, and labelled', () => {
@@ -169,6 +179,39 @@ suite('acceptance: rename a mart column', () => {
     const unknown = review.unknowns.find((u) => u.subject === 'dagster:operations.snapshots');
     assert.equal(unknown?.reference, 'dbt from Python');
     assert.match(unknown?.reason ?? '', /^dagster\/operations\/definitions\.py:42: snapshots\(\) runs dbt from Python/);
+  });
+
+  // The Phase 10 exit: a Databricks job, a declarative pipeline and a GitHub workflow (task 10.9)
+  test('the review lists the Databricks tasks and datasets by bundle, and names the target', () => {
+    const rows = new Map(review.impacted.filter((n) => n.tool === 'databricks').map((n) => [n.id, n]));
+    const build = rows.get('databricks:impact_shop/job/nightly.build');
+    assert.deepEqual([build?.kind, build?.subkind, build?.pipeline?.pipeline], ['task', 'dbt_task', 'impact_shop/job/nightly']);
+    assert.ok(build?.pipeline?.runs.includes('customer_revenue'));
+    assert.equal(rows.get('databricks:impact_shop/job/nightly.revenue_report')?.subkind, 'sql_task');
+    // A dataset of the pipeline that reads a table dbt builds, in SQL and in Python
+    const best = rows.get('databricks:impact_shop/pipeline/landing.best_customers');
+    assert.deepEqual([best?.subkind, best?.pipeline?.runs], ['materialized_view', ['customer_revenue']]);
+    assert.deepEqual(rows.get('databricks:impact_shop/pipeline/landing.open_orders')?.pipeline?.runs, ['orders']);
+    assert.deepEqual(review.pipelines?.find((r) => r.tool === 'databricks')?.bundles, [{ name: 'impact_shop', target: 'dev', reason: null }]);
+    assert.match(review.markdown, /#### Databricks \(3 tasks and 3 datasets in 1 job and 1 pipeline\)/);
+    assert.match(review.markdown, /\| `impact_shop\/pipeline\/landing` \| materialized view `best_customers` \| reads, in Databricks SQL: `customer_revenue` \|/);
+    assert.match(review.markdown, /\nBundle `impact_shop` is read with its target `dev`, which the Databricks CLI picks when none is named\.\n/);
+  });
+
+  test('the review lists the jobs of the GitHub workflow on a schedule, and counts the one that checks pull requests', () => {
+    const rows = review.impacted.filter((n) => n.tool === 'github_actions');
+    assert.deepEqual(rows.map((n) => [n.pipeline?.pipeline, n.name]).sort(),
+      [['nightly.yml', 'build'], ['nightly.yml', 'customer_revenue'], ['nightly.yml', 'report']]);
+    assert.ok(rows.every((n) => n.pipeline?.cron === '0 5 * * *'));
+    assert.match(review.markdown, /#### GitHub Actions \(3 jobs in 1 workflow\)\n\n\| Workflow \| Job \|/);
+    assert.match(review.markdown, /\n1 workflow that runs on pull requests only also runs a changed or downstream node: counted, not listed\.\n/);
+  });
+
+  test('a Python notebook, and models typed in when a workflow is started, are unknowns', () => {
+    const notebook = review.unknowns.find((u) => u.subject === 'databricks:impact_shop/job/nightly.customer_scores');
+    assert.match(notebook?.reason ?? '', /^resources\/nightly\.job\.yml:\d+: the notebook src\/customer_scores\.py is not a SQL notebook/);
+    const typed = review.unknowns.find((u) => u.subject === 'github_actions:rebuild.yml.rebuild');
+    assert.match(typed?.reason ?? '', /^\.github\/workflows\/rebuild\.yml:\d+: GitHub Actions expression in --select/);
   });
 
   // The Phase 9 exit: a LookML view and explore, a Power BI Project model and report, and a
@@ -261,7 +304,8 @@ suite('acceptance: rename a mart column', () => {
       return found?.find((lens) => /Airflow \d+/.test(lens.command?.title ?? ''));
     });
     // Several tools' tasks are counted together, by tool (task 7.6), and so are consumers (task 9.9)
-    assert.match(lenses.command?.title ?? '', /\d+ tasks \(Airflow \d+, Dagster \d+\)|\d+ tasks \(Dagster \d+, Airflow \d+\)/);
+    assert.match(lenses.command?.title ?? '',
+      /\d+ tasks \((?=[^)]*Airflow \d+)(?=[^)]*Dagster \d+)(?=[^)]*Databricks \d+)(?=[^)]*GitHub Actions \d+)[^)]*\)/);
     assert.match(lenses.command?.title ?? '', /\d+ consumers \((?=.*Looker \d+)(?=.*Lightdash \d+)(?=.*Power BI \d+)[^)]*\)/);
   });
 
@@ -272,8 +316,8 @@ suite('acceptance: rename a mart column', () => {
     assert.match(text, /Removed: `order_total`/);
     assert.match(text, /\| `customer_revenue` \| Column `lifetime_value` \| inferred \| compiled SQL, from `orders\.order_total` \| `growth-analytics` \|/);
     // The model that cannot be parsed, the DAG made in a loop, the Dagster asset that runs dbt,
-    // the Liquid view and the M query (task 9.9)
-    assert.match(text, /### Unknowns \(5\)/);
+    // the Liquid view and the M query (task 9.9), the Python notebook, and the workflow's input
+    assert.match(text, /### Unknowns \(7\)/);
   });
 
   // Through VS Code's own file watchers, not a simulated event: the demo script relies on these
@@ -291,13 +335,78 @@ suite('acceptance: rename a mart column', () => {
         return panel.latest?.unknowns.some((u) => u.reference === 'selects nothing') ? panel.latest : undefined;
       });
       assert.match(edited.unknowns.find((u) => u.reference === 'selects nothing')?.reason ?? '', /nothing_called_this matches no node/);
-      assert.ok(edited.otherFiles.some((f) => f.path === 'dags/operations.py'));
+      // The DAG file's tasks are changed nodes, not another file (U3, LP-o59)
+      const task = edited.changedNodes.find((n) => n.id === 'airflow:operations.refresh_counts');
+      assert.deepEqual(task?.files.map((f) => f.path), ['dags/operations.py']);
+      assert.equal(task?.tool, 'airflow');
+      assert.ok(!edited.otherFiles.some((f) => f.path === 'dags/operations.py'));
     } finally {
       fs.writeFileSync(dag, before);
     }
     await until('the DAG file to be restored', 30_000, async () => {
       await panel.run();
       return panel.latest?.unknowns.some((u) => u.reference === 'selects nothing') ? undefined : true;
+    });
+  });
+
+  // 10.2's exit (LP-d1q): a reader's own loads edge, in a real VS Code. The ingest DAG's SQL task
+  // fills the table the source raw_orders reads, so it is upstream of the source. So is a task of the
+  // Databricks job, and the streaming table of its pipeline that raw_customers reads (task 10.9)
+  test('a changed source lists the tasks that load it, under Upstream, and they open', async () => {
+    const sources = path.join(root(), 'models', 'staging', '__sources.yml');
+    const before = fs.readFileSync(sources, 'utf8');
+    fs.writeFileSync(sources, before.replace('Orders as the shop writes them.', 'Orders as they land.'));
+    try {
+      const loaded = await until('the review to list the loader', 30_000, async () => {
+        await panel.run();
+        return panel.latest?.upstream.length ? panel.latest : undefined;
+      });
+      assert.ok(loaded.changedNodes.some((n) => n.id === 'source.impact_shop.shop.raw_orders'));
+      const loader = loaded.upstream.find((n) => n.tool === 'airflow')!;
+      assert.deepEqual([loader.id, loader.owner], ['airflow:ingest.load_orders', 'ingest-eng']);
+      assert.deepEqual(loader.pipeline?.loads, ['raw_orders']);
+      assert.match(loaded.markdown, /### Upstream\n\n#### Airflow \(1 task in 1 DAG\)/);
+      assert.match(loaded.markdown, /\| `ingest` \| `load_orders` \| loads `raw_orders` \| heuristic \|/);
+      const loads = new Map(loaded.upstream.map((n) => [n.id, n.pipeline?.loads]));
+      assert.deepEqual(loads.get('databricks:impact_shop/job/nightly.load_orders'), ['raw_orders']);
+      assert.deepEqual(loads.get('databricks:impact_shop/pipeline/landing.raw_customers'), ['raw_customers']);
+      await panel.handle({ type: 'openFile', location: loaded.locations[loader.id] });
+      const editor = await until('the DAG file to open', 10_000, () => vscode.window.visibleTextEditors.find(
+        (e) => e.document.uri.fsPath.endsWith('ingest.py')));
+      assert.equal(editor.selection.active.line, 8);
+    } finally {
+      fs.writeFileSync(sources, before);
+    }
+    await until('the source to be as it was', 30_000, async () => {
+      await panel.run();
+      return panel.latest?.upstream.length === 0 ? true : undefined;
+    });
+  });
+
+  // The Phase 10 exit, the other way round: the pipeline's file changes, and the review follows the
+  // source it loads to the models below it (task 10.9)
+  test('a change to a pipeline that loads a source is reviewed through to the models below it', async () => {
+    const stream = path.join(root(), 'src', 'landing', 'customers.sql');
+    const before = fs.readFileSync(stream, 'utf8');
+    const staging = `${S}.stg_customers`;
+    assert.ok(!review.impacted.some((n) => n.id === staging), 'only the pipeline reaches it');
+    fs.writeFileSync(stream, `${before.trimEnd()}\n-- one more line\n`);
+    try {
+      const edited = await until('the review to follow the pipeline', 30_000, async () => {
+        await panel.run();
+        return panel.latest?.impacted.some((n) => n.id === staging) ? panel.latest : undefined;
+      });
+      const changed = edited.changedNodes.find((n) => n.id === 'databricks:impact_shop/pipeline/landing.raw_customers');
+      assert.deepEqual([changed?.subkind, changed?.pipeline?.loads], ['streaming_table', ['raw_customers']]);
+      assert.match(edited.markdown, /\n- `raw_customers` \(Databricks streaming table, modified\): `src\/landing\/customers\.sql`\n/);
+      assert.ok(edited.impacted.some((n) => n.id === 'source.impact_shop.shop.raw_customers'));
+      assert.ok(edited.impacted.some((n) => n.id === `${S}.customer_revenue`));
+    } finally {
+      fs.writeFileSync(stream, before);
+    }
+    await until('the pipeline to be as it was', 30_000, async () => {
+      await panel.run();
+      return panel.latest?.impacted.some((n) => n.id === staging) ? undefined : true;
     });
   });
 
@@ -332,6 +441,40 @@ suite('acceptance: rename a mart column', () => {
       await panel.run();
       return panel.latest?.unknowns.some((u) => u.subject === 'airflow:backfill') ? true : undefined;
     });
+  });
+
+  // VS Code reports a deleted folder as one event, for the folder alone, and only to a watcher whose
+  // glob matches the folder, so the server watches the folders its readers read files in (LP-3wq)
+  test('a deleted folder of DAG files is read again, by the readers that read files in it', async () => {
+    const server = await readyServer();
+    const folder = path.join(root(), 'dags', 'extra');
+    const files = () => readerOf(server.status)!.summary.files;
+    const others = () => ['looker', 'lightdash', 'powerbi'].map((tool) => readerOf(server.status, tool)?.generation);
+    await until('every reader to finish', 30_000, () => readersSettled(server.status));
+    const before = files();
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, 'extra_dag.py'), [
+      'from airflow import DAG',
+      'from airflow.operators.bash import BashOperator',
+      '',
+      'with DAG("extra_dag"):',
+      '    BashOperator(task_id="run", bash_command="dbt run --select orders")',
+      '',
+    ].join('\n'));
+    try {
+      await until('the new DAG file to be read', 30_000, () => readDone(server.status) && files() === before + 1);
+      // Its folder is watched once the server has linked the scan, and told VS Code
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await until('every reader to finish', 30_000, () => readersSettled(server.status));
+      const generation = readerOf(server.status)!.generation;
+      const unchanged = others();
+      fs.rmSync(folder, { recursive: true, force: true });
+      await until('the deleted folder to be read again', 30_000, () =>
+        readerOf(server.status)!.generation > generation && readDone(server.status) && files() === before);
+      assert.deepEqual(others(), unchanged, 'a reader that read no file in the folder read again');
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   test('nothing planted in the workspace ran', () => {

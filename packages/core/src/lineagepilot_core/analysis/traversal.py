@@ -17,11 +17,17 @@ edge to the column's node too: model-level traversal follows that, column-level 
 column to column, and impact follows ``column_readers``.
 
 Downstream of a task is what it loads (``loads``); a task that loads a physical table reaches the
-sources that read it, through the table, as one step.
+sources that read it, through the table, as one step. Data does not flow along control flow
+(``orchestrates``, ``task_depends_on``): a task that runs a model, or runs after a task that does,
+writes nothing the model made. So a path that has taken a step of control flow is closed, and
+takes no ``loads`` step after it, downstream; upstream, a path that has come through what a task
+loads takes no step of control flow after it (``closes``, ``needs_open``, LP-5d3). A task reached
+through what it reads, such as a Dagster asset that reads a model, or a changed task itself, loads
+what it loads.
 
 Traversal is breadth first, keeps the smallest depth for each node, and visits each node
-once, so cycles (impossible in a dbt DAG, possible in a crafted manifest or among tasks)
-cannot make it loop.
+once, or twice when a closed path reaches it before an open one, so cycles (impossible in a dbt
+DAG, possible in a crafted manifest or among tasks) cannot make it loop.
 """
 
 from __future__ import annotations
@@ -89,58 +95,95 @@ def steps(
     graph: MetadataGraph, ref: str, direction: Direction, granularity: Granularity
 ) -> Iterator[Step]:
     """The next steps from a node (model granularity) or a column (column granularity)."""
-    if granularity is Granularity.COLUMN:
-        yield from _column_steps(graph, ref, direction)
-    else:
-        yield from _node_steps(graph, ref, direction)
+    each = _column_steps if granularity is Granularity.COLUMN else _node_steps
+    return each(graph, ref, direction)
+
+
+# The kinds a step follows, as sets made once: a review traverses thousands of nodes
+_DEPENDS_ON = frozenset({EdgeKind.DEPENDS_ON})
+_RUNS_OR_READS = frozenset({EdgeKind.ORCHESTRATES, EdgeKind.CONSUMES})
+_AFTER_OR_PART_OF = frozenset({EdgeKind.TASK_DEPENDS_ON, EdgeKind.PART_OF})
+_LOADS = frozenset({EdgeKind.LOADS})
+_MATERIALISES = frozenset({EdgeKind.MATERIALISES})
+
+
+# Control flow: a task runs a dbt node, or after another task. No data flows along it.
+_CONTROL = frozenset({EdgeKind.ORCHESTRATES, EdgeKind.TASK_DEPENDS_ON})
+
+
+def closes(step: Step, direction: Direction) -> bool:
+    """Whether a path is closed once it takes ``step``: downstream, a step of control flow;
+    upstream, a step to a task from what it loads (LP-5d3)."""
+    if direction is Direction.DOWNSTREAM:
+        return step.edges[0].kind in _CONTROL
+    return loads_step(step)
+
+
+def needs_open(step: Step, direction: Direction) -> bool:
+    """Whether only a path that is not closed takes ``step``: downstream, a step to what a task
+    loads; upstream, a step of control flow (LP-5d3)."""
+    if direction is Direction.DOWNSTREAM:
+        return loads_step(step)
+    return step.edges[0].kind in _CONTROL
+
+
+def loads_step(step: Step) -> bool:
+    """Whether a step is over what a task loads: one edge, or two through a physical table, the
+    ``loads`` edge at the task's end."""
+    return step.edges[0].kind is EdgeKind.LOADS or step.edges[-1].kind is EdgeKind.LOADS
 
 
 def _node_steps(graph: MetadataGraph, node_id: str, direction: Direction) -> Iterator[Step]:
     if direction is Direction.DOWNSTREAM:
-        for edge in graph.out_edges(node_id, (EdgeKind.DEPENDS_ON,)):
-            yield Step(edge.downstream, (edge,))
+        leaving = graph.out_edges(node_id)  # read once: most nodes of a review have none
+        for edge in leaving:
+            if edge.kind is EdgeKind.DEPENDS_ON:
+                yield Step(edge.downstream, (edge,))
         for reader, edges in _junction(graph, node_id, direction):
             yield Step(reader, edges)
-        for edge in graph.in_edges(node_id, (EdgeKind.ORCHESTRATES, EdgeKind.CONSUMES)):
+        for edge in graph.in_edges(node_id, _RUNS_OR_READS):
             if edge.upstream in graph.nodes:
                 yield Step(edge.upstream, (edge,))
-        for edge in graph.out_edges(node_id, (EdgeKind.TASK_DEPENDS_ON, EdgeKind.PART_OF)):
-            yield Step(edge.downstream, (edge,))
-        yield from _loads(graph, node_id)
+        for edge in leaving:
+            if edge.kind in _AFTER_OR_PART_OF:
+                yield Step(edge.downstream, (edge,))
+        for edge in leaving:
+            if edge.kind is EdgeKind.LOADS:
+                yield from _loads(graph, edge)
     else:
-        for edge in graph.in_edges(node_id, (EdgeKind.DEPENDS_ON,)):
+        for edge in graph.in_edges(node_id, _DEPENDS_ON):
             yield Step(edge.upstream, (edge,))
         for builder, edges in _junction(graph, node_id, direction):
             yield Step(builder, edges)
-        for edge in graph.out_edges(node_id, (EdgeKind.ORCHESTRATES, EdgeKind.CONSUMES)):
+        for edge in graph.out_edges(node_id, _RUNS_OR_READS):
             if edge.downstream in graph.nodes:  # not a column a metric reads itself
                 yield Step(edge.downstream, (edge,))
-        for edge in graph.in_edges(node_id, (EdgeKind.TASK_DEPENDS_ON, EdgeKind.PART_OF)):
+        for edge in graph.in_edges(node_id, _AFTER_OR_PART_OF):
             yield Step(edge.upstream, (edge,))
         yield from _loaded_by(graph, node_id)
 
 
-def _loads(graph: MetadataGraph, task: str) -> Iterator[Step]:
-    """What a task loads: a source, or through a physical table the sources that read it."""
-    for edge in graph.out_edges(task, (EdgeKind.LOADS,)):
-        target = graph.nodes.get(edge.downstream)
-        if target is None or target.kind is not NodeKind.RELATION:
-            yield Step(edge.downstream, (edge,))
-            continue
-        for read in graph.in_edges(target.id, (EdgeKind.MATERIALISES,)):
-            if graph.nodes[read.upstream].kind is NodeKind.SOURCE:
-                yield Step(read.upstream, (edge, read))
+def _loads(graph: MetadataGraph, edge: Edge) -> Iterator[Step]:
+    """What a task loads, by a ``loads`` edge of its: a source, or through a physical table the
+    sources that read it."""
+    target = graph.nodes.get(edge.downstream)
+    if target is None or target.kind is not NodeKind.RELATION:
+        yield Step(edge.downstream, (edge,))
+        return
+    for read in graph.in_edges(target.id, _MATERIALISES):
+        if graph.nodes[read.upstream].kind is NodeKind.SOURCE:
+            yield Step(read.upstream, (edge, read))
 
 
 def _loaded_by(graph: MetadataGraph, node_id: str) -> Iterator[Step]:
     """The tasks that load a node, or a source's physical table."""
-    for edge in graph.in_edges(node_id, (EdgeKind.LOADS,)):
+    for edge in graph.in_edges(node_id, _LOADS):
         yield Step(edge.upstream, (edge,))
     node = graph.nodes.get(node_id)
     if node is None or node.kind is not NodeKind.SOURCE or node.relation_id is None:
         return
     own = graph.edge(EdgeKind.MATERIALISES, node_id, node.relation_id)
-    for edge in graph.in_edges(node.relation_id, (EdgeKind.LOADS,)):
+    for edge in graph.in_edges(node.relation_id, _LOADS):
         yield Step(edge.upstream, (own, edge) if own else (edge,))
 
 
@@ -186,7 +229,7 @@ def _junction(
     if direction is Direction.UPSTREAM and not is_source:
         return
     own = graph.edge(EdgeKind.MATERIALISES, node_id, node.relation_id)
-    for edge in graph.in_edges(node.relation_id, (EdgeKind.MATERIALISES,)):
+    for edge in graph.in_edges(node.relation_id, _MATERIALISES):
         other = graph.nodes[edge.upstream]
         if other.id == node_id or (other.kind is NodeKind.SOURCE) == is_source:
             continue
@@ -209,19 +252,34 @@ def traverse(
             raise KeyError(f"unknown {granularity.value}: {ref}")
 
     result = Traversal(starts, direction, granularity)
-    queue: deque[str] = deque()
+    # Each ref's path, closed or not (``closes``), and its depth on that path. A ref reached first
+    # by a closed path is expanded again if an open path reaches it: that once, it takes only the
+    # steps that need an open path, and opens what it reached before (LP-5d3).
+    closed: dict[str, bool] = {}
+    expanded: dict[str, bool] = {}
+    queue: deque[tuple[str, int, bool]] = deque()
     for ref in starts:
         result.reached[ref] = Reached(ref, 0)
-        queue.append(ref)
+        closed[ref] = False
+        queue.append((ref, 0, False))
 
     while queue:
-        ref = queue.popleft()
-        depth = result.reached[ref].depth
+        ref, depth, shut = queue.popleft()
+        again = not shut and expanded.get(ref, False)
+        expanded[ref] = shut
         for step in sorted(steps(graph, ref, direction, granularity), key=_step_order):
+            barred = needs_open(step, direction)
+            if shut and barred:
+                continue
+            onward = shut or closes(step, direction)
+            taken = again and not barred  # taken when this ref was expanded closed
             seen = result.reached.get(step.ref)
             if seen is not None:
-                if step.ref not in starts:
+                if step.ref not in starts and not taken:
                     seen.via.append((ref, step))
+                if closed[step.ref] and not onward:
+                    closed[step.ref] = False
+                    queue.append((step.ref, depth + 1, False))
                 continue
             if max_depth is not None and depth >= max_depth:
                 result.truncated = True
@@ -230,7 +288,8 @@ def traverse(
                 result.truncated = True
                 continue
             result.reached[step.ref] = Reached(step.ref, depth + 1, [(ref, step)])
-            queue.append(step.ref)
+            closed[step.ref] = onward
+            queue.append((step.ref, depth + 1, onward))
     return result
 
 

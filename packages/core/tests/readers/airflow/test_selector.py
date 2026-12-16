@@ -52,12 +52,20 @@ def test_standin_manifest_matches_dbt_ls_on_our_project(dbt_ls_answers):
         if c["label"].startswith("UNSUPPORTED"):
             continue
         got = select(standin, c["select"], c["exclude"], c["selector"])
-        if c["selector"]:
-            assert got.unknown  # YAML selectors live in the manifest, not in the stand-in
+        if c["selector"] or _by_group_or_access(c):
+            # YAML selectors live in the manifest, and groups and access are dbt's: not in the
+            # stand-in, so unknown rather than a guess
+            assert got.unknown, c["label"]
             continue
         if got.unknown or sorted(got.ids) != c["dbt_ids"]:
             bad.append(c["label"])
     assert bad == []
+
+
+def _by_group_or_access(case: dict) -> bool:
+    return any(
+        m in spec for spec in case["select"] + case["exclude"] for m in ("group:", "access:")
+    )
 
 
 def test_selection_notes_mark_approximate_manifests():
@@ -87,7 +95,7 @@ def test_parse_spec_depths():
     assert c.parents and c.parents_depth == 2 and c.children and c.children_depth == 3
 
 
-@pytest.mark.parametrize("raw", ["@+x", "nosuch:x", "state:modified", "config:x"])
+@pytest.mark.parametrize("raw", ["@+x", "nosuch:x", "result:error", "config:x"])
 def test_unsupported_specs_raise(raw):
     with pytest.raises(UnsupportedSelector):
         parse_spec(raw)

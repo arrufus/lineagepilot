@@ -1,0 +1,127 @@
+{
+ "repo": "1ambda/lakehouse",
+ "url": "https://github.com/1ambda/lakehouse",
+ "sha": "e306a75389abde601ecdbb36e489c1cd0c1b4f74",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": ".github/workflows/check.yml",
+   "requirement": "mwhitaker/dbt-action@master",
+   "installed_by": "the dbt step; the action's Dockerfile, in its own repository, builds on ghcr.io/mwhitaker/dbt_all:v1.7.3"
+  },
+  {
+   "file": "pyproject.toml",
+   "requirement": "dbt-core = \"^1.5.0\"",
+   "installed_by": "poetry install in step 3, on the runner; the dbt step runs in the action's container instead"
+  },
+  {
+   "file": "pyproject.toml",
+   "requirement": "dbt-trino = \"^1.5.0\"",
+   "installed_by": "the same"
+  }
+ ],
+ "dbt_projects": [
+  "dbts"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/check.yml",
+   "name": "check",
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "master"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "master"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/check.yml",
+   "what": "step 5, pre-commit/action: the sqlfluff-fix and sqlfluff-lint hooks (dbt templater) are skipped by SKIP; the other hooks do not run dbt; the dbt-checkpoint hooks are commented out"
+  },
+  {
+   "file": ".github/workflows/check.yml",
+   "what": "step 6, make test: AIRFLOW_HOME=... poetry run pytest dags-test/, which validates the Airflow DAGs; no dbt command"
+  },
+  {
+   "file": "dags/dag_dbt.py",
+   "what": "an Airflow DAG that runs dbt; not a workflow step"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/check.yml:checks:4",
+   "unit": "step",
+   "file": ".github/workflows/check.yml",
+   "line": 36,
+   "name": "dbt-action",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps --project-dir dbts/ --profiles-dir dbts/"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "master"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "master"
+      ]
+     }
+    }
+   },
+   "job": "checks",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": [
+     "dbts/"
+    ],
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps --project-dir dbts/ --profiles-dir dbts/"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "dbts",
+   "package": "lakehouse",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action that runs dbt_command in dbt_project_folder (default '.', the repository's root); --project-dir points dbt at dbts. dbt deps installs the hub packages and builds and tests nothing."
+  }
+ ]
+}

@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import { kindLabel } from '../kinds';
 import type { GraphEdge, GraphNode } from '../protocol';
 import type { ProjectServer } from '../server';
+import { fileNodes, type ServersFor } from './common';
 
 type Direction = 'upstream' | 'downstream';
 
@@ -39,8 +40,6 @@ const ICONS: Record<string, string> = {
   seed: 'file',
   source: 'database',
   exposure: 'graph',
-  airflow_dag: 'workflow',
-  airflow_task: 'clock',
   pipeline: 'workflow',
   task: 'clock',
   consumer: 'dashboard',
@@ -58,7 +57,7 @@ export class LineageTree implements vscode.TreeDataProvider<LineageItem> {
   readonly onDidChangeTreeData = this.changed.event;
   private generation = 0;
 
-  constructor(private readonly serverFor: (file: string) => ProjectServer | undefined) {}
+  constructor(private readonly serversFor: ServersFor) {}
 
   get pinned(): boolean {
     return this.pinnedNode !== undefined;
@@ -70,15 +69,15 @@ export class LineageTree implements vscode.TreeDataProvider<LineageItem> {
       return;
     }
     const generation = ++this.generation;
-    const server = uri?.scheme === 'file' ? this.serverFor(uri.fsPath) : undefined;
-    if (!uri || !server) {
+    const servers = uri?.scheme === 'file' ? this.serversFor(uri.fsPath) : [];
+    if (!uri || servers.length === 0) {
       this.setRoots([]);
       return;
     }
     try {
-      const { nodes } = await server.request('lineage/nodesForFile', { uri: uri.toString() });
-      if (generation === this.generation) {
-        this.setRoots(nodes.map((node) => new NodeItem(server, node, undefined, undefined, undefined)));
+      const found = await fileNodes(servers, uri);
+      if (generation === this.generation && found) {
+        this.setRoots(found.nodes.map((node) => new NodeItem(found.server, node, undefined, undefined, undefined)));
       }
     } catch (error) {
       if (generation === this.generation) {

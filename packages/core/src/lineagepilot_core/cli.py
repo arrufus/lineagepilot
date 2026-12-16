@@ -5,6 +5,10 @@ Runs the same core as the language server, so CI can use it later (design sectio
 Output is deterministic, as text or ``--json``. ``review`` prints the same Markdown as the
 panel's "Copy as Markdown". Exit codes: 0 on success, 1 when the index is unknown, a target
 cannot be found or git cannot say what changed, 2 for usage errors.
+
+``impact`` and ``review`` run every reader in the registry, each in a child process with the
+language server's time and memory limits (``readers.child``, LP-id8): a pull request's files are
+untrusted, and the CI Action reads them. Each reader's options come from the registry too.
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ import json
 import logging
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -24,35 +29,44 @@ from lineagepilot_core.analysis.impact import Impact, impact
 from lineagepilot_core.analysis.review import baseline_inputs, review_changes
 from lineagepilot_core.gitdiff import GitError, git_changes
 from lineagepilot_core.graph.ids import column_id
-from lineagepilot_core.graph.model import DBT_KINDS, MetadataGraph
+from lineagepilot_core.graph.model import AIRFLOW, DBT_KINDS, MetadataGraph
 from lineagepilot_core.indexer import IndexResult, IndexStatus, index_project
 from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_TOOL
 from lineagepilot_core.project import DbtProject, read_project
-from lineagepilot_core.readers.airflow.dag_static import DEFAULT_DAG_FOLDERS
-from lineagepilot_core.readers.airflow.link import link_airflow, mark_not_analysed
+from lineagepilot_core.readers import child
 from lineagepilot_core.readers.airflow.scan import scan_airflow, scan_workspace
 from lineagepilot_core.readers.common.categories import explanation, label
 from lineagepilot_core.readers.common.declared import link_declared, read_declared
-from lineagepilot_core.readers.common.workspace import default_workspace
-from lineagepilot_core.readers.dagster.discovery import DEFAULT_PATHS as DEFAULT_DAGSTER_PATHS
-from lineagepilot_core.readers.dagster.link import link_dagster
-from lineagepilot_core.readers.dagster.link import mark_not_analysed as dagster_not_analysed
-from lineagepilot_core.readers.dagster.scan import scan_dagster
-from lineagepilot_core.readers.lightdash.discovery import DEFAULT_PATHS as DEFAULT_LIGHTDASH_PATHS
-from lineagepilot_core.readers.lightdash.link import link_lightdash
-from lineagepilot_core.readers.lightdash.link import mark_not_analysed as lightdash_not_analysed
-from lineagepilot_core.readers.lightdash.scan import scan_lightdash
-from lineagepilot_core.readers.looker.discovery import DEFAULT_PATHS as DEFAULT_LOOKER_PATHS
-from lineagepilot_core.readers.looker.link import link_looker
-from lineagepilot_core.readers.looker.link import mark_not_analysed as looker_not_analysed
-from lineagepilot_core.readers.looker.scan import scan_looker
-from lineagepilot_core.readers.powerbi.discovery import DEFAULT_PATHS as DEFAULT_POWERBI_PATHS
-from lineagepilot_core.readers.powerbi.link import link_powerbi
-from lineagepilot_core.readers.powerbi.link import mark_not_analysed as powerbi_not_analysed
-from lineagepilot_core.readers.powerbi.scan import scan_powerbi
+from lineagepilot_core.readers.common.scan_file import ScanError, ScanFile
+from lineagepilot_core.readers.common.workspace import default_workspace, project_and_workspace
+from lineagepilot_core.readers.contract import Reader
+from lineagepilot_core.readers.registry import READERS
+from lineagepilot_core.readers.tools import pull_request_only, tool_of_id
 from lineagepilot_core.snapshot import SnapshotCache
 
 EXIT_OK, EXIT_UNKNOWN, EXIT_USAGE = 0, 1, 2
+
+logger = logging.getLogger(__name__)
+
+# A reader's settings other than its paths, as options: (metavar, help). One missing here is
+# given a plain help, so a new setting is an option all the same
+SETTING_HELP = {
+    "lookerSqlDialect": (
+        "DIALECT",
+        "the SQL dialect of the LookML's SQL, such as bigquery; default: the dbt adapter's",
+    ),
+}
+
+
+def flag(name: str) -> str:
+    """A tool or a setting as an option's words: ``github_actions`` as ``github-actions``,
+    ``lookerSqlDialect`` as ``looker-sql-dialect``."""
+    words = "".join(f"-{c.lower()}" if c.isupper() else c for c in name)
+    return words.replace("_", "-")
+
+
+def _where(paths: tuple[str, ...]) -> str:
+    return "the whole workspace" if paths == (".",) else ", ".join(paths)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -82,67 +96,46 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--json", action="store_true", help="machine-readable output")
         command.add_argument("-v", "--verbose", action="store_true", help="log progress to stderr")
 
-    def airflow_options(command: argparse.ArgumentParser) -> None:
+    def workspace_option(command: argparse.ArgumentParser) -> None:
         command.add_argument(
             "--workspace",
             type=Path,
-            help="the folder DAG files, Dagster definitions and LookML are read from; "
+            help="the folder each reader reads its files from; "
             "default: the git repository, or the project",
         )
+
+    def paths_option(command: argparse.ArgumentParser, tool: str, reader: Reader) -> None:
+        # Airflow's was --dag-folder before there were other readers, and still is
+        names = ["--dag-folder"] if tool == AIRFLOW else []
         command.add_argument(
-            "--dag-folder",
+            *names,
+            f"--{flag(tool)}-path",
+            dest=f"{tool}_paths",
             action="append",
             metavar="FOLDER",
-            help=f"a folder or pattern in the workspace; default: {DEFAULT_DAG_FOLDERS[0]}",
+            help=f"a folder or pattern in the workspace with {reader.files}; "
+            f"default: {_where(reader.default_paths)}",
         )
 
-    def dagster_options(command: argparse.ArgumentParser) -> None:
-        command.add_argument(
-            "--dagster-path",
-            action="append",
-            metavar="FOLDER",
-            help="a folder or pattern in the workspace holding Dagster definitions; "
-            "default: the whole workspace",
-        )
-        command.add_argument(
-            "--no-dagster", action="store_true", help="do not read Dagster definitions"
-        )
-
-    def looker_options(command: argparse.ArgumentParser) -> None:
-        command.add_argument(
-            "--looker-path",
-            action="append",
-            metavar="FOLDER",
-            help="a folder or pattern in the workspace holding LookML; "
-            "default: the whole workspace",
-        )
-        command.add_argument(
-            "--looker-sql-dialect",
-            metavar="DIALECT",
-            help="the SQL dialect of the LookML's SQL, such as bigquery; "
-            "default: the dbt adapter's",
-        )
-        command.add_argument("--no-looker", action="store_true", help="do not read LookML")
-        command.add_argument(
-            "--lightdash-path",
-            action="append",
-            metavar="FOLDER",
-            help="a folder or pattern in the workspace holding Lightdash charts and dashboards; "
-            "default: the whole workspace",
-        )
-        command.add_argument(
-            "--no-lightdash", action="store_true", help="do not read Lightdash's meta and files"
-        )
-        command.add_argument(
-            "--powerbi-path",
-            action="append",
-            metavar="FOLDER",
-            help="a folder or pattern in the workspace holding Power BI Projects; "
-            "default: the whole workspace",
-        )
-        command.add_argument(
-            "--no-powerbi", action="store_true", help="do not read Power BI semantic models"
-        )
+    def reader_options(command: argparse.ArgumentParser) -> None:
+        """Every reader's options, from the registry: its paths, its other settings, and one
+        to leave it out (LP-id8)."""
+        workspace_option(command)
+        for tool, reader in READERS.items():
+            paths_option(command, tool, reader)
+            for setting in getattr(reader, "settings", ()):
+                metavar, words = SETTING_HELP.get(
+                    setting, ("VALUE", f"the {setting} setting of the {tool} reader")
+                )
+                command.add_argument(
+                    f"--{flag(setting)}", dest=setting, metavar=metavar, help=words
+                )
+            command.add_argument(
+                f"--no-{flag(tool)}",
+                dest=f"no_{tool}",
+                action="store_true",
+                help=f"do not read {reader.files}",
+            )
 
     index = commands.add_parser("index", help="index the project and report its status")
     artifact_options(index)
@@ -158,10 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     impact_command.add_argument("--max-depth", type=int, help="stop after this many steps")
     artifact_options(impact_command)
-    airflow_options(impact_command)
-    impact_command.add_argument("--no-airflow", action="store_true", help="do not read DAG files")
-    dagster_options(impact_command)
-    looker_options(impact_command)
+    reader_options(impact_command)
 
     review = commands.add_parser(
         "review", help="what the changes on this branch affect, as Markdown for a pull request"
@@ -180,10 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
         "default: compare with catalog.json",
     )
     artifact_options(review)
-    airflow_options(review)
-    review.add_argument("--no-airflow", action="store_true", help="do not read DAG files")
-    dagster_options(review)
-    looker_options(review)
+    reader_options(review)
 
     airflow = commands.add_parser(
         "airflow",
@@ -193,7 +180,8 @@ def build_parser() -> argparse.ArgumentParser:
     airflow.add_argument("--manifest", type=Path, help="default: <project>/target/manifest.json")
     airflow.add_argument("--json", action="store_true", help="machine-readable output")
     airflow.add_argument("-v", "--verbose", action="store_true", help="log progress to stderr")
-    airflow_options(airflow)
+    workspace_option(airflow)
+    paths_option(airflow, AIRFLOW, READERS[AIRFLOW])
     return parser
 
 
@@ -234,66 +222,8 @@ def main(argv: list[str] | None = None, out: TextIO | None = None) -> int:
     if result.graph is None:
         _write(out, _index_json(result) if args.json else _index_text(result), args.json)
         return EXIT_UNKNOWN
-    # After the index, which has cached its snapshot: a DAG scan is never part of one
-    if args.no_airflow:
-        mark_not_analysed(result.graph, "--no-airflow was given")
-        # The annotation file's consumers are not in the DAG files: they are read all the same,
-        # and its problems are said where the DAG scan would say them (LP-gi7)
-        declared = read_declared(args.project_dir, args.workspace)
-        link_declared(result.graph, declared["consumers"], declared["file"])
-        if declared["problems"] and result.graph.airflow is not None:
-            result.graph.airflow = dataclasses.replace(
-                result.graph.airflow, problems=tuple(declared["problems"])
-            )
-    else:
-        scan = scan_airflow(
-            args.project_dir,
-            args.workspace or default_workspace(args.project_dir),
-            args.dag_folder or DEFAULT_DAG_FOLDERS,
-            manifest=result.manifest_path,
-        )
-        link_airflow(result.graph, scan)
-    if args.no_dagster:
-        dagster_not_analysed(result.graph, "--no-dagster was given")
-    else:
-        dagster = scan_dagster(
-            args.project_dir,
-            args.workspace or default_workspace(args.project_dir),
-            args.dagster_path or DEFAULT_DAGSTER_PATHS,
-            manifest=result.manifest_path,
-        )
-        link_dagster(result.graph, dagster)
-    if args.no_looker:
-        looker_not_analysed(result.graph, "--no-looker was given")
-    else:
-        looker = scan_looker(
-            args.project_dir,
-            args.workspace or default_workspace(args.project_dir),
-            args.looker_path or DEFAULT_LOOKER_PATHS,
-            manifest=result.manifest_path,
-            sql_dialect=args.looker_sql_dialect,
-        )
-        link_looker(result.graph, looker)
-    if args.no_lightdash:
-        lightdash_not_analysed(result.graph, "--no-lightdash was given")
-    else:
-        lightdash = scan_lightdash(
-            args.project_dir,
-            args.workspace or default_workspace(args.project_dir),
-            args.lightdash_path or DEFAULT_LIGHTDASH_PATHS,
-            manifest=result.manifest_path,
-        )
-        link_lightdash(result.graph, lightdash)
-    if args.no_powerbi:
-        powerbi_not_analysed(result.graph, "--no-powerbi was given")
-    else:
-        powerbi = scan_powerbi(
-            args.project_dir,
-            args.workspace or default_workspace(args.project_dir),
-            args.powerbi_path or DEFAULT_POWERBI_PATHS,
-            manifest=result.manifest_path,
-        )
-        link_powerbi(result.graph, powerbi)
+    # After the index, which has cached its snapshot: what a reader adds is never part of one
+    read_all(args, result.graph, result.manifest_path)
     if project is not None:
         return _review(args, project, result.graph, out)
     targets, problems = resolve_targets(result.graph, args.targets, args.project_dir)
@@ -305,8 +235,83 @@ def main(argv: list[str] | None = None, out: TextIO | None = None) -> int:
     return EXIT_OK
 
 
+def read_all(args: argparse.Namespace, graph: MetadataGraph, manifest: Path | None) -> None:
+    """Every reader's files, each read in a child process with the language server's time and
+    memory limits, as many at once as the server reads, and linked here in the registry's order.
+    A reader that cannot be read or linked says why, as on the panel, and the others go on."""
+    workspace = args.workspace or default_workspace(args.project_dir)
+    chosen: dict[str, Reader] = {}
+    for tool, reader in READERS.items():
+        if getattr(args, f"no_{tool}"):
+            reader.mark_not_analysed(graph, f"--no-{flag(tool)} was given")
+        else:
+            chosen[tool] = reader
+    if AIRFLOW not in chosen:
+        _declared_alone(args, graph)
+    with ThreadPoolExecutor(max_workers=child.READS_AT_ONCE) as pool:
+        reads = {
+            tool: pool.submit(_read, args, reader, workspace, manifest)
+            for tool, reader in chosen.items()
+        }
+        for tool, future in reads.items():
+            reader = chosen[tool]
+            try:
+                scan = future.result()
+            except child.ReadFailed as e:
+                logger.warning("%s could not be read: %s", reader.files, e.problem)
+                reader.mark_not_analysed(graph, f"{reader.files} could not be read: {e.problem}")
+                continue
+            _link(reader, graph, scan)
+
+
+def _read(
+    args: argparse.Namespace, reader: Reader, workspace: Path, manifest: Path | None
+) -> ScanFile:
+    paths = getattr(args, f"{reader.tool}_paths") or list(reader.default_paths)
+    settings = {
+        name: value
+        for name in getattr(reader, "settings", ())
+        if (value := getattr(args, name, None)) is not None
+    }
+    return child.read(
+        reader,
+        args.project_dir,
+        workspace,
+        reader.clean_paths(paths),
+        manifest,
+        settings=settings,
+        on_stderr=lambda line: logger.info("%s: %s", reader.tool, line),
+    )
+
+
+def _link(reader: Reader, graph: MetadataGraph, scan: ScanFile) -> None:
+    """Link a scan; one that fails costs its own reader only, as in the server (LP-os6)."""
+    try:
+        reader.link(graph, scan)
+        return
+    except ScanError as e:  # a batch, decoded only as the linker came to it
+        why = child.unreadable(e)
+        reason = f"{reader.files} could not be read: the scan could not be read: {why}"
+    except Exception as e:
+        logger.exception("%s could not be linked", reader.files)
+        reason = f"{reader.files} could not be linked: {type(e).__name__}"
+    try:
+        reader.mark_not_analysed(graph, reason)
+    except Exception:
+        logger.exception("%s could not be taken out", reader.files)
+
+
+def _declared_alone(args: argparse.Namespace, graph: MetadataGraph) -> None:
+    """The annotation file's consumers are not in the DAG files, which are not read: they are
+    read all the same, and its problems are said where the DAG scan would say them (LP-gi7)."""
+    declared = read_declared(args.project_dir, args.workspace)
+    link_declared(graph, declared["consumers"], declared["file"])
+    if declared["problems"] and graph.airflow is not None:
+        graph.airflow = dataclasses.replace(graph.airflow, problems=tuple(declared["problems"]))
+
+
 def _airflow_scan(args: argparse.Namespace) -> dict[str, Any]:
-    folders = args.dag_folder or DEFAULT_DAG_FOLDERS
+    folders = args.airflow_paths or list(READERS[AIRFLOW].default_paths)
     if args.project_dir is not None:
         workspace = args.workspace or default_workspace(args.project_dir)
         return scan_airflow(args.project_dir, workspace, folders, args.manifest)
@@ -344,8 +349,10 @@ def _airflow_text(scan: dict[str, Any]) -> str:
 def _review(
     args: argparse.Namespace, project: DbtProject, graph: MetadataGraph, out: TextIO
 ) -> int:
+    # The folder the readers read, so a changed DAG file beside the project is reviewed (U3)
+    workspace = Path(project_and_workspace(project.root, args.workspace)[1])
     try:
-        changes = git_changes(project, args.base)
+        changes = git_changes(project, args.base, workspace)
     except GitError as e:
         sys.stderr.write(f"lineagepilot review: {e}\n")
         return EXIT_UNKNOWN
@@ -359,7 +366,7 @@ def _review(
         project,
         baseline=baseline,
         base=changes.base,
-        outside_project=changes.outside_project,
+        outside_workspace=changes.outside_workspace,
         column_stage="off" if args.no_column_lineage else "done",
     )
     _write(out, review if args.json else review["markdown"], args.json)
@@ -467,7 +474,7 @@ def _index_text(result: IndexResult) -> str:
 
 
 def _impact_json(found: Impact) -> dict[str, Any]:
-    return {
+    result: dict[str, Any] = {
         "targets": list(found.targets),
         "truncated": found.truncated,
         "counts": found.counts(),
@@ -488,6 +495,9 @@ def _impact_json(found: Impact) -> dict[str, Any]:
             for u in found.unknowns
         ],
     }
+    if found.checks:
+        result["pullRequestOnly"] = found.checks.to_json()
+    return result
 
 
 def _impact_text(graph: MetadataGraph, found: Impact) -> str:
@@ -509,6 +519,9 @@ def _impact_text(graph: MetadataGraph, found: Impact) -> str:
             )
     if found.truncated:
         lines.append("  (stopped at --max-depth; there is more downstream)")
+    for tool in sorted({tool_of_id(p) or "" for p in found.checks.runs | found.checks.may_run}):
+        checks = found.checks.of(tool)
+        lines.append(f"  {pull_request_only(tool, len(checks.runs), len(checks.may_run))}")
     if found.unknowns:
         lines.append(f"Unknowns ({len(found.unknowns)}):")
         lines += [f"  {u.subject}: {u.reference}: {u.reason}" for u in found.unknowns]

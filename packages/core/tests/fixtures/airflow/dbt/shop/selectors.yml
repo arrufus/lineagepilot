@@ -20,6 +20,13 @@ selectors:
         - "tag:core"
         - method: config.materialized
           value: table
+  - name: finance_group_public
+    definition:
+      intersection:
+        - method: group
+          value: finance
+        - method: access
+          value: public
   - name: upstream_of_ltv
     definition:
       method: fqn

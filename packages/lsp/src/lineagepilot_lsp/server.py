@@ -26,28 +26,39 @@ import platform
 import shutil
 import sys
 import tempfile
+import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
+from lineagepilot_core import children
 from lineagepilot_core.analysis.baseline import ManifestBaseline
 from lineagepilot_core.analysis.review import baseline_inputs
 from lineagepilot_core.graph.model import AIRFLOW, MetadataGraph
 from lineagepilot_core.readers.airflow.view import summary_json
+from lineagepilot_core.readers.child import READS_AT_ONCE, ScanTooLarge, read_scan, unreadable
+from lineagepilot_core.readers.common.scan_file import ScanError, ScanFile
 from lineagepilot_core.readers.registry import READERS
 from lineagepilot_core.readers.tools import tool_label
 from lineagepilot_core.rules import (
     Evaluation,
     RulePack,
     builtin_rules,
-    evaluate,
+    evaluate_in_steps,
     load_rule_pack,
 )
+from lineagepilot_core.steps import Steps, finish
 from lsprotocol import types
-from pygls.exceptions import JsonRpcInvalidParams, JsonRpcServerError
+from pygls.exceptions import JsonRpcInternalError, JsonRpcInvalidParams, JsonRpcServerError
+from pygls.io_ import StdoutWriter, run_async
 from pygls.lsp.server import LanguageServer
 from pygls.protocol import LanguageServerProtocol, default_converter, lsp_method
-from pygls.protocol.json_rpc import JsonRPCNotification, JsonRPCRequestMessage
+from pygls.protocol.json_rpc import (
+    JsonRPCNotification,
+    JsonRPCRequestMessage,
+    JsonRPCResponseMessage,
+)
 from pygls.uris import to_fs_path
 
 from lineagepilot_lsp import __version__, features, legacy, methods, protocol, worker
@@ -60,22 +71,28 @@ from lineagepilot_lsp.indexing import (
     run_worker,
 )
 from lineagepilot_lsp.project import DbtProject, read_project
-from lineagepilot_lsp.readers import ReaderRunner, ReaderStage
+from lineagepilot_lsp.readers import ReaderRunner, ReaderStage, sentence
+from lineagepilot_lsp.slices import Slices
+from lineagepilot_lsp.stdio import MessageReader, message_pieces, write_message
 from lineagepilot_lsp.watch import (
     ALL_READERS,
     RULES_FILE,
     Change,
     Debouncer,
     classify,
+    folder_watchers,
+    folders_of,
     watchers,
 )
 
 logger = logging.getLogger(__name__)
-# The ID of the server's one registration of file watchers with the client
+# The IDs of the server's registrations of file watchers with the client: its files, and the
+# folders the readers read files in, which change with each read (LP-3wq)
 WATCH_REGISTRATION = "lineagepilot-watch"
+FOLDERS_REGISTRATION = "lineagepilot-watch-folders"
 
 # The lineage/* protocol versions this server speaks (design section 9). It builds every answer in
-# the newest, and ``legacy`` turns it into protocol 1 for a client that negotiated that.
+# the newest, and ``legacy`` turns it into protocol 2 for a client that negotiated that.
 PROTOCOL_VERSIONS = protocol.PROTOCOL_VERSIONS
 MAX_STATUS_ERRORS = 50
 DEFAULT_MAX_ARTIFACT_MB = 512
@@ -108,6 +125,44 @@ class LineagePilotProtocol(LanguageServerProtocol):
         result = yield from super().lsp_initialize(params)
         result.capabilities.experimental = self._server.experimental()
         return result
+
+    def _send_data(self, data: Any) -> None:
+        """pygls's, but writing the message a piece at a time (``stdio.message_pieces`` and
+        ``write_message``), and a reply of this server's own as it is (LP-8as).
+
+        A whole graph's export, 19 MB at 5,000 models, took 63 MB more at once as pygls sends
+        it, and 23 MB so. A ``lineage/*`` method's result is a mapping of JSON already, which
+        pygls's converter would copy whole before writing it, as large as a review of 100
+        models. As pygls 2.1 does it otherwise, which is why pygls is pinned below 2.2.
+        """
+        writer = self.writer
+        attrs = hasattr(data, "__attrs_attrs__")
+        if (
+            not data
+            or writer is None
+            or not self._include_headers
+            or not (attrs or isinstance(data, dict))
+        ):
+            super()._send_data(data)  # what pygls does with these
+            return
+        try:
+            if type(data) is JsonRPCResponseMessage and type(data.result) is dict:
+                shell = JsonRPCResponseMessage(id=data.id, jsonrpc=data.jsonrpc, result=None)
+                message = self._serialize_message(shell)
+                # What json cannot write is given to the converter as it is met
+                message["result"] = data.result
+            else:
+                message = self._serialize_message(data) if attrs else data
+            pieces = message_pieces(message, self._serialize_message)
+            del message
+            content_type = f"{self.CONTENT_TYPE}; charset={self.CHARSET}"
+            write_message(writer.write, pieces, content_type)
+        except BrokenPipeError:
+            logger.exception("Error sending data. BrokenPipeError", exc_info=True)
+            raise
+        except Exception as error:
+            logger.exception("Error sending data", exc_info=True)
+            self._server._report_server_error(error, JsonRpcInternalError)
 
 
 @dataclass
@@ -177,16 +232,30 @@ class LineagePilotServer(LanguageServer):
         self.workspace_root: Path | None = None
         self.index: ProjectIndex | None = None
         self.readers: dict[str, ReaderRunner] = {}
+        # The readers' child processes take turns, a few at a time (LP-aua)
+        self.reader_turns = asyncio.Semaphore(READS_AT_ONCE)
         self.context: GraphContext | None = None
         self.rule_pack: RulePack | None = None
         self.evaluation: Evaluation | None = None
         self.published: dict[str, int] = {}  # file URI -> fingerprint of its diagnostics
+        # Work run a slice at a time after a graph loads: the rules, and each reader's link
+        self.slices = Slices()
+        # The rules running, and their steps, which hold the graph
+        self._rules_run: tuple[asyncio.Task[Any], Steps[None]] | None = None
+        # The readers whose scans wait to be linked, in the order they came, and the one being
+        # linked a slice at a time, with its steps, which hold the graph (LP-qji)
+        self._link_queue: dict[str, ReaderRunner] = {}
+        self._link_run: tuple[asyncio.Task[Any], ReaderRunner, Steps[Any] | None] | None = None
         self._temp_storage: str | None = None
         self._debouncers: dict[Change, Debouncer] = {}
         self._background: set[asyncio.Task[Any]] = set()
         # The last baseline manifest read, by what it was read for
         self._baseline: tuple[Any, ManifestBaseline] | None = None
         self._watching = False  # whether the client holds this server's file watchers
+        # The folders the readers read files in, and those the client watches, if any
+        self._folders: frozenset[str] = frozenset()
+        self._folders_watched: frozenset[str] | None = None
+        self._folders_lock = asyncio.Lock()
 
     # Lifecycle
 
@@ -221,7 +290,7 @@ class LineagePilotServer(LanguageServer):
             self.project,
             self.cache_dir(),
             column_lineage=self.options.column_lineage,
-            max_artifact_bytes=int(self.options.max_artifact_mb * 2**20),
+            max_artifact_bytes=self.max_artifact_bytes(),
             debounce_s=self.options.debounce_s,
             on_status=self.notify_index_updated,
             on_graph=self.graph_changed,
@@ -251,6 +320,10 @@ class LineagePilotServer(LanguageServer):
         if self._temp_storage:
             shutil.rmtree(self._temp_storage, ignore_errors=True)
 
+    def max_artifact_bytes(self) -> int:
+        """The user's artifact size limit, which sets every child process's memory limit."""
+        return int(self.options.max_artifact_mb * 2**20)
+
     def cache_dir(self) -> Path:
         assert self.project is not None
         key = hashlib.sha256(str(self.project.root).encode()).hexdigest()[:16]
@@ -259,11 +332,15 @@ class LineagePilotServer(LanguageServer):
         self._temp_storage = self._temp_storage or tempfile.mkdtemp(prefix="lineagepilot-")
         return Path(self._temp_storage) / key
 
-    async def register_watchers(self) -> None:
-        assert self.project is not None
+    def can_watch(self) -> bool:
+        """Whether the client can watch files for the server."""
         capability = self.client_capabilities.workspace
         watched = capability.did_change_watched_files if capability else None
-        if not (watched and watched.dynamic_registration):
+        return bool(watched and watched.dynamic_registration)
+
+    async def register_watchers(self) -> None:
+        assert self.project is not None
+        if not self.can_watch():
             self.log(
                 "The client cannot watch files for the server; re-index with lineage/refresh",
                 types.MessageType.Warning,
@@ -297,27 +374,74 @@ class LineagePilotServer(LanguageServer):
             )
         )
 
+    def watch_folders(self) -> None:
+        """Watch the folders the readers read files in, if they changed (LP-3wq)."""
+        folders = frozenset().union(*(runner.folders for runner in self.readers.values()))
+        if folders != self._folders:
+            self._folders = folders
+            self.spawn(self.register_folder_watchers())
+
+    async def register_folder_watchers(self) -> None:
+        """Register the watcher of the folders read in place of the last, under its own ID, so
+        that the other watchers are left as they are. The latest folders are the ones watched."""
+        async with self._folders_lock:
+            folders = self._folders
+            if folders == self._folders_watched or self.workspace_root is None:
+                return
+            if not self.can_watch():
+                return  # register_watchers has said so
+            method = types.WORKSPACE_DID_CHANGE_WATCHED_FILES
+            try:
+                if self._folders_watched is not None:
+                    await self.client_unregister_capability_async(
+                        types.UnregistrationParams(
+                            unregisterations=[
+                                types.Unregistration(id=FOLDERS_REGISTRATION, method=method)
+                            ]
+                        )
+                    )
+                    self._folders_watched = None
+                found = folder_watchers(self.workspace_root, folders)
+                if found:
+                    options = types.DidChangeWatchedFilesRegistrationOptions(watchers=found)
+                    await self.client_register_capability_async(
+                        types.RegistrationParams(
+                            registrations=[
+                                types.Registration(
+                                    id=FOLDERS_REGISTRATION, method=method, register_options=options
+                                )
+                            ]
+                        )
+                    )
+                    self._folders_watched = folders
+            except Exception:  # the files are still watched: only a folder's deletion is not
+                logger.exception("The folders the readers read could not be watched")
+
     # Changes
 
     def files_changed(self, params: types.DidChangeWatchedFilesParams) -> None:
         if self.project is None or self.index is None:
             return
+        folders = {tool: runner.folders for tool, runner in self.readers.items()}
         for event in params.changes:
             found = classify(
                 self.project,
                 self.workspace_root,
                 self.options.reader_paths,
                 Path(to_fs_path(event.uri)),
+                # A folder created or deleted is its files', but its own changes are not
+                None if event.type == types.FileChangeType.Changed else folders,
+                created=event.type == types.FileChangeType.Created,
             )
             if found is None:
                 continue
-            kind, relative = found
+            kind, items = found
             if kind is Change.ARTIFACTS:
                 self.index.request()
             elif kind in self._debouncers:
-                self._debouncers[kind].push([relative])
+                self._debouncers[kind].push(items)
             if kind is Change.PROJECT:
-                self._debouncers[Change.SOURCES].push([relative])
+                self._debouncers[Change.SOURCES].push(items)
 
     def reload_project(self) -> None:
         """dbt_project.yml changed: follow its paths, and re-index if they moved."""
@@ -358,53 +482,188 @@ class LineagePilotServer(LanguageServer):
             self.cache_dir() / tool,
             lambda: self.reader_changed(runner),
             settings=self.options.reader_settings.get(tool),
+            max_artifact_bytes=self.max_artifact_bytes(),
+            turns=self.reader_turns,
         )
         return runner
 
     def readers_changed(self, tools: set[str]) -> None:
         """A reader's files changed, or the annotation file every reader reads."""
+        again = [t for t in self.readers if t in tools or ALL_READERS in tools]
+        logger.info("Their files changed, so these readers read again: %s", ", ".join(again))
         for tool, runner in self.readers.items():
-            if tool in tools or ALL_READERS in tools:
+            if tool in again:
                 runner.invalidate()
                 if self.context is not None:
                     runner.start(_manifest_key(self.context.graph))
 
-    def link_readers(self, graph: MetadataGraph) -> None:
+    def link_readers(self) -> None:
         """Put each reader's scan on a new graph: the one held, if it read this manifest, or a new
         one.
 
         A model-level graph and then the full graph come from one manifest, so one scan serves
-        both. Until it is in, the review says the reader's files are still being read.
+        both. Until it is linked, the review says the reader's files are still being read.
         """
+        assert self.context is not None
+        graph = self.context.graph
         key = _manifest_key(graph)
         for runner in self.readers.values():
-            if runner.current_for(key) and runner.scan is not None:
-                self.apply_scan(runner, graph)
-                continue
             runner.reader.mark_not_analysed(graph, f"{runner.reader.files} are still being read")
-            if not runner.scanning_for(key):
+            if runner.current_for(key) and runner.scan is not None:
+                self.queue_link(runner)
+            elif not runner.scanning_for(key):
                 runner.start(key)
 
-    def apply_scan(self, runner: ReaderRunner, graph: MetadataGraph) -> None:
-        """Link the scan, and let it go unless the full graph of this manifest is still to come.
+    def queue_link(self, runner: ReaderRunner) -> None:
+        """Link the reader's scan on the loaded graph, after the scans queued before it.
 
-        A linker runs in this process, so its failure must cost its own reader only: not the
-        graph, which every other reader and dbt's own lineage share (LP-os6).
+        At 5,000 models a link takes up to half a second, so it runs a slice at a time, and
+        requests are answered between slices (LP-qji). Until it is linked, the reader's summary
+        says its files are still being read. A reader already queued keeps its place, and
+        links its latest scan; one being linked starts again, with its new scan.
         """
-        assert runner.scan is not None and self.index is not None
+        tool = runner.reader.tool
+        if self._link_run is not None and self._link_run[1] is runner:
+            self._stop_link()
+            self._link_queue = {tool: runner, **self._link_queue}
+        else:
+            self._link_queue[tool] = runner
+        self._next_link()
+
+    def stop_links(self) -> None:
+        """Stop linking: the graph is being replaced. A scan being linked or waiting to be is
+        still held, for the next graph, if it read the same manifest."""
+        self._link_queue.clear()
+        self._stop_link()
+
+    def _stop_link(self) -> None:
+        """Stop the link in progress. Its steps are closed, so it lets go of its graph now; what
+        it linked stays, and its summary says the files are still being read."""
+        if self._link_run is not None:
+            task, _, steps = self._link_run
+            self._link_run = None
+            task.cancel()
+            if steps is not None:  # none while the scan is decoded
+                steps.close()
+
+    def linking(self, tool: str) -> bool:
+        """Whether the tool's scan is being linked, or waits to be."""
+        running = self._link_run is not None and self._link_run[1].reader.tool == tool
+        return running or tool in self._link_queue
+
+    async def links_done(self) -> None:
+        """Until every scan queued is linked (for tests)."""
+        while self._link_run is not None:
+            await asyncio.wait([self._link_run[0]])
+
+    def _next_link(self) -> None:
+        """Start linking the next scan queued, unless one is being linked."""
+        context = self.context
+        while context is not None and self._link_run is None and self._link_queue:
+            runner = self._link_queue.pop(next(iter(self._link_queue)))
+            path = runner.scan
+            if not runner.current_for(_manifest_key(context.graph)) or path is None:
+                continue  # it is reading again: its next scan comes back here
+            self._link_run = (self.spawn(self._run_link(context, runner, path)), runner, None)
+
+    async def _run_link(self, context: GraphContext, runner: ReaderRunner, path: Path) -> None:
+        """Decode the scan and link it, then let its file go unless the full graph of this
+        manifest is still to come.
+
+        The scan is read only now, and its header decoded on a thread, with the folders of the
+        files it read, which are watched (LP-3wq). Its lists are decoded a batch at a time as the
+        linker takes their records, in the link's steps, so neither the whole decoded scan nor
+        ``json.loads`` of all of it holds the server (LP-8as, LP-ey9). A linker runs in this
+        process, so its failure must cost its own reader only: not the graph, which every other
+        reader and dbt's own lineage share (LP-os6).
+        """
+        assert self.index is not None and self._link_run is not None
+        task = self._link_run[0]
+        files = runner.reader.files
+        began = time.perf_counter()
+        read_at = runner.read_at
+
+        def latest() -> bool:
+            """Whether the scan linked is still the reader's latest: it may be reading again."""
+            return runner.stage is ReaderStage.DONE and runner.scan == path
+
+        def read() -> tuple[ScanFile, frozenset[str]]:
+            scan = read_scan(path)
+            return scan, folders_of(runner.reader.files_read(scan))
+
         try:
-            runner.reader.link(graph, runner.scan)
+            scan, runner.folders = await asyncio.to_thread(read)
         except Exception as e:
-            logger.exception("%s could not be linked", runner.reader.files.capitalize())
-            runner.fail(f"linking them failed: {type(e).__name__}")
-            reason = f"{runner.reader.files} could not be linked: {type(e).__name__}"
+            self._unreadable(context, runner, latest(), e)
+        else:
+            self.watch_folders()
+            steps = runner.reader.link_in_steps(
+                context.graph, scan, f"{files} are still being read"
+            )
+            del scan  # the steps hold it until they end
+            self._link_run = (task, runner, steps)
             try:
-                runner.reader.mark_not_analysed(graph, reason)  # takes out what it linked
-            except Exception:
-                logger.exception("%s could not be taken out", runner.reader.files.capitalize())
-            return
-        if self.index.columns is not ColumnStage.COMPUTING and not self.index.indexing:
-            runner.release()
+                await self.slices.run(steps)
+            except ScanError as e:  # a batch, decoded only as the linker came to it
+                self._unreadable(context, runner, latest(), e)
+            except Exception as e:
+                logger.exception("%s could not be linked", sentence(files))
+                name = type(e).__name__
+                self._take_out(
+                    context,
+                    runner,
+                    latest(),
+                    f"linking them failed: {name}",
+                    f"{files} could not be linked: {name}",
+                )
+            else:
+                if (
+                    latest()
+                    and self.index.columns is not ColumnStage.COMPUTING
+                    and not self.index.indexing
+                ):
+                    runner.release()
+        self._link_run = None
+        logger.info(
+            "%s: linked in %.2f s, %.2f s after they were read",
+            sentence(files),
+            time.perf_counter() - began,
+            began - read_at if read_at is not None else 0.0,
+        )
+        try:
+            context.forget_derived()
+            gc.freeze()
+            self.refresh_code_lenses()
+            self.notify_index_updated()
+        finally:
+            self._next_link()  # the next scan is not left waiting
+
+    def _unreadable(
+        self, context: GraphContext, runner: ReaderRunner, latest: bool, error: Exception
+    ) -> None:
+        """The scan's file could not be read or decoded: as ``_take_out``, saying so."""
+        problem = f"the scan could not be read: {unreadable(error)}"
+        files = runner.reader.files
+        expected = isinstance(error, (ScanTooLarge, ScanError, OSError))
+        logger.warning(
+            "%s could not be read: %s",
+            sentence(files),
+            problem,
+            exc_info=None if expected else error,
+        )
+        self._take_out(context, runner, latest, problem, f"{files} could not be read: {problem}")
+
+    def _take_out(
+        self, context: GraphContext, runner: ReaderRunner, latest: bool, message: str, reason: str
+    ) -> None:
+        """A scan could not be decoded or linked: the reader fails, if it was its latest scan,
+        and what it linked is taken out of the graph."""
+        if latest:
+            runner.fail(message)
+        try:
+            runner.reader.mark_not_analysed(context.graph, reason)
+        except Exception:
+            logger.exception("%s could not be taken out", sentence(runner.reader.files))
 
     def reader_changed(self, runner: ReaderRunner) -> None:
         """A reader's scan finished, or failed."""
@@ -412,15 +671,19 @@ class LineagePilotServer(LanguageServer):
         if context is not None:
             graph = context.graph
             if runner.stage is ReaderStage.FAILED:
+                self._link_queue.pop(runner.reader.tool, None)
+                if self._link_run is not None and self._link_run[1] is runner:
+                    self._stop_link()
                 reason = f"{runner.reader.files} could not be read: {runner.message}"
                 runner.reader.mark_not_analysed(graph, reason)
+                self._next_link()
+                context.forget_derived()
+                gc.freeze()
+                self.refresh_code_lenses()
             elif runner.current_for(_manifest_key(graph)) and runner.scan is not None:
-                self.apply_scan(runner, graph)
+                self.queue_link(runner)
             else:  # the manifest moved on while this scan ran
                 runner.start(_manifest_key(graph))
-            context.forget_derived()
-            gc.freeze()
-            self.refresh_code_lenses()
         self.notify_index_updated()
 
     def release_graph(self) -> None:
@@ -428,6 +691,8 @@ class LineagePilotServer(LanguageServer):
 
         Its memory is collected before the next graph loads, so the two never coexist.
         """
+        self.stop_links()  # their steps hold the graph
+        self.stop_rules()  # as do theirs
         self.context = None
         self.evaluation = None
         gc.unfreeze()
@@ -449,24 +714,17 @@ class LineagePilotServer(LanguageServer):
             )
         )
         if graph is not None:
-            self.link_readers(graph)
-        freeze_heap()
+            self.link_readers()
+            # What the graph replaced held was collected as it was released (release_graph), so
+            # the new graph is only frozen: collecting all of it again took 0.1 s of a warm start
+            gc.freeze()
+        else:
+            freeze_heap()
         self.refresh_code_lenses()
         self.spawn(self.index.refresh_staleness())
-        if self.context is None:
-            self.refresh_rules()
-        else:
-            # Lineage is ready now; the rules (0.4 s at 5,000 models) follow, so the
-            # status says ready and waiting requests are answered first
-            self.spawn(self._rules_after(self.context))
-
-    async def _rules_after(self, context: GraphContext) -> None:
-        await asyncio.sleep(0)
-        if self.context is not context:
-            return  # another graph arrived meanwhile
+        # Lineage is ready now. The PII index and the rules follow, a slice at a time, so the
+        # status says ready and requests are answered meanwhile (LP-uf9)
         self.refresh_rules()
-        gc.freeze()
-        self.notify_index_updated()
 
     # Rules and diagnostics
 
@@ -490,32 +748,74 @@ class LineagePilotServer(LanguageServer):
             self.log(f"Rule pack: {problem}", types.MessageType.Warning)
 
     def refresh_rules(self) -> None:
-        """Evaluate the rules on the loaded graph and publish what changed."""
-        if self.context is None:
-            self.evaluation = None
-            self.publish({})
-            return
-        self.evaluation = evaluate(self.context.graph, self.rule_pack)
-        self.publish(
-            features.diagnostics(
-                self.context,
-                self.evaluation,
-                self.rule_pack,
-                self.rules_path(),
-                restricted=not self.options.trusted,
-            )
-        )
+        """Evaluate the rules on the loaded graph and publish what changed, once the graph's
+        PII index is built.
 
-    def publish(self, found: dict[str, list[dict[str, Any]]]) -> None:
-        """Send diagnostics for files whose diagnostics changed, and clear the rest."""
-        # A fingerprint per file, not the diagnostics: there can be tens of thousands
-        fingerprints = {uri: hash(json.dumps(d, sort_keys=True)) for uri, d in found.items()}
+        At 5,000 models that is about a second of work: the PII index, evaluating 25,856
+        findings, placing them in their files, and sending them; then reading the YAML entries
+        that place nodes, ahead of the requests that place them (LP-6ny). So it runs a slice at
+        a time, and requests are answered between slices (LP-uf9). A run still going is stopped
+        first: its graph or its rule pack is out of date.
+        """
+        self.stop_rules()
+        context = self.context
+        if context is None:
+            self.evaluation = None
+            finish(self._publish_steps({}))
+            return
+        # The PII index is being built from now, so a lens asked for before the first slice
+        # does not build it whole
+        steps = self._rules_steps(context, context.build_pii())
+        self._rules_run = (self.spawn(self._run_rules(steps)), steps)
+
+    def stop_rules(self) -> None:
+        """Stop a run of the rules. Its steps are closed, so it lets go of its graph now,
+        not when its task next runs. What it already published stays, and ``published``
+        says what that is. The PII index it was building goes on from where it was."""
+        if self._rules_run is not None:
+            task, steps = self._rules_run
+            self._rules_run = None
+            task.cancel()
+            steps.close()
+
+    async def _run_rules(self, steps: Steps[None]) -> None:
+        await self.slices.run(steps)
+        if self._rules_run is not None and self._rules_run[1] is steps:
+            self._rules_run = None
+
+    def _rules_steps(self, context: GraphContext, pii: Steps[None]) -> Steps[None]:
+        if not context.pii_built():
+            # First the PII index, which ``pii`` builds: the lenses went without it meanwhile,
+            # and are asked for again
+            yield from pii
+            self.refresh_code_lenses()
+        pack = self.rule_pack
+        evaluation = yield from evaluate_in_steps(context.graph, pack)
+        found = yield from features.diagnostics_in_steps(
+            context, evaluation, pack, self.rules_path(), restricted=not self.options.trusted
+        )
+        self.evaluation = evaluation
+        yield from self._publish_steps(found)
+        # Last, as nothing waits for it: where a review will place the nodes it lists (LP-6ny)
+        yield from context.read_ahead()
+        gc.freeze()
+        self.notify_index_updated()
+
+    def _publish_steps(self, found: dict[str, list[dict[str, Any]]]) -> Steps[None]:
+        """Send diagnostics for files whose diagnostics changed, and clear the rest, a file at
+        a step. ``published`` keeps a fingerprint for each file the client has diagnostics
+        for, not the diagnostics, as there can be tens of thousands. It is kept up to date
+        after each file, so a run stopped halfway leaves it true."""
         for uri in sorted(set(self.published) - set(found)):
+            yield
             self._send_diagnostics(uri, [])
+            del self.published[uri]
         for uri, diagnostics in sorted(found.items()):
-            if self.published.get(uri) != fingerprints[uri]:
+            yield
+            fingerprint = hash(json.dumps(diagnostics, sort_keys=True))
+            if self.published.get(uri) != fingerprint:
                 self._send_diagnostics(uri, diagnostics)
-        self.published = fingerprints
+                self.published[uri] = fingerprint
 
     def _send_diagnostics(self, uri: str, diagnostics: list[dict[str, Any]]) -> None:
         # Plain JSON straight to the transport: at 5,000 models there can be tens of
@@ -558,8 +858,8 @@ class LineagePilotServer(LanguageServer):
         index = self.index
         project = self.project
         graph = index.graph if index else None
-        stats = graph.stats(legacy=self.protocol_version == 1) if graph is not None else None
-        return {
+        stats = graph.stats(edge_kinds=False) if graph is not None else None
+        found = {
             "protocolVersion": self.protocol_version,
             "server": {
                 "version": __version__,
@@ -603,27 +903,33 @@ class LineagePilotServer(LanguageServer):
             "fromCache": bool(index and index.result.get("fromCache")),
             "indexedAt": index.indexed_at if index else None,
             "rules": self.rules_status(),
-            "airflow": self.airflow_status(),
-            **({"readers": self.reader_statuses()} if self.protocol_version != 1 else {}),
+            "readers": self.reader_statuses(),
         }
+        if self.protocol_version == legacy.VERSION:
+            return legacy.status({**found, "airflow": self.airflow_status()})
+        return found
+
+    def stage_of(self, tool: str) -> ReaderStage:
+        """The reader's stage, as the client is told it: a scan still to be linked is still
+        being read, as it is not in the graph yet (LP-qji)."""
+        runner = self.readers.get(tool)
+        if runner is None:
+            return ReaderStage.PENDING
+        return ReaderStage.SCANNING if self.linking(tool) else runner.stage
 
     def reader_stage(self, tool: str) -> str:
-        runner = self.readers.get(tool)
-        return runner.stage.value if runner else ReaderStage.PENDING.value
+        return self.stage_of(tool).value
 
     def unread_readers(self) -> tuple[list[str], list[str]]:
         """The tools whose readers are still reading, and those whose readers failed, by name.
         Until they have read, what CodeLens counts downstream may be short (LP-vd1)."""
+        stages = {tool: self.stage_of(tool) for tool in self.readers}
         reading = [
             tool_label(tool)
-            for tool, runner in self.readers.items()
-            if runner.stage in (ReaderStage.PENDING, ReaderStage.SCANNING)
+            for tool, stage in stages.items()
+            if stage in (ReaderStage.PENDING, ReaderStage.SCANNING)
         ]
-        failed = [
-            tool_label(tool)
-            for tool, runner in self.readers.items()
-            if runner.stage is ReaderStage.FAILED
-        ]
+        failed = [tool_label(tool) for tool, stage in stages.items() if stage is ReaderStage.FAILED]
         return sorted(reading), sorted(failed)
 
     def reader_statuses(self) -> list[dict[str, Any]]:
@@ -645,8 +951,8 @@ class LineagePilotServer(LanguageServer):
         return found
 
     def airflow_status(self) -> dict[str, Any]:
-        """The Airflow reader's status, in the shape of protocol version 1 (task 7.5 adds one per
-        reader)."""
+        """The Airflow reader's status, as protocol 2 has it beside every reader's (protocol 1's
+        shape)."""
         graph = self.context.graph if self.context else None
         runner = self.readers.get(AIRFLOW)
         return {
@@ -685,11 +991,14 @@ class LineagePilotServer(LanguageServer):
         return self.status()
 
     def check_protocol(self, method: str) -> None:
-        """A version is negotiated, and has ``method``: lineage/pipelines is not in protocol 1."""
+        """A version is negotiated, and has ``method``: lineage/airflow is protocol 2's only."""
         if self.protocol_version is None:
+            spoken = self.options.protocol_versions
+            older = bool(spoken) and max(spoken) < PROTOCOL_VERSIONS[0]
             raise JsonRpcServerError(
                 f"no lineage protocol version in common: the client speaks "
-                f"{self.options.protocol_versions or 'none'}, the server {list(PROTOCOL_VERSIONS)}",
+                f"{spoken or 'none'}, the server {list(PROTOCOL_VERSIONS)}"
+                + ("; update LineagePilot" if older else ""),
                 protocol.ErrorCode.PROTOCOL_MISMATCH,
             )
         since, until = protocol.REQUEST_VERSIONS[method]
@@ -702,12 +1011,16 @@ class LineagePilotServer(LanguageServer):
 
     def answer(self, method: str, result: dict[str, Any]) -> dict[str, Any]:
         """``result`` in the version the client negotiated (see ``legacy``)."""
-        if self.protocol_version != 1:
+        if self.protocol_version != legacy.VERSION:
             return result
+        graph = self.context.graph if self.context else None
         try:
-            return legacy.answer(method, result)
+            return legacy.answer(method, result, graph)
         except legacy.Unrepresentable as e:
-            raise methods.unknown_node(e.ref) from None
+            raise JsonRpcServerError(
+                f"{e.method}: this answer cannot be given in protocol 2; update LineagePilot",
+                protocol.ErrorCode.PROTOCOL_MISMATCH,
+            ) from None
 
     def ready_context(self) -> GraphContext:
         """The loaded graph's context, or a NotReady error saying why there is none."""
@@ -731,7 +1044,8 @@ class LineagePilotServer(LanguageServer):
 
     async def review_changes(self, params: protocol.ReviewParams) -> dict[str, Any]:
         context = self.ready_context()
-        files, outside = methods.changed_files(context.project, params)
+        # Files beside the project in the workspace, such as DAG files, are reviewed (U3)
+        files, outside = methods.changed_files(context.project, params, context.locator.workspace)
         baseline = None
         if params.baseline.manifest_path:
             nodes, paths = baseline_inputs(context.graph, files, context.project)
@@ -761,7 +1075,7 @@ class LineagePilotServer(LanguageServer):
             "manifest": str(path),
             "nodes": nodes,
             "files": files,
-            "maxArtifactBytes": int(self.options.max_artifact_mb * 2**20),
+            "maxArtifactBytes": self.max_artifact_bytes(),
         }
         found: dict[str, Any] = {}
 
@@ -771,7 +1085,7 @@ class LineagePilotServer(LanguageServer):
         problem = None
         try:
             exit_ = await asyncio.wait_for(
-                run_worker(worker.command(worker.interpreter(), request), on_event),
+                run_worker(worker.command(children.interpreter(), request), on_event),
                 BASELINE_TIMEOUT_S,
             )
         except asyncio.TimeoutError:
@@ -797,6 +1111,30 @@ class LineagePilotServer(LanguageServer):
             logger.log(_LOG_LEVELS[level], "%s", message)
         else:
             self.window_log_message(types.LogMessageParams(type=level, message=message))
+
+    def start_io(self, stdin: BinaryIO | None = None, stdout: BinaryIO | None = None) -> None:
+        """pygls's ``start_io``, but reading stdin a whole message at a time (``MessageReader``,
+        LP-qji). As pygls 2.1 does it otherwise, which is why pygls is pinned below 2.2."""
+        self._stop_event = threading.Event()
+        reader = MessageReader(stdin or sys.stdin.buffer, self.thread_pool)
+        self.protocol.set_writer(StdoutWriter(stdout or sys.stdout.buffer))
+        log = logging.getLogger("pygls.server")
+        try:
+            asyncio.run(
+                run_async(
+                    stop_event=self._stop_event,
+                    reader=reader,
+                    protocol=self.protocol,
+                    logger=log,
+                    error_handler=self.report_server_error,
+                )
+            )
+        except BrokenPipeError:
+            log.error("Connection to the client is lost! Shutting down the server.")
+        except (KeyboardInterrupt, SystemExit):
+            pass
+        finally:
+            self.shutdown()
 
     def spawn(self, coroutine) -> asyncio.Task[Any]:
         task = asyncio.ensure_future(coroutine)
@@ -896,7 +1234,7 @@ def create_server() -> LineagePilotServer:
     @server.feature("lineage/export")
     def on_export(ls: LineagePilotServer, params: Any) -> dict[str, Any]:
         checked = _params(ls, "lineage/export", protocol.ExportParams, params)
-        return methods.export(ls.ready_context(), checked)
+        return ls.answer("lineage/export", methods.export(ls.ready_context(), checked))
 
     @server.feature("lineage/node")
     def on_node(ls: LineagePilotServer, params: Any) -> dict[str, Any]:
@@ -911,17 +1249,20 @@ def create_server() -> LineagePilotServer:
     @server.feature("lineage/airflow")
     def on_airflow(ls: LineagePilotServer, params: Any) -> dict[str, Any]:
         checked = _params(ls, "lineage/airflow", protocol.AirflowParams, params)
-        return methods.airflow(ls.ready_context(), checked, ls.reader_stage(AIRFLOW))
+        found = methods.airflow(ls.ready_context(), checked, ls.reader_stage(AIRFLOW))
+        return ls.answer("lineage/airflow", found)
 
     @server.feature("lineage/pipelines")
     def on_pipelines(ls: LineagePilotServer, params: Any) -> dict[str, Any]:
         checked = _params(ls, "lineage/pipelines", protocol.PipelinesParams, params)
-        return methods.pipelines(ls.ready_context(), checked, ls.reader_statuses())
+        found = methods.pipelines(ls.ready_context(), checked, ls.reader_statuses())
+        return ls.answer("lineage/pipelines", found)
 
     @server.feature("lineage/consumers")
     def on_consumers(ls: LineagePilotServer, params: Any) -> dict[str, Any]:
         checked = _params(ls, "lineage/consumers", protocol.ConsumersParams, params)
-        return methods.consumers(ls.ready_context(), checked, ls.reader_statuses())
+        found = methods.consumers(ls.ready_context(), checked, ls.reader_statuses())
+        return ls.answer("lineage/consumers", found)
 
     @server.feature("lineage/nodesForFile")
     def on_nodes_for_file(ls: LineagePilotServer, params: Any) -> dict[str, Any]:

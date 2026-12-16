@@ -211,3 +211,26 @@ def test_diagnostic_severities_and_skipped_findings(project_graph, tmp_path):
         (features.HINT, "Cannot be checked: message"),
     ]
     assert all("codeDescription" not in d for d in diagnostics)  # custom rules
+
+
+def test_diagnostics_place_each_file_once(project_graph, tmp_path):
+    """LP-uf9: at 5,000 models, 25,856 findings are in 218 files, and placing a file checks it on
+    disk. A file is placed once for its package: another package's file of that name is another."""
+    _, ctx = project_graph
+    (tmp_path / "models").mkdir(exist_ok=True)
+    (tmp_path / "models" / "hub.sql").write_text("select 1")
+    rule = Rule("X_001", "x", "x", Severity.WARNING, Category.CUSTOM, Scope.NODE, lambda *a: None)
+    evaluation = Evaluation(rules={rule.id: rule})
+    evaluation.findings = [
+        finding(rule, "model.shop.hub", Result.FAIL),
+        finding(rule, "model.shop.hub#x", Result.FAIL),
+        finding(rule, "model.shop.leaf0", Result.FAIL),
+        finding(rule, "model.other.orders", Result.FAIL),  # in its package: no such file
+    ]
+    placed = []
+    file = ctx.locator.file
+    ctx.locator.file = lambda node, path: placed.append((node.package, path)) or file(node, path)
+    found = features.diagnostics(ctx, evaluation, None, None)
+    assert placed == [("shop", "models/hub.sql"), ("other", "models/hub.sql")]
+    [diagnostics] = found.values()
+    assert len(diagnostics) == 3

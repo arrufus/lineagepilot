@@ -211,6 +211,30 @@ class TestAnnotations:
         assert (evidence.origin, evidence.confidence) == (Origin.ANNOTATION, Confidence.DECLARED)
         assert graph.readers[DAGSTER].analysed
 
+    def test_what_a_declared_task_produces_into_a_source_it_loads(self, repo):
+        """LP-d1q (LP-7yh): a source, or the table it reads, is loaded; a model is still run."""
+        graph, _ = linked(
+            repo,
+            """
+            @asset
+            def landed(): ...
+            defs = Definitions(assets=[landed])
+            """,
+            "pipelines:\n  - pipeline_id: orch.defs\n    tool: dagster\n"
+            "    tasks:\n      - task_id: landed\n"
+            "        produces: [source.impact_shop.shop.raw_orders, main_raw.raw_customers,"
+            " model.impact_shop.stg_orders]\n",
+        )
+        task = "dagster:orch.defs.landed"
+        found = {(e.kind, e.downstream) for e in graph.out_edges(task, tuple(EdgeKind))}
+        assert found == {
+            (EdgeKind.LOADS, "source.impact_shop.shop.raw_orders"),
+            (EdgeKind.LOADS, "source.impact_shop.shop.raw_customers"),
+            (EdgeKind.ORCHESTRATES, f"{S}.stg_orders"),
+        }
+        loads = graph.edge(EdgeKind.LOADS, task, "source.impact_shop.shop.raw_orders")
+        assert (loads.transformation, loads.confidence) == ("produces", Confidence.DECLARED)
+
     def test_a_name_that_matches_nothing_is_an_unknown_and_is_taken_out_again(self, repo):
         annotations = (
             "pipelines:\n  - pipeline_id: loc\n    tool: dagster\n    tasks:\n"

@@ -163,6 +163,19 @@ class TestWhatItLeavesOut:
         assert found.python == ["d0.py", "d1.py", "d2.py"]
         assert found.problems == ["more than 3 Dagster files; the rest were not read"]
 
+    def test_files_past_what_discovery_reads_are_counted_not_checked(self, tmp_path, monkeypatch):
+        """Each .py file is read to tell whether it imports Dagster: past so many bytes, the rest
+        are not, and the problem says how many (LP-3h5)."""
+        monkeypatch.setattr(discovery, "MAX_CHECKED", 10)
+        for n in range(3):
+            write(tmp_path, f"d{n}.py", DEFINITIONS)
+        write(tmp_path, "defs.yaml", "type: dagster_dbt.DbtProjectComponent\n")
+        found = discover(str(tmp_path), ["."])
+        assert found.python == ["d0.py"] and found.components == ["defs.yaml"]
+        assert found.problems == [
+            "2 files were not checked for Dagster definitions: over 0 MB was read first"
+        ]
+
 
 class TestTheWorkspaceAsAFolder:
     @pytest.mark.parametrize("relative", ["a.py", "deep/down/a.py"])

@@ -1,9 +1,10 @@
-"""Protocol 2 beside protocol 1, end to end (task 7.5, design section 9).
+"""Protocol 3 beside protocol 2, end to end (LP-jsw, design section 9).
 
-The server speaks both. A protocol 2 client gets the generic kinds with a tool, the readers'
-status, lineage/pipelines and lineage/consumers. A protocol 1 client, such as one built before
-protocol 2, gets what it always did: airflow_task and lineage/airflow, and nothing its validators,
-generated from protocol/v1/, would refuse.
+The server speaks both. A protocol 3 client, as the extension is, gets the generic kinds with a
+tool, the readers' status, lineage/pipelines and lineage/consumers, and no protocol 1 field. A
+protocol 2 client, such as one built before protocol 3, gets what it always did: the ``airflow``
+fields and lineage/airflow, and nothing its validators, generated from protocol/v2/, would refuse.
+No server speaks protocol 1 since protocol 3: such a client is told to update.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import REPO, age_sources, settled, validate_v1
+from conftest import REPO, age_sources, settled, validate_v2
 
 from lineagepilot_lsp import protocol
 
@@ -44,13 +45,26 @@ def graph_params(root: str = ORDERS) -> dict:
     return {"root": root, "direction": "downstream", "depth": 1, "granularity": "model"}
 
 
-class TestProtocol2:
+class TestProtocol3:
+    """What the extension gets: every answer as the schema in protocol/ says."""
+
     async def test_the_status_has_every_reader(self, start, shop):
-        client = await ready(start, shop, [1, 2])
+        client = await ready(start, shop, [2, 3])
         status = await client.request("lineage/status")
         protocol.validate("Status", status)
-        airflow, dagster, lightdash, looker, powerbi = status["readers"]
+        airflow, dagster, databricks, github, lightdash, looker, powerbi = status["readers"]
         assert airflow["tool"] == "airflow" and airflow["stage"] == "done"
+        # Its Databricks bundle (task 10.9): a job and a pipeline, with the target the CLI picks
+        assert databricks["tool"] == "databricks" and databricks["stage"] == "done"
+        summary = databricks["summary"]
+        assert summary["analysed"] and summary["reason"] is None and summary["files"] == 9
+        assert (summary["pipelines"], summary["tasks"], summary["unknowns"]) == (2, 9, 1)
+        assert summary["bundles"] == [{"name": "impact_shop", "target": "dev", "reason": None}]
+        # And its GitHub Actions workflows, one of which runs what is typed in when it starts
+        assert github["tool"] == "github_actions" and github["stage"] == "done"
+        assert github["summary"]["analysed"] and github["summary"]["reason"] is None
+        assert github["summary"]["files"] == 5 and github["summary"]["unknowns"] == 1
+        assert all("bundles" not in r["summary"] for r in status["readers"] if r != databricks)
         # The acceptance scenario's BI files (task 9.9): a chart, whose table is the mart (D-i)
         assert lightdash["tool"] == "lightdash" and lightdash["stage"] == "done"
         assert lightdash["summary"]["analysed"] and lightdash["summary"]["files"] == 1
@@ -68,12 +82,13 @@ class TestProtocol2:
         assert dagster["summary"]["analysed"] and dagster["summary"]["files"] == 5
         assert dagster["summary"]["unknowns"] == 1 and dagster["summary"]["problems"] == []
         assert airflow["summary"]["analysed"] and airflow["summary"]["files"] >= 1
-        assert airflow["summary"]["pipelines"] == status["airflow"]["summary"]["dags"]
+        assert "airflow" not in status  # protocol 1's, which protocol 2 kept
+        assert all(r["summary"]["export"] is None for r in status["readers"])
         assert status["counts"]["nodeKinds"]["task"] >= 1
         assert "airflow_task" not in status["counts"]["nodeKinds"]
 
     async def test_nodes_have_their_tool(self, start, shop):
-        client = await ready(start, shop, [2])
+        client = await ready(start, shop, [3])
         graph = await client.request("lineage/graph", graph_params())
         protocol.validate("GraphResult", graph)
         task = next(n for n in graph["nodes"] if n["id"] == GROUP)
@@ -85,10 +100,11 @@ class TestProtocol2:
         assert next(n for n in found["nodes"] if n["id"] == GROUP)["tool"] == "airflow"
 
     async def test_pipelines_by_tool(self, start, shop):
-        client = await ready(start, shop, [2])
+        client = await ready(start, shop, [3])
         result = await client.request("lineage/pipelines", {"nodes": [ORDERS]})
         protocol.validate("PipelinesResult", result)
-        assert [r["tool"] for r in result["readers"]] == ["airflow", "dagster"]
+        tools = [r["tool"] for r in result["readers"]]
+        assert tools == ["airflow", "dagster", "databricks", "github_actions"]
         tasks = {t["id"]: t for p in result["pipelines"] for t in p["tasks"]}
         assert tasks[GROUP]["kind"] == "task" and tasks[GROUP]["tool"] == "airflow"
         assert ORDERS in tasks[GROUP]["nodes"] and tasks[GROUP]["location"] is not None
@@ -112,7 +128,7 @@ class TestProtocol2:
         assert other == {"readers": [], "pipelines": [], "unknowns": []}
 
     async def test_consumers_of_a_node(self, start, shop):
-        client = await ready(start, shop, [2])
+        client = await ready(start, shop, [3])
         result = await client.request("lineage/consumers", {"nodes": [ORDERS]})
         protocol.validate("ConsumersResult", result)
         # Each reader of consumers, with how far it has got (LP-vd1); readers of pipelines are not
@@ -151,7 +167,7 @@ class TestProtocol2:
 
     async def test_the_semantic_layer(self, start, shop):
         """Task 7.8: metrics, the semantic model and the saved query, down to their fields."""
-        client = await ready(start, shop, [2])
+        client = await ready(start, shop, [3])
         graph = await client.request(
             "lineage/graph",
             {"root": ORDERS, "direction": "downstream", "depth": 4, "granularity": "model"},
@@ -195,7 +211,7 @@ class TestProtocol2:
         annotation = folder / "lineage.yml"
         consumer = f"{{id: tableau:gl, owner: finance, consumes: [{ORDERS}#order_total]}}"
         annotation.write_text(f"consumers:\n  - {consumer}\n")
-        client = await ready(start, shop, [2])
+        client = await ready(start, shop, [3])
         result = await client.request("lineage/consumers", {"nodes": [ORDERS]})
         protocol.validate("ConsumersResult", result)
         gl = next(c for c in result["consumers"] if c["id"] == "tableau:gl")
@@ -226,57 +242,68 @@ class TestProtocol2:
         # The declared one, and the three the shop's LookML has (task 9.9)
         assert looker["summary"]["consumers"] == 4
 
-    async def test_lineage_airflow_stays_for_one_version(self, start, shop):
-        client = await ready(start, shop, [2])
-        result = await client.request("lineage/airflow", {"nodes": [ORDERS]})
-        protocol.validate("AirflowResult", result)
-        kinds = {t["kind"] for d in result["dags"] for t in d["tasks"]}
-        assert kinds <= {"airflow_task", "airflow_dag"} and kinds
+    async def test_lineage_airflow_is_protocol_2s_only(self, start, shop):
+        client = await ready(start, shop, [3])
+        with pytest.raises(Exception, match="is in protocol 2 to 2, and this client speaks 3"):
+            await client.request("lineage/airflow", {"nodes": [ORDERS]})
 
 
-class TestProtocol1:
-    """What a client built before protocol 2 gets: the same answers it always did."""
+class TestProtocol2:
+    """What a client built before protocol 3 gets: the same answers it always did."""
 
     async def test_the_status(self, start, shop):
-        client = await ready(start, shop, [1])
+        client = await ready(start, shop, [2])
         status = await client.request("lineage/status")
-        validate_v1("Status", status)
-        assert "readers" not in status
-        assert status["counts"]["nodeKinds"]["airflow_task"] >= 1
+        validate_v2("Status", status)
+        (airflow,) = [r for r in status["readers"] if r["tool"] == "airflow"]
+        assert status["airflow"]["stage"] == airflow["stage"] == "done"
+        assert airflow["summary"]["pipelines"] == status["airflow"]["summary"]["dags"]
+        # Protocol 3's export is taken out
+        assert all("export" not in r["summary"] for r in status["readers"])
 
     async def test_graph_impact_and_the_file_s_nodes(self, start, shop):
-        client = await ready(start, shop, [1])
+        client = await ready(start, shop, [2])
         graph = await client.request("lineage/graph", graph_params())
-        validate_v1("GraphResult", graph)
-        assert next(n for n in graph["nodes"] if n["id"] == GROUP)["kind"] == "airflow_task"
+        validate_v2("GraphResult", graph)
+        task = next(n for n in graph["nodes"] if n["id"] == GROUP)
+        assert (task["kind"], task["tool"]) == ("task", "airflow")
         found = await client.request("lineage/impact", {"targets": [ORDERS]})
-        validate_v1("ImpactResult", found)
-        assert found["counts"]["airflow_task"] >= 1 and "task" not in found["counts"]
+        validate_v2("ImpactResult", found)
         node = await client.request("lineage/node", {"id": GROUP})
-        validate_v1("NodeResult", node)
+        validate_v2("NodeResult", node)
         files = await client.request(
             "lineage/nodesForFile", {"uri": (shop / "models" / "marts" / "orders.sql").as_uri()}
         )
-        validate_v1("NodesForFileResult", files)
-        # Protocol 1 has no consumers: the semantic layer is left out (task 7.8)
-        assert not any(n["kind"] == "consumer" for n in graph["nodes"])
-        assert not any(n["id"].startswith("metric.") for n in found["nodes"])
-        semantic = await client.request(
-            "lineage/nodesForFile", {"uri": (shop / "models" / "marts" / "semantic.yml").as_uri()}
-        )
-        assert semantic == {"nodes": []}
+        validate_v2("NodesForFileResult", files)
+
+    async def test_pipelines_and_consumers(self, start, shop):
+        client = await ready(start, shop, [2])
+        pipelines = await client.request("lineage/pipelines", {"nodes": [ORDERS]})
+        validate_v2("PipelinesResult", pipelines)
+        consumers = await client.request("lineage/consumers", {"nodes": [ORDERS]})
+        validate_v2("ConsumersResult", consumers)
+        readers = pipelines["readers"] + consumers["readers"]
+        assert readers and all("export" not in r["summary"] for r in readers)
 
     async def test_lineage_airflow(self, start, shop):
-        client = await ready(start, shop, [1])
+        client = await ready(start, shop, [2])
         result = await client.request("lineage/airflow", {"nodes": [ORDERS]})
-        validate_v1("AirflowResult", result)
+        validate_v2("AirflowResult", result)
+        kinds = {t["kind"] for d in result["dags"] for t in d["tasks"]}
+        assert kinds <= {"airflow_task", "airflow_dag"} and kinds
         assert any(t["id"] == GROUP for d in result["dags"] for t in d["tasks"])
 
-    @pytest.mark.parametrize(
-        ("method", "params"),
-        [("lineage/pipelines", {"nodes": None}), ("lineage/consumers", {"nodes": [ORDERS]})],
-    )
-    async def test_protocol_2_requests_are_refused(self, start, shop, method, params):
-        client = await ready(start, shop, [1])
-        with pytest.raises(Exception, match="is in protocol 2 to 2, and this client speaks 1"):
-            await client.request(method, params)
+
+class TestProtocol1IsRetired:
+    async def test_a_protocol_1_client_is_told_to_update(self, start, shop):
+        client, init = await start(root=shop, options={"protocolVersions": [1]})
+        assert init.capabilities.experimental["lineagePilot"]["protocolVersion"] is None
+        with pytest.raises(Exception, match=r"the server \[2, 3\]; update LineagePilot"):
+            await client.request("lineage/status")
+
+    async def test_a_client_only_newer_than_the_server_is_not_told_to_update(self, start, shop):
+        """It is the server that is old: the client's own update brought it a newer protocol."""
+        client, _ = await start(root=shop, options={"protocolVersions": [99]})
+        with pytest.raises(Exception) as raised:
+            await client.request("lineage/status")
+        assert str(raised.value).endswith("the client speaks [99], the server [2, 3]")
