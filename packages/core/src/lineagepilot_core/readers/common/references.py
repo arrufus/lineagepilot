@@ -1,7 +1,8 @@
 """What a reader's file names, as dbt nodes: a dbt ID, a table's name, or a model's name.
 
-Shared by the Airflow linker (its SQL tasks and its annotated tasks) and the declared consumers of
-the annotation file (task 7.4), so each name is read the same way wherever it is written.
+Shared by the Airflow linker (its SQL tasks and its annotated tasks), the Dagster linker's annotated
+tasks and the declared consumers of the annotation file (task 7.4), so each name is read the same
+way wherever it is written, and a write into what it names is linked the same way (``written``).
 """
 
 from __future__ import annotations
@@ -9,7 +10,22 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from lineagepilot_core.graph.ids import normalise_identifier
-from lineagepilot_core.graph.model import DBT_KINDS, MetadataGraph, NodeKind
+from lineagepilot_core.graph.model import DBT_KINDS, EdgeKind, MetadataGraph, NodeKind
+
+
+def written(graph: MetadataGraph, target: str) -> EdgeKind:
+    """What a task's write into a dbt node is (LP-7yh, the final phases' U2): ``loads`` for a
+    source, whose table the task fills, so the task is upstream of it; ``orchestrates`` for
+    anything else, which dbt builds, so the task runs it.
+
+    Resolved ``writing``, a table a source reads is that source's, even when dbt builds it too,
+    as a seed can: what fills the table loads the source."""
+    node = graph.nodes.get(target)
+    return (
+        EdgeKind.LOADS
+        if node is not None and node.kind is NodeKind.SOURCE
+        else EdgeKind.ORCHESTRATES
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,13 +45,14 @@ class References:
         self.graph = graph
         self._suffixes: dict[str, set[str]] | None = None
 
-    def resolve(self, reference: str) -> tuple[list[str], bool]:
-        """What an annotation names: a dbt ID, a table name, or a model's name if it is unique."""
+    def resolve(self, reference: str, writing: bool = False) -> tuple[list[str], bool]:
+        """What an annotation names: a dbt ID, a table name, or a model's name if it is unique.
+        ``writing``: what a task writes, for which a table's name is the sources that read it."""
         node = self.graph.nodes.get(reference)
         if node is not None and node.kind in DBT_KINDS:
             return [reference], False
         if "." in reference:
-            return self.table(reference.split("."))
+            return self.table(reference.split("."), writing)
         named = [
             n.id
             for n in self.graph.nodes.values()
@@ -43,17 +60,19 @@ class References:
         ]
         if len(named) == 1:
             return named, False
-        return ([], False) if named else self.table([reference])
+        return ([], False) if named else self.table([reference], writing)
 
-    def table(self, parts: list[str | None]) -> tuple[list[str], bool]:
+    def table(self, parts: list[str | None], writing: bool = False) -> tuple[list[str], bool]:
         """The dbt nodes for ``[database, schema, table]``, and whether that was by a partial name.
 
-        A partial name counts only if exactly one relation in the graph ends with it.
+        A partial name counts only if exactly one relation in the graph ends with it. A table
+        is what builds it, or else the sources that read it; ``writing``, the sources that read
+        it first (LP-7yh).
         """
-        found = self.match(parts)
+        found = self.match(parts, writing)
         return found.nodes, found.partial
 
-    def match(self, parts: list[str | None]) -> TableMatch:
+    def match(self, parts: list[str | None], writing: bool = False) -> TableMatch:
         """As ``table``, and the relations a partial name several of them end with."""
         adapter = self.graph.adapter_type
         names = [normalise_identifier(p, adapter) for p in parts if p]
@@ -62,13 +81,13 @@ class References:
         key = ".".join(names)
         full = f"relation:{key}"
         if full in self.graph.nodes:
-            return TableMatch(self._builders(full))
+            return TableMatch(self._owners(full, writing))
         matches = self._by_suffix().get(key, set())
         if len(matches) > 1:
             return TableMatch(several=sorted(matches))
         if not matches:
             return TableMatch()
-        return TableMatch(self._builders(next(iter(matches))), partial=True)
+        return TableMatch(self._owners(next(iter(matches)), writing), partial=True)
 
     def builders(self, relation: str) -> list[str]:
         """Who a relation belongs to: what builds it, or else the sources that read it."""
@@ -76,9 +95,16 @@ class References:
 
     def _builders(self, relation: str) -> list[str]:
         """Who the table belongs to: what builds it, or else the sources that read it."""
+        return self._owners(relation, False)
+
+    def _owners(self, relation: str, writing: bool) -> list[str]:
+        """What builds the table, or else the sources that read it; ``writing``, the other way
+        round: a task that fills a table a source reads loads that source."""
         nodes = self.graph.logical_nodes_for(relation)
+        sources = [n.id for n in nodes if n.kind is NodeKind.SOURCE]
         built = [n.id for n in nodes if n.kind is not NodeKind.SOURCE]
-        return sorted(built or [n.id for n in nodes])
+        first, then = (sources, built) if writing else (built, sources)
+        return sorted(first or then)
 
     def _by_suffix(self) -> dict[str, set[str]]:
         if self._suffixes is None:

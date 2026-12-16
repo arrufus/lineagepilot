@@ -1,8 +1,9 @@
 """A dbt project's manifest, written from its files, for scoring the readers that link to the
-dbt graph (task 9.9; ``score.py`` runs them).
+dbt graph (tasks 9.9 and 10.9; ``score.py`` runs them).
 
 The BI readers link what their files name to the relations, columns and ``meta`` of the manifest
-the user's dbt writes. Most repositories in their corpora commit none, and dbt is never run on
+the user's dbt writes, and the pipeline readers of Phase 10 link a dbt command to the nodes it
+selects there. Most repositories in their corpora commit none, and dbt is never run on
 them: a repository's files are read as text and syntax only. So the scorer gives each dbt project
 the manifest ``dbt parse`` would write, as far as the files show, and indexes it as the extension
 does (``index_project``). This module is the scorer's, not a reader's. It decides no link itself,
@@ -13,8 +14,9 @@ committed manifest to use as it is, or what the files cannot say:
 
 - ``adapter``: the warehouse's dbt adapter;
 - ``database`` and ``schema``: the target's;
-- ``schema_rule``: ``default``, dbt's own ``<target schema>_<custom schema>``, or ``custom``, a
-  project's generate_schema_name that uses a custom schema as it is;
+- ``schema_rule``: ``default``, dbt's own ``<target schema>_<custom schema>``; ``custom``, a
+  project's generate_schema_name that uses a custom schema as it is; or ``target``, one that
+  ignores it and always gives the target's schema;
 - ``jinja``: the value of each Jinja expression the project's configs use, worked out by hand;
 - ``source``: where each value was found.
 
@@ -23,8 +25,8 @@ Each value was recorded from the repository's own files before any reader was ru
 What is written, by dbt's rules:
 
 - models (``.sql`` and ``.py`` under the model paths), seeds (``.csv`` under the seed paths) and
-  snapshots (``{% snapshot %}`` blocks under the snapshot paths). A disabled node is left out, as
-  dbt leaves it out of ``nodes``;
+  snapshots (``{% snapshot %}`` blocks under the snapshot paths, and those YAML defines with a
+  ``relation``). A disabled node is left out, as dbt leaves it out of ``nodes``;
 - their configs: dbt_project.yml's folders, then the YAML properties, then ``config()`` in the
   file, the last winning. Tags add up, and ``meta`` merges;
 - their YAML columns, with data types, descriptions and ``meta``, and the node's ``meta``. dbt
@@ -32,11 +34,17 @@ What is written, by dbt's rules:
 - sources, with their tables, identifiers and columns;
 - each relation's name, from the target, the configs and the schema rule, quoted as the adapter
   quotes it;
-- edges from literal ``ref()`` and ``source()`` calls.
+- edges from literal ``ref()`` and ``source()`` calls;
+- tests, each with the nodes it depends on, as ``dbt test`` runs those of the nodes it selects:
+  generic ones from the YAML of models, seeds, snapshots and sources, with the ``ref()`` and
+  ``source()`` calls in their arguments; singular ones from the test paths; and unit tests;
+- the YAML selectors of ``selectors.yml``.
 
 Jinja is never rendered. An expression is looked up, by its text, in the entry's ``jinja``; one
-that is not there is not literal, the config it sets keeps its default, and a note says so.
-Packages are not installed, so their models are absent, as in the stand-in manifest.
+that is not there is not literal, the config it sets keeps its default, and a note says so. A
+package the project installs from its own repository (``local:``) is written with it, as dbt writes
+it: its configs are its own, with the project's for it last. Other packages are not installed, so
+their models are absent, as in the stand-in manifest.
 """
 
 from __future__ import annotations
@@ -45,6 +53,7 @@ import ast
 import json
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -100,6 +109,17 @@ _CONFIG_KEYS = frozenset(
         "strategy",
     }
 )
+# What some adapters call the database and the schema: dbt reads these as the same configs, in
+# every config and in a source's YAML (its credentials' translate_aliases)
+_ALIASES = {
+    "bigquery": {
+        "project": "database",
+        "dataset": "schema",
+        "target_project": "target_database",
+        "target_dataset": "target_schema",
+    },
+    "databricks": {"catalog": "database"},
+}
 _BACKTICK_ADAPTERS = frozenset({"bigquery", "databricks", "spark"})
 _UNQUOTED_ADAPTERS = frozenset({"snowflake"})
 _REF = re.compile(
@@ -109,7 +129,34 @@ _SOURCE = re.compile(r"""\bsource\(\s*(['"])([^'"]+)\1\s*,\s*(['"])([^'"]+)\3\s*
 _CONFIG_CALL = re.compile(r"\bconfig\s*\(")
 _SNAPSHOT = re.compile(r"\{%-?\s*snapshot\s+(\w+)\s*-?%\}(.*?)\{%-?\s*endsnapshot\s*-?%\}", re.S)
 _JINJA_COMMENT = re.compile(r"\{#.*?#\}", re.S)
+_JINJA_OPEN = re.compile(r"\{\{|\{%")
+# A generic test's definition, which is a macro and no test of its own
+_TEST_BLOCK = re.compile(r"\{%-?\s*(?:data_)?test\s+\w+")
+# What a test's YAML sets beside its arguments
+_TEST_CONFIGS = frozenset(
+    {
+        "alias",
+        "config",
+        "database",
+        "description",
+        "enabled",
+        "error_if",
+        "fail_calc",
+        "limit",
+        "meta",
+        "name",
+        "schema",
+        "severity",
+        "store_failures",
+        "store_failures_as",
+        "tags",
+        "test_name",
+        "warn_if",
+        "where",
+    }
+)
 _SPACE = re.compile(r"\s+")
+_LINE_END = re.compile(r"[ \t]+(?=\r?$)", re.M)
 
 
 class NotLiteral:
@@ -141,7 +188,9 @@ def _read(path: Path) -> str:
 
 def _yaml(path: Path, notes: list[str], root: Path) -> Any:
     try:
-        return safe_yaml.load(_read(path))
+        # A tab at a line's end is nothing to libyaml, which dbt reads YAML with, and an error to
+        # PyYAML's own scanner
+        return safe_yaml.load(_LINE_END.sub("", _read(path)))
     except Exception as exc:  # untrusted input: one file lost, never the manifest
         notes.append(f"YAML not read ({path.relative_to(root).as_posix()}): {type(exc).__name__}")
         return None
@@ -226,7 +275,7 @@ class Values:
 
 def _python_value(node: ast.AST, source: str, values: Values) -> Any:
     """A config() argument: a literal, Jinja's true/false/none, or else its text looked up."""
-    if isinstance(node, ast.Constant):
+    if isinstance(node, ast.Constant) and isinstance(node.value, (str, int, float, type(None))):
         return node.value
     if isinstance(node, ast.Name) and node.id.lower() in ("true", "false", "none"):
         return {"true": True, "false": False, "none": None}[node.id.lower()]
@@ -241,6 +290,29 @@ def _python_value(node: ast.AST, source: str, values: Values) -> Any:
         return out
     text = ast.get_source_segment(source, node) or ""
     return values.text("{{ " + text + " }}")
+
+
+def _jinja_of(text: str) -> str:
+    """A SQL file's Jinja alone, without its comments: dbt reads a call nowhere else, so one that
+    a plain SQL comment only mentions is none. Quotes are respected: a hook often holds Jinja of
+    its own."""
+    text = _JINJA_COMMENT.sub("", text)
+    found, i = [], 0
+    while (opening := _JINJA_OPEN.search(text, i)) is not None:
+        closing = "}}" if opening.group() == "{{" else "%}"
+        i, quote = opening.end(), None
+        while i < len(text) and (quote or not text.startswith(closing, i)):
+            if quote:
+                if text[i] == "\\":
+                    i += 1
+                elif text[i] == quote:
+                    quote = None
+            elif text[i] in "'\"":
+                quote = text[i]
+            i += 1
+        found.append(text[opening.start() : i + 2])
+        i += 2
+    return "\n".join(found)
 
 
 def _call_body(text: str, start: int) -> str | None:
@@ -335,7 +407,7 @@ def _apply(config: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
 
 
 def folder_config(tree: Any, parts: list[str], values: Values) -> dict[str, Any]:
-    """dbt_project.yml's configs for a node at ``parts`` (its project, then its folders)."""
+    """dbt_project.yml's configs for a node at ``parts``: its project, its folders, its name."""
     config: dict[str, Any] = {}
     node = tree
     for depth in range(len(parts) + 1):
@@ -376,16 +448,21 @@ class Target:
         self.database = entry.get("database")
         self.schema = entry.get("schema")
         self.rule = entry.get("schema_rule", "default")
-        if self.rule not in ("default", "custom"):
-            raise ValueError(f"schema_rule {self.rule!r} is neither 'default' nor 'custom'")
+        if self.rule not in ("default", "custom", "target"):
+            raise ValueError(f"schema_rule {self.rule!r} is not 'default', 'custom' or 'target'")
 
     def schema_for(self, custom: Any) -> str | None:
         custom = _literal(custom)
-        if custom is None:
+        if custom is None or self.rule == "target":
             return self.schema
         if self.rule == "custom" or self.schema is None:
             return custom
         return f"{self.schema}_{custom}"
+
+    def named(self, configs: dict[str, Any]) -> dict[str, Any]:
+        """Configs with the adapter's own names for the database and the schema as dbt's."""
+        aliases = _ALIASES.get(self.adapter, {})
+        return {aliases.get(key, key): value for key, value in configs.items()}
 
     def relation(self, database: str | None, schema: str | None, name: str) -> str:
         return quoted(self.adapter, [p for p in (database, schema, name) if p])
@@ -394,12 +471,137 @@ class Target:
 # The manifest
 
 
-def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+@dataclass
+class Package:
+    """A dbt project's nodes and sources, with what is left to write once every package's are
+    known: what they depend on, and the tests."""
+
+    name: str
+    folder: Path
+    project: dict[str, Any]
+    found: dict[tuple[str, str], dict[str, Any]]
+    nodes: dict[str, dict[str, Any]]
+    sources: dict[str, dict[str, Any]]
+    written_sources: dict[str, dict[str, Any]]
+    unit_tests: list[tuple[dict[str, Any], str]]
+    in_folders: dict[str, list[str]]  # each YAML file's folders, for its tests' fqn
+
+
+def write_manifest(
+    project_dir: Path, entry: dict[str, Any], root: Path | None = None
+) -> tuple[dict[str, Any], list[str]]:
     """The manifest dbt parse would write for the project, as far as its files show, and notes
-    on what they could not show."""
+    on what they could not show. ``root`` is the repository, which local packages must be in."""
     notes: list[str] = []
     values = Values(entry, notes)
     target = Target(entry)
+    packages: list[Package] = []
+    installed = []
+    waiting = [project_dir]
+    while waiting:
+        folder = waiting.pop(0)
+        if folder.resolve() in installed:
+            continue
+        installed.append(folder.resolve())
+        top = packages[0].project if packages else None
+        packages.append(_package(folder, values, target, notes, top))
+        waiting += _local_packages(folder, root or project_dir, notes)
+    if (project_dir / "selectors.yml").is_file():
+        selectors = _selectors(project_dir, notes, values)
+    else:
+        selectors = {}
+
+    nodes: dict[str, dict[str, Any]] = {}
+    manifest_sources: dict[str, dict[str, Any]] = {}
+    unit_tests: dict[str, dict[str, Any]] = {}
+    for package in packages:
+        nodes.update(package.nodes)
+        manifest_sources.update(package.written_sources)
+    for package in packages:
+        # A name is the package's own node first, then the project's, then any other's
+        order = [package, *(p for p in packages if p is not package)]
+        depends_on = _Dependencies(order)
+        for node in package.nodes.values():
+            found = package.found[(node["resource_type"], node["name"])]
+            node["depends_on"]["nodes"] = depends_on(found["refs"], found["sources"])
+        nodes.update(_tests(package, depends_on, values))
+        unit_tests.update(_unit_tests(package))
+    manifest = {
+        "metadata": {
+            "dbt_schema_version": SCHEMA_URL,
+            "dbt_version": DBT_VERSION,
+            "generated_at": None,
+            "project_name": packages[0].name,
+            "adapter_type": target.adapter,
+        },
+        "nodes": nodes,
+        "sources": manifest_sources,
+        "exposures": {},
+        "metrics": {},
+        "semantic_models": {},
+        "saved_queries": {},
+        "unit_tests": unit_tests,
+        "selectors": selectors,
+        "disabled": {},
+        "parent_map": {uid: n["depends_on"]["nodes"] for uid, n in {**nodes, **unit_tests}.items()},
+    }
+    return manifest, notes
+
+
+class _Dependencies:
+    """The nodes that ``ref()`` and ``source()`` calls name, of those written."""
+
+    def __init__(self, packages: list[Package]) -> None:
+        self.packages = packages
+
+    def __call__(
+        self, refs: list[tuple[str, str | None]], tables: list[tuple[str, str]]
+    ) -> list[str]:
+        deps = [self._ref(name, package) for name, package in refs]
+        deps += [self._source(source, table) for source, table in tables]
+        return list(dict.fromkeys(d for d in deps if d is not None))
+
+    def _ref(self, name: str, package: str | None) -> str | None:
+        for found in self.packages:
+            if package in (None, found.name):
+                for kind in ("model", "seed", "snapshot"):
+                    if (uid := f"{kind}.{found.name}.{name}") in found.nodes:
+                        return uid
+        return None
+
+    def _source(self, source: str, table: str) -> str | None:
+        ids = [(p, f"source.{p.name}.{source}.{table}") for p in self.packages]
+        return next((uid for p, uid in ids if uid in p.written_sources), None)
+
+
+def _local_packages(project_dir: Path, root: Path, notes: list[str]) -> list[Path]:
+    """The packages a project installs from its own repository."""
+    found = []
+    for file in ("packages.yml", "dependencies.yml"):
+        listed = _list(_dict(_yaml(project_dir / file, notes, project_dir)).get("packages"))
+        for item in listed:
+            local = _dict(item).get("local")
+            if not isinstance(local, str):
+                notes.append(f"{file} installs a package whose models are not written: {item}")
+                continue
+            folder = (project_dir / local).resolve()
+            marker = folder / "dbt_project.yml"
+            if folder.is_relative_to(root.resolve()) and marker.is_file():
+                found.append(folder)
+            else:
+                notes.append(f"{file}: the local package {local!r} is not in the repository")
+    return found
+
+
+def _package(
+    project_dir: Path,
+    values: Values,
+    target: Target,
+    notes: list[str],
+    installed_by: dict[str, Any] | None,
+) -> Package:
+    """A project's nodes and sources. ``installed_by``: the dbt_project.yml of the project that
+    installs it, whose configs for it come last."""
     project = _dict(_yaml(project_dir / "dbt_project.yml", notes, project_dir))
     name = project.get("name") if isinstance(project.get("name"), str) else project_dir.name
     paths = {
@@ -416,6 +618,10 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
         + _list(project.get("test-paths") or ["tests"])
     )
     trees = {kind: _dict(project.get(f"{kind}s")) for kind in ("model", "seed", "snapshot")}
+    over = {
+        kind: _dict((installed_by or {}).get(f"{kind}s"))
+        for kind in ("model", "seed", "snapshot", "source")
+    }
     sources_tree = _dict(project.get("sources"))
 
     # Each node: (kind, name, file, folders, file's config, refs, sources)
@@ -426,17 +632,15 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
         if key in found:
             notes.append(f"{kind} {node} is defined twice; the first is kept")
             return
+        refs, tables = _calls(text)
         found[key] = {
             "kind": kind,
             "name": node,
             "file": file.relative_to(project_dir).as_posix(),
             "folders": folders,
             "own": own,
-            "refs": [
-                (m.group(4) or m.group(2), m.group(2) if m.group(4) else None)
-                for m in _REF.finditer(text)
-            ],
-            "sources": [(m.group(2), m.group(4)) for m in _SOURCE.finditer(text)],
+            "refs": refs,
+            "sources": tables,
             "yaml": {},
             "patch_path": None,
         }
@@ -444,7 +648,7 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
     for folder in paths["model"]:
         base = project_dir / str(folder)
         for file in _walk(base, (".sql", ".py")):
-            text = _JINJA_COMMENT.sub("", _read(file))
+            text = _read(file) if file.suffix == ".py" else _jinja_of(_read(file))
             folders = list(file.relative_to(base).parent.parts)
             add("model", file.stem, file, folders, text, file_configs(text, values))
     for folder in paths["seed"]:
@@ -456,21 +660,32 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
         for file in _walk(base, (".sql",)):
             text = _JINJA_COMMENT.sub("", _read(file))
             for match in _SNAPSHOT.finditer(text):
-                body = match.group(2)
+                body = _jinja_of(match.group(2))
                 add("snapshot", match.group(1), file, [], body, file_configs(body, values))
 
     # The YAML properties
     sources: dict[str, dict[str, Any]] = {}
+    unit_tests: list[tuple[dict[str, Any], str]] = []
+    in_folders: dict[str, list[str]] = {}
     for folder in dict.fromkeys(str(f) for f in yaml_paths):
         for file in _walk(project_dir / folder, (".yml", ".yaml")):
             doc = _yaml(file, notes, project_dir)
             if not isinstance(doc, dict):
                 continue
             rel = file.relative_to(project_dir).as_posix()
+            in_folders.setdefault(rel, list(file.relative_to(project_dir / folder).parent.parts))
+            unit_tests += [
+                (t, rel)
+                for t in _list(doc.get("unit_tests"))
+                if isinstance(t, dict) and isinstance(t.get("name"), str)
+            ]
             for kind in ("model", "seed", "snapshot"):
                 for item in _list(doc.get(f"{kind}s")):
                     if not isinstance(item, dict) or not isinstance(item.get("name"), str):
                         continue
+                    if kind == "snapshot" and isinstance(item.get("relation"), str):
+                        # dbt 1.9's snapshots are YAML alone
+                        add(kind, item["name"], file, [], item["relation"], {})
                     if item.get("versions"):
                         notes.append(f"{kind} {item['name']} has versions, which are not written")
                     node = found.get((kind, item["name"]))
@@ -479,22 +694,25 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
                     if node["patch_path"] is None:
                         node["patch_path"] = f"{name}://{rel}"
                         node["yaml"] = item
+                        node["yaml_file"] = rel
             for source in _list(doc.get("sources")):
                 if isinstance(source, dict) and isinstance(source.get("name"), str):
                     sources.setdefault(source["name"], {"yaml": source, "file": rel})
 
     nodes: dict[str, dict[str, Any]] = {}
-    by_name: dict[str, str] = {}
     for (kind, node_name), node in sorted(found.items()):
         item = node["yaml"]
         config = {"materialized": {"model": "view", "seed": "seed", "snapshot": "snapshot"}[kind]}
-        config = _apply(config, folder_config(trees[kind], [name] + node["folders"], values))
+        # Every level of its fqn, its own name included
+        fqn = [name, *node["folders"], node_name]
+        config = _apply(config, target.named(folder_config(trees[kind], fqn, values)))
         yaml_config = values.value(_dict(item.get("config")))
-        config = _apply(config, yaml_config)
+        config = _apply(config, target.named(yaml_config))
         for key in (_TAGS, _META):
             if key in item:
                 _set(config, key, values.value(item[key]))
-        config = _apply(config, node["own"])
+        config = _apply(config, target.named(node["own"]))
+        config = _apply(config, target.named(folder_config(over[kind], fqn, values)))
         enabled = config.get("enabled", True)
         if isinstance(enabled, NotLiteral):
             enabled = True
@@ -523,7 +741,7 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
             "path": node["file"],
             "original_file_path": node["file"],
             "patch_path": node["patch_path"],
-            "fqn": [name, *node["folders"], node_name],
+            "fqn": fqn,
             "database": database,
             "schema": schema,
             "alias": alias,
@@ -533,21 +751,23 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
             "description": item.get("description")
             if isinstance(item.get("description"), str)
             else "",
-            "meta": meta,
+            "meta": _plain(meta),
             "tags": [t for t in _list(config.get(_TAGS)) if isinstance(t, str)],
             "config": _plain(config),
             "columns": _columns(item, values),
             "depends_on": {"nodes": [], "macros": []},
             "language": "python" if node["file"].endswith(".py") else "sql",
         }
-        by_name.setdefault(node_name, uid)
 
     manifest_sources: dict[str, dict[str, Any]] = {}
     for source_name, found_source in sorted(sources.items()):
-        source = found_source["yaml"]
+        source = target.named(found_source["yaml"])
         source_config = _apply(
             folder_config(sources_tree, [name, source_name], values),
             values.value(_dict(source.get("config"))),
+        )
+        source_config = _apply(
+            source_config, folder_config(over["source"], [name, source_name], values)
         )
         if source_config.get("enabled") is False:
             continue
@@ -579,45 +799,195 @@ def write_manifest(project_dir: Path, entry: dict[str, Any]) -> tuple[dict[str, 
                 "database": database,
                 "schema": schema,
                 "relation_name": target.relation(database, schema, identifier),
-                "meta": meta,
+                "meta": _plain(meta),
                 "tags": [],
                 "config": _plain({**table_config, _META: meta}),
                 "columns": _columns(table, values),
             }
 
-    for node in nodes.values():
-        found_node = found[(node["resource_type"], node["name"])]
-        deps = []
-        for ref, package in found_node["refs"]:
-            if package and package != name:
+    return Package(
+        name, project_dir, project, found, nodes, sources, manifest_sources, unit_tests, in_folders
+    )
+
+
+def _tests(package: Package, depends_on: _Dependencies, values: Values) -> dict[str, Any]:
+    """The generic tests of a package's YAML, and its singular ones."""
+    name, project, project_dir = package.name, package.project, package.folder
+    tests: dict[str, dict[str, Any]] = {}
+    tests_tree = _dict(project.get("data_tests")) or _dict(project.get("tests"))
+
+    def add_test(
+        test: str, file: str, folders: list[str], own: dict[str, Any], deps: list[str], **more: Any
+    ) -> None:
+        config = {"materialized": "test", "severity": "ERROR"}
+        config = _apply(config, folder_config(tests_tree, [name, *folders], values))
+        config = _apply(config, own)
+        if config.get("enabled") is False or not deps:
+            return
+        uid = f"test.{name}.{test}"
+        if more:  # a generic test's ID ends in a hash of what it says: a count does as well here
+            uid = f"{uid}.{len(tests)}"
+        tests[uid] = {
+            "unique_id": uid,
+            "resource_type": "test",
+            "name": test,
+            "package_name": name,
+            "path": f"{test}.sql" if more else file,
+            "original_file_path": file,
+            "patch_path": None,
+            "fqn": [name, *folders, test],
+            "alias": test,
+            "relation_name": None,
+            "description": "",
+            "meta": _plain(_dict(config.get(_META))),
+            "tags": [t for t in _list(config.get(_TAGS)) if isinstance(t, str)],
+            "config": _plain(config),
+            "columns": {},
+            "depends_on": {"nodes": deps, "macros": []},
+            "language": "sql",
+            **more,
+        }
+
+    def generic_tests(item: dict[str, Any], on: str, label: str, file: str) -> None:
+        """The tests a node's YAML gives it and its columns."""
+        owners = [(item, None)] + [
+            (c, c["name"])
+            for c in _list(item.get("columns"))
+            if isinstance(c, dict) and isinstance(c.get("name"), str)
+        ]
+        for owner, column in owners:
+            for written in _list(owner.get("tests")) + _list(owner.get("data_tests")):
+                test, arguments, own = _generic_test(written, values)
+                if test is None:
+                    continue
+                refs, tables = _calls(arguments)
+                namespace, _, short = test.rpartition(".")
+                shown = own.pop("name", None) or "_".join(
+                    part for part in (test.replace(".", "_"), label, column) if part
+                )
+                add_test(
+                    shown,
+                    file,
+                    package.in_folders.get(file, []),
+                    own,
+                    list(dict.fromkeys([*depends_on(refs, tables), on])),
+                    column_name=column,
+                    # dbt attaches a test to a node, not to a source
+                    attached_node=None if on.startswith("source.") else on,
+                    test_metadata={
+                        "name": short,
+                        "namespace": namespace or None,
+                        "kwargs": _plain(arguments),
+                    },
+                )
+
+    for (kind, node_name), node in sorted(package.found.items()):
+        uid = f"{kind}.{name}.{node_name}"
+        if uid in package.nodes and node.get("yaml_file"):
+            generic_tests(node["yaml"], uid, node_name, node["yaml_file"])
+    for source_name, found_source in sorted(package.sources.items()):
+        for table in _list(found_source["yaml"].get("tables")):
+            uid = f"source.{name}.{source_name}.{_dict(table).get('name')}"
+            if uid in package.written_sources:
+                label = f"source_{source_name}_{table['name']}"
+                generic_tests(table, uid, label, found_source["file"])
+    for folder in _list(project.get("test-paths") or ["tests"]):
+        base = project_dir / str(folder)
+        for file in _walk(base, (".sql",)):
+            text = _jinja_of(_read(file))
+            if _TEST_BLOCK.search(text):
                 continue
-            if ref in by_name:
-                deps.append(by_name[ref])
-        for source_name, table in found_node["sources"]:
-            sid = f"source.{name}.{source_name}.{table}"
-            if sid in manifest_sources:
-                deps.append(sid)
-        node["depends_on"]["nodes"] = list(dict.fromkeys(deps))
-    if (project_dir / "packages.yml").exists() or (project_dir / "dependencies.yml").exists():
-        notes.append("the project installs dbt packages, whose models are not written")
-    manifest = {
-        "metadata": {
-            "dbt_schema_version": SCHEMA_URL,
-            "dbt_version": DBT_VERSION,
-            "generated_at": None,
-            "project_name": name,
-            "adapter_type": target.adapter,
-        },
-        "nodes": nodes,
-        "sources": manifest_sources,
-        "exposures": {},
-        "metrics": {},
-        "semantic_models": {},
-        "saved_queries": {},
-        "disabled": {},
-        "parent_map": {uid: n["depends_on"]["nodes"] for uid, n in nodes.items()},
+            rel = file.relative_to(project_dir).as_posix()
+            folders = list(file.relative_to(base).parent.parts)
+            add_test(file.stem, rel, folders, file_configs(text, values), depends_on(*_calls(text)))
+    return tests
+
+
+def _unit_tests(package: Package) -> dict[str, Any]:
+    written = {}
+    for test, rel in package.unit_tests:
+        model = f"model.{package.name}.{test.get('model')}"
+        if model not in package.nodes or _dict(test.get("config")).get("enabled") is False:
+            continue
+        uid = f"unit_test.{package.name}.{test['model']}.{test['name']}"
+        written[uid] = {
+            "unique_id": uid,
+            "resource_type": "unit_test",
+            "name": test["name"],
+            "model": test["model"],
+            "package_name": package.name,
+            "path": rel,
+            "original_file_path": rel,
+            "fqn": [
+                package.name,
+                *package.in_folders.get(rel, []),
+                test["model"],
+                test["name"],
+            ],
+            "config": {"tags": [], "meta": {}, "enabled": True},
+            "depends_on": {"nodes": [model], "macros": []},
+        }
+    return written
+
+
+def _calls(value: Any) -> tuple[list[tuple[str, str | None]], list[tuple[str, str]]]:
+    """The literal ``ref()`` calls, each with the package it names, and ``source()`` calls in a
+    text, or in the texts of a YAML value."""
+    if isinstance(value, NotLiteral):
+        value = value.text
+    if isinstance(value, str):
+        return (
+            [
+                (m.group(4) or m.group(2), m.group(2) if m.group(4) else None)
+                for m in _REF.finditer(value)
+            ],
+            [(m.group(2), m.group(4)) for m in _SOURCE.finditer(value)],
+        )
+    parts = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    refs, tables = [], []
+    for part in parts:
+        found = _calls(part)
+        refs += found[0]
+        tables += found[1]
+    return refs, tables
+
+
+def _generic_test(
+    written: Any, values: Values
+) -> tuple[str | None, dict[str, Any], dict[str, Any]]:
+    """A test as YAML writes it, ``unique`` or ``{relationships: {to: ..., field: ...}}``: its
+    name, its arguments and its configs."""
+    if isinstance(written, str):
+        return written, {}, {}
+    if not isinstance(written, dict) or not written:
+        return None, {}, {}
+    if isinstance(written.get("test_name"), str):
+        test, body = written["test_name"], written
+    else:
+        test, body = next(iter(written.items()))
+        body = {**_dict(body), **{k: v for k, v in written.items() if k != test}}
+    if not isinstance(test, str):
+        return None, {}, {}
+    arguments = {k: v for k, v in body.items() if k not in _TEST_CONFIGS and k != "arguments"}
+    arguments.update(_dict(body.get("arguments")))
+    own = {k: v for k, v in body.items() if k in _TEST_CONFIGS - {"config", "test_name"}}
+    own.update(_dict(body.get("config")))
+    return test, arguments, values.value(own)
+
+
+def _selectors(project_dir: Path, notes: list[str], values: Values) -> dict[str, Any]:
+    """``selectors.yml``'s selectors, as the manifest has them: by name, with the definition."""
+    doc = _dict(_yaml(project_dir / "selectors.yml", notes, project_dir))
+    return {
+        item["name"]: {
+            "name": item["name"],
+            "description": item.get("description") or "",
+            "default": item.get("default") is True,
+            "definition": _plain(values.value(item["definition"])),
+        }
+        for item in _list(doc.get("selectors"))
+        if isinstance(item, dict) and isinstance(item.get("name"), str) and item.get("definition")
     }
-    return manifest, notes
 
 
 def _columns(item: dict[str, Any], values: Values) -> dict[str, Any]:
@@ -626,7 +996,7 @@ def _columns(item: dict[str, Any], values: Values) -> dict[str, Any]:
         if not isinstance(column, dict) or not isinstance(column.get("name"), str):
             continue
         config = _dict(values.value(column.get("config")))
-        meta = _merged(_dict(values.value(column.get("meta"))), _dict(config.get(_META)))
+        meta = _plain(_merged(_dict(values.value(column.get("meta"))), _dict(config.get(_META))))
         tags = [
             t for t in _list(column.get(_TAGS)) + _list(config.get(_TAGS)) if isinstance(t, str)
         ]
@@ -665,7 +1035,7 @@ def manifest_paths(
         manifest = root / entry["manifest"]
         catalog = root / entry["catalog"] if entry.get("catalog") else None
         return manifest, catalog, []
-    written, notes = write_manifest(root / project, entry)
+    written, notes = write_manifest(root / project, entry, root)
     folder = scratch / (project.replace("/", "__") or "root")
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "manifest.json"

@@ -85,7 +85,7 @@
     "meta": {},
     "tags": []
    },
-   "created_at": 1793544868.372252,
+   "created_at": 1797235471.624612,
    "depends_on": {
     "macros": [],
     "nodes": [
@@ -127,16 +127,48 @@
   }
  },
  "functions": {},
- "group_map": {},
- "groups": {},
+ "group_map": {
+  "finance": [
+   "model.shop.fct_orders",
+   "model.shop.fin_daily_summary",
+   "model.shop.fct_revenue.v1",
+   "model.shop.fct_revenue.v2",
+   "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+   "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4"
+  ]
+ },
+ "groups": {
+  "group.shop.finance": {
+   "config": {
+    "group": "finance",
+    "materialized": "table",
+    "meta": {},
+    "tags": [
+     "finance",
+     "daily"
+    ]
+   },
+   "description": null,
+   "name": "finance",
+   "original_file_path": "models/marts/finance/schema.yml",
+   "owner": {
+    "email": null,
+    "name": "Finance team"
+   },
+   "package_name": "shop",
+   "path": "marts/finance/schema.yml",
+   "resource_type": "group",
+   "unique_id": "group.shop.finance"
+  }
+ },
  "metadata": {
   "adapter_type": "duckdb",
   "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json",
   "dbt_version": "1.12.6",
   "env": {},
-  "generated_at": "2026-11-01T14:54:27.820876Z",
-  "invocation_id": "8bc8ca7d-03b5-4d8f-b29f-3d670c79b031",
-  "invocation_started_at": "2026-11-01T14:54:27.064358Z",
+  "generated_at": "2026-12-14T08:04:31.109944Z",
+  "invocation_id": "bef84e40-a12f-4e0e-9333-4c001d22edef",
+  "invocation_started_at": "2026-12-14T08:04:30.289099Z",
   "project_id": "fb54f3c5992b96d001bb16e8e92d968d",
   "project_name": "shop",
   "quoting": {
@@ -145,7 +177,7 @@
    "identifier": true,
    "schema": true
   },
-  "run_started_at": "2026-11-01T14:54:27.064571+00:00",
+  "run_started_at": "2026-12-14T08:04:30.289324+00:00",
   "send_anonymous_usage_stats": false,
   "user_id": null
  },
@@ -212,7 +244,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.215858,
+   "created_at": 1797235471.4759638,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -277,7 +309,7 @@
    "version": null
   },
   "model.shop.dim_customers": {
-   "access": "protected",
+   "access": "public",
    "alias": "dim_customers",
    "build_path": null,
    "checksum": {
@@ -305,7 +337,7 @@
    },
    "compiled_path": null,
    "config": {
-    "access": "protected",
+    "access": "public",
     "alias": null,
     "batch_size": null,
     "begin": null,
@@ -355,7 +387,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.510304,
+   "created_at": 1797235471.75998,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -414,6 +446,7 @@
    "time_spine": null,
    "unique_id": "model.shop.dim_customers",
    "unrendered_config": {
+    "access": "public",
     "materialized": "table",
     "tags": [
      "core"
@@ -482,7 +515,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.217896,
+   "created_at": 1797235471.478029,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -541,7 +574,7 @@
    "version": null
   },
   "model.shop.fct_orders": {
-   "access": "protected",
+   "access": "public",
    "alias": "fct_orders",
    "build_path": null,
    "checksum": {
@@ -586,7 +619,7 @@
    },
    "compiled_path": null,
    "config": {
-    "access": "protected",
+    "access": "public",
     "alias": null,
     "batch_size": null,
     "begin": null,
@@ -606,7 +639,7 @@
     "freshness": null,
     "full_refresh": null,
     "grants": {},
-    "group": null,
+    "group": "finance",
     "incremental_strategy": null,
     "latest_version_pointer": {
      "alias": null,
@@ -638,7 +671,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.511303,
+   "created_at": 1797235471.76143,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -661,7 +694,7 @@
     "fct_orders"
    ],
    "functions": [],
-   "group": null,
+   "group": "finance",
    "language": "sql",
    "latest_version": null,
    "meta": {},
@@ -697,6 +730,8 @@
    "time_spine": null,
    "unique_id": "model.shop.fct_orders",
    "unrendered_config": {
+    "access": "public",
+    "group": "finance",
     "materialized": "incremental",
     "tags": [
      "hourly"
@@ -706,7 +741,7 @@
    "version": null
   },
   "model.shop.fct_revenue.v1": {
-   "access": "protected",
+   "access": "private",
    "alias": "fct_revenue_v1",
    "build_path": null,
    "checksum": {
@@ -716,7 +751,7 @@
    "columns": {},
    "compiled_path": null,
    "config": {
-    "access": "protected",
+    "access": "private",
     "alias": null,
     "batch_size": null,
     "begin": null,
@@ -736,7 +771,7 @@
     "freshness": null,
     "full_refresh": null,
     "grants": {},
-    "group": null,
+    "group": "finance",
     "incremental_strategy": null,
     "latest_version_pointer": {
      "alias": null,
@@ -767,7 +802,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.5134132,
+   "created_at": 1797235471.763671,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -790,7 +825,7 @@
     "v1"
    ],
    "functions": [],
-   "group": null,
+   "group": "finance",
    "language": "sql",
    "latest_version": 2,
    "meta": {},
@@ -820,6 +855,8 @@
    "time_spine": null,
    "unique_id": "model.shop.fct_revenue.v1",
    "unrendered_config": {
+    "access": "private",
+    "group": "finance",
     "materialized": "table",
     "tags": [
      "finance",
@@ -829,7 +866,7 @@
    "version": 1
   },
   "model.shop.fct_revenue.v2": {
-   "access": "protected",
+   "access": "private",
    "alias": "fct_revenue_v2",
    "build_path": null,
    "checksum": {
@@ -839,7 +876,7 @@
    "columns": {},
    "compiled_path": null,
    "config": {
-    "access": "protected",
+    "access": "private",
     "alias": null,
     "batch_size": null,
     "begin": null,
@@ -859,7 +896,7 @@
     "freshness": null,
     "full_refresh": null,
     "grants": {},
-    "group": null,
+    "group": "finance",
     "incremental_strategy": null,
     "latest_version_pointer": {
      "alias": null,
@@ -890,7 +927,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.5141718,
+   "created_at": 1797235471.7643268,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -913,7 +950,7 @@
     "v2"
    ],
    "functions": [],
-   "group": null,
+   "group": "finance",
    "language": "sql",
    "latest_version": 2,
    "meta": {},
@@ -943,6 +980,8 @@
    "time_spine": null,
    "unique_id": "model.shop.fct_revenue.v2",
    "unrendered_config": {
+    "access": "private",
+    "group": "finance",
     "materialized": "table",
     "tags": [
      "finance",
@@ -982,7 +1021,7 @@
     "freshness": null,
     "full_refresh": null,
     "grants": {},
-    "group": null,
+    "group": "finance",
     "incremental_strategy": null,
     "latest_version_pointer": {
      "alias": null,
@@ -1013,7 +1052,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.2221491,
+   "created_at": 1797235471.4819908,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1035,7 +1074,7 @@
     "fin_daily_summary"
    ],
    "functions": [],
-   "group": null,
+   "group": "finance",
    "language": "sql",
    "latest_version": null,
    "meta": {},
@@ -1065,6 +1104,7 @@
    "time_spine": null,
    "unique_id": "model.shop.fin_daily_summary",
    "unrendered_config": {
+    "group": "finance",
     "materialized": "table",
     "tags": [
      "finance",
@@ -1132,7 +1172,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.223273,
+   "created_at": 1797235471.482919,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1249,7 +1289,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.224417,
+   "created_at": 1797235471.483808,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1369,7 +1409,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.195217,
+   "created_at": 1797235471.456362,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1490,7 +1530,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.209884,
+   "created_at": 1797235471.470408,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1609,7 +1649,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.208129,
+   "created_at": 1797235471.4689002,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1751,7 +1791,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.4339368,
+   "created_at": 1797235471.685608,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1888,7 +1928,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.43439,
+   "created_at": 1797235471.686035,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2008,7 +2048,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.213789,
+   "created_at": 1797235471.474014,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2126,7 +2166,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.211585,
+   "created_at": 1797235471.472086,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2229,7 +2269,7 @@
     "tags": [],
     "unique_key": null
    },
-   "created_at": 1793544868.356617,
+   "created_at": 1797235471.610513,
    "database": "memory",
    "depends_on": {
     "macros": []
@@ -2254,7 +2294,7 @@
    "raw_code": "",
    "relation_name": "\"memory\".\"main\".\"country_codes\"",
    "resource_type": "seed",
-   "root_path": "<fixture>",
+   "root_path": "/private/tmp/claude-501/s/474638708574/scratchpad/shop-parse/shop",
    "schema": "main",
    "tags": [],
    "unique_id": "seed.shop.country_codes",
@@ -2306,7 +2346,7 @@
     "tags": [],
     "unique_key": null
    },
-   "created_at": 1793544868.355572,
+   "created_at": 1797235471.6095622,
    "database": "memory",
    "depends_on": {
     "macros": []
@@ -2331,7 +2371,7 @@
    "raw_code": "",
    "relation_name": "\"memory\".\"main\".\"products\"",
    "resource_type": "seed",
-   "root_path": "<fixture>",
+   "root_path": "/private/tmp/claude-501/s/474638708574/scratchpad/shop-parse/shop",
    "schema": "main",
    "tags": [],
    "unique_id": "seed.shop.products",
@@ -2400,7 +2440,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.2951522,
+   "created_at": 1797235471.5515141,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2485,7 +2525,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.515157,
+   "created_at": 1797235471.765235,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2509,7 +2549,7 @@
     "not_null_fct_orders_order_id"
    ],
    "functions": [],
-   "group": null,
+   "group": "finance",
    "language": "sql",
    "meta": {},
    "metrics": [],
@@ -2578,7 +2618,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.474565,
+   "created_at": 1797235471.7243001,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2670,7 +2710,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.515865,
+   "created_at": 1797235471.766252,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2696,7 +2736,7 @@
     "relationships_fct_orders_customer_id__customer_id__ref_dim_customers_"
    ],
    "functions": [],
-   "group": null,
+   "group": "finance",
    "language": "sql",
    "meta": {},
    "metrics": [],
@@ -2774,7 +2814,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.51068,
+   "created_at": 1797235471.760324,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2867,7 +2907,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.4735842,
+   "created_at": 1797235471.723418,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2959,7 +2999,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1793544868.475271,
+   "created_at": 1797235471.724947,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -3127,6 +3167,21 @@
    },
    "name": "finance_and_children"
   },
+  "finance_group_public": {
+   "definition": {
+    "intersection": [
+     {
+      "method": "group",
+      "value": "finance"
+     },
+     {
+      "method": "access",
+      "value": "public"
+     }
+    ]
+   },
+   "name": "finance_group_public"
+  },
   "nightly": {
    "definition": {
     "union": [
@@ -3186,7 +3241,7 @@
      "raw_data"
     ]
    },
-   "created_at": 1793544868.530616,
+   "created_at": 1797235471.783711,
    "database": "memory",
    "description": "",
    "doc_blocks": [],
@@ -3269,7 +3324,7 @@
      "raw_data"
     ]
    },
-   "created_at": 1793544868.531214,
+   "created_at": 1797235471.784294,
    "database": "memory",
    "description": "",
    "doc_blocks": [],
@@ -3352,7 +3407,7 @@
      "raw_data"
     ]
    },
-   "created_at": 1793544868.531401,
+   "created_at": 1797235471.7844858,
    "database": "memory",
    "description": "",
    "doc_blocks": [],

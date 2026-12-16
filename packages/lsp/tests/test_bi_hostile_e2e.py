@@ -80,7 +80,7 @@ def readers(status: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 async def test_every_bi_reader_finishes_names_what_it_cannot_read_and_stays_inside(start, hostile):
-    client, _ = await start(root=hostile, options={"protocolVersions": [2]})
+    client, _ = await start(root=hostile)
     status = await client.wait_for_update(settled, timeout=240)
     assert status["state"] == "ready", status
     protocol.validate("Status", status)

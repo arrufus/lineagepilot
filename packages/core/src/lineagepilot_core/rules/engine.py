@@ -24,6 +24,7 @@ from lineagepilot_core.rules.model import (
     Scope,
 )
 from lineagepilot_core.rules.pack import RulePack
+from lineagepilot_core.steps import Steps, finish
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,17 @@ def evaluate(
     is counted, for the score and its coverage. A check that raises is ``unknown`` for
     that subject, never a crash and never a pass.
     """
+    return finish(evaluate_in_steps(graph, pack, rules))
+
+
+def evaluate_in_steps(
+    graph: MetadataGraph,
+    pack: RulePack | None = None,
+    rules: Iterable[Rule] | None = None,
+) -> Steps[Evaluation]:
+    """``evaluate``, a step at a time (``lineagepilot_core.steps``): a step is one rule on one
+    node and its columns. The nodes are listed before the first step, and a node's columns are
+    read within its step, so a reader linking between steps does not disturb the iteration."""
     active = active_rules(pack, rules)
     evaluation = Evaluation(rules={rule.id: rule for rule in active})
     if pack is not None:
@@ -75,6 +87,7 @@ def evaluate(
                 counts[outcome.result] = counts.get(outcome.result, 0) + 1
                 if outcome.result in _RECORDED:
                     evaluation.findings.append(_finding(rule, graph, node, column, outcome))
+            yield
 
     evaluation.findings.sort(key=lambda f: (f.subject, f.rule_id))
     return evaluation

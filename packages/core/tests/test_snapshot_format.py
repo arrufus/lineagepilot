@@ -38,6 +38,12 @@ MODEL_OF_FORMAT = {
     8: "067ee66b9cf4c71416142bdc9c5057de6028b1b570de74f2b5885da653f64995",
     # The origin powerbi_project (task 9.6)
     9: "2247a82964032bc5aaab483036de2e5edeac24d52c07ac7f749b29d173691d58",
+    # Phase 10: the origin databricks_bundle (task 10.5)
+    10: "df787844f73ee3e87714fe8edd7b905c130e88d487ffafe6a46c5c3e034012b7",
+    # The origin github_workflow (task 10.8)
+    11: "98046e27d6de9319edc6f3ef3001ef37ca9baa2a74d08df55ad20982ffdb677b",
+    # A reader's summary names the Databricks bundles it read, each with its target (task 10.9)
+    12: "6e401b68851af5a07063b7bb4b432a4398de853f5874d778ef4788677559d2c9",
 }
 
 

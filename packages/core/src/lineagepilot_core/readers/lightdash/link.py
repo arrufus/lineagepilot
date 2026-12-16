@@ -18,6 +18,11 @@ its SQL names:
 - SQL that cannot be read (a subquery, another table's alias) is an unknown, and the field reads
   its table's models whole, as a Looker field does (the owner's decision, 29 November 2026).
 
+The SQL was parsed in the reader's child process, which hands on what each expression names
+(``sql``): the linker finds the names in the graph, and parses nothing (LP-1l6). SQL the child did
+not read is an unknown too: the files were read with another manifest, which is read again when
+the new one arrives, or with none.
+
 **Charts** are consumers, ``lightdash:chart.<slug>``, that ``consume`` each field they use. A field
 ID is ``<table>_<field>``, split at the longest table name the chart's explore has: its base table,
 and each join's alias. A chart's custom metrics and dimensions read the fields they are built on.
@@ -35,8 +40,8 @@ as a Looker view's is whose table cannot be known (task 9.3). An entry of ``line
 from __future__ import annotations
 
 import posixpath
-import re
 from collections import defaultdict
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -58,46 +63,37 @@ from lineagepilot_core.graph.model import (
     ReaderSummary,
     Unresolved,
 )
-from lineagepilot_core.parsers.sql_lineage import short_error, sqlglot_dialect
+from lineagepilot_core.parsers.sql_lineage import sqlglot_dialect
 from lineagepilot_core.readers.common.categories import UnknownCategory, explanation, label
-from lineagepilot_core.readers.common.declared import link_owned
+from lineagepilot_core.readers.common.declared import link_owned_in_steps
 from lineagepilot_core.readers.common.folders import WORKSPACE
+from lineagepilot_core.readers.common.records import (
+    CATEGORIES,
+    MAX_NAME,
+    answered,
+    subject_of,
+    well_formed_unknown,
+)
 from lineagepilot_core.readers.common.references import References
+from lineagepilot_core.readers.common.scan_file import each, objects, strings
+from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.lightdash.ids import chart_id, dashboard_id, field_id, table_id
-from lineagepilot_core.readers.lightdash.tables import Dimension, Metric, Table
-from lineagepilot_core.readers.lightdash.tables import tables as project_tables
+from lineagepilot_core.readers.lightdash.sql import MAX_SQL_CHARS, TABLE_COLUMN, TABLE_PREFIX
+from lineagepilot_core.readers.lightdash.tables import Dimension, Metric, Table, tables_in_steps
+from lineagepilot_core.steps import Steps, finish
 
 LIGHTDASH_ORIGINS = frozenset({Origin.LIGHTDASH})
 FILE_KINDS = ("charts", "dashboards", "virtual_views", "over_cap")
 NOT_READ = "the Lightdash files were not read"
 TABLE, CHART, DASHBOARD = "table", "chart", "dashboard"
 _SUBKINDS = {TABLE: TABLE, CHART: CHART, DASHBOARD: DASHBOARD}
-_TEXT_LIMIT = 4000
 _MAX_PROBLEMS = 100
-MAX_NAME = 1000
-# A field's SQL longer than this is not parsed, as for the semantic layer's expressions
-MAX_SQL_CHARS = 10_000
-_CATEGORIES = {c.value for c in UnknownCategory}
-_REFERENCE = re.compile(r"\$\{((?!(?:lightdash|ld)\.)[a-zA-Z0-9_.-]+)\}")
-_TABLE_COLUMN = re.compile(r"\s*\$\{TABLE\}\.(\w+)\s*")
-_TABLE_ALIAS = "lp_table"
-_REF_MARK = re.compile(r"lp_ref_(\d+)", re.IGNORECASE)
+# About a millisecond's work a step at 5,000 models
+_TABLES_A_STEP = 200
+NOT_READ_SQL = "the SQL was not read: the Lightdash files were read with another manifest, or none"
 _RESOLVED = ColumnLineageStatus(LineageState.RESOLVED)
 _STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-
-
-def _strings(value: Any) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
-def _records(value: Any) -> list[dict[str, Any]]:
-    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
-
-
-def _clip(text: str | None) -> str | None:
-    if text is None or len(text) <= _TEXT_LIMIT:
-        return text
-    return text[: _TEXT_LIMIT - 1] + "…"
 
 
 def _weakest(*levels: Confidence) -> Confidence:
@@ -106,12 +102,18 @@ def _weakest(*levels: Confidence) -> Confidence:
 
 def unlink_lightdash(graph: MetadataGraph) -> None:
     """Remove everything an earlier read added, leaving the dbt graph as it was indexed."""
-    for node_id in [n.id for n in graph.nodes.values() if n.tool == LIGHTDASH]:
-        graph.remove_node(node_id)
-        graph.consumer_lineage.pop(node_id, None)
+    finish(_unlink_in_steps(graph))
+    graph.readers.pop(LIGHTDASH, None)
+
+
+def _unlink_in_steps(graph: MetadataGraph) -> Steps[None]:
+    """What ``unlink_lightdash`` takes out, but its summary, a few nodes at a step."""
+    yield from remove_nodes_in_steps(
+        graph, [n.id for n in graph.nodes.values() if n.tool == LIGHTDASH]
+    )
+    yield
     graph.unresolved = [u for u in graph.unresolved if not _ours(u)]
     graph.unknown_scope = {u: s for u, s in graph.unknown_scope.items() if not _ours(u)}
-    graph.readers.pop(LIGHTDASH, None)
 
 
 def _ours(unknown: Unresolved) -> bool:
@@ -126,26 +128,40 @@ def mark_not_analysed(graph: MetadataGraph, reason: str) -> None:
     graph.readers[LIGHTDASH] = ReaderSummary(tool=LIGHTDASH, analysed=False, reason=reason)
 
 
-def link_lightdash(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
+def link_lightdash(graph: MetadataGraph, scan: Mapping[str, Any]) -> ReaderSummary:
     """Replace the graph's Lightdash part with this read's. See ``scan_lightdash`` for the input."""
-    unlink_lightdash(graph)
+    return finish(link_lightdash_in_steps(graph, scan))
+
+
+def link_lightdash_in_steps(
+    graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+) -> Steps[ReaderSummary]:
+    """``link_lightdash``, a step at a time (``Reader.link_in_steps``)."""
+    graph.readers.pop(LIGHTDASH, None)
+    if reading is not None:
+        graph.readers[LIGHTDASH] = ReaderSummary(tool=LIGHTDASH, analysed=False, reason=reading)
+    yield from _unlink_in_steps(graph)
     project = scan.get("project")
     project = project if isinstance(project, str) and project else "."
     hashes = scan.get("hashes") if isinstance(scan.get("hashes"), dict) else {}
     annotations = scan.get("annotations") if isinstance(scan.get("annotations"), dict) else {}
-    acknowledged = _records(annotations.get("acknowledged"))
+    acknowledged = objects(annotations.get("acknowledged"))
     linker = _Linker(graph, project, hashes, acknowledged)
-    charts = [c for c in _records(scan.get("charts")) if _named(c, "slug")]
-    linker.tables(charts)
-    linker.charts(charts)
-    linker.dashboards([d for d in _records(scan.get("dashboards")) if _named(d, "slug")])
-    for record in _records(scan.get("unknowns")):
-        if _well_formed(record) and not _answered(record, acknowledged):
+    yield from linker.read_sql(scan.get("dialect"), each(scan.get("sql")))
+    yield from linker.prepare()
+    # Each list is taken a record at a time, and not kept: from a scan file, it is decoded a
+    # batch at a time as it is taken, and the charts again for their second pass (LP-ey9)
+    yield from linker.tables(_slugged(scan, "charts"))
+    yield from linker.charts(_slugged(scan, "charts"))
+    yield from linker.dashboards(_slugged(scan, "dashboards"))
+    for record in each(scan.get("unknowns")):
+        yield
+        if _well_formed(record) and not answered(record, acknowledged):
             linker.unknown(record)
     file = annotations.get("file") if isinstance(annotations.get("file"), str) else None
-    declared = link_owned(
+    declared = yield from link_owned_in_steps(
         graph,
-        _records(annotations.get("consumers")),
+        objects(annotations.get("consumers")),
         LIGHTDASH,
         Origin.LIGHTDASH,
         linker.path(file) if file else None,
@@ -153,8 +169,8 @@ def link_lightdash(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
         _SUBKINDS,
     )
     files = scan.get("files") if isinstance(scan.get("files"), dict) else {}
-    count = sum(len(_strings(files.get(kind))) for kind in FILE_KINDS)
-    paths = tuple(_strings(scan.get("paths")))
+    count = sum(len(strings(files.get(kind))) for kind in FILE_KINDS)
+    paths = tuple(strings(scan.get("paths")))
     analysed, reason = True, None
     if declared or linker.meta_tables:
         pass  # the manifest's meta or the annotation file shows Lightdash: what it reads is linked
@@ -167,6 +183,7 @@ def link_lightdash(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
             f"no Lightdash charts or dashboards were found in {where}; "
             "set lineagePilot.lightdash.paths if they are elsewhere"
         )
+    yield
     ours = [n for n in graph.nodes.values() if n.tool == LIGHTDASH]
     summary = ReaderSummary(
         tool=LIGHTDASH,
@@ -177,7 +194,7 @@ def link_lightdash(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
         consumers=sum(n.kind is NodeKind.CONSUMER for n in ours),
         links=sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours),
         unknowns=sum(1 for u in graph.unresolved if _ours(u)),
-        problems=tuple(_strings(scan.get("problems"))[:_MAX_PROBLEMS]),
+        problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
         unlinked=linker.unlinked,
     )
     graph.readers[LIGHTDASH] = summary
@@ -200,6 +217,28 @@ class _Unreadable(Exception):
         self.reason = reason
 
 
+@dataclass(frozen=True, slots=True)
+class _Name:
+    """One name an expression of SQL reads, as the child process read it (``sql``): a field, or
+    a column, of another alias's if ``table`` is given, written as ``text``."""
+
+    field: str | None = None
+    column: str | None = None
+    table: str | None = None
+    text: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _Error:
+    """SQL the child process could not read."""
+
+    category: UnknownCategory
+    reason: str
+
+
+_Read = tuple[_Name, ...] | _Error
+
+
 class _Linker:
     def __init__(
         self,
@@ -217,14 +256,34 @@ class _Linker:
         self.adapter = graph.adapter_type
         self.dialect = sqlglot_dialect(graph.adapter_type)
         self.references = References(graph)
-        self.all: dict[str, Table] = project_tables(graph)
+        self.all: dict[str, Table] = {}  # every table, by name: ``prepare`` finds them
         self.nodes: dict[str, Table] = {}  # the tables that are nodes, by name
         self.explores: dict[str, tuple[Table, dict[str, Table]]] = {}
         self.unresolved: defaultdict[str, int] = defaultdict(int)
         self.unknown_charts: set[str] = set()
         self.unlinked = 0
         self.meta_tables = 0
-        for table in self.all.values():
+        # What each expression of SQL reads, as the child process read it (``sql``)
+        self.sql: dict[str, _Read] = {}
+
+    def read_sql(self, dialect: Any, records: Iterable[dict[str, Any]]) -> Steps[None]:
+        """What the child process found each expression reads, if it read them in the graph's
+        dialect: in another, a name can mean something else."""
+        if dialect != self.dialect:
+            return
+        for n, record in enumerate(records):
+            if n % _TABLES_A_STEP == 0:
+                yield
+            read = _read(record)
+            if read is not None:
+                self.sql[record["sql"]] = read
+
+    def prepare(self) -> Steps[None]:
+        """Every table the project's models make, and every explore."""
+        self.all = yield from tables_in_steps(self.graph)
+        for n, table in enumerate(self.all.values()):
+            if n % _TABLES_A_STEP == 0:
+                yield
             self.explores.setdefault(table.name, (table, self._tables_of(table, table.joins)))
             for name, joins in table.explores.items():
                 self.explores.setdefault(name, (table, self._tables_of(table, joins)))
@@ -241,22 +300,31 @@ class _Linker:
 
     # Tables
 
-    def tables(self, charts: list[dict[str, Any]]) -> None:
+    def tables(self, charts: Iterable[dict[str, Any]]) -> Steps[None]:
         # By D-i, a chart on a model makes it a table: its main query's explore, or a merged one's
-        named = [c.get("explore") for c in charts if c.get("unknown") is not True]
-        named += [m.get("explore") for c in charts for m in _records(c.get("merged"))]
+        named = []
+        for n, chart in enumerate(charts):
+            if n % _TABLES_A_STEP == 0:
+                yield
+            if chart.get("unknown") is not True:
+                named.append(chart.get("explore"))
+            named += [m.get("explore") for m in objects(chart.get("merged"))]
         used = {
             self.explores[e][0].name for e in named if isinstance(e, str) and e in self.explores
         }
+        yield
         for name in sorted(self.all):
             table = self.all[name]
             if table.lightdash or name in used:
                 self.nodes[name] = table
                 self.meta_tables += int(table.lightdash)
         for table in self.nodes.values():
+            yield
             self._table_node(table)
         for table in self.nodes.values():
+            yield
             self._table_reads(table)
+        yield
         for table in self.nodes.values():
             self.graph.consumer_lineage[table_id(table.name)] = self._status(table_id(table.name))
 
@@ -388,7 +456,7 @@ class _Linker:
 
     def _sql(self, sql: str, current: Table, tables: dict[str, Table]) -> list[_Target]:
         """What Lightdash SQL names, in ``current``'s context in an explore of ``tables``."""
-        if found := _TABLE_COLUMN.fullmatch(sql):
+        if found := TABLE_COLUMN.fullmatch(sql):
             # The column, named outright: as sure as the caller says its SQL is
             return [self._model_column(current, found.group(1), Confidence.DECLARED)]
         if len(sql) > MAX_SQL_CHARS:
@@ -396,42 +464,30 @@ class _Linker:
                 UnknownCategory.LIMIT,
                 f"the SQL is over {MAX_SQL_CHARS:,} characters, and was not read",
             )
-        references: list[str] = []
-
-        def placeholder(found: re.Match[str]) -> str:
-            references.append(found.group(1))
-            return f"lp_ref_{len(references) - 1}"
-
-        text = sql.replace("${TABLE}", _TABLE_ALIAS)
-        text = _REFERENCE.sub(placeholder, text)
+        if sql.startswith(TABLE_PREFIX):
+            # A column whose name is not a word, named outright, as ``tables`` writes the SQL of
+            # a column's dimension that has none of its own: no SQL is read for it
+            target = column_id(current.node.id, sql[len(TABLE_PREFIX) :], self.adapter)
+            if target in self.graph.columns:
+                return [_Target(target, current.node.id, Confidence.DECLARED)]
+        read = self.sql.get(sql)
+        if read is None:
+            raise _Unreadable(UnknownCategory.SQL, NOT_READ_SQL)
+        if isinstance(read, _Error):
+            raise _Unreadable(read.category, read.reason)
         out: list[_Target] = []
-        if not text.replace(_TABLE_ALIAS, "").strip() and not references:
-            return out
-        from sqlglot import exp, parse_one
-
-        try:
-            tree = parse_one(text, read=self.dialect)
-        except Exception as error:  # sqlglot raises several types; hostile SQL recurses deeply
-            raise _Unreadable(
-                UnknownCategory.SQL, f"the SQL cannot be parsed: {short_error(error)}"
-            ) from None
-        if tree is None or tree.find(exp.Query, exp.Subquery) is not None:
-            raise _Unreadable(
-                UnknownCategory.SQL, "the SQL has a subquery, so what it reads is not known"
-            )
-        for column in tree.find_all(exp.Column):
-            marked = _REF_MARK.fullmatch(column.name) if not column.table else None
-            if marked is not None:
-                target = self._named(references[int(marked.group(1))], current, tables)
+        for name in read:
+            if name.field is not None:
+                target = self._named(name.field, current, tables)
                 if target is not None:
                     out.append(target)
-            elif not column.table or column.table.lower() in (_TABLE_ALIAS, current.name.lower()):
-                if column.name:
-                    out.append(self._model_column(current, column.name, Confidence.INFERRED))
+            elif name.table is None or name.table.lower() == current.name.lower():
+                if name.column:
+                    out.append(self._model_column(current, name.column, Confidence.INFERRED))
             else:
                 raise _Unreadable(
                     UnknownCategory.NOT_LITERAL,
-                    f"{column.sql(dialect=self.dialect)} names the table alias {column.table!r}, "
+                    f"{name.text} names the table alias {name.table!r}, "
                     "which the reader cannot follow",
                 )
         return out
@@ -486,8 +542,9 @@ class _Linker:
 
     # Charts
 
-    def charts(self, records: list[dict[str, Any]]) -> None:
+    def charts(self, records: Iterable[dict[str, Any]]) -> Steps[None]:
         for record in records:
+            yield
             slug = record["slug"]
             node_id = chart_id(slug)
             if node_id in self.graph.nodes:  # pragma: no cover - the child process reads one
@@ -510,19 +567,19 @@ class _Linker:
     def _chart_reads(self, node_id: str, record: dict[str, Any], explore: str) -> None:
         base, tables = self.explores[explore]
         custom = self._custom(node_id, record, base, tables)
-        skip = set(_strings(record.get("calculations")))
-        for read in _records(record.get("fields")):
+        skip = set(strings(record.get("calculations")))
+        for read in objects(record.get("fields")):
             self._field_id(node_id, read, base, tables, custom, skip, record)
-        for read in _records(record.get("references")):
+        for read in objects(record.get("references")):
             name = read.get("name")
             if isinstance(name, str) and _located_line(read):
                 self._chart_reference(node_id, name, read, base, tables, record)
-        for merged in _records(record.get("merged")):
+        for merged in objects(record.get("merged")):
             other = merged.get("explore")
             if not isinstance(other, str) or other not in self.explores:
                 continue  # a query on another project's model
             other_base, other_tables = self.explores[other]
-            for read in _records(merged.get("fields")):
+            for read in objects(merged.get("fields")):
                 self._field_id(node_id, read, other_base, other_tables, {}, skip, record)
 
     def _custom(
@@ -530,7 +587,7 @@ class _Linker:
     ) -> dict[str, list[_Target]]:
         """A chart's custom metrics and dimensions, by field ID, with what each reads."""
         found: dict[str, list[_Target]] = {}
-        for metric in _records(record.get("custom_metrics")):
+        for metric in objects(record.get("custom_metrics")):
             name, table_name = metric.get("name"), metric.get("table")
             if not isinstance(name, str) or not isinstance(table_name, str):
                 continue
@@ -549,7 +606,7 @@ class _Linker:
                     _Target(t.node.id, t.node.id, Confidence.INFERRED) for t in tables.values()
                 ]
             found[f"{table_name}_{name}"] = reads
-        for dimension in _records(record.get("custom_dimensions")):
+        for dimension in objects(record.get("custom_dimensions")):
             identity = dimension.get("id")
             if not isinstance(identity, str):
                 continue
@@ -639,7 +696,8 @@ class _Linker:
 
     # Dashboards
 
-    def dashboards(self, records: list[dict[str, Any]]) -> None:
+    def dashboards(self, records: Iterable[dict[str, Any]]) -> Steps[None]:
+        yield
         belongs: defaultdict[str, list[str]] = defaultdict(list)
         for node in self.graph.nodes.values():
             if node.tool == LIGHTDASH and node.subkind == CHART:
@@ -647,18 +705,19 @@ class _Linker:
                 if isinstance(slug, str):
                     belongs[slug].append(node.id)
         for record in records:
+            yield
             slug = record["slug"]
             node_id = dashboard_id(slug)
             if node_id in self.graph.nodes:  # pragma: no cover - the child process reads one
                 continue
             charts = [
                 (chart_id(c["slug"]), c)
-                for c in _records(record.get("charts"))
+                for c in objects(record.get("charts"))
                 if isinstance(c.get("slug"), str) and chart_id(c["slug"]) in self.graph.nodes
             ]
             filters = [
                 f
-                for f in _records(record.get("filters"))
+                for f in objects(record.get("filters"))
                 if isinstance(f.get("field"), str) and isinstance(f.get("table"), str)
             ]
             ours = [f for f in filters if self._filter_table(f["table"]) is not None]
@@ -775,13 +834,13 @@ class _Linker:
             Unresolved(
                 node_id,
                 reference,
-                f"{path}:{line}: {_clip(error.reason)}. {explanation(error.category)}",
+                f"{path}:{line}: {clip(error.reason)}. {explanation(error.category)}",
                 evidence,
             )
         )
 
     def _answered(self, file: str, line: int | None) -> bool:
-        return _answered({"file": file, "line": line}, self.acknowledged)
+        return answered({"file": file, "line": line}, self.acknowledged)
 
     # Graph
 
@@ -852,7 +911,7 @@ class _Linker:
         return Unresolved(
             subject=record["subject"] or f"{LIGHTDASH}:{path}",
             reference=label(category),
-            reason=f"{path}:{record['line']}: {_clip(record['reason'])}. {explanation(category)}",
+            reason=f"{path}:{record['line']}: {clip(record['reason'])}. {explanation(category)}",
             evidence=Evidence(
                 Origin.LIGHTDASH,
                 Confidence.HEURISTIC,
@@ -883,6 +942,48 @@ def _located_line(record: dict[str, Any]) -> bool:
     return isinstance(record.get("line"), int) and not isinstance(record.get("line"), bool)
 
 
+def _read(record: dict[str, Any]) -> _Read | None:
+    """One record of the scan's ``sql``, checked; None if it is not one."""
+    sql = record.get("sql")
+    if not isinstance(sql, str) or len(sql) > MAX_SQL_CHARS:
+        return None
+    if "reads" not in record:
+        category, reason = record.get("category"), record.get("reason")
+        if category in CATEGORIES and isinstance(reason, str):
+            return _Error(UnknownCategory(category), clip(reason) or "")
+        return None
+    reads = record["reads"]
+    if not isinstance(reads, list):
+        return None
+    names = []
+    for item in reads:
+        name = _name(item)
+        if name is None:
+            return None
+        names.append(name)
+    return tuple(names)
+
+
+def _name(item: Any) -> _Name | None:
+    if not isinstance(item, dict):
+        return None
+    if isinstance(item.get("field"), str):
+        return _Name(field=item["field"])
+    column, table, text = item.get("column"), item.get("table"), item.get("text")
+    if not isinstance(column, str):
+        return None
+    if table is None:
+        return _Name(column=column)
+    if isinstance(table, str) and isinstance(text, str):
+        return _Name(column=column, table=table, text=clip(text))
+    return None
+
+
+def _slugged(scan: Mapping[str, Any], key: str) -> Iterator[dict[str, Any]]:
+    """The records of one of the scan's lists that have a slug, one at a time."""
+    return (record for record in each(scan.get(key)) if _named(record, "slug"))
+
+
 def _named(record: dict[str, Any], key: str) -> bool:
     value = record.get(key)
     return (
@@ -894,55 +995,5 @@ def _named(record: dict[str, Any], key: str) -> bool:
 
 
 def _well_formed(record: dict[str, Any]) -> bool:
-    subject = record.get("subject")
-    return (
-        record.get("category") in _CATEGORIES
-        and isinstance(record.get("reason"), str)
-        and isinstance(record.get("file"), str)
-        and 0 < len(record["file"]) <= MAX_NAME
-        and isinstance(record.get("line"), int)
-        and not isinstance(record.get("line"), bool)
-        and (
-            subject is None
-            or (
-                isinstance(subject, str)
-                and subject.startswith(f"{LIGHTDASH}:")
-                and len(subject) <= MAX_NAME
-            )
-        )
-    )
-
-
-def _answered(record: dict[str, Any], acknowledged: list[dict[str, Any]]) -> bool:
-    """Whether the annotation file acknowledges this unknown: by its file, and its line if the
-    entry gives one. An entry that names a DAG or a task is about another reader."""
-    for entry in acknowledged:
-        if not entry.get("file") or entry["file"] != record["file"]:
-            continue
-        if entry.get("line") and entry["line"] != record["line"]:
-            continue
-        if entry.get("dag_id") or entry.get("task_id"):
-            continue
-        return True
-    return False
-
-
-def reader_summary_json(summary: Any) -> dict[str, Any]:
-    """The reader's summary as the protocol's ``ReaderSummary`` (protocol 2)."""
-    if not isinstance(summary, ReaderSummary):
-        summary = ReaderSummary(tool=LIGHTDASH, analysed=False, reason=NOT_READ)
-    return {
-        "tool": LIGHTDASH,
-        "analysed": summary.analysed,
-        "reason": _clip(summary.reason),
-        "paths": [_clip(p) for p in summary.paths],
-        "files": summary.files,
-        "pipelines": summary.pipelines,
-        "tasks": summary.tasks,
-        "consumers": summary.consumers,
-        "links": summary.links,
-        "unknowns": summary.unknowns,
-        "opaqueTasks": summary.opaque_tasks,
-        "unlinked": summary.unlinked,
-        "problems": [_clip(p) for p in summary.problems],
-    }
+    """An unknown from the child process, about one of the reader's IDs or none."""
+    return well_formed_unknown(record) and subject_of(record, LIGHTDASH)

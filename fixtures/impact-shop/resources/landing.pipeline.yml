@@ -1,0 +1,15 @@
+# The landing zone's files into the tables dbt reads as the shop's sources, and what the support
+# desk reads of a table dbt builds
+resources:
+  pipelines:
+    landing:
+      name: impact_shop landing
+      catalog: ${var.catalog}
+      schema: main_raw
+      serverless: true
+      configuration:
+        landing_zone: /Volumes/${var.catalog}/landing
+        marts_schema: main
+      libraries:
+        - glob:
+            include: ../src/landing/**

@@ -1,0 +1,202 @@
+{
+  "repo": "GonzalezSanchez/iot-monitoring-platform",
+  "url": "https://github.com/GonzalezSanchez/iot-monitoring-platform",
+  "sha": "f4d2168c65a22a3423488d9628466b94bd521668",
+  "license": "all rights reserved: LICENSE forbids use, copying or changes without written permission (GitHub: NOASSERTION); read as data only",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks==1.9.5 and dbt-core==1.9.4 (the dbt task's pypi libraries)"
+  },
+  "dbt_projects": [
+    "backend/project2b-behavior-analyzer/dbt",
+    "backend/project2c-lakehouse-dbt/dbt"
+  ],
+  "targets": {
+    "backend/project2c-lakehouse-dbt/databricks.yml": {
+      "bundle_name": "p2c-iot-pipeline",
+      "include": [],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": null,
+          "variables": {
+            "catalog": "p2c_dev"
+          },
+          "overrides_resources": null,
+          "presets": null
+        },
+        "prod": {
+          "default": null,
+          "mode": null,
+          "variables": {
+            "catalog": "p2c_prod"
+          },
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "catalog": {
+          "value": "p2c_dev",
+          "from": "target"
+        },
+        "warehouse_id": {
+          "value": null,
+          "from": "unset"
+        }
+      },
+      "notes": "dev is default: true, so the CLI picks it: catalog p2c_dev. prod sets catalog p2c_prod. warehouse_id and notification_email have no default and must be given at deploy time (BUNDLE_VAR_*); neither names a relation."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "backend/project2c-lakehouse-dbt/jobs/bronze_autoloader.py",
+      "what": "job_task:iot_pipeline.bronze_autoloader (spark_python_task): Auto Loader from ADLS JSON into <catalog>.bronze.sensor_events, which no dbt source names; upstream of the silver table that silver_wap writes"
+    },
+    {
+      "file": "backend/project2b-behavior-analyzer/dbt",
+      "what": "a second dbt project with no bundle; no bundle unit runs or reads it"
+    },
+    {
+      "file": "temp",
+      "what": "a git submodule, not fetched"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:iot_pipeline.silver_wap",
+      "unit": "job_task",
+      "bundle": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "file": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "line": 79,
+      "job": "iot_pipeline",
+      "task_key": "silver_wap",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "./jobs/silver_wap.py"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "bronze_autoloader"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 6 1 * ?",
+          "timezone_id": "Europe/Brussels",
+          "pause_status": "PAUSED"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "./jobs/silver_wap.py"
+      },
+      "project_path": "backend/project2c-lakehouse-dbt/dbt",
+      "package": "lakehouse_dbt",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "silver.sensor_events"
+        ]
+      },
+      "varies_by_target": [
+        {
+          "target": "prod",
+          "what": "DATABRICKS_CATALOG is p2c_prod, so the task writes p2c_prod.silver.sensor_events; the source's catalog is fixed at p2c_dev in sources.yml, so under prod it writes no dbt source's table"
+        }
+      ],
+      "reason": "jobs/silver_wap.py reads <catalog>.bronze.sensor_events as a stream and MERGEs the good records into <catalog>.silver.sensor_events (bad ones into silver.sensor_events_quarantine), with <catalog> the job cluster's DATABRICKS_CATALOG = ${var.catalog} = p2c_dev. Source silver.sensor_events sets catalog: p2c_dev (dbt-databricks aliases catalog to database) and schema silver: the same table."
+    },
+    {
+      "id": "job_task:iot_pipeline.dbt_gold",
+      "unit": "job_task",
+      "bundle": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "file": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "line": 92,
+      "job": "iot_pipeline",
+      "task_key": "dbt_gold",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "./dbt",
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.catalog}",
+        "schema": "gold",
+        "commands": [
+          "dbt build"
+        ]
+      },
+      "commands_as_written": [
+        "dbt build"
+      ],
+      "commands_derived": null,
+      "project_directory": "./dbt",
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "silver_wap"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 6 1 * ?",
+          "timezone_id": "Europe/Brussels",
+          "pause_status": "PAUSED"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "./dbt",
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "p2c_dev",
+        "schema": "gold",
+        "commands": [
+          "dbt build"
+        ]
+      },
+      "project_path": "backend/project2c-lakehouse-dbt/dbt",
+      "package": "lakehouse_dbt",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "dim_buildings",
+          "dim_rooms",
+          "fact_anomalies",
+          "fact_patterns",
+          "stg_sensor_events"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "project_directory ./dbt is the bundle's dbt folder. 'dbt build' with no selection builds every model and runs every test (including the source's); int_sensor_events_with_stats is ephemeral, so it is left out. The task's catalog p2c_dev and schema gold make the generated profile; the project's generate_schema_name uses a custom schema as written."
+    }
+  ]
+}

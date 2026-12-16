@@ -8,7 +8,7 @@ The LineagePilot language server: `lineagepilot_core` behind the Language Server
 - **Runs each reader in a child process** (`readers.py`), with a time limit and a memory limit. Airflow is the first: DAG files are read as syntax only. What a reader finds is put on top of whichever graph is loaded, and is never part of a snapshot (design section 6.2; the reader contract is `lineagepilot_core/readers/contract.py`).
 - **Watches** the artifacts, `dbt_project.yml`, the project's source files, `.lineagepilot/rules.yml`, the annotation file (`.lineagepilot/lineage.yml` or `airflow.yml`) and each reader's globs (for Airflow, the DAG folders) through `workspace/didChangeWatchedFiles`, with debouncing.
 - **LSP features**: CodeLens, hover and diagnostics (`features.py`).
-- **`lineage/*` requests** (`methods.py`): `status`, `refresh`, `graph`, `impact`, `export`, `nodesForFile`, `node`, `reviewChanges`, `airflow`, and from protocol 2 `pipelines` and `consumers`, and the `indexUpdated` notification. Params are validated against the shared schema in `protocol/` (`protocol.py` is generated from it). The server speaks protocols 1 and 2: it answers in 2, and `legacy.py` turns an answer into protocol 1 for a client that negotiated that, held in the tests to the protocol 1 schema in `protocol/v1/`.
+- **`lineage/*` requests** (`methods.py`): `status`, `refresh`, `graph`, `impact`, `export`, `nodesForFile`, `node`, `reviewChanges`, `pipelines`, `consumers` and, in protocol 2 only, `airflow`, and the `indexUpdated` notification. Params are validated against the shared schema in `protocol/` (`protocol.py` is generated from it). The server speaks protocols 2 and 3: it answers in 3, and for a client that negotiated 2, `legacy.py` adds back protocol 2's `airflow` fields and fits the answer to protocol 2's schema, frozen in `protocol/v2/` as 0.5.1 shipped it. The tests ask for protocol 3 by default, and hold a protocol 2 client's answers to `protocol/v2/`. Protocol 1 is no longer spoken.
 
 ## Modules
 
@@ -21,7 +21,7 @@ The LineagePilot language server: `lineagepilot_core` behind the Language Server
 | `context.py` | Everything derived from one loaded graph, and column lineage on demand |
 | `features.py` | CodeLens, hover and diagnostics |
 | `methods.py` | The `lineage/*` requests |
-| `legacy.py` | Protocol 1's answers, from protocol 2's, for a client that negotiated protocol 1 |
+| `legacy.py` | Protocol 2's answers, from protocol 3's, for a client that negotiated protocol 2: its `airflow` fields added, and fitted to `protocol/v2/` |
 | `locate.py` | Files and positions: where a node or column is declared in YAML. A request that places many nodes checks each folder once (`Locator.batch`) |
 | `block_yaml.py` | A quick reader for the plain block YAML dbt's files are written in, for those positions; PyYAML reads anything else, with the same answers |
 | `project.py` | Re-exports the core's `dbt_project.yml` reader, which the headless CLI also needs |

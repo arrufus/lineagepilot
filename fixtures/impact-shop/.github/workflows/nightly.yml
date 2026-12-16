@@ -1,0 +1,39 @@
+# dbt on a schedule: in steps, in a reusable workflow (build.yml) and in a composite action
+name: Nightly build
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+env:
+  DBT_PROFILES_DIR: .
+  MODELS: "+orders"
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Install dbt
+        run: |
+          pip install dbt-duckdb
+          dbt deps
+      - name: Build the staging models
+        run: dbt build --select staging
+      - name: Build orders
+        run: dbt run --select "$MODELS"
+  customer_revenue:
+    needs: build
+    uses: ./.github/workflows/build.yml
+    with: { target: prod }
+  report:
+    needs: [build, customer_revenue]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/dbt
+      - name: Publish the report
+        run: python scripts/publish_report.py

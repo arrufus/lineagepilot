@@ -6,7 +6,7 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 
 import type { Interpreter, Resolution } from './interpreter';
-import { EXCLUDE_GLOB, PROJECT_GLOB, projectOf, projectsFrom } from './projects';
+import { EXCLUDE_GLOB, PROJECT_GLOB, projectOf, projectsFor, projectsFrom } from './projects';
 import { resolvePython } from './python';
 import { ProjectServer } from './server';
 
@@ -40,8 +40,15 @@ export class ServerManager implements vscode.Disposable {
     return this.list().find((server) => realpath(server.project.root) === real);
   }
 
-  serverFor(file: string): ProjectServer | undefined {
-    return projectOf(file, this.list().map((s) => ({ root: s.project.root, server: s })), process.platform)?.server;
+  /** The servers to ask about a file: its project's, or, for a file in no project, those of each
+   * running project of its workspace folder, the nearest first (U3). */
+  serversFor(file: string): ProjectServer[] {
+    const projects = this.list().map((server) => ({ ...server.project, server }));
+    const inside = projectOf(file, projects, process.platform);
+    if (inside) {
+      return [inside.server];
+    }
+    return projectsFor(file, projects, process.platform).map(({ server }) => server).filter((server) => server.running);
   }
 
   /** Resolve Python, then start a server for every project. */

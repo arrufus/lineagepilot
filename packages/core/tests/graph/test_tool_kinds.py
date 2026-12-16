@@ -1,8 +1,8 @@
 """Pipelines, tasks and consumers in the graph (task 7.1, decision D-9).
 
 Generic ``pipeline``, ``task`` and ``consumer`` kinds, each with a ``tool``; the edges ``loads``,
-``consumes`` and ``part_of``. An Airflow DAG and task keep their IDs, and are written out as
-``airflow_dag`` and ``airflow_task`` until the protocol has the generic kinds (task 7.5).
+``consumes`` and ``part_of``. An Airflow DAG and task keep their IDs, and are written out with the
+generic kinds (task 7.5).
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from lineagepilot_core.graph import (
     NodeKind,
     Origin,
     kind_name,
-    legacy_kind,
 )
 from lineagepilot_core.graph.model import AirflowSummary
 from lineagepilot_core.rules import Category, Outcome, Result, Rule, Scope, Severity, evaluate
@@ -87,23 +86,21 @@ def refs(graph: MetadataGraph, ref: str, direction: Direction, by: Granularity) 
 
 class TestKinds:
     @pytest.mark.parametrize(
-        ("kind", "tool", "name", "legacy"),
+        ("kind", "tool", "name"),
         [
-            (NodeKind.PIPELINE, "airflow", "pipeline", "airflow_dag"),
-            (NodeKind.TASK, "airflow", "task", "airflow_task"),
-            (NodeKind.PIPELINE, "dagster", "pipeline", "pipeline"),
-            (NodeKind.TASK, "dagster", "task", "task"),
-            (NodeKind.CONSUMER, "looker", "consumer", "consumer"),
-            (NodeKind.CONSUMER, "airflow", "consumer", "consumer"),
-            (NodeKind.MODEL, None, "model", "model"),
+            (NodeKind.PIPELINE, "airflow", "pipeline"),
+            (NodeKind.TASK, "airflow", "task"),
+            (NodeKind.PIPELINE, "dagster", "pipeline"),
+            (NodeKind.TASK, "dagster", "task"),
+            (NodeKind.CONSUMER, "looker", "consumer"),
+            (NodeKind.CONSUMER, "airflow", "consumer"),
+            (NodeKind.MODEL, None, "model"),
         ],
     )
-    def test_how_a_kind_is_written_out(self, kind, tool, name, legacy):
-        """Protocol 2 writes the kind, with the tool beside it; protocol 1 wrote Airflow's
-        own kinds, and had no others."""
+    def test_how_a_kind_is_written_out(self, kind, tool, name):
+        """The kind, with the tool beside it, whatever the tool."""
         assert kind_name(kind, tool) == name
         assert Node("x", kind, "x", tool=tool).kind_name == name
-        assert legacy_kind(name, tool) == legacy
 
     def test_tool_kinds_are_not_dbt_kinds(self):
         assert not TOOL_KINDS & DBT_KINDS
@@ -111,8 +108,7 @@ class TestKinds:
     def test_every_kind_written_out_has_a_place_in_the_review(self):
         tools = (None, "airflow", "dagster", "looker")
         written = {kind_name(k, t) for k in NodeKind if k is not NodeKind.RELATION for t in tools}
-        legacy = {legacy_kind(k, t) for k in written for t in tools}
-        assert written | legacy <= set(KIND_ORDER)
+        assert written == set(KIND_ORDER)
 
     def test_stats_count_kinds_as_written_out(self):
         stats = tool_graph().stats()
@@ -120,7 +116,6 @@ class TestKinds:
         graph = MetadataGraph()
         graph.add_node(Node("airflow:d.t", NodeKind.TASK, "t", tool="airflow"))
         assert graph.stats()["node_kinds"] == {"task": 1}
-        assert graph.stats(legacy=True)["node_kinds"] == {"airflow_task": 1}
         assert stats["edge_kinds"]["consumes"] == 3 and stats["edge_kinds"]["loads"] == 1
 
 
@@ -185,14 +180,18 @@ class TestTraversal:
         [step] = steps(graph, LOADER, DOWN, Granularity.MODEL)
         assert step.ref == RAW
         assert [e.kind for e in step.edges] == [EdgeKind.LOADS, EdgeKind.MATERIALISES]
-        found = traverse(graph, [JOB], DOWN)
-        assert (found.reached[LOADER].depth, found.reached[RAW].depth) == (1, 2)
-        assert found.reached[ORDERS].depth == 3 and TABLE not in found.reached
+        found = traverse(graph, [LOADER], DOWN)
+        assert (found.reached[RAW].depth, found.reached[ORDERS].depth) == (1, 2)
+        assert TABLE not in found.reached
+        # The job runs the loader, and what the loader writes is not the job's (LP-5d3)
+        assert set(traverse(graph, [JOB], DOWN).reached) == {JOB, LOADER}
 
     def test_upstream_of_a_source_is_what_loads_its_table(self):
         graph = tool_graph()
         assert LOADER in refs(graph, RAW, UP, Granularity.MODEL)
-        assert traverse(graph, [ORDERS], UP).reached[JOB].depth == 3
+        found = traverse(graph, [ORDERS], UP)
+        # but not the job that runs the loader: no data flows along control flow (LP-5d3)
+        assert found.reached[LOADER].depth == 2 and JOB not in found.reached
 
     def test_a_task_can_load_a_source_directly(self):
         graph = tool_graph()

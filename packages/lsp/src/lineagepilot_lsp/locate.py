@@ -18,11 +18,12 @@ from __future__ import annotations
 import logging
 import os
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote_from_bytes
 
 import yaml
 from lineagepilot_core.graph.ids import split_column_id
@@ -30,6 +31,7 @@ from lineagepilot_core.graph.model import TOOL_KINDS, Node, NodeKind
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_KEYS, SEMANTIC_TOOL
 from lineagepilot_core.readers.common.safe_io import regular_file_inside, resolve_inside
+from lineagepilot_core.steps import Steps
 
 from lineagepilot_lsp import block_yaml
 from lineagepilot_lsp.project import DbtProject
@@ -37,6 +39,7 @@ from lineagepilot_lsp.project import DbtProject
 logger = logging.getLogger(__name__)
 
 MAX_YAML_BYTES = 2_000_000
+_YAML_SUFFIXES = (".yml", ".yaml")
 
 # Top-level YAML keys, by the kind of node they declare
 _SECTIONS = {
@@ -223,10 +226,29 @@ def entry_key(node: Node) -> tuple[str, ...] | None:
     return (section, node.name) if section else None
 
 
-def _written_inside(path: Path, root: Path) -> bool:
+def _mode(path: str) -> int | None:
+    """What is at ``path`` itself, as ``st_mode``; None if nothing is, or it leads elsewhere: a
+    link, or on Windows any reparse point, as safe_io treats a junction."""
+    try:
+        found = os.lstat(path)
+    except (OSError, ValueError):
+        return None
+    if stat.S_ISLNK(found.st_mode) or getattr(found, "st_reparse_tag", 0):
+        return None
+    return found.st_mode
+
+
+def _written_inside(path: Path | str, root: Path | str) -> bool:
     """Whether a path is ``root`` or below it as written, with no filesystem call."""
-    full = os.path.normcase(os.path.normpath(path))
-    base = os.path.normcase(os.path.normpath(root))
+    return _below(_as_written(path), _as_written(root))
+
+
+def _as_written(path: Path | str) -> str:
+    """A path as ``_written_inside`` compares it."""
+    return os.path.normcase(os.path.normpath(path))
+
+
+def _below(full: str, base: str) -> bool:
     return full == base or full.startswith(base.rstrip("\\/") + os.sep)
 
 
@@ -243,26 +265,34 @@ class Locator:
         # As for the DAG scan: a project outside the workspace folder is its own workspace
         inside = workspace is not None and _written_inside(project.root, workspace)
         self.workspace = workspace if inside else project.root
-        self._real = {root: os.path.realpath(root) for root in (self.project.root, self.workspace)}
-        self._yaml: dict[Path, YamlEntries] = {}
-        # For one request: directories with no link between them and the root, and files found
+        roots = (self.project.root, self.workspace)
+        self._real = {root: os.path.realpath(root) for root in roots}
+        self._written = {root: _as_written(root) for root in roots}
+        # Each root as ``_file`` writes a path below it, up to and with its separator
+        self._normal = {root: os.path.join(os.path.normpath(root), "") for root in roots}
+        self._yaml: dict[str, YamlEntries] = {}
+        # For one request: directories with no link between them and the root, files found,
+        # what each node's file was found to be (``file``), and the URIs written (``uri``)
         self._plain_dirs: dict[str, bool] | None = None
         self._files: dict[str, bool] | None = None
+        self._placed: dict[tuple[str | None, str, bool], str | None] | None = None
+        self._uris: dict[str, str] | None = None
 
     @contextmanager
     def batch(self) -> Iterator[None]:
         """Where to open many nodes at once, as one request does: a review of 100 models places
         thousands of rows, many in the same folders and files (task 7.10). Each folder is checked
-        once, then each file with one ``lstat``, rather than every path from the root each time.
-        Nothing is kept after the request, so a file that becomes a link is checked afresh."""
+        once, then each file with one ``lstat``, rather than every path from the root each time,
+        and a file many rows are in is found, and its URI written, once (LP-6ny). Nothing is kept
+        after the request, so a file that becomes a link is checked afresh."""
         if self._files is not None:  # already in one
             yield
             return
-        self._plain_dirs, self._files = {}, {}
+        self._plain_dirs, self._files, self._placed, self._uris = {}, {}, {}, {}
         try:
             yield
         finally:
-            self._plain_dirs = self._files = None
+            self._plain_dirs = self._files = self._placed = self._uris = None
 
     def _regular_file(self, real: str, root: str) -> bool:
         """Whether ``real`` is a regular file inside ``root``, its links followed only inside it:
@@ -270,43 +300,104 @@ class Locator:
         files, plain_dirs = self._files, self._plain_dirs
         if files is None or plain_dirs is None:
             return regular_file_inside(real, root) is not None
-        if real not in files:
-            directory = os.path.dirname(real)
-            if directory not in plain_dirs:
-                # resolve_inside leaves a path as written only if no part of it is a link
-                plain_dirs[directory] = resolve_inside(directory, root) == directory
-            try:
-                found = os.lstat(real)
-            except (OSError, ValueError):
-                found = None
-            # On Windows any reparse point may lead elsewhere, as safe_io treats a junction
-            plain = found is not None and not stat.S_ISLNK(found.st_mode)
-            if plain_dirs[directory] and plain and not getattr(found, "st_reparse_tag", 0):
-                files[real] = stat.S_ISREG(found.st_mode)  # type: ignore[union-attr]
+        known = files.get(real)
+        if known is None:
+            mode = _mode(real)
+            if mode is not None and self._plain(os.path.dirname(real), root, plain_dirs):
+                known = stat.S_ISREG(mode)
             else:  # a link, or something that is not there: the full check
-                files[real] = regular_file_inside(real, root) is not None
-        return files[real]
+                known = regular_file_inside(real, root) is not None
+            files[real] = known
+        return known
+
+    def _plain(self, directory: str, root: str, plain_dirs: dict[str, bool]) -> bool:
+        """Whether no part of ``directory`` below ``root`` is a link. Each folder is looked at once:
+        one in a plain folder has only itself to look at, not every folder from the root."""
+        plain = plain_dirs.get(directory)
+        if plain is None:
+            parent = os.path.dirname(directory)
+            plain = (
+                directory != root
+                and _below(parent, root)
+                and self._plain(parent, root, plain_dirs)
+                and stat.S_ISDIR(_mode(directory) or 0)
+                # resolve_inside leaves a path as written only if no part of it is a link
+            ) or resolve_inside(directory, root) == directory
+            plain_dirs[directory] = plain
+        return plain
 
     def file(self, node: Node, relative: str | None) -> Path | None:
         """A node's file (relative to its package), if it is a file inside the project; or,
         for a DAG file, inside the workspace."""
+        found = self._found(node, relative)
+        return None if found is None else Path(found)
+
+    def _found(self, node: Node, relative: str | None) -> str | None:
+        """``file``, as a string: a review places thousands of files, and needs a path of few."""
         if not relative:
             return None
-        root = self.project.root
-        if node.package and self.project.name and node.package != self.project.name:
-            root = root / self.project.packages_path / node.package
+        key = self._file_key(node, relative)
+        placed = self._placed
+        if placed is None:
+            return self._file(*key)
+        if key not in placed:
+            placed[key] = self._file(*key)
+        return placed[key]
+
+    def _file_key(self, node: Node, relative: str) -> tuple[str | None, str, bool]:
+        """What ``file``'s answer depends on: the node's package if it is not the project's, the
+        path, and whether it is a tool's node."""
+        package = (
+            node.package
+            if node.package and self.project.name and node.package != self.project.name
+            else None
+        )
+        return (package, relative, node.kind in TOOL_KINDS)
+
+    def _file(self, package: str | None, relative: str, tool: bool) -> str | None:
+        # Strings, not paths: a review places thousands of files (LP-6ny)
+        root = os.fspath(self.project.root)
+        if package is not None:
+            root = os.path.join(root, self.project.packages_path, package)
         # A DAG file may be outside the project: its path is relative, with .. in it
-        path = Path(os.path.normpath(root / relative))
-        written = self.workspace if node.kind in TOOL_KINDS else self.project.root
-        if not _written_inside(path, written):
+        path = os.path.normpath(os.path.join(root, relative))
+        written = self.workspace if tool else self.project.root
+        if not _below(os.path.normcase(path), self._written[written]):
             return None
         # The path keeps the editor's spelling (macOS: /var, not /private/var); its links are
         # followed from the real root, one at a time, and only while they stay in the workspace
-        real = os.path.join(self._real[written], os.path.relpath(path, written))
+        real = os.path.join(self._real[written], self._inside(path, written))
         return path if self._regular_file(real, self._real[self.workspace]) else None
 
-    def entries(self, path: Path) -> YamlEntries:
-        if path not in self._yaml:
+    def _inside(self, path: str, root: Path) -> str:
+        """A path below ``root``, from there: as ``os.path.relpath``, which a review would call for
+        thousands of files, making both paths absolute each time."""
+        base = self._normal[root]
+        if path.startswith(base):
+            return path[len(base) :]
+        return os.path.relpath(path, root)  # root itself, or another spelling of its case
+
+    def uri(self, path: Path | str) -> str:
+        """A file's URI, written once in a batch."""
+        uris = self._uris
+        if uris is None:
+            return Path(path).as_uri()
+        key = str(path)  # kept by the path, and hashed once: a path's own hash is not
+        uri = uris.get(key)
+        if uri is None:
+            # A folder's is written once for all its files, and only the name for each
+            folder, name = os.path.split(key)
+            start = uris.get(folder)
+            if start is None:
+                start = uris[folder] = Path(folder).as_uri()
+            between = "" if start.endswith("/") else "/"  # the filesystem's root has its own
+            uri = uris[key] = f"{start}{between}{quote_from_bytes(os.fsencode(name))}"
+        return uri
+
+    def entries(self, path: Path | str) -> YamlEntries:
+        key = os.path.normcase(path)  # on Windows, however the editor writes the drive
+        if key not in self._yaml:
+            path = Path(path)
             try:
                 text = (
                     path.read_text(encoding="utf-8")
@@ -315,30 +406,73 @@ class Locator:
                 )
             except (OSError, UnicodeDecodeError):
                 text = ""
-            self._yaml[path] = yaml_entries(text)
-        return self._yaml[path]
+            self._yaml[key] = yaml_entries(text)
+        return self._yaml[key]
 
     def forget(self, path: Path) -> None:
-        self._yaml.pop(path, None)
+        self._yaml.pop(os.path.normcase(path), None)
+
+    def read_ahead(self, nodes: Iterable[Node]) -> Steps[None]:
+        """Read the YAML entries that place ``nodes`` (``node``), a step at a time: a step is a
+        node, and then a file found and read. They are kept as a request's reading keeps them,
+        until the file changes (``forget``).
+
+        Sources, exposures and the semantic layer are placed by their entries. A review of 100
+        models at 5,000 models with every reader on places 2,100 of them, in 7 files of the
+        semantic layer: read as it placed them, those took about 40 ms of it (LP-6ny). Read
+        ahead, the 37 files of such nodes take about 80 ms, in steps of a file, and hold 1.6 MB.
+        """
+        read: set[tuple[str | None, str, bool]] = set()
+        for node in nodes:
+            yield
+            relative = node.file_path
+            if (
+                not relative
+                or not relative.endswith(_YAML_SUFFIXES)
+                or (node.kind in TOOL_KINDS and "line" in node.properties)
+                or entry_key(node) is None
+            ):
+                continue  # placed without its file's entries
+            key = self._file_key(node, relative)
+            if key in read:
+                continue
+            read.add(key)
+            yield
+            # Found and read in the same step, as a request does: a file that becomes a link
+            # while other work runs is checked again
+            path = self._file(*key)
+            if path is not None:
+                self.entries(path)
 
     def node(self, node: Node) -> tuple[Path, Span | None] | None:
         """Where to open a node: its SQL or CSV file, or its entry in YAML."""
-        path = self.file(node, node.file_path)
+        path = self._found(node, node.file_path)
+        return None if path is None else (Path(path), self._span(node, path))
+
+    def location(self, node: Node) -> dict[str, Any] | None:
+        """Where to open a node (``node``), as the protocol writes it."""
+        path = self._found(node, node.file_path)
         if path is None:
             return None
-        if node.kind in TOOL_KINDS and "line" in node.properties:
-            line, column = node.properties.get("line", 0), node.properties.get("col", 0)
-            return path, Span(line, column, line, column)
-        if path.suffix in (".yml", ".yaml"):
+        span = self._span(node, path)
+        return {"uri": self.uri(path), "range": span.to_json() if span else None}
+
+    def _span(self, node: Node, path: str) -> Span | None:
+        """Where in its file a node is: at its line, or at its entry in YAML."""
+        properties = node.properties
+        if "line" in properties and node.kind in TOOL_KINDS:
+            line, column = properties["line"], properties.get("col", 0)
+            return Span(line, column, line, column)
+        if path.endswith(_YAML_SUFFIXES):
             key = entry_key(node)
-            return path, self.entries(path).get(*key) if key else None
-        return path, None
+            return self.entries(path).get(*key) if key else None
+        return None
 
     def documentation(self, node: Node) -> tuple[Path, Span | None] | None:
         """A node's entry in the YAML that documents it, if it has one."""
         relative = node.patch_path or (node.file_path if node.kind is NodeKind.SOURCE else None)
         path = self.file(node, relative)
-        if path is None or path.suffix not in (".yml", ".yaml"):
+        if path is None or path.suffix not in _YAML_SUFFIXES:
             return None
         key = entry_key(node)
         return path, self.entries(path).get(*key) if key else None
@@ -355,8 +489,10 @@ class Locator:
         return self.node(node)
 
 
-def location_json(found: tuple[Path, Span | None] | None) -> dict[str, Any] | None:
+def location_json(
+    found: tuple[Path, Span | None] | None, uri: Callable[[Path], str] = Path.as_uri
+) -> dict[str, Any] | None:
     if found is None:
         return None
     path, span = found
-    return {"uri": path.as_uri(), "range": span.to_json() if span else None}
+    return {"uri": uri(path), "range": span.to_json() if span else None}

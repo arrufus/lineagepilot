@@ -1,0 +1,192 @@
+{
+  "repo": "datarootsio/databricks-training-trainees",
+  "url": "https://github.com/datarootsio/databricks-training-trainees",
+  "sha": "39ddf5bc5081018b3f0b483fc66ca75f90b8b051",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks>=1.12,<2 (the dbt task's pypi library); uv.lock and pyproject.toml for local runs"
+  },
+  "dbt_projects": [
+    "day-03/examples/dbt_olist",
+    "day-03/exercises/dbt_olist",
+    "day-03/solutions/dbt_olist",
+    "day-04/dbt_olist_bundle"
+  ],
+  "targets": {
+    "day-04/dbt_olist_bundle/databricks.yml": {
+      "bundle_name": "dbt_olist_bundle",
+      "include": [
+        "resources/dbt_olist_bundle.job.yml"
+      ],
+      "targets": {
+        "local": {
+          "default": true,
+          "mode": "development",
+          "variables": {
+            "catalog": "training_${workspace.current_user.short_name}",
+            "http_path": "/sql/1.0/warehouses/9fca341663cb3b8b"
+          },
+          "overrides_resources": null,
+          "presets": {
+            "name_prefix": "${workspace.current_user.short_name}_",
+            "tags": {
+              "environment": "${bundle.target}",
+              "managed_by": "dabs"
+            }
+          }
+        },
+        "dev": {
+          "default": null,
+          "mode": "production",
+          "variables": {
+            "catalog": "${bundle.target}_olist",
+            "http_path": "/sql/1.0/warehouses/3e5b6674e311a1ff"
+          },
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "environment": "${bundle.target}",
+              "managed_by": "dabs"
+            }
+          }
+        },
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": {
+            "catalog": "${bundle.target}_olist",
+            "http_path": "/sql/1.0/warehouses/ea4a9df1a720d398"
+          },
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "environment": "${bundle.target}",
+              "managed_by": "dabs"
+            }
+          }
+        }
+      },
+      "chosen_without_t": "local",
+      "why": "default: true",
+      "variables_that_matter": {
+        "catalog": {
+          "value": "training_${workspace.current_user.short_name}",
+          "from": "target"
+        },
+        "http_path": {
+          "value": "/sql/1.0/warehouses/9fca341663cb3b8b",
+          "from": "target"
+        }
+      },
+      "notes": "local is default: true, so the CLI picks it; ${bundle.target} is then local in the commands, a target profiles.yml defines. catalog is training_${workspace.current_user.short_name} under local (known only for the deploying user) and dev_olist or prod_olist under dev and prod: it names the catalog only (DBT_CATALOG), so no link's nodes change by target."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "day-03/examples/dbt_olist",
+      "what": "a dbt project of the day-3 exercises, with no bundle; no bundle unit runs or reads it"
+    },
+    {
+      "file": "day-03/exercises/dbt_olist",
+      "what": "a dbt project of the day-3 exercises, with no bundle; no bundle unit runs or reads it"
+    },
+    {
+      "file": "day-03/solutions/dbt_olist",
+      "what": "a dbt project of the day-3 exercises, with no bundle; no bundle unit runs or reads it"
+    },
+    {
+      "file": "day-04/.github/workflows/deploy.yml",
+      "what": "a GitHub Actions workflow kept in the day-04 folder (not under the root .github), deploying the bundle; not a bundle unit"
+    },
+    {
+      "file": "day-04/.github/workflows/pr_validation.yml",
+      "what": "a GitHub Actions workflow kept in the day-04 folder, validating pull requests; not a bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:dbt_olist_bundle_job.dbt_build",
+      "unit": "job_task",
+      "bundle": "day-04/dbt_olist_bundle/databricks.yml",
+      "file": "day-04/dbt_olist_bundle/resources/dbt_olist_bundle.job.yml",
+      "line": 13,
+      "job": "dbt_olist_bundle_job",
+      "task_key": "dbt_build",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "..",
+        "profiles_directory": ".",
+        "commands": [
+          "dbt debug --target ${bundle.target}",
+          "dbt deps",
+          "dbt build --target ${bundle.target}"
+        ]
+      },
+      "commands_as_written": [
+        "dbt debug --target ${bundle.target}",
+        "dbt deps",
+        "dbt build --target ${bundle.target}"
+      ],
+      "commands_derived": null,
+      "project_directory": "..",
+      "profiles_directory": ".",
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 30 6 * * ?",
+          "timezone_id": "Europe/Zurich"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "local",
+      "task_resolved": {
+        "project_directory": "..",
+        "profiles_directory": ".",
+        "commands": [
+          "dbt debug --target local",
+          "dbt deps",
+          "dbt build --target local"
+        ]
+      },
+      "project_path": "day-04/dbt_olist_bundle",
+      "package": "dbt_olist_bundle",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "dim_customers",
+          "dim_products",
+          "fct_orders",
+          "gld_delivery_performance",
+          "gld_revenue_by_category",
+          "int_order_payments",
+          "int_orders_enriched",
+          "stg_customers",
+          "stg_order_items",
+          "stg_order_payments",
+          "stg_orders",
+          "stg_products"
+        ],
+        "other_nodes": [
+          "seed.br_state_regions",
+          "snapshot.orders_snapshot"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "project_directory '..' from resources/ is the bundle root, which holds dbt_project.yml, and profiles_directory '.' is its profiles.yml. 'dbt debug' and 'dbt deps' build nothing; 'dbt build' with no selection builds every model, the seed br_state_regions and the snapshot orders_snapshot, and runs every test."
+    }
+  ]
+}

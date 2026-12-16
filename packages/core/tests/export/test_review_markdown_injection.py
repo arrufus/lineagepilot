@@ -161,7 +161,7 @@ def base() -> dict[str, Any]:
         "consumers": [],
         "unknowns": [{"subject": "model.s.b", "reference": "r", "reason": "why"}],
         "otherFiles": [{"path": "README.md", "status": "modified"}],
-        "outsideProject": 0,
+        "outsideWorkspace": 0,
         "notes": [],
     }
 

@@ -1,0 +1,378 @@
+{
+  "repo": "getcommunityone/open-navigator",
+  "url": "https://github.com/getcommunityone/open-navigator",
+  "sha": "5137b37b973cafef63d8015e9cc78244e812d0a9",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks>=1.8.0,<2.0.0 (the agent job's serverless environment dbt_env)"
+  },
+  "dbt_projects": [
+    ".",
+    "dbt_project",
+    "apps/agent-analysis-sync/dbt"
+  ],
+  "targets": {
+    "apps/agent-analysis-sync/databricks.yml": {
+      "bundle_name": "agent-analysis-sync",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "project": "open-navigator"
+            }
+          }
+        },
+        "free": {
+          "default": null,
+          "mode": null,
+          "variables": {
+            "catalog": "open_navigator",
+            "analysis_batch_size": "25",
+            "warehouse_id": {
+              "lookup": {
+                "warehouse": "Serverless Starter Warehouse"
+              }
+            }
+          },
+          "overrides_resources": [
+            "schemas",
+            "volumes"
+          ],
+          "presets": {
+            "tags": {
+              "project": "open-navigator"
+            },
+            "trigger_pause_status": "PAUSED"
+          }
+        },
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "project": "open-navigator"
+            }
+          }
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "catalog": {
+          "value": "dbw_opennav_prod_eastus_001",
+          "from": "default"
+        },
+        "work_schema": {
+          "value": "open_navigator_analysis",
+          "from": "default"
+        },
+        "primary_model": {
+          "value": "databricks-gpt-oss-120b",
+          "from": "default"
+        },
+        "escalate_model": {
+          "value": "databricks-llama-4-maverick",
+          "from": "default"
+        },
+        "max_output_tokens": {
+          "value": "8000",
+          "from": "default"
+        },
+        "analysis_batch_size": {
+          "value": "150",
+          "from": "default"
+        },
+        "warehouse_id": {
+          "value": "89382a58d0c1c6aa",
+          "from": "default"
+        }
+      },
+      "notes": "Three targets: dev (default: true, mode development), free (no mode) and prod (production). With no -t the CLI picks dev. catalog dbw_opennav_prod_eastus_001 and work_schema open_navigator_analysis come from the defaults under dev and prod; free sets catalog open_navigator, analysis_batch_size 25 and a warehouse lookup, and adds the schemas and a volume as resources."
+    },
+    "apps/lakebase-serving-sync/databricks.yml": {
+      "bundle_name": "lakebase-serving-sync",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "project": "open-navigator"
+            }
+          }
+        },
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "project": "open-navigator"
+            }
+          }
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "catalog": {
+          "value": "dbw_opennav_prod_eastus_001",
+          "from": "default"
+        },
+        "serving_schema": {
+          "value": "open_navigator_serving",
+          "from": "default"
+        }
+      },
+      "notes": "Two targets: dev (default: true, mode development) and prod (production). With no -t the CLI picks dev. catalog dbw_opennav_prod_eastus_001 and serving_schema open_navigator_serving come from the defaults under both."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "dbt_project.yml and dbt_project/",
+      "what": "the repository's main dbt project (open_navigator_dbt, a root wrapper over dbt_project/), a dbt-postgres project for a local Postgres and Neon; no bundle unit runs it"
+    },
+    {
+      "file": "apps/open-navigator-web/databricks.yml",
+      "what": "a bundle holding only a Databricks App (FastAPI over Neon); no job or pipeline"
+    },
+    {
+      "file": "apps/rag-chat-app/databricks.yml",
+      "what": "a bundle holding only a Databricks App (pgvector RAG chat and a Genie space); no job or pipeline"
+    },
+    {
+      "file": "packages/ingestion/src/ingestion/databricks/load_transcripts_to_uc.py",
+      "what": "loads the agent project's sources transcript_to_analyze and analysis_prompt into the work schema; run outside any bundle"
+    },
+    {
+      "file": ".github/workflows",
+      "what": "CI and deploy workflows; not bundle units"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:agent_analysis_sync.dbt_build",
+      "unit": "job_task",
+      "bundle": "apps/agent-analysis-sync/databricks.yml",
+      "file": "apps/agent-analysis-sync/resources/analysis.job.yml",
+      "line": 32,
+      "job": "agent_analysis_sync",
+      "task_key": "dbt_build",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "../dbt",
+        "catalog": "${var.catalog}",
+        "schema": "${var.work_schema}",
+        "warehouse_id": "${var.warehouse_id}",
+        "commands": [
+          "dbt build --vars '{primary_model: ${var.primary_model}, escalate_model: ${var.escalate_model}, max_output_tokens: ${var.max_output_tokens}, analysis_batch_size: ${var.analysis_batch_size}}'"
+        ]
+      },
+      "commands_as_written": [
+        "dbt build --vars '{primary_model: ${var.primary_model}, escalate_model: ${var.escalate_model}, max_output_tokens: ${var.max_output_tokens}, analysis_batch_size: ${var.analysis_batch_size}}'"
+      ],
+      "commands_derived": null,
+      "project_directory": "../dbt",
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "${var.schedule_cron}",
+          "timezone_id": "America/New_York",
+          "pause_status": "${var.schedule_pause}"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "../dbt",
+        "catalog": "dbw_opennav_prod_eastus_001",
+        "schema": "open_navigator_analysis",
+        "warehouse_id": "89382a58d0c1c6aa",
+        "commands": [
+          "dbt build --vars '{primary_model: databricks-gpt-oss-120b, escalate_model: databricks-llama-4-maverick, max_output_tokens: 8000, analysis_batch_size: 150}'"
+        ]
+      },
+      "project_path": "apps/agent-analysis-sync/dbt",
+      "package": "agent_analysis",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "bronze_transcript_analysis",
+          "gold_event_decision_analysis",
+          "gold_event_meeting_analysis",
+          "silver_decision_analysis",
+          "silver_meeting_analysis"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "project_directory ../dbt, relative to resources/, is apps/agent-analysis-sync/dbt (agent_analysis). 'dbt build' with --vars (the variables' defaults) selects everything: the five table models, in catalog dbw_opennav_prod_eastus_001, schema open_navigator_analysis (warehouse_id is set, so the profile comes from the task). The vars change no selection. The source tests run too. The sources bronze.transcript_to_analyze and bronze.analysis_prompt are in the same schema (schema '{{ target.schema }}'), but no model has their names, so the task writes none. Under the free target the catalog is open_navigator; the nodes are the same."
+    },
+    {
+      "id": "job_task:serving_sync.ingest_neon_to_uc",
+      "unit": "job_task",
+      "bundle": "apps/lakebase-serving-sync/databricks.yml",
+      "file": "apps/lakebase-serving-sync/resources/serving_sync.job.yml",
+      "line": 24,
+      "job": "serving_sync",
+      "task_key": "ingest_neon_to_uc",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../src/ingest_neon_to_uc.py",
+        "base_parameters": {
+          "catalog": "${var.catalog}",
+          "serving_schema": "${var.serving_schema}",
+          "neon_secret_scope": "${var.neon_secret_scope}",
+          "neon_secret_key": "${var.neon_secret_key}",
+          "sync_mode": "${var.sync_mode}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "${var.schedule_cron}",
+          "timezone_id": "America/Chicago",
+          "pause_status": "${var.schedule_pause}"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../src/ingest_neon_to_uc.py",
+        "base_parameters": {
+          "catalog": "dbw_opennav_prod_eastus_001",
+          "serving_schema": "open_navigator_serving",
+          "neon_secret_scope": "open-navigator",
+          "neon_secret_key": "neon-prod-url",
+          "sync_mode": "SNAPSHOT"
+        }
+      },
+      "project_path": null,
+      "package": null,
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: the notebook reads each table in serving_tables.TABLES from Neon prod over JDBC (public.\"<table>\", URL from a secret) and overwrites dbw_opennav_prod_eastus_001.open_navigator_serving.<table>. Many names (event_decision, event_meeting, tag, cpi_annual, ...) are marts of the main dbt project, but that project is a Postgres project no bundle runs, its marts live in schema gold, and public.<table> is a view or table that its on-run-end macro publish_public_serving (or a Neon sync script) creates, not a dbt node. The UC copies it writes are no dbt node and no table of a dbt source."
+    },
+    {
+      "id": "job_task:serving_sync.sync_uc_to_lakebase",
+      "unit": "job_task",
+      "bundle": "apps/lakebase-serving-sync/databricks.yml",
+      "file": "apps/lakebase-serving-sync/resources/serving_sync.job.yml",
+      "line": 35,
+      "job": "serving_sync",
+      "task_key": "sync_uc_to_lakebase",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../src/sync_uc_to_lakebase.py",
+        "base_parameters": {
+          "catalog": "${var.catalog}",
+          "serving_schema": "${var.serving_schema}",
+          "lakebase_catalog": "${var.lakebase_catalog}",
+          "lakebase_project_id": "${var.lakebase_project_id}",
+          "lakebase_branch": "${var.lakebase_branch}",
+          "lakebase_postgres_database": "${var.lakebase_postgres_database}",
+          "sync_schema": "${var.sync_schema}",
+          "sync_mode": "${var.sync_mode}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "ingest_neon_to_uc"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "${var.schedule_cron}",
+          "timezone_id": "America/Chicago",
+          "pause_status": "${var.schedule_pause}"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../src/sync_uc_to_lakebase.py",
+        "base_parameters": {
+          "catalog": "dbw_opennav_prod_eastus_001",
+          "serving_schema": "open_navigator_serving",
+          "lakebase_catalog": "opennav_lakebase",
+          "lakebase_project_id": "opennav-serving",
+          "lakebase_branch": "production",
+          "lakebase_postgres_database": "databricks_postgres",
+          "sync_schema": "public",
+          "sync_mode": "SNAPSHOT"
+        }
+      },
+      "project_path": null,
+      "package": null,
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "The notebook creates Lakebase synced tables whose source_table_full_name is dbw_opennav_prod_eastus_001.open_navigator_serving.<table>, the copies the previous task wrote. None of them is a dbt relation or a table of a dbt source."
+    }
+  ]
+}

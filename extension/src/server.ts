@@ -13,13 +13,14 @@ import type { Interpreter } from './interpreter';
 import { parseNotification, request, type Params, type Result } from './lineage';
 import type { Project } from './projects';
 import { type RequestMethod, type Status } from './protocol';
+import { serverOptions } from './settings';
 
 export const SERVER_SCRIPT = path.join('bundled', 'tool', 'lsp_server.py');
 
-// The lineage protocol version the extension speaks: 2, with pipelines, consumers and a status
-// for each reader (task 7.6). The bundled server also speaks 1, for one version, for clients
-// built before 2 (PROTOCOL_VERSIONS).
-export const CLIENT_PROTOCOL_VERSION = 2;
+// The lineage protocol version the extension speaks: 3, with no Airflow fields of its own and the
+// values the readers of phases 10 and 11 send (LP-jsw). The bundled server also speaks 2, for one
+// version, for clients built before 3 (PROTOCOL_VERSIONS).
+export const CLIENT_PROTOCOL_VERSION = 3;
 
 export interface ServerEnvironment {
   extensionPath: string;
@@ -28,18 +29,9 @@ export interface ServerEnvironment {
   interpreter(): Interpreter | undefined;
 }
 
-export function serverSettings(folder: vscode.Uri) {
+export function serverSettings(folder: vscode.Uri): Record<string, unknown> {
   const config = vscode.workspace.getConfiguration('lineagePilot', folder);
-  return {
-    columnLineage: config.get<boolean>('index.columnLineage', true),
-    maxArtifactMB: config.get<number>('index.maxArtifactMB', 512),
-    dagFolders: config.get<string[]>('airflow.dagFolders', ['**/dags']),
-    dagsterPaths: config.get<string[]>('dagster.paths', ['.']),
-    lookerPaths: config.get<string[]>('looker.paths', ['.']),
-    lookerSqlDialect: config.get<string>('looker.sqlDialect', ''),
-    lightdashPaths: config.get<string[]>('lightdash.paths', ['.']),
-    powerbiPaths: config.get<string[]>('powerbi.paths', ['.']),
-  };
+  return serverOptions((key) => config.get(key));
 }
 
 export class ProjectServer implements vscode.Disposable {

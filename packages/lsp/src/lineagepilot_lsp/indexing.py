@@ -18,12 +18,13 @@ import os
 import time
 from collections import Counter, deque
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from lineagepilot_core import children, limits
+from lineagepilot_core.children import ChildExit
 from lineagepilot_core.graph.model import MetadataGraph
 from lineagepilot_core.indexer import DEFAULT_MAX_ARTIFACT_BYTES
 from lineagepilot_core.snapshot import (
@@ -34,7 +35,7 @@ from lineagepilot_core.snapshot import (
     snapshot_key,
 )
 
-from lineagepilot_lsp import limits, worker
+from lineagepilot_lsp import worker
 from lineagepilot_lsp.project import DbtProject
 
 logger = logging.getLogger(__name__)
@@ -61,52 +62,31 @@ class ColumnStage(str, Enum):
     OFF = "off"  # column lineage is turned off
 
 
-# How often the server looks at a child's memory
-MEMORY_POLL_S = 0.2
-
-
-@dataclass
-class WorkerExit:
-    returncode: int | None
-    stderr_tail: list[str] = field(default_factory=list)
-    # The server killed it for using more memory than its limit
-    over_memory: int | None = None
-
-    def stopped(self, what: str) -> str:
-        """Why a child gave no result, for a message."""
-        if self.over_memory:
-            return (
-                f"{what} used more than {self.over_memory / 2**30:.1f} GB of memory and was stopped"
-            )
-        detail = f" (exit code {self.returncode})" if self.returncode else ""
-        return f"{what} stopped without a result{detail}"
-
-
 async def _watch_memory(
-    pid: int, limit: int, kill: Callable[[], None], exceeded: list[int]
+    pid: int,
+    limit: int,
+    kill: Callable[[], None],
+    exceeded: list[int],
+    running: Callable[[], bool],
 ) -> None:
-    """Kill the child once its resident memory passes ``limit`` (see ``limits``)."""
-    while True:
-        used = limits.resident_bytes(pid)
-        if used is None and not exceeded:
-            return  # not measurable here: the operating system's limit is the only one
-        if used is not None and used > limit:
-            logger.warning("A child used %.1f GB of memory, over its limit; stopped", used / 2**30)
-            exceeded.append(limit)
-            kill()
-            return
-        await asyncio.sleep(MEMORY_POLL_S)
+    """Kill the child once its memory passes ``limit``, as ``limits.MemoryWatch`` reads it."""
+    watch = limits.MemoryWatch(pid, limit, running)
+    while (reading := watch.read()) is limits.Reading.AGAIN:
+        await asyncio.sleep(limits.MEMORY_POLL_S)
+    if reading is limits.Reading.OVER:
+        exceeded.append(limit)
+        kill()
 
 
 async def run_worker(
     cmd: list[str],
     on_event: Callable[[dict[str, Any]], Awaitable[None]],
     on_stderr: Callable[[str], None] | None = None,
-) -> WorkerExit:
-    """Run the indexer and pass each event to ``on_event`` as it arrives.
+) -> ChildExit:
+    """Run a child and pass each event to ``on_event`` as it arrives.
 
     Cancelling the caller kills the process. So does using more memory than the limit the
-    command carries (``worker.command``).
+    command carries (``children.command``).
     """
     proc = await asyncio.create_subprocess_exec(
         *cmd,
@@ -115,11 +95,15 @@ async def run_worker(
         stderr=asyncio.subprocess.PIPE,
         limit=EVENT_LINE_LIMIT,
     )
-    tail: deque[str] = deque(maxlen=20)
+    tail: deque[str] = deque(maxlen=children.STDERR_KEPT)
     exceeded: list[int] = []
-    limit = worker.memory_limit_of(cmd)
+    limit = children.memory_limit_of(cmd)
     watch = (
-        asyncio.create_task(_watch_memory(proc.pid, limit, proc.kill, exceeded)) if limit else None
+        asyncio.create_task(
+            _watch_memory(proc.pid, limit, proc.kill, exceeded, lambda: proc.returncode is None)
+        )
+        if limit
+        else None
     )
 
     async def drain() -> None:
@@ -143,7 +127,7 @@ async def run_worker(
                 await on_event(event)
         await stderr_task
         returncode = await proc.wait()
-        return WorkerExit(returncode, list(tail), exceeded[0] if exceeded else None)
+        return ChildExit(returncode, list(tail), exceeded[0] if exceeded else None)
     finally:
         if proc.returncode is None:
             proc.kill()
@@ -151,6 +135,25 @@ async def run_worker(
         stderr_task.cancel()
         if watch is not None:
             watch.cancel()
+
+
+def load_frozen(path: str | Path) -> MetadataGraph:
+    """``load_snapshot``, with what it builds frozen before the collector runs again (LP-3ck).
+
+    A load at 5,000 models makes 730,000 objects the collector tracks. Left young, the first
+    collection after it went through all of them, 35 ms of a warm start. The graph is frozen
+    once it is set anyway (``LineagePilotServer.graph_changed``), and the graph it replaces was
+    collected as it was released.
+    """
+    was_enabled = gc.isenabled()
+    gc.disable()  # so that load_snapshot leaves it off
+    try:
+        graph = load_snapshot(path)
+        gc.freeze()
+        return graph
+    finally:
+        if was_enabled:
+            gc.enable()
 
 
 def freeze_heap() -> None:
@@ -227,7 +230,7 @@ class ProjectIndex:
         self.column_lineage = column_lineage
         self.max_artifact_bytes = max_artifact_bytes
         self.debounce_s = debounce_s
-        self.python = python or worker.interpreter()
+        self.python = python or children.interpreter()
         self.on_status = on_status  # the state, the counts or the staleness changed
         self.on_graph = on_graph  # a different graph is loaded, or none is
         self.on_release = on_release  # the graph is dropped while the next one loads
@@ -352,7 +355,7 @@ class ProjectIndex:
             return False
         self._release()
         try:
-            graph = await asyncio.to_thread(load_snapshot, path)
+            graph = await asyncio.to_thread(load_frozen, path)
         except SnapshotError as e:
             logger.warning("Ignoring the cached snapshot %s: %s", path.name, e)
             path.unlink(missing_ok=True)
@@ -411,7 +414,7 @@ class ProjectIndex:
             if not isinstance(path, str):
                 raise SnapshotError("the indexer reported no snapshot")
             self._release()
-            graph = await asyncio.to_thread(load_snapshot, path)
+            graph = await asyncio.to_thread(load_frozen, path)
         except SnapshotError as e:
             self._fail(generation, f"the index could not be loaded: {e}", [])
             return

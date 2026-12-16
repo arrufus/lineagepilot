@@ -1,0 +1,365 @@
+{
+  "repo": "AnselmoBorges/pocdabdbt",
+  "url": "https://github.com/AnselmoBorges/pocdabdbt",
+  "sha": "7a43245b16dd7842d3e1e529632c7821d7dc7b94",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks>=1.0.0,<2.0.0 (the job environment); requirements.txt for local runs"
+  },
+  "dbt_projects": [
+    "dabdbt"
+  ],
+  "targets": {
+    "dabdbt/databricks.yml": {
+      "bundle_name": "dabdbt",
+      "include": [
+        "resources/*.yml",
+        "resources/*/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        },
+        "prd": {
+          "default": null,
+          "mode": "production",
+          "variables": {
+            "sql_warehouse_id": "7a2b912f6c29d8a8"
+          },
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "source_olist_env": {
+          "value": "dev",
+          "from": "default"
+        },
+        "sql_warehouse_id": {
+          "value": "f38fa7279458bb21",
+          "from": "default"
+        }
+      },
+      "notes": "dev is default: true, so the CLI picks it; ${bundle.target} is then dev in the commands' --target and the tasks' catalog rescue_${bundle.target}. Under prd the same commands run with --target=prd and catalog rescue_prd: the same nodes."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": ".github/workflows/deploy-dev.yml",
+      "what": "deploys the bundle from GitHub Actions; not a bundle unit"
+    },
+    {
+      "file": ".github/workflows/deploy-prd.yml",
+      "what": "deploys the bundle from GitHub Actions; not a bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:dabdbt_job.dbt_seed",
+      "unit": "job_task",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 30,
+      "job": "dabdbt_job",
+      "task_key": "dbt_seed",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt seed --target=${bundle.target} --select ibge_municipios --profiles-dir=dbt_profiles"
+        ],
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "catalog": "rescue_${bundle.target}",
+        "schema": "rescue_b",
+        "source": "GIT"
+      },
+      "commands_as_written": [
+        "dbt seed --target=${bundle.target} --select ibge_municipios --profiles-dir=dbt_profiles"
+      ],
+      "commands_derived": null,
+      "project_directory": "dabdbt",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 8 ? * WED",
+          "timezone_id": "America/Sao_Paulo",
+          "pause_status": "PAUSED"
+        }
+      },
+      "job_git_source": {
+        "git_url": "https://github.com/AnselmoBorges/pocdabdbt.git",
+        "git_provider": "gitHub",
+        "git_branch": "dev"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt seed --target=dev --select ibge_municipios --profiles-dir=dbt_profiles"
+        ],
+        "warehouse_id": "f38fa7279458bb21",
+        "catalog": "rescue_dev",
+        "schema": "rescue_b",
+        "source": "GIT"
+      },
+      "project_path": "dabdbt",
+      "package": "dabdbt",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": [
+          "seed.ibge_municipios"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: the job's git_source is this repository on branch dev (not the default branch, main) and the task has source: GIT, so it runs the dabdbt project as it is on dev at run time; the label reads main's HEAD (on 2026-12-13 dev was 12 commits behind main, with no commits of its own). project_directory dabdbt is relative to the Git root, where the project is. 'dbt seed --select ibge_municipios' loads that seed."
+    },
+    {
+      "id": "job_task:dabdbt_job.dbt_silver",
+      "unit": "job_task",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 41,
+      "job": "dabdbt_job",
+      "task_key": "dbt_silver",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt run --target=${bundle.target} --select tag:silver --profiles-dir=dbt_profiles"
+        ],
+        "source": "GIT",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "catalog": "rescue_${bundle.target}",
+        "schema": "rescue_s"
+      },
+      "commands_as_written": [
+        "dbt run --target=${bundle.target} --select tag:silver --profiles-dir=dbt_profiles"
+      ],
+      "commands_derived": null,
+      "project_directory": "dabdbt",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "dbt_seed"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 8 ? * WED",
+          "timezone_id": "America/Sao_Paulo",
+          "pause_status": "PAUSED"
+        }
+      },
+      "job_git_source": {
+        "git_url": "https://github.com/AnselmoBorges/pocdabdbt.git",
+        "git_provider": "gitHub",
+        "git_branch": "dev"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt run --target=dev --select tag:silver --profiles-dir=dbt_profiles"
+        ],
+        "source": "GIT",
+        "warehouse_id": "f38fa7279458bb21",
+        "catalog": "rescue_dev",
+        "schema": "rescue_s"
+      },
+      "project_path": "dabdbt",
+      "package": "dabdbt",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "customers_s",
+          "order_items_s",
+          "order_payments_s",
+          "orders_s"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: the job's git_source is this repository on branch dev (not the default branch, main) and the task has source: GIT, so it runs the dabdbt project as it is on dev at run time; the label reads main's HEAD (on 2026-12-13 dev was 12 commits behind main, with no commits of its own). 'dbt run --select tag:silver': the four models under src/models/silver, tagged silver by dbt_project.yml."
+    },
+    {
+      "id": "job_task:dabdbt_job.dbt_gold",
+      "unit": "job_task",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 54,
+      "job": "dabdbt_job",
+      "task_key": "dbt_gold",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt run --target=${bundle.target} --select tag:gold --profiles-dir=dbt_profiles"
+        ],
+        "source": "GIT",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "catalog": "rescue_${bundle.target}",
+        "schema": "rescue_g"
+      },
+      "commands_as_written": [
+        "dbt run --target=${bundle.target} --select tag:gold --profiles-dir=dbt_profiles"
+      ],
+      "commands_derived": null,
+      "project_directory": "dabdbt",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "dbt_silver"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 8 ? * WED",
+          "timezone_id": "America/Sao_Paulo",
+          "pause_status": "PAUSED"
+        }
+      },
+      "job_git_source": {
+        "git_url": "https://github.com/AnselmoBorges/pocdabdbt.git",
+        "git_provider": "gitHub",
+        "git_branch": "dev"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt run --target=dev --select tag:gold --profiles-dir=dbt_profiles"
+        ],
+        "source": "GIT",
+        "warehouse_id": "f38fa7279458bb21",
+        "catalog": "rescue_dev",
+        "schema": "rescue_g"
+      },
+      "project_path": "dabdbt",
+      "package": "dabdbt",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "customer_overview_g",
+          "geo_heatmap_g",
+          "item_sales_g",
+          "order_fulfillment_g",
+          "payment_performance_g",
+          "product_basket_g"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: the job's git_source is this repository on branch dev (not the default branch, main) and the task has source: GIT, so it runs the dabdbt project as it is on dev at run time; the label reads main's HEAD (on 2026-12-13 dev was 12 commits behind main, with no commits of its own). 'dbt run --select tag:gold': the six models under src/models/gold, tagged gold by dbt_project.yml."
+    },
+    {
+      "id": "job_task:dabdbt_job.dbt_docs",
+      "unit": "job_task",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 66,
+      "job": "dabdbt_job",
+      "task_key": "dbt_docs",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt docs generate --target=${bundle.target} --target-path=/Volumes/rescue_${bundle.target}/rescue_b/vol_docs/${bundle.name} --profiles-dir=dbt_profiles"
+        ],
+        "source": "GIT",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "catalog": "rescue_${bundle.target}"
+      },
+      "commands_as_written": [
+        "dbt docs generate --target=${bundle.target} --target-path=/Volumes/rescue_${bundle.target}/rescue_b/vol_docs/${bundle.name} --profiles-dir=dbt_profiles"
+      ],
+      "commands_derived": null,
+      "project_directory": "dabdbt",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "dbt_gold"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 8 ? * WED",
+          "timezone_id": "America/Sao_Paulo",
+          "pause_status": "PAUSED"
+        }
+      },
+      "job_git_source": {
+        "git_url": "https://github.com/AnselmoBorges/pocdabdbt.git",
+        "git_provider": "gitHub",
+        "git_branch": "dev"
+      },
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "dabdbt",
+        "commands": [
+          "dbt docs generate --target=dev --target-path=/Volumes/rescue_dev/rescue_b/vol_docs/dabdbt --profiles-dir=dbt_profiles"
+        ],
+        "source": "GIT",
+        "warehouse_id": "f38fa7279458bb21",
+        "catalog": "rescue_dev"
+      },
+      "project_path": "dabdbt",
+      "package": "dabdbt",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: the job's git_source is this repository on branch dev (not the default branch, main) and the task has source: GIT, so it runs the dabdbt project as it is on dev at run time; the label reads main's HEAD (on 2026-12-13 dev was 12 commits behind main, with no commits of its own). 'dbt docs generate' compiles the project and reads the catalog, but builds no node, so the lists are empty."
+    }
+  ]
+}

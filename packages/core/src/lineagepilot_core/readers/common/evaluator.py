@@ -30,6 +30,7 @@ from typing import Any, ClassVar
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.projects import ProjectIndex
 from lineagepilot_core.readers.common.safe_io import (
+    Budget,
     env_tail,
     is_absolute,
     is_inside,
@@ -59,6 +60,9 @@ from lineagepilot_core.readers.common.values import (
 )
 
 FILE_SIZE_CAP = 2 * 1024 * 1024
+# What one scan reads and parses, of the files it scans, the modules they import and the files
+# they name, as the BI readers' 64 MB: each file past it is a limit unknown, not read (LP-3h5)
+MAX_TOTAL = 64 * 1024 * 1024
 MAX_CALL_DEPTH = 4
 MAX_IMPORT_DEPTH = 3
 # What one file can make the evaluator do. Real DAG files stay in the thousands of steps.
@@ -153,6 +157,8 @@ class ModuleLoader:
         self.scanner = scanner
         self.cache: dict[str, Evaluator | None] = {}
         self._find_cache: dict[tuple[str, str, int], str | None] = {}
+        # What every file the scan reads draws on: the files scanned and the modules they import
+        self.budget = Budget(MAX_TOTAL)
         # The imported names being looked up now, by module file: one met again is a cycle
         self.resolving: set[tuple[str, str | None]] = set()
 
@@ -205,9 +211,9 @@ class ModuleLoader:
     def module(self, path: str, depth: int) -> Evaluator | None:
         if path in self.cache:
             return self.cache[path]
-        self.cache[path] = None  # cycle guard
         if depth > MAX_IMPORT_DEPTH:
-            return None
+            return None  # from here: a file that imports it nearer the one scanned still reads it
+        self.cache[path] = None  # cycle guard
         fs = self.scanner(path, self.index, self, emit=False, import_depth=depth)
         ok = fs.run()
         self.cache[path] = fs if ok else None
@@ -264,6 +270,8 @@ class Evaluator:
         self.called: set[int] = set()
         self._seen: set[tuple] = set()
         self._call_depth = 0
+        # Whether each function called is a generator, by its node: told once, not at every call
+        self._generators: dict[int, bool] = {}
 
     # Budgets, read when used, so a reader's module can set its own
     @property
@@ -276,6 +284,17 @@ class Evaluator:
 
     # --- entry ----------------------------------------------------------------------------
     def run(self) -> bool:
+        budget = self.loader.budget
+        if not budget.allows():
+            self._unresolved(
+                0,
+                0,
+                f"the scan read over {budget.megabytes} MB before this file, so it was not read",
+                self.ctx_type(),
+                force=True,
+                category=UnknownCategory.LIMIT,
+            )
+            return False
         data = read_capped(self.path, self.file_size_cap, self.index.workspace)
         if data is None:
             self._unresolved(
@@ -287,6 +306,11 @@ class Evaluator:
                 category=UnknownCategory.LIMIT,
             )
             return False
+        budget.spend(len(data))
+        return self.evaluate(data)
+
+    def evaluate(self, data: bytes) -> bool:
+        """``run`` for a file that was read already: parse it, and evaluate what it says."""
         self.source = data
         self.sha256 = hashlib.sha256(data).hexdigest()
         self.text = data.decode("utf-8", "replace")
@@ -1554,7 +1578,11 @@ class Evaluator:
             for name in positional:
                 if name not in kwargs and positional.index(name) >= len(args):
                     inner.vars[name] = Unknown(f"parameter {name!r} may come from *args/**kwargs")
-        if any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in ast.walk(fn)):
+        if id(fn) not in self._generators:
+            self._generators[id(fn)] = any(
+                isinstance(n, (ast.Yield, ast.YieldFrom)) for n in ast.walk(fn)
+            )
+        if self._generators[id(fn)]:
             return Unknown(f"generator function {fv.name}()", line=node.lineno)
         cctx = replace(
             ctx,

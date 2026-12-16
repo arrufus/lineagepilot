@@ -9,6 +9,7 @@ from lineagepilot_core.project import (
     DbtProject,
     read_project,
     relative_to,
+    relative_to_project,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "DbtProject",
     "read_project",
     "relative_to",
+    "relative_to_project",
 ]

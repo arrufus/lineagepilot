@@ -13,8 +13,12 @@
     { "type": "Location", "value": { "uri": "file:///w/models/orders.sql", "range": null } },
     { "type": "Unknown", "value": { "subject": "model.shop.orders", "reference": "column lineage", "reason": "no catalog.json; run dbt docs generate" } },
     { "type": "ImpactResult", "value": { "targets": ["model.shop.orders"], "truncated": false, "counts": { "model": 1 }, "nodes": [
-      { "id": "model.shop.customers", "kind": "model", "name": "customers", "depth": 1, "granularity": "model", "confidence": "declared", "columns": [], "reason": null, "location": null, "owner": null }
+      { "id": "model.shop.customers", "kind": "model", "name": "customers", "depth": 1, "granularity": "model", "confidence": "declared", "columns": [], "reason": null, "location": null, "owner": null, "tool": null, "subkind": null }
     ], "unknowns": [], "columnLineage": "done" } },
+    { "type": "ImpactResult", "value": { "targets": ["model.shop.orders"], "truncated": false, "counts": {}, "nodes": [], "unknowns": [], "columnLineage": "done", "pullRequestOnly": { "runs": 2, "mayRun": 1 } } },
+    { "type": "Pipeline", "value": { "id": "github_actions:checks.yml", "tool": "github_actions", "subkind": "workflow", "name": "Checks", "owner": null, "location": null, "tasks": [], "pullRequestOnly": true } },
+    { "type": "ReaderSummary", "value": { "tool": "databricks", "analysed": true, "reason": null, "paths": ["."], "files": 4, "pipelines": 2, "tasks": 5, "consumers": 0, "links": 3, "unknowns": 0, "opaqueTasks": 0, "unlinked": 0, "problems": [], "export": null,
+      "bundles": [{ "name": "shop", "target": "dev", "reason": null }, { "name": "till", "target": null, "reason": "none of its targets (dev, prod) is marked default: true" }] } },
     { "type": "ExportResult", "value": { "format": "json", "filename": "shop-lineage.json", "content": "{}", "nodes": 0, "edges": 0 } },
     { "type": "NodeParams", "value": { "id": "model.shop.orders#order_id" } },
     { "type": "ColumnInfo", "value": { "id": "model.shop.orders#id", "name": "id", "dataType": null, "description": null, "pii": false, "tests": 2 } },
@@ -32,14 +36,18 @@
       "summary": { "changedFiles": 1, "changedNodes": 1, "changedColumns": 1, "staleNodes": 0, "impacted": { "model": 1 }, "impactedByColumn": 1, "unknowns": 0 },
       "changedNodes": [{ "id": "model.shop.orders", "kind": "model", "name": "orders", "owner": null, "status": "modified",
         "files": [{ "path": "models/orders.sql", "status": "modified", "role": "definition" }],
-        "columns": { "state": "known", "baseline": "catalog", "added": [], "removed": ["x"], "typeChanged": [], "stale": false, "reason": null } }],
+        "columns": { "state": "known", "baseline": "catalog", "added": [], "removed": ["x"], "typeChanged": [], "stale": false, "reason": null },
+        "tool": null, "subkind": null, "pipeline": null }],
       "impacted": [{ "id": "model.shop.customers", "kind": "model", "name": "customers", "owner": "team", "file": "models/customers.sql", "depth": 1, "reach": "column", "confidence": "inferred", "origins": ["compiled_sql"], "columns": ["y"], "reason": null,
-        "via": [{ "source": "model.shop.orders#x", "target": "model.shop.customers#y", "confidence": "inferred", "origins": ["compiled_sql"] }], "viaMore": 0, "airflow": null },
-        { "id": "airflow:daily.marts", "kind": "airflow_task", "name": "marts", "owner": "platform", "file": "../dags/daily.py", "depth": 1, "reach": "model", "confidence": "heuristic", "origins": ["dag_static"], "columns": [], "reason": null,
+        "via": [{ "source": "model.shop.orders#x", "target": "model.shop.customers#y", "confidence": "inferred", "origins": ["compiled_sql"] }], "viaMore": 0,
+        "tool": null, "subkind": null, "pipeline": null, "exports": ["exposure.shop.weekly"],
+        "sameAs": [{ "id": "looker:shop/customers", "name": "customers", "kind": "consumer", "tool": "looker", "subkind": "view" }] },
+        { "id": "airflow:daily.marts", "kind": "task", "name": "marts", "owner": "platform", "file": "../dags/daily.py", "depth": 1, "reach": "model", "confidence": "heuristic", "origins": ["dag_static"], "columns": [], "reason": null,
           "via": [{ "source": "model.shop.orders", "target": "airflow:daily.marts", "confidence": "heuristic", "origins": ["dag_static"] }], "viaMore": 0,
-          "airflow": { "dag": "daily", "operator": "DbtTaskGroup", "how": ["dbt, through Cosmos"], "runs": ["orders"], "runsMore": 0, "tasks": ["marts.orders.run"], "tasksMore": 0, "after": [], "notes": ["environment variable assumed unset"] } }],
+          "tool": "airflow", "subkind": "task_group", "exports": [], "sameAs": [],
+          "pipeline": { "tool": "airflow", "pipeline": "daily", "operator": "DbtTaskGroup", "how": ["dbt, through Cosmos"], "runs": ["orders"], "runsMore": 0, "tasks": ["marts.orders.run"], "tasksMore": 0, "after": [], "notes": ["environment variable assumed unset"], "loads": [], "loadsMore": 0 } }],
       "owners": [{ "owner": "team", "nodes": ["model.shop.customers"] }, { "owner": null, "nodes": [] }],
-      "airflow": { "analysed": false, "reason": "not read", "dagFiles": 0, "dags": 0, "tasks": 0, "links": 0, "unknowns": 0, "opaqueTasks": 0, "folders": [], "problems": [] }, "unknowns": [], "otherFiles": [{ "path": "README.md", "status": "added" }], "outsideProject": 0, "notes": [], "markdown": "## Review",
+      "pipelines": [], "consumers": [], "upstream": [], "unknowns": [], "otherFiles": [{ "path": "README.md", "status": "added" }], "outsideWorkspace": 0, "notes": [], "markdown": "## Review",
       "locations": { "model.shop.customers": { "uri": "file:///w/models/customers.sql", "range": null } }
     } },
     { "type": "AirflowParams", "value": { "nodes": null } },
@@ -49,28 +57,31 @@
         { "id": "airflow:daily.marts", "kind": "airflow_task", "name": "marts", "operator": "DbtTaskGroup", "owner": null, "how": ["dbt run"], "nodes": ["model.shop.orders"], "derivedTasks": ["marts.orders.run"], "confidence": "heuristic", "origins": ["dag_static"], "notes": [], "location": null }
       ] }
     ], "unknowns": [{ "subject": "airflow:backfill", "reference": "loop or factory", "reason": "dags/b.py:3: created in a loop" }] } },
-    { "type": "AirflowStatus", "value": { "stage": "scanning", "generation": 2, "summary": { "analysed": false, "reason": "not read", "dagFiles": 0, "dags": 0, "tasks": 0, "links": 0, "unknowns": 0, "opaqueTasks": 0, "folders": [], "problems": [] } } },
     { "type": "PipelinesParams", "value": { "nodes": ["model.shop.orders"] } },
     { "type": "PipelinesParams", "value": { "nodes": null, "tools": ["airflow", "dagster"] } },
-    { "type": "ReaderStatus", "value": { "tool": "airflow", "stage": "done", "generation": 2, "message": null, "summary": { "tool": "airflow", "analysed": true, "reason": null, "paths": ["**/dags"], "files": 3, "pipelines": 2, "tasks": 5, "consumers": 0, "links": 4, "unknowns": 1, "opaqueTasks": 0, "unlinked": 0, "problems": [] } } },
-    { "type": "PipelinesResult", "value": { "readers": [{ "tool": "airflow", "stage": "failed", "generation": 1, "message": "reading them took longer than 120 s", "summary": { "tool": "airflow", "analysed": true, "reason": null, "paths": ["**/dags"], "files": 3, "pipelines": 2, "tasks": 5, "consumers": 0, "links": 4, "unknowns": 1, "opaqueTasks": 0, "unlinked": 0, "problems": [] } }], "pipelines": [
+    { "type": "ReaderStatus", "value": { "tool": "airflow", "stage": "done", "generation": 2, "message": null, "summary": { "tool": "airflow", "analysed": true, "reason": null, "paths": ["**/dags"], "files": 3, "pipelines": 2, "tasks": 5, "consumers": 0, "links": 4, "unknowns": 1, "opaqueTasks": 0, "unlinked": 0, "problems": [], "export": null } } },
+    { "type": "PipelinesResult", "value": { "readers": [{ "tool": "airflow", "stage": "failed", "generation": 1, "message": "reading them took longer than 120 s", "summary": { "tool": "airflow", "analysed": true, "reason": null, "paths": ["**/dags"], "files": 3, "pipelines": 2, "tasks": 5, "consumers": 0, "links": 4, "unknowns": 1, "opaqueTasks": 0, "unlinked": 0, "problems": [], "export": null } }], "pipelines": [
       { "id": "airflow:daily", "tool": "airflow", "subkind": "dag", "name": "daily", "owner": null, "location": null, "tasks": [
         { "id": "airflow:daily.marts", "kind": "task", "tool": "airflow", "subkind": "task_group", "name": "marts", "operator": "DbtTaskGroup", "owner": "platform", "how": ["dbt run"], "nodes": ["model.shop.orders"], "derivedTasks": ["marts.orders.run"], "confidence": "heuristic", "origins": ["dag_static"], "notes": [], "location": null }
       ] }
     ], "unknowns": [] } },
     { "type": "ConsumersParams", "value": { "nodes": ["model.shop.orders"] } },
-    { "type": "ConsumersResult", "value": { "readers": [{ "tool": "looker", "stage": "scanning", "generation": 1, "message": null, "summary": { "tool": "looker", "analysed": false, "reason": "the LookML files are still being read", "paths": ["."], "files": 0, "pipelines": 0, "tasks": 0, "consumers": 0, "links": 0, "unknowns": 0, "opaqueTasks": 0, "unlinked": 0, "problems": [] } }], "consumers": [
+    { "type": "ConsumersResult", "value": { "readers": [{ "tool": "looker", "stage": "scanning", "generation": 1, "message": null, "summary": { "tool": "looker", "analysed": false, "reason": "the LookML files are still being read", "paths": ["."], "files": 0, "pipelines": 0, "tasks": 0, "consumers": 0, "links": 0, "unknowns": 0, "opaqueTasks": 0, "unlinked": 0, "problems": [], "export": null } }], "consumers": [
       { "id": "tableau:finance/gl", "tool": "tableau", "subkind": null, "name": "finance/gl", "owner": "finance", "location": null, "reads": [
         { "node": "model.shop.orders", "columns": ["amount"], "confidence": "declared", "origins": ["annotation"] }
       ] }
     ] } },
-    { "type": "ImpactPipeline", "value": { "tool": "dagster", "pipeline": "nightly", "operator": null, "how": [], "runs": ["orders"], "runsMore": 0, "tasks": [], "tasksMore": 0, "after": [], "notes": [] } }
+    { "type": "ImpactPipeline", "value": { "tool": "dagster", "pipeline": "nightly", "operator": null, "how": [], "runs": ["orders"], "runsMore": 0, "tasks": [], "tasksMore": 0, "after": [], "notes": [], "loads": ["raw.orders"], "loadsMore": 0 } },
+    { "type": "ImpactPipeline", "value": { "tool": "github_actions", "pipeline": "dbt.yml", "operator": null, "how": ["dbt build"], "runs": ["orders"], "runsMore": 0, "tasks": [], "tasksMore": 0, "after": [], "notes": [], "loads": [], "loadsMore": 0, "cron": "0 6 * * *; 30 1 * * 1" } },
+    { "type": "GraphEdge", "value": { "kind": "orchestrates", "upstream": "databricks:nightly.load", "downstream": "model.shop.orders", "relation": null, "confidence": "observed", "origins": ["databricks_bundle", "openlineage"], "transformation": null } },
+    { "type": "ReaderStatus", "value": { "tool": "openlineage", "stage": "done", "generation": 1, "message": null, "summary": { "tool": "openlineage", "analysed": true, "reason": null, "paths": ["exports/lineage.json"], "files": 1, "pipelines": 2, "tasks": 3, "consumers": 0, "links": 3, "unknowns": 0, "opaqueTasks": 0, "unlinked": 0, "problems": [], "export": { "file": "exports/lineage.json", "date": "2026-11-30" } } } }
   ],
   "invalid": [
     { "type": "ConsumersParams", "value": { "nodes": [] }, "why": "at least one node" },
     { "type": "PipelinesParams", "value": { "tools": null }, "why": "nodes is required, even if null" },
     { "type": "ReaderStatus", "value": { "tool": "airflow", "stage": "later", "generation": 0, "message": null, "summary": {} }, "why": "not a stage" },
     { "type": "GraphEdge", "value": { "kind": "reads", "upstream": "a", "downstream": "b", "relation": null, "confidence": "declared", "origins": [], "transformation": null }, "why": "not an edge kind" },
+    { "type": "ReaderBundle", "value": { "name": "shop", "target": null }, "why": "a bundle read with no target says why, even if null" },
     { "type": "EmptyParams", "value": null, "why": "a request must carry a params object (S1 finding 4)" },
     { "type": "EmptyParams", "value": { "extra": 1 }, "why": "unknown key" },
     { "type": "GraphParams", "value": { "direction": "downstream", "depth": 1, "granularity": "model" }, "why": "root is required" },
@@ -93,6 +104,7 @@
     { "type": "Location", "value": { "uri": "file:///w/a.sql", "range": { "start": { "line": -1, "character": 0 }, "end": { "line": 0, "character": 0 } } }, "why": "a negative line" },
     { "type": "ImpactResult", "value": { "targets": [], "truncated": false, "counts": { "model": -1 }, "nodes": [], "unknowns": [], "columnLineage": "done" }, "why": "a negative count" },
     { "type": "ImpactResult", "value": { "targets": [], "truncated": false, "counts": {}, "nodes": [], "unknowns": [], "columnLineage": "later" }, "why": "not a column stage" },
+    { "type": "PullRequestOnly", "value": { "runs": 1 }, "why": "how many may run it is said too" },
     { "type": "NodeParams", "value": { "id": "" }, "why": "an empty node ID" },
     { "type": "ColumnInfo", "value": { "id": "m#c", "name": "c", "dataType": null, "description": null, "pii": "no", "tests": 0 }, "why": "pii is a boolean" },
     { "type": "ReviewParams", "value": { "changedFiles": [] }, "why": "baseline is required, even if empty" },
@@ -103,6 +115,9 @@
     { "type": "AirflowSummary", "value": {}, "why": "whether Airflow was analysed must be said" },
     { "type": "AirflowParams", "value": {}, "why": "nodes is required, even if null" },
     { "type": "AirflowParams", "value": { "nodes": "model.shop.orders" }, "why": "nodes is a list" },
-    { "type": "AirflowStatus", "value": { "stage": "later", "generation": 1, "summary": {} }, "why": "not a stage" }
+    { "type": "ImpactResult", "value": { "targets": ["model.shop.orders"], "truncated": false, "counts": {}, "nodes": [{ "id": "airflow:daily.marts", "kind": "airflow_task", "name": "marts", "depth": 1, "granularity": "model", "confidence": "heuristic", "columns": [], "reason": null, "location": null, "owner": null, "tool": "airflow", "subkind": null }], "unknowns": [], "columnLineage": "done" }, "why": "airflow_task is protocol 1's kind, which protocol 3 does not have" },
+    { "type": "ImpactedNode", "value": { "id": "model.shop.customers", "kind": "model", "name": "customers", "depth": 1, "granularity": "model", "confidence": "declared", "columns": [], "reason": null, "location": null, "owner": null }, "why": "tool and subkind are required, even if null" },
+    { "type": "ReaderExport", "value": { "file": "exports/lineage.json" }, "why": "an export says its date" },
+    { "type": "ImpactPipeline", "value": { "tool": "dagster", "pipeline": "nightly", "operator": null, "how": [], "runs": [], "runsMore": 0, "tasks": [], "tasksMore": 0, "after": [], "notes": [], "loads": [], "loadsMore": -1 }, "why": "a negative count of loads" }
   ]
 }

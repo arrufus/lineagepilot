@@ -11,6 +11,7 @@ from lineagepilot_core.analysis.pii import (
     is_masked,
     pii_exposure,
     pii_index,
+    pii_index_in_steps,
     severity_of,
     trace_pii,
 )
@@ -207,3 +208,24 @@ def test_pilot_seed_pii_reaches_the_mart_through_the_source(write_json, manifest
         "model.pilot_shop.stg_customers#customer_name",
         origin,
     ]
+
+
+def test_the_index_a_step_at_a_time(graph):
+    """LP-uf9: the language server builds the index a step at a time, between its requests. A
+    reader linking its nodes and columns between steps does not disturb it."""
+    expected = pii_index(graph)
+    steps = pii_index_in_steps(graph)
+    taken = 0
+    while True:
+        try:
+            next(steps)
+        except StopIteration as done:
+            index = done.value
+            break
+        taken += 1
+        if taken == 1:  # what a reader links, while the columns are being gone through
+            graph.add_node(Node("looker:view.v", NodeKind.CONSUMER, "v", tool="looker"))
+            graph.add_column(Column("looker:view.v#email", "looker:view.v", "email"))
+            graph.add_edge(EdgeKind.CONSUMES, "looker:view.v#email", "d#contact", DECLARED)
+    assert taken > 10
+    assert index == expected

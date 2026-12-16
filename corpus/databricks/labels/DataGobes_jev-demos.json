@@ -1,0 +1,105 @@
+{
+  "repo": "DataGobes/jev-demos",
+  "url": "https://github.com/DataGobes/jev-demos",
+  "sha": "645dccbd3985b717c95fa32d59803d3341a4927e",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-core==1.12.3 and dbt-databricks==1.12.5 (%pip in notebooks/jev_semantic_tests.py)"
+  },
+  "dbt_projects": [
+    "04-dbt-semantic-tests/jaffle_shop",
+    "05-dbt-databricks/jaffle_shop"
+  ],
+  "targets": {
+    "05-dbt-databricks/databricks.yml": {
+      "bundle_name": "jev-demo-5",
+      "include": [],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "the only target",
+      "variables_that_matter": {},
+      "notes": "One target, dev (default: true, mode: development): the CLI picks it. The bundle has no variables."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "04-dbt-semantic-tests/jaffle_shop",
+      "what": "a second dbt project (DuckDB) with no bundle; no unit runs or reads it"
+    },
+    {
+      "file": "05-dbt-databricks/scripts/deploy.py",
+      "what": "deploys the bundle and runs dbt from a laptop; not a bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:jev_semantic_tests.dbt_build",
+      "unit": "job_task",
+      "bundle": "05-dbt-databricks/databricks.yml",
+      "file": "05-dbt-databricks/databricks.yml",
+      "line": 31,
+      "job": "jev_semantic_tests",
+      "task_key": "dbt_build",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "./notebooks/jev_semantic_tests.py"
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt build --exclude tag:production tag:production_baseline --profiles-dir . --target notebook"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "./notebooks/jev_semantic_tests.py"
+      },
+      "project_path": "05-dbt-databricks/jaffle_shop",
+      "package": "jaffle_shop",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "stg_customers",
+          "stg_orders",
+          "stg_returns",
+          "stg_reviews",
+          "stg_tickets"
+        ],
+        "other_nodes": [
+          "seed.raw_customers",
+          "seed.raw_orders",
+          "seed.raw_returns",
+          "seed.raw_reviews",
+          "seed.raw_tickets"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: a notebook_task whose notebook (notebooks/jev_semantic_tests.py) runs dbt itself: with the widgets at the job parameters' defaults (action=build, selection=yardstick) it runs 'python -m jevdbx.dbt_cli build --exclude tag:production tag:production_baseline --profiles-dir . --target notebook' in jaffle_shop (jevdbx.dbt_cli wraps dbt's own CLI). That builds the five staging models and the five seeds and runs their tests; stg_product_reviews is disabled (+enabled: var('production', false)) and tagged production anyway. A run with selection=production builds '+tag:production tag:production_baseline' with production: true instead, and action=results runs no dbt; the label follows the defaults, which a careful person might instead call unknown."
+    }
+  ]
+}

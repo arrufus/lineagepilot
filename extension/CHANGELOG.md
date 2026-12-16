@@ -2,6 +2,60 @@
 
 The versions of LineagePilot, newest first. Each release's entry is its release notes.
 
+## 0.6.0
+
+What a dbt change reaches now includes the Databricks jobs and GitHub Actions workflows that run your models, and what fills a dbt source is upstream of it. Their files are read as text: nothing in them is run, and LineagePilot never connects to Databricks or GitHub.
+
+- **Databricks.** LineagePilot reads Databricks Asset Bundles (`databricks.yml`, with its includes) as the Databricks CLI 1.28.0 loads them:
+  - **The target** is the one the CLI picks when none is named, usually your development one. **Review Changes** says which it read. Variables and `${resources.…}` references are filled in where they are literal.
+  - **Jobs:** the dbt models each `dbt_task` runs, the dbt tables a SQL file or SQL notebook reads and writes, the order of the tasks, the job's schedule, and the pipelines and jobs it runs.
+  - **Spark Declarative Pipelines,** in SQL and in Python, with `pyspark.pipelines` or the older `dlt` module: the datasets a pipeline defines and the tables each one reads. A dataset that is a dbt source's table loads that source. So a change to the pipeline's code is reviewed through the source to the models below it.
+- **GitHub Actions.** LineagePilot reads the workflows in `.github/workflows`: which dbt models each job's steps run, the order of the jobs and the schedule. It follows local composite actions and reusable workflows one level. `env:` values set in the same file are filled in. A workflow that runs on pull requests only checks a change, so the review counts it and does not list it.
+- **Where they show.** In the **Pipelines** view, CodeLens, the lineage graph and **Review Changes**, where their rows are grouped by job and pipeline, and by workflow.
+- **What cannot be read is an unknown, at the line that caused it:**
+  - a Databricks task whose code comes from Git when it runs (`source: GIT`), a saved query or dashboard, a loop (`for_each_task`), a path in the Databricks workspace, and resources defined in Python;
+  - a pipeline's flows and change-data statements, and a table whose name is worked out when it runs;
+  - a `${{ … }}` expression or a matrix in what dbt selects, a script that a step runs dbt through, and an action or a workflow from another repository that runs dbt;
+  - a selection by `state:` or `test_type:`.
+
+  `.lineagepilot/lineage.yml` answers them, with `tool: databricks` and `tool: github_actions`.
+- **Python on Databricks is not analysed.** A task that runs a Python file, a wheel or a Python notebook is an unknown when it names dbt: in its key, in what it is given, or in the file. So is a Python notebook in a job that touches dbt in another way. Any other is counted. Declare such a task in `.lineagepilot/lineage.yml` to link it.
+- **Settings:** `lineagePilot.databricks.paths`, by default the whole workspace, and `lineagePilot.githubActions.paths`, by default the `.github/workflows` at its root.
+- **The command line:** `lineagepilot review` and `lineagepilot impact` read both. `--databricks-path` and `--github-actions-path` set the folders, and `--no-databricks` and `--no-github-actions` leave one out.
+- **The sample project** has a bundle, with a job that runs dbt and a pipeline that loads a source, and workflows on a schedule, on pull requests and started by hand. **Review Changes** lists what they run.
+- **What fills a dbt source is upstream of it.** A task in `.lineagepilot/lineage.yml` whose `produces:` names a dbt source, or a table a source reads, now loads that source, and so does an Airflow SQL task that writes into one. Until now such a task was taken to run the source, as if it came after it.
+  - **What changes for existing files:** such a task is no longer counted below the source in CodeLens, in impact or in the lineage graph. It is above the source instead: in hover, in the lineage graph, and under **Upstream** in **Review Changes** when the source changes.
+  - A `produces:` that names a model, a seed or a snapshot still means the task runs it. A table that dbt builds, such as a seed, and that a source reads counts as the source's. A name that the seed and the source share, such as `raw_orders` alone, is an unknown, as before.
+- **Review Changes has an Upstream section.** When a source changes, it lists the tasks that load it, by tool, each with its owner and how sure the link is. A task below the change that loads tables says which.
+- **A changed DAG file, Databricks job or pipeline, GitHub workflow, LookML view or Power BI table is reviewed.** **Review Changes** and `lineagepilot review` list what a reader read in a changed file, and what is below it. A DAG file lists its DAG and tasks, each with what it runs, the tasks it follows and what it loads. Until now such a file was only listed among the other changed files.
+  - **Anywhere in the workspace:** a DAG file at the root of the repository, beside a dbt project in a folder, is reviewed too, by its path from the project, such as `../dags/daily.py`. Until now every file outside the dbt project was only counted. A file outside the workspace still is.
+  - `lineagepilot review` reads the same workspace as its readers: `--workspace`, or by default the repository the project is in.
+- **The views show what a reader read in the open file.** With a DAG file open, the **Pipelines** view shows that file's DAGs and tasks, where it showed every pipeline. With a LookML view or a Power BI table open, the **Consumers** view lists what reads it, such as a report's pages, where it showed nothing.
+  - **Anywhere in the workspace:** a DAG file at the root of the repository, beside a dbt project in a folder, shows in the **Lineage**, **Pipelines** and **Consumers** views, and **Analyze Impact** starts from it. So do LookML and Power BI files there. Until now no view showed anything for a file outside every dbt project.
+- **More selectors are worked out.** `group:`, `access:` and `version:` in a dbt command are resolved, in Airflow and Dagster too.
+- **A large project answers while it is still being read.** The rules and the links to other tools now run a little at a time. With 5,000 models and every tool's files, the slowest CodeLens after "ready" went from about 2 seconds to under 0.1. A review of 100 changed models takes about a quarter of a second.
+- **Fixed:**
+  - **On Windows, a link in a repository to a shared folder on another machine could make LineagePilot connect to that machine,** with your Windows sign-in, when Git, the editor or the manifest named a path through it. Such a link is no longer followed.
+  - **Review Changes reviewed again and again** while it was open, because reading Git's status looked like a change. A review that a newer one overtook was never shown.
+  - **A folder of DAG files, LookML or other files that is created, renamed or deleted** is noticed. It could need a reload.
+  - **`lineagepilot review` and `lineagepilot impact`** no longer stop when one tool's files cannot be read or linked. That tool is "not analysed", with the reason, and each tool is read with limits on time and memory.
+  - **Airflow and Dagster** read at most 64 MB of files, as the other tools do. Files past that are named, where the whole read could fail.
+
+**What to expect from the two new readers.** Each was measured once, frozen, on public repositories it had never seen, labelled blind. Neither linked anything that should not be linked. Both miss a lot, and both samples are small:
+- **Databricks:** 42 of 76 links right in 12 repositories (43.4% missed). Of the 41 that should lead to dbt, it found 14. One repository holds 39 of the links; without it, 7 of 37 are right. Most misses are Python files and wheels, and jobs that take their code from Git. That reader said nothing at all for 13 of the 33 misses, all of them Python. This release fixes that: on the same repositories each is now an unknown, or counted.
+- **GitHub Actions:** 47 of 85 right in 10 repositories (37.6% missed). Of the 38 that should lead to dbt, it found 14. Steps that run `dbt` directly do well. Most misses are the `test_type:` selector and one third-party action. That reader said nothing at all for 2 of the 32, which are now counted.
+
+Each corpus's README says why the reader misses: [Databricks](https://github.com/arrufus/lineagepilot/blob/main/corpus/databricks/README.md) and [GitHub Actions](https://github.com/arrufus/lineagepilot/blob/main/corpus/github_actions/README.md).
+
+**If you read LineagePilot's output in a script:**
+- The review's `outsideProject` is now `outsideWorkspace`, and counts only files outside the workspace. A client that speaks protocol 2 still gets `outsideProject`.
+- A changed node has `tool`, `subkind` and `pipeline`, as an impacted row does. `pipeline` is what a changed task runs, follows and loads.
+- The new tools' nodes have `"tool"` set to `databricks` or `github_actions`. A Databricks job and a pipeline are of kind `pipeline`, with subkind `job` and `declarative_pipeline`; their tasks and datasets are of kind `task`. A workflow is a `pipeline` with subkind `workflow`, and its jobs are tasks.
+- `lineagepilot review --json` is what the language server answers in protocol 3, without `locations`. Its `airflow` fields are gone: use `pipelines`, and each row's `pipeline`. `upstream` is new.
+- The language server speaks protocols 2 and 3. A client that speaks only protocol 1 is told to update.
+
+**The first start after upgrading indexes each project again**, because the index cache's format changed.
+
 ## 0.5.1
 
 Fixes for what 0.5.0 shipped. There is nothing new to set up.

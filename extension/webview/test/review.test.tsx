@@ -7,7 +7,7 @@ import type {
   ChangedNode, ColumnDiff, ImpactPipeline, ReaderSummary, ReviewImpacted, ReviewResult,
 } from '../../src/protocol';
 import { ReviewHostMessage, ReviewWebviewMessage } from '../../src/reviewMessages';
-import ReviewApp, { problemLines, shortRef, unknownGroups } from '../src/review/ReviewApp';
+import ReviewApp, { BUNDLES_SHOWN, problemLines, shortRef, unknownGroups } from '../src/review/ReviewApp';
 import { ReviewTransport } from '../src/review/transport';
 
 class Host {
@@ -45,6 +45,9 @@ function changedNode(fields: Partial<ChangedNode> = {}): ChangedNode {
     status: 'modified',
     files: [{ path: 'models/marts/orders.sql', status: 'modified', role: 'definition' }],
     columns: diff({ removed: ['order_total'], added: ['total_usd'] }),
+    tool: null,
+    subkind: null,
+    pipeline: null,
     ...fields,
   };
 }
@@ -53,20 +56,22 @@ function changedNode(fields: Partial<ChangedNode> = {}): ChangedNode {
 function reader(fields: Partial<ReaderSummary> = {}): ReaderSummary {
   return {
     tool: 'airflow', analysed: true, reason: null, paths: ['**/dags'], files: 1, pipelines: 1, tasks: 1, consumers: 0, links: 1,
-    unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], ...fields,
+    unknowns: 0, opaqueTasks: 0, unlinked: 0, problems: [], export: null, ...fields,
   };
 }
 
 const NOT_ANALYSED = reader({ analysed: false, reason: 'the DAG files were not analysed', paths: [], files: 0, pipelines: 0, tasks: 0, links: 0 });
 
-/** How a task relates to the change, in protocol 2's words. */
+/** How a task relates to the change. */
 function detail(fields: Partial<ImpactPipeline> = {}): ImpactPipeline {
-  return { tool: 'airflow', pipeline: 'z', operator: 'BashOperator', how: ['dbt run'], runs: ['orders'], runsMore: 0, tasks: [], tasksMore: 0, after: [], notes: [], ...fields };
+  return {
+    tool: 'airflow', pipeline: 'z', operator: 'BashOperator', how: ['dbt run'], runs: ['orders'], runsMore: 0, tasks: [], tasksMore: 0,
+    after: [], notes: [], loads: [], loadsMore: 0, ...fields,
+  };
 }
 
 function task(fields: Partial<ReviewImpacted> = {}): ReviewImpacted {
   const pipeline = detail(fields.pipeline ?? {});
-  const { tool, pipeline: dag, ...rest } = pipeline;
   return impacted({
     id: 'airflow:z.t',
     kind: 'task',
@@ -80,10 +85,16 @@ function task(fields: Partial<ReviewImpacted> = {}): ReviewImpacted {
     columns: [],
     reason: null,
     via: [],
-    // Protocol 2 still sends protocol 1's Airflow detail, for one version
-    airflow: tool === 'airflow' ? { ...rest, dag: dag ?? '' } : null,
     ...fields,
     pipeline,
+  });
+}
+
+/** A task that loads a changed source: an upstream row (LP-b1i). */
+function loader(fields: Partial<ReviewImpacted> = {}): ReviewImpacted {
+  return task({
+    id: 'airflow:ingest.load_orders', name: 'load_orders', owner: 'platform', file: 'dags/ingest.py', confidence: 'declared',
+    origins: ['annotation'], pipeline: detail({ pipeline: 'ingest', how: [], runs: [], loads: ['raw_orders'] }), ...fields,
   });
 }
 
@@ -109,7 +120,11 @@ function impacted(fields: Partial<ReviewImpacted> = {}): ReviewImpacted {
     reason: null,
     via: [{ source: 'model.shop.orders#order_total', target: 'model.shop.customer_revenue#lifetime_value', confidence: 'inferred', origins: ['compiled_sql'] }],
     viaMore: 0,
-    airflow: null,
+    tool: null,
+    subkind: null,
+    pipeline: null,
+    exports: [],
+    sameAs: [],
     ...fields,
   };
 }
@@ -124,12 +139,12 @@ function review(fields: Partial<ReviewResult> = {}): ReviewResult {
     changedNodes: [changedNode()],
     impacted: [impacted()],
     owners: [{ owner: 'growth', nodes: ['model.shop.customer_revenue'] }],
-    airflow: { analysed: false, reason: 'the DAG files were not analysed', dagFiles: 0, dags: 0, tasks: 0, links: 0, unknowns: 0, opaqueTasks: 0, folders: [], problems: [] },
     pipelines: [NOT_ANALYSED],
     consumers: [],
+    upstream: [],
     unknowns: [],
     otherFiles: [],
-    outsideProject: 0,
+    outsideWorkspace: 0,
     notes: [],
     markdown: '## Review',
     locations: {
@@ -340,9 +355,165 @@ suite('review page', () => {
     assert.match(schedule.textContent ?? '', /Job b_job, 0 6 \* \* \*/);
   });
 
+  test("a cron shows whatever the row's subkind, as a workflow's job has its workflow's (L2, LP-1wo)", async () => {
+    const job = (name: string, extra: Partial<ImpactPipeline> = {}) => task({
+      id: `github_actions:dbt.yml.${name}`, tool: 'github_actions', subkind: 'job', name, origins: ['github_workflow'],
+      pipeline: detail({ tool: 'github_actions', pipeline: 'dbt.yml', operator: null, ...extra }),
+    });
+    await shown(review({
+      impacted: [job('build', { cron: '0 6 * * *; 30 1 * * 1' }), job('lint')],
+      pipelines: [reader({ tool: 'github_actions', paths: ['.github/workflows'] })],
+    }));
+    const table = screen.getByRole('table', { name: 'Impacted GitHub Actions jobs' });
+    const [build, lint] = within(table).getAllByRole('row').slice(1);
+    assert.match(build.textContent ?? '', /Cron 0 6 \* \* \*; 30 1 \* \* 1/);
+    assert.doesNotMatch(build.textContent ?? '', /Job/);
+    assert.doesNotMatch(lint.textContent ?? '', /Cron/);
+  });
+
+  test("Databricks' rows are by bundle and job, each dataset says what it is, and the target is named (task 10.9)", async () => {
+    const row = (pipeline: string, name: string, subkind: string) => task({
+      id: `databricks:${pipeline}.${name}`, tool: 'databricks', subkind, name, origins: ['databricks_bundle'],
+      pipeline: detail({ tool: 'databricks', pipeline, operator: null }),
+    });
+    const rows = [
+      row('shop/pipeline/landing', 'orders', 'streaming_table'), row('shop/job/nightly', 'report', 'sql_task'),
+      row('shop/job/nightly', 'build', 'dbt_task'),
+    ];
+    const why = 'none of its targets (dev, prod) is marked default: true';
+    const bundles = [{ name: 'shop', target: 'dev', reason: null }, { name: 'till', target: null, reason: why }];
+    await shown(review({ impacted: rows, pipelines: [reader({ tool: 'databricks', files: 4, bundles })] }));
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Databricks (2 tasks and 1 dataset in 1 job and 1 pipeline)' }));
+    const table = screen.getByRole('table', { name: 'Impacted Databricks tasks and datasets' });
+    const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent);
+    assert.deepEqual(headers.slice(0, 2), ['Job or pipeline', 'Task or dataset']);
+    const names = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('rowheader')[0].textContent);
+    assert.deepEqual(names, ['build', 'report', 'streaming table orders']);
+    assert.ok(screen.getByText('Bundle shop is read with its target dev, which the Databricks CLI picks when none is named.'));
+    assert.ok(screen.getByText(`Bundle till is read with no target: ${why}.`));
+    cleanup();
+    // The target is named with no rows too, and only the first bundles are
+    const many = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `b${i}`, target: 'dev', reason: null }));
+    await shown(review({ pipelines: [reader({ tool: 'databricks', files: 4, bundles: many(BUNDLES_SHOWN + 2) })] }));
+    assert.ok(screen.getByText(/No task in the 4 bundle files read runs a changed or downstream node/));
+    assert.equal(screen.getAllByText(/^Bundle b\d is read with its target dev/).length, BUNDLES_SHOWN);
+    assert.ok(screen.getByText('...and 2 more bundles.'));
+    cleanup();
+    await shown(review({ pipelines: [reader({ tool: 'databricks', bundles: many(BUNDLES_SHOWN + 1) })] }));
+    assert.ok(screen.getByText('...and 1 more bundle.'));
+  });
+
+  test('workflows that run on pull requests only are counted, without rows (D-p)', async () => {
+    const github = (pullRequestOnly?: ReaderSummary['pullRequestOnly']) => reader({ tool: 'github_actions', files: 3, pullRequestOnly });
+    await shown(review({ pipelines: [github({ runs: 2, mayRun: 1 })] }));
+    assert.ok(screen.getByText(/^2 workflows that run on pull requests only also run a changed or downstream node, and 1 more may:/));
+    // Something runs it, so it does not say that nothing does
+    assert.equal(screen.queryByText(/No job in the 3 workflow files/), null);
+    cleanup();
+    await shown(review({ pipelines: [github({ runs: 0, mayRun: 1 })] }));
+    assert.ok(screen.getByText(/^1 workflow that runs on pull requests only may run a changed or downstream node:/));
+    assert.ok(screen.getByText(/No job in the 3 workflow files read runs a changed or downstream node/));
+    cleanup();
+    await shown(review({ pipelines: [github()] }));
+    assert.equal(screen.queryByText(/on pull requests only/), null);
+  });
+
   test('DAG files that were read and touch nothing are said to', async () => {
     await shown(review({ pipelines: [reader({ files: 3 })] }));
     assert.ok(screen.getByText(/No task in the 3 DAG files read runs a changed or downstream node/));
+  });
+
+  test("a changed DAG file's tasks are changed nodes, each with what it runs, follows and loads (U3, LP-o59)", async () => {
+    const file = [{ path: '../dags/daily.py', status: 'modified' as const, role: 'definition' as const }];
+    const changed = (fields: Partial<ChangedNode>) => changedNode({
+      tool: 'airflow', owner: null, files: file, columns: diff({ state: 'not_compared', reason: "a change to Airflow's files is followed as a whole" }),
+      ...fields,
+    });
+    await shown(review({
+      changedNodes: [
+        changed({
+          id: 'airflow:daily.marts', kind: 'task', subkind: 'task_group', name: 'marts',
+          pipeline: detail({ pipeline: 'daily', how: ['dbt, through Cosmos'], runs: ['orders'], tasks: ['marts.orders.run'] }),
+        }),
+        changed({ id: 'airflow:daily.load', kind: 'task', subkind: 'task', name: 'load', pipeline: detail({ pipeline: 'daily', how: [], runs: [], after: ['marts'], loads: ['raw_orders'] }) }),
+        changed({ id: 'airflow:daily', kind: 'pipeline', subkind: 'dag', name: 'daily', pipeline: detail({ pipeline: 'daily', how: [], runs: [] }) }),
+        changedNode({ id: 'looker:view.orders', kind: 'consumer', tool: 'looker', subkind: 'view', name: 'orders', files: [] }),
+        changedNode({
+          id: 'dagster:loc/job/nightly', kind: 'pipeline', tool: 'dagster', subkind: 'job', name: 'nightly', files: [],
+          pipeline: detail({ tool: 'dagster', pipeline: 'loc', how: [], runs: [] }),
+        }),
+        changedNode({ id: 'metric.shop.revenue', kind: 'consumer', tool: 'dbt_semantic', subkind: 'metric', name: 'revenue', files: [] }),
+      ],
+      impacted: [],
+      pipelines: [reader({ files: 3 })],
+      consumers: [reader({ tool: 'looker', files: 2 })],
+    }));
+    const marts = screen.getByRole('article', { name: 'Airflow task group marts' });
+    assert.match(marts.textContent ?? '', /\.\.\/dags\/daily\.py/);
+    assert.match(marts.textContent ?? '', /DAG daily/);
+    assert.match(marts.textContent ?? '', /dbt, through Cosmos: orders/);
+    assert.match(marts.textContent ?? '', /Tasks Cosmos should render: marts\.orders\.run/);
+    const load = screen.getByRole('article', { name: 'Airflow task load' });
+    assert.match(load.textContent ?? '', /Runs after marts/);
+    assert.match(load.textContent ?? '', /Loads raw_orders/);
+    // A DAG is not said to be in itself, and has nothing else to say
+    const dag = screen.getByRole('article', { name: 'Airflow DAG daily' });
+    assert.equal(dag.querySelector('.lp-changed-task')?.textContent, '');
+    assert.ok(screen.getByRole('article', { name: 'Looker view orders' }));
+    // Dagster's rows are grouped by code location, and a job is in one too
+    const job = screen.getByRole('article', { name: 'Dagster job nightly' });
+    assert.equal(job.querySelector('.lp-changed-task')?.textContent, 'code location loc');
+    // The semantic layer's are dbt's own
+    assert.ok(screen.getByRole('article', { name: 'consumer revenue' }));
+    // Its part does not say that no task touches the change, when its own did
+    assert.ok(screen.getByText(/No other task in the 3 DAG files read runs a changed or downstream node/));
+    assert.ok(screen.getByText(/No other consumer in the 2 files read uses a changed or downstream node/));
+  });
+
+  test('what loads a changed source is upstream, by tool, with what it loads (LP-b1i)', async () => {
+    const source = changedNode({ id: 'source.shop.raw.orders', kind: 'source', name: 'orders', status: 'properties', columns: diff({ state: 'not_compared' }) });
+    const host = await shown(review({
+      changedNodes: [source],
+      impacted: [],
+      upstream: [loader(), loader({ id: 'airflow:ingest.load_more', name: 'load_more', pipeline: detail({ pipeline: 'ingest', how: [], runs: [], loads: ['a', 'b'], loadsMore: 4 }) })],
+      locations: { 'airflow:ingest.load_orders': { uri: 'file:///w/dags/ingest.py', range: null } },
+    }));
+    assert.ok(screen.getByText('1 changed node, 2 changed columns, 1 impacted, 1 of them traced by column, 2 upstream, 0 unknowns.'));
+    const section = screen.getByRole('region', { name: 'Upstream' });
+    assert.ok(within(section).getByRole('heading', { level: 3, name: 'Airflow (2 tasks in 1 DAG)' }));
+    const table = within(section).getByRole('table', { name: 'Airflow tasks that load a changed source' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    assert.deepEqual(rows.map((row) => row.querySelector('th')?.textContent), ['load_more', 'load_orders']);
+    assert.match(rows[0].textContent ?? '', /Loads a, b and 4 more/);
+    assert.match(rows[1].textContent ?? '', /Loads raw_orders/);
+    assert.match(rows[1].textContent ?? '', /declared/);
+    assert.match(rows[1].textContent ?? '', /platform/);
+    assert.doesNotMatch(rows[1].textContent ?? '', /Runs/);
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'load_orders' }));
+    assert.ok(host.posted.some((m) => m.type === 'openFile' && m.location.uri === 'file:///w/dags/ingest.py'));
+  });
+
+  test('a changed source that nothing read loads says so, and no changed source means no section', async () => {
+    const source = changedNode({ id: 'source.shop.raw.orders', kind: 'source', name: 'orders', status: 'properties', columns: diff({ state: 'not_compared' }) });
+    await shown(review({ changedNodes: [source], impacted: [] }));
+    const section = screen.getByRole('region', { name: 'Upstream' });
+    assert.ok(within(section).getByText('No task read loads a changed source.'));
+    cleanup();
+    await shown(review());
+    assert.equal(screen.queryByRole('heading', { level: 2, name: 'Upstream' }), null);
+  });
+
+  test('a downstream task says what it loads that the change reaches', async () => {
+    await shown(review({ impacted: [impacted(), task({ pipeline: detail({ loads: ['raw_orders'] }) })], pipelines: [reader()] }));
+    const table = screen.getByRole('table', { name: 'Impacted Airflow tasks' });
+    assert.match(within(table).getAllByRole('row')[1].textContent ?? '', /dbt run: orders.*Loads raw_orders/);
+  });
+
+  test('an upstream row\'s tool names its unknowns, as a downstream row\'s does', () => {
+    assert.deepEqual(unknownGroups(review({
+      upstream: [loader({ id: 'stitch:tap.orders', tool: 'stitch' })],
+      unknowns: [{ subject: 'stitch:tap.orders', reference: 'r', reason: 'x' }],
+    })).map(([name]) => name), ['stitch']);
   });
 
   test("a reference to a task or consumer reads without its tool", () => {
@@ -360,12 +531,14 @@ suite('review page', () => {
       ],
       pipelines: [reader(), reader({ tool: 'dagster', files: 2 })],
       consumers: [reader({ tool: 'looker', consumers: 1, pipelines: 0, tasks: 0 })],
+      upstream: [loader()],
       owners: [{ owner: 'growth', nodes: ['model.shop.customer_revenue'] }],
     }));
     const sections = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    assert.deepEqual(sections, ['Changed', 'Downstream impact', 'Pipelines', 'Consumers', 'Owners', 'Unknowns (0)']);
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Airflow (1 task in 1 DAG)' }));
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Dagster (1 asset in 1 code location)' }));
+    assert.deepEqual(sections, ['Changed', 'Downstream impact', 'Pipelines', 'Consumers', 'Upstream', 'Owners', 'Unknowns (0)']);
+    const pipelines = screen.getByRole('region', { name: 'Pipelines' });
+    assert.ok(within(pipelines).getByRole('heading', { level: 3, name: 'Airflow (1 task in 1 DAG)' }));
+    assert.ok(within(pipelines).getByRole('heading', { level: 3, name: 'Dagster (1 asset in 1 code location)' }));
     const dagster = screen.getByRole('table', { name: 'Impacted Dagster tasks' });
     assert.equal(within(dagster).getAllByRole('columnheader')[0].textContent, 'Code location');
     assert.equal(within(dagster).getAllByRole('row')[1].querySelector('td')?.textContent, 'nightly');
@@ -504,11 +677,11 @@ suite('review page', () => {
     assert.ok(screen.getByText('Nothing is known to be downstream of the changed nodes.'));
   });
 
-  test('other files are out of the way, and files outside the project are counted', async () => {
-    await shown(review({ otherFiles: [{ path: 'README.md', status: 'added' }], outsideProject: 2 }));
+  test('other files are out of the way, and files outside the workspace are counted', async () => {
+    await shown(review({ otherFiles: [{ path: '../README.md', status: 'added' }], outsideWorkspace: 2 }));
     assert.ok(screen.getByText('Other changed files (3)'));
-    assert.ok(screen.getByText('README.md'));
-    assert.ok(screen.getByText('2 files outside this dbt project'));
+    assert.ok(screen.getByText('../README.md'));
+    assert.ok(screen.getByText('2 files outside the workspace'));
   });
 
   test('notes are shown', async () => {

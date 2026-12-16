@@ -1,0 +1,276 @@
+{
+  "repo": "kamalendubiswas-db/dbt-dss-demo",
+  "url": "https://github.com/kamalendubiswas-db/dbt-dss-demo",
+  "sha": "aad2d17ba2eb78b86ca46406f14f88051a4335f4",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks>=1.0.0,<2.0.0 (the dbt tasks' pypi library); dbt-databricks==1.7.1 in the CI workflows",
+    "ci_cli": "databricks/setup-cli@main, unpinned"
+  },
+  "dbt_projects": [
+    "."
+  ],
+  "targets": {
+    "databricks.yml": {
+      "bundle_name": "dbt-dss-project",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": {
+            "dbt_catalog": "dev_dss_dbt_catalog"
+          },
+          "overrides_resources": null,
+          "presets": null
+        },
+        "qa": {
+          "default": null,
+          "mode": "development",
+          "variables": {
+            "dbt_catalog": "qa_dss_dbt_catalog"
+          },
+          "overrides_resources": null,
+          "presets": null
+        },
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": {
+            "dbt_catalog": "prod_dss_dbt_catalog"
+          },
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "dbt_catalog": {
+          "value": "dev_dss_dbt_catalog",
+          "from": "target"
+        },
+        "schema_prefix": {
+          "value": null,
+          "from": "default"
+        }
+      },
+      "notes": "dev is default: true, so the CLI picks it (the CI workflows choose qa or prod through DATABRICKS_BUNDLE_ENV). dbt_catalog is dev_dss_dbt_catalog under dev, qa_dss_dbt_catalog under qa, prod_dss_dbt_catalog under prod: it names catalogs only, and the setup notebook and the dbt task use the same value, so no link's answer changes by target. schema_prefix has an empty default, which the CLI treats as no default: it must be given at deploy time (--var or BUNDLE_VAR_schema_prefix). It changes only the silver and gold schema names, not a link's nodes."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": ".github/workflows/qa.yml",
+      "what": "runs dbt build --exclude tag:stream from GitHub Actions, then deploys the bundle; not a bundle unit"
+    },
+    {
+      "file": ".github/workflows/prd.yml",
+      "what": "deploys the bundle from GitHub Actions; not a bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:dbt_dss_setup_job.notebook_task",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "resources/setup_job.yml",
+      "line": 8,
+      "job": "dbt_dss_setup_job",
+      "task_key": "notebook_task",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../databricks_notebook/Databricks_Environment_Setup.py",
+        "base_parameters": {
+          "Catalog Name": "${var.dbt_catalog}",
+          "Schema Prefix": "${var.schema_prefix}"
+        }
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "notebook_path": "../databricks_notebook/Databricks_Environment_Setup.py",
+        "base_parameters": {
+          "Catalog Name": "dev_dss_dbt_catalog",
+          "Schema Prefix": "${var.schema_prefix}"
+        }
+      },
+      "project_path": ".",
+      "package": "dss_dbt_project",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "bronze_layer.raw_customers",
+          "bronze_layer.raw_lineitems",
+          "bronze_layer.raw_nations",
+          "bronze_layer.raw_orders",
+          "bronze_layer.raw_parts",
+          "bronze_layer.raw_suppliers"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "databricks_notebook/Databricks_Environment_Setup.py creates the catalog, schemas and volumes, copies CSVs into /Volumes/<catalog>/bronze/raw_data, then saveAsTable()s <catalog>.bronze.raw_customers, raw_orders, raw_parts, raw_suppliers, raw_lineitems and raw_nations, with <catalog> the 'Catalog Name' parameter = ${var.dbt_catalog} = dev_dss_dbt_catalog. The dbt task's catalog is the same variable, so these are the tables of the bronze_layer sources (schema bronze, no database: the target catalog). It writes no raw_part_suppliers."
+    },
+    {
+      "id": "job_task:dbt_dss_job.dbt_dss_job",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_dss_job.yml",
+      "line": 6,
+      "job": "dbt_dss_job",
+      "task_key": "dbt_dss_job",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "${workspace.file_path}/",
+        "commands": [
+          "dbt deps",
+          "dbt build --exclude tag:stream --target-path /Volumes/${var.dbt_catalog}/bronze/dbt_artefacts/runs/{{job.id}}/{{job.run_id}} --vars 'schema_prefix: ${var.schema_prefix}'"
+        ],
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.dbt_catalog}",
+        "source": "WORKSPACE"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt build --exclude tag:stream --target-path /Volumes/${var.dbt_catalog}/bronze/dbt_artefacts/runs/{{job.id}}/{{job.run_id}} --vars 'schema_prefix: ${var.schema_prefix}'"
+      ],
+      "commands_derived": null,
+      "project_directory": "${workspace.file_path}/",
+      "profiles_directory": null,
+      "source": "WORKSPACE",
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "${workspace.file_path}/",
+        "commands": [
+          "dbt deps",
+          "dbt build --exclude tag:stream --target-path /Volumes/dev_dss_dbt_catalog/bronze/dbt_artefacts/runs/{{job.id}}/{{job.run_id}} --vars 'schema_prefix: ${var.schema_prefix}'"
+        ],
+        "warehouse_id": "2e78d4a8647e3893",
+        "catalog": "dev_dss_dbt_catalog",
+        "source": "WORKSPACE"
+      },
+      "project_path": ".",
+      "package": "dss_dbt_project",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "dim_country",
+          "dim_customer",
+          "dim_date",
+          "dim_order",
+          "dim_part",
+          "dim_region",
+          "dim_supplier",
+          "fact_order",
+          "fact_order_line",
+          "mart_popular_parts",
+          "mart_top_customers",
+          "mart_top_suppliers"
+        ],
+        "other_nodes": [
+          "seed.raw_region_seed"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "project_directory ${workspace.file_path}/ with source WORKSPACE is the bundle root, where dbt_project.yml is. 'dbt build --exclude tag:stream' builds every model, seed and snapshot except those tagged stream (stream_order_line, stream_parts_aggregates, stream_returned_orders_counts, and mart_customer_supplier_distribution, tagged in its config()), and runs the selected nodes' tests. The two ephemeral models (ephemeral_customer_count, ephemeral_supplier_count) are selected but never built, so they are left out. The installed packages' models (dbt_artifacts, from packages.yml) are built too but are not in the repository and are not listed. --vars schema_prefix changes schema names only."
+    },
+    {
+      "id": "job_task:dbt_dss_job.dbt_retry",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_dss_job.yml",
+      "line": 19,
+      "job": "dbt_dss_job",
+      "task_key": "dbt_retry",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "${workspace.file_path}/",
+        "commands": [
+          "dbt deps",
+          "dbt retry --state /Volumes/${var.dbt_catalog}/bronze/dbt_artefacts/runs/{{job.id}}/{{job.run_id}}"
+        ],
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.dbt_catalog}",
+        "source": "WORKSPACE"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt retry --state /Volumes/${var.dbt_catalog}/bronze/dbt_artefacts/runs/{{job.id}}/{{job.run_id}}"
+      ],
+      "commands_derived": null,
+      "project_directory": "${workspace.file_path}/",
+      "profiles_directory": null,
+      "source": "WORKSPACE",
+      "depends_on": [
+        "dbt_dss_job"
+      ],
+      "run_if": "ALL_FAILED",
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "${workspace.file_path}/",
+        "commands": [
+          "dbt deps",
+          "dbt retry --state /Volumes/dev_dss_dbt_catalog/bronze/dbt_artefacts/runs/{{job.id}}/{{job.run_id}}"
+        ],
+        "warehouse_id": "2e78d4a8647e3893",
+        "catalog": "dev_dss_dbt_catalog",
+        "source": "WORKSPACE"
+      },
+      "project_path": ".",
+      "package": "dss_dbt_project",
+      "expect": "unknown",
+      "unknown_reason": "'dbt retry --state /Volumes/.../{{job.id}}/{{job.run_id}}' reruns whatever failed or was skipped in the previous task's run (run_if: ALL_FAILED), read from that run's run_results.json, which exists only at run time.",
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Unknown by design: retry's nodes are those that failed in the earlier dbt build, a subset of its nodes."
+    }
+  ]
+}

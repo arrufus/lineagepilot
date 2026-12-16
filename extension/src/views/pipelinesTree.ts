@@ -1,13 +1,14 @@
 // The Pipelines tree view (tasks 5.3 and 7.6, design_next_phase section 7.4): by tool, the
-// pipelines and tasks that run or load the open file's nodes, or all of them when the file has
-// none, and what could not be read. It was the Airflow view; Airflow is now one tool in it.
+// pipelines and tasks that run or load the open file's nodes, those a DAG or definitions file
+// defines (U3), or all of them when the file has none, and what could not be read. It was the
+// Airflow view; Airflow is now one tool in it.
 
 import * as vscode from 'vscode';
 
-import { pipelineWord, toolLabel, toolOfId, withoutTool } from '../kinds';
-import type { Pipeline, PipelinesResult, PipelineTask, ReaderStatus, Unknown } from '../protocol';
+import { DERIVED_TASKS, fileWord, notListed, pipelineWord, toolLabel, toolOfId, wholeWord, withoutTool } from '../kinds';
+import type { GraphNode, Pipeline, PipelinesResult, PipelineTask, ReaderStatus, Unknown } from '../protocol';
 import type { ProjectServer } from '../server';
-import { DBT_KINDS, escapeMarkdown, messageOf, ViewMessage } from './common';
+import { DBT_KINDS, escapeMarkdown, fileNodes, messageOf, PIPELINE_KINDS, type ServersFor, ViewMessage } from './common';
 
 export type PipelinesItem = ToolItem | PipelineItem | TaskItem | UnknownsItem | UnknownItem | ViewMessage<ToolItem>;
 
@@ -71,17 +72,35 @@ export function itemsOf(result: PipelinesResult, filtered: boolean): PipelinesIt
   return items;
 }
 
+/** The pipelines a file defines, or some of whose tasks it does: a DAG file's DAGs, with all their
+ * tasks, or a Dagster file's assets under their code location (U3). */
+export function definedIn(result: PipelinesResult, nodes: readonly GraphNode[]): PipelinesResult {
+  const ids = new Set(nodes.map((node) => node.id));
+  const pipelines = result.pipelines.flatMap((pipeline) => {
+    if (ids.has(pipeline.id)) {
+      return [pipeline];
+    }
+    const tasks = pipeline.tasks.filter((task) => ids.has(task.id));
+    return tasks.length > 0 ? [{ ...pipeline, tasks }] : [];
+  });
+  return { ...result, pipelines };
+}
+
 /** A tool's group: why it has nothing to show, when it has not, then its pipelines and unknowns. */
 export function childrenOf(item: ToolItem): PipelinesItem[] {
   const children: PipelinesItem[] = [];
   const summary = item.reader?.summary;
-  const files = `${pipelineWord(item.tool, 1)} files`;
+  const files = `${fileWord(item.tool)} files`;
   if (item.reader?.stage === 'failed') {
     children.push(new ViewMessage(`Reading the ${files} failed: ${item.reader.message ?? 'see the output'}`, item));
   } else if (summary && !summary.analysed) {
     children.push(new ViewMessage(`Not analysed: ${summary.reason ?? `the ${files} were not read`}`, item));
   } else if (item.pipelines.length === 0) {
     children.push(new ViewMessage(item.filtered ? `No task in the ${files} read runs this.` : `No task in the ${files} read runs dbt.`, item));
+    // What could not be read may, so the message does not stand alone (LP-4dz6)
+    if (summary && summary.opaqueTasks > 0) {
+      children.push(new ViewMessage(notListed(item.tool, summary.opaqueTasks), item));
+    }
   }
   children.push(...item.pipelines.map((pipeline) => new PipelineItem(pipeline, item)));
   if (item.unknowns.length > 0) {
@@ -97,26 +116,34 @@ export class PipelinesTree implements vscode.TreeDataProvider<PipelinesItem> {
   private generation = 0;
 
   constructor(
-    private readonly serverFor: (file: string) => ProjectServer | undefined,
+    private readonly serversFor: ServersFor,
     private readonly servers: () => ProjectServer[],
   ) {}
 
-  /** Show what touches a file's nodes, or everything if it has none. */
+  /** Show what touches a file's dbt nodes; in a file that has none, the pipelines and tasks it
+   * defines, of its tools alone (U3); or everything. */
   async showFile(uri: vscode.Uri | undefined): Promise<void> {
     const generation = ++this.generation;
-    const fileServer = uri?.scheme === 'file' ? this.serverFor(uri.fsPath) : undefined;
-    const server = fileServer ?? this.servers()[0];
-    if (!server) {
+    const fileServers = uri?.scheme === 'file' ? this.serversFor(uri.fsPath) : [];
+    const first = fileServers[0] ?? this.servers()[0];
+    if (!first) {
       this.setRoots([], generation);
       return;
     }
     try {
-      const nodes = uri && fileServer
-        ? (await server.request('lineage/nodesForFile', { uri: uri.toString() })).nodes
-          .filter((node) => DBT_KINDS.has(node.kind)).map((node) => node.id).slice(0, 200)
-        : [];
-      const result = await server.request('lineage/pipelines', { nodes: nodes.length > 0 ? nodes : null });
-      this.setRoots(itemsOf(result, nodes.length > 0), generation);
+      const found = uri && fileServers.length > 0 ? await fileNodes(fileServers, uri) : undefined;
+      const server = found?.server ?? first;
+      const nodes = found?.nodes ?? [];
+      const dbt = nodes.filter((node) => DBT_KINDS.has(node.kind)).map((node) => node.id).slice(0, 200);
+      const own = nodes.filter((node) => PIPELINE_KINDS.has(node.kind) && node.tool);
+      if (dbt.length === 0 && own.length > 0) {
+        const tools = [...new Set(own.map((node) => node.tool!))];
+        const result = await server.request('lineage/pipelines', { nodes: null, tools });
+        this.setRoots(itemsOf(definedIn(result, own), false), generation);
+        return;
+      }
+      const result = await server.request('lineage/pipelines', { nodes: dbt.length > 0 ? dbt : null });
+      this.setRoots(itemsOf(result, dbt.length > 0), generation);
     } catch (error) {
       this.setRoots([new ViewMessage(messageOf(error))], generation);
     }
@@ -221,7 +248,7 @@ function toolTreeItem(item: ToolItem): vscode.TreeItem {
     }
     tooltip.appendMarkdown(`, ${plural(summary.links, 'link')} to dbt, ${plural(summary.unknowns, 'unknown')}`);
     if (summary.opaqueTasks > 0) {
-      tooltip.appendMarkdown(`\n\n${plural(summary.opaqueTasks, 'task')} could not be read and do not mention dbt, so they are not listed.`);
+      tooltip.appendMarkdown(`\n\n${notListed(item.tool, summary.opaqueTasks)}`);
     }
     for (const problem of summary.problems.slice(0, 5)) {
       tooltip.appendMarkdown(`\n\n${escapeMarkdown(problem)}`);
@@ -235,7 +262,9 @@ function pipelineTreeItem(pipeline: Pipeline): vscode.TreeItem {
   const tree = new vscode.TreeItem(pipeline.name, vscode.TreeItemCollapsibleState.Expanded);
   tree.id = pipeline.id;
   tree.iconPath = new vscode.ThemeIcon('workflow');
-  tree.description = pipeline.owner ?? undefined;
+  // One that only checks a change has no rows in the review (D-p), so the view says which it is
+  tree.description = [pipeline.owner, pipeline.pullRequestOnly ? 'runs on pull requests only' : null]
+    .filter(Boolean).join(' · ') || undefined;
   if (pipeline.location) {
     tree.command = { command: 'lineagePilot.openNode', title: 'Open', arguments: [pipeline.location] };
   }
@@ -244,7 +273,7 @@ function pipelineTreeItem(pipeline: Pipeline): vscode.TreeItem {
 
 function taskTreeItem(task: PipelineTask): vscode.TreeItem {
   // A pipeline that is one link as a whole, such as a Cosmos DbtDag, is listed under itself
-  const name = task.kind === 'pipeline' ? `The whole ${pipelineWord(task.tool, 1)}` : task.name;
+  const name = task.kind === 'pipeline' ? `The whole ${wholeWord(task.tool, task.subkind)}` : task.name;
   const tree = new vscode.TreeItem(name, vscode.TreeItemCollapsibleState.None);
   tree.id = `task:${task.id}`;
   tree.iconPath = new vscode.ThemeIcon('clock');
@@ -261,7 +290,7 @@ function taskTreeItem(task: PipelineTask): vscode.TreeItem {
   if (task.derivedTasks.length > 0) {
     const shown = task.derivedTasks.slice(0, 10).map(escapeMarkdown).join(', ');
     const more = task.derivedTasks.length > 10 ? ` and ${task.derivedTasks.length - 10} more` : '';
-    tooltip.appendMarkdown(`\n\nTasks Cosmos should render: ${shown}${more}`);
+    tooltip.appendMarkdown(`\n\n${DERIVED_TASKS}: ${shown}${more}`);
   }
   for (const note of task.notes) {
     tooltip.appendMarkdown(`\n\n${escapeMarkdown(note)}`);

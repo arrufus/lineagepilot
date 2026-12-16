@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:lineagepilot:protocol",
   "title": "LineagePilot lineage/* protocol",
-  "description": "The custom requests and notifications between the LineagePilot extension and its language server (design section 9). This file is the single source: protocol/generate.py writes the zod schemas for the extension and the dataclass validators for the server from it. Each side validates what it receives. Every request carries a params object, even an empty one (spike S1, finding 4). Free text from the workspace is truncated by the server to fit the length limits here. The server speaks every version in x-protocol-versions, and answers each client in the version they negotiated: a protocol 1 client never receives anything this file marks as protocol 2. protocol/v1/ keeps the protocol 1 schema, which the server's tests hold its protocol 1 answers to.",
-  "x-protocol-version": 2,
-  "x-protocol-versions": [1, 2],
+  "description": "The custom requests and notifications between the LineagePilot extension and its language server (design section 9). This file is the single source: protocol/generate.py writes the zod schemas for the extension and the dataclass validators for the server from it. Each side validates what it receives. Every request carries a params object, even an empty one (spike S1, finding 4). Free text from the workspace is truncated by the server to fit the length limits here. This file is protocol 3, frozen in protocol/v3/ as 0.6.0 ships it: a change here to anything but a description is protocol 4. The server speaks every version in x-protocol-versions, and answers each client in the version it negotiated: an older version is kept, frozen, in protocol/v<n>/, and the server fits each answer to it, so a protocol 2 client never receives a key or a value protocol 2 did not have. protocol/v1/ keeps the protocol 1 schema, which no server speaks since protocol 3.",
+  "x-protocol-version": 3,
+  "x-protocol-versions": [2, 3],
   "x-requests": {
     "lineage/status": { "params": "EmptyParams", "result": "Status" },
     "lineage/refresh": { "params": "EmptyParams", "result": "Status" },
@@ -14,9 +14,9 @@
     "lineage/nodesForFile": { "params": "NodesForFileParams", "result": "NodesForFileResult" },
     "lineage/node": { "params": "NodeParams", "result": "NodeResult" },
     "lineage/reviewChanges": { "params": "ReviewParams", "result": "ReviewResult" },
-    "lineage/airflow": { "params": "AirflowParams", "result": "AirflowResult", "until": 2, "description": "Replaced by lineage/pipelines; kept for one protocol version. Its tasks' kinds are always airflow_dag and airflow_task." },
-    "lineage/pipelines": { "params": "PipelinesParams", "result": "PipelinesResult", "since": 2 },
-    "lineage/consumers": { "params": "ConsumersParams", "result": "ConsumersResult", "since": 2 }
+    "lineage/airflow": { "params": "AirflowParams", "result": "AirflowResult", "until": 2, "description": "Protocol 2 only: lineage/pipelines replaced it. Its tasks' kinds are airflow_dag and airflow_task." },
+    "lineage/pipelines": { "params": "PipelinesParams", "result": "PipelinesResult" },
+    "lineage/consumers": { "params": "ConsumersParams", "result": "ConsumersResult" }
   },
   "x-notifications": {
     "lineage/indexUpdated": "Status"
@@ -34,15 +34,20 @@
     "Count": { "type": "integer", "minimum": 0 },
 
     "NodeKind": {
-      "description": "pipeline, task and consumer are protocol 2, with a tool. In protocol 1 an Airflow DAG and task are airflow_dag and airflow_task, and no other pipeline, task or consumer is sent.",
-      "enum": ["model", "seed", "snapshot", "source", "exposure", "relation", "airflow_dag", "airflow_task", "pipeline", "task", "consumer", "column"]
+      "description": "A pipeline, task or consumer has a tool, and what the tool calls it.",
+      "enum": ["model", "seed", "snapshot", "source", "exposure", "relation", "pipeline", "task", "consumer", "column"]
     },
     "EdgeKind": {
-      "description": "loads, consumes and part_of are protocol 2: an edge of those kinds is never sent in protocol 1.",
       "enum": ["depends_on", "derives", "materialises", "orchestrates", "task_depends_on", "loads", "consumes", "part_of"]
     },
-    "Confidence": { "enum": ["declared", "inferred", "heuristic"] },
-    "Origin": { "enum": ["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs", "lookml", "lightdash", "powerbi_project"] },
+    "Confidence": {
+      "description": "declared: a definition states it. inferred: parsing derived it. heuristic: a pattern or a partial name matched. observed: a record of a run shows it, such as an OpenLineage run event (D-11); no rule treats it as declared.",
+      "enum": ["declared", "inferred", "heuristic", "observed"]
+    },
+    "Origin": {
+      "description": "Where a fact was read from: the dbt artifacts, an annotation, or one origin per reader (design_next_phase section 7.1). export is a file the user saved from a tool's service (section 6.8).",
+      "enum": ["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs", "lookml", "lightdash", "powerbi_project", "databricks_bundle", "github_workflow", "dlt_static", "meltano", "openlineage", "export"]
+    },
     "Direction": { "enum": ["upstream", "downstream", "both"] },
     "Side": { "enum": ["root", "upstream", "downstream"] },
     "Granularity": { "enum": ["model", "column"] },
@@ -118,13 +123,13 @@
         "columnLineage": { "anyOf": [{ "$ref": "#/$defs/LineageState" }, { "type": "null" }] },
         "columnLineageReason": { "anyOf": [{ "$ref": "#/$defs/Text" }, { "type": "null" }] },
         "pii": { "type": "boolean" },
-        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: the tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else. Never sent in protocol 1." },
-        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: what the tool calls it (dag, task, metric, view...). Never sent in protocol 1." }
+        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "The tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else." },
+        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "What the tool calls it (dag, task, metric, view...); null for anything else." }
       },
       "required": [
         "id", "kind", "name", "side", "depth", "parent", "location", "layer", "materialization",
         "owner", "description", "columnLineage", "columnLineageReason", "pii"
-      ],
+      , "tool", "subkind"],
       "additionalProperties": false
     },
     "GraphEdge": {
@@ -181,10 +186,10 @@
         "reason": { "anyOf": [{ "$ref": "#/$defs/Text" }, { "type": "null" }] },
         "location": { "anyOf": [{ "$ref": "#/$defs/Location" }, { "type": "null" }] },
         "owner": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
-        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: the tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else. Never sent in protocol 1." },
-        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: what the tool calls it (dag, task, metric, view...). Never sent in protocol 1." }
+        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "The tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else." },
+        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "What the tool calls it (dag, task, metric, view...); null for anything else." }
       },
-      "required": ["id", "kind", "name", "depth", "granularity", "confidence", "columns", "reason", "location", "owner"],
+      "required": ["id", "kind", "name", "depth", "granularity", "confidence", "columns", "reason", "location", "owner", "tool", "subkind"],
       "additionalProperties": false
     },
     "ImpactResult": {
@@ -198,12 +203,23 @@
         "columnLineage": {
           "$ref": "#/$defs/ColumnStage",
           "description": "While computing, models not yet analysed are impacted at model level."
-        }
+        },
+        "pullRequestOnly": { "$ref": "#/$defs/PullRequestOnly" }
       },
       "required": ["targets", "truncated", "counts", "nodes", "unknowns", "columnLineage"],
       "additionalProperties": false
     },
 
+    "PullRequestOnly": {
+      "description": "Pipelines that run on pull requests only, as a GitHub Actions workflow can: they check a change, so they are counted and not listed (design_next_phase section 7.1, D-p). Sent only when there are any.",
+      "type": "object",
+      "properties": {
+        "runs": { "$ref": "#/$defs/Count", "description": "How many run something changed or downstream." },
+        "mayRun": { "$ref": "#/$defs/Count", "description": "How many others may: what they run is not known." }
+      },
+      "required": ["runs", "mayRun"],
+      "additionalProperties": false
+    },
     "ExportParams": {
       "type": "object",
       "properties": {
@@ -355,9 +371,12 @@
         "owner": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
         "status": { "enum": ["added", "modified", "deleted", "renamed", "untracked", "properties"] },
         "files": { "type": "array", "items": { "$ref": "#/$defs/ReviewFile" } },
-        "columns": { "$ref": "#/$defs/ColumnDiff" }
+        "columns": { "$ref": "#/$defs/ColumnDiff" },
+        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "The tool of a changed pipeline, task or consumer, whose file a reader read (U3); null for dbt's own nodes." },
+        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "What the tool calls it (dag, task, view...); null for dbt's own nodes." },
+        "pipeline": { "anyOf": [{ "$ref": "#/$defs/ImpactPipeline" }, { "type": "null" }], "description": "For a changed pipeline or task, what it runs or reads, the tasks it follows and what it loads, from its own edges (LP-o59); null for anything else." }
       },
-      "required": ["id", "kind", "name", "owner", "status", "files", "columns"],
+      "required": ["id", "kind", "name", "owner", "status", "files", "columns", "tool", "subkind", "pipeline"],
       "additionalProperties": false
     },
     "ImpactEvidence": {
@@ -400,14 +419,16 @@
         "reason": { "anyOf": [{ "$ref": "#/$defs/Text" }, { "type": "null" }] },
         "via": { "type": "array", "items": { "$ref": "#/$defs/ImpactEvidence" }, "maxItems": 5 },
         "viaMore": { "$ref": "#/$defs/Count" },
-        "airflow": { "anyOf": [{ "$ref": "#/$defs/ImpactAirflow" }, { "type": "null" }], "description": "For an Airflow task or DAG: what it has to do with the change. Kept in protocol 2 for one version; pipeline replaces it." },
-        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: the tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else. Never sent in protocol 1." },
-        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Protocol 2: what the tool calls it (dag, task, metric, view...). Never sent in protocol 1." },
-        "pipeline": { "anyOf": [{ "$ref": "#/$defs/ImpactPipeline" }, { "type": "null" }], "description": "Protocol 2: for a pipeline or task of any tool, what it has to do with the change. Never sent in protocol 1." },
-        "exports": { "type": "array", "items": { "$ref": "#/$defs/Name" }, "maxItems": 20, "description": "Protocol 2: for a dbt saved query, the tables its exports write, as schema.table; empty for anything else. Never sent in protocol 1." },
-        "sameAs": { "type": "array", "items": { "$ref": "#/$defs/ReviewSameAs" }, "maxItems": 50, "description": "Protocol 2: the other self of a row, as a dbt exposure and the dashboard, chart or page it names that a BI reader found are one thing (task 9.8). On the reader's row, the exposures; on an exposure's row, when the change does not reach the reader's node, that node. Never sent in protocol 1." }
+        "tool": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "The tool of a pipeline, task or consumer (airflow, dbt_semantic...); null for anything else." },
+        "subkind": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "What the tool calls it (dag, task, metric, view...); null for anything else." },
+        "pipeline": { "anyOf": [{ "$ref": "#/$defs/ImpactPipeline" }, { "type": "null" }], "description": "For a pipeline or task of any tool, what it has to do with the change; null for anything else." },
+        "exports": { "type": "array", "items": { "$ref": "#/$defs/Name" }, "maxItems": 20, "description": "For a dbt saved query, the tables its exports write, as schema.table; empty for anything else." },
+        "sameAs": { "type": "array", "items": { "$ref": "#/$defs/ReviewSameAs" }, "maxItems": 50, "description": "The other self of a row, as a dbt exposure and the dashboard, chart or page it names that a BI reader found are one thing (task 9.8). On the reader's row, the exposures; on an exposure's row, when the change does not reach the reader's node, that node." }
       },
-      "required": ["id", "kind", "name", "owner", "file", "depth", "reach", "confidence", "origins", "columns", "reason", "via", "viaMore", "airflow"],
+      "required": [
+        "id", "kind", "name", "owner", "file", "depth", "reach", "confidence", "origins", "columns", "reason", "via",
+        "viaMore", "tool", "subkind", "pipeline", "exports", "sameAs"
+      ],
       "additionalProperties": false
     },
     "OwnerGroup": {
@@ -420,25 +441,8 @@
       "required": ["owner", "nodes"],
       "additionalProperties": false
     },
-    "ImpactAirflow": {
-      "description": "How a task or DAG relates to a change. A Cosmos DAG or group is one link in the file; tasks holds the task ids derived for the nodes it runs.",
-      "type": "object",
-      "properties": {
-        "dag": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
-        "operator": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
-        "how": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
-        "runs": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
-        "runsMore": { "$ref": "#/$defs/Count" },
-        "tasks": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
-        "tasksMore": { "$ref": "#/$defs/Count" },
-        "after": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
-        "notes": { "type": "array", "items": { "$ref": "#/$defs/Text" } }
-      },
-      "required": ["dag", "operator", "how", "runs", "runsMore", "tasks", "tasksMore", "after", "notes"],
-      "additionalProperties": false
-    },
     "ImpactPipeline": {
-      "description": "Protocol 2. How a pipeline or task relates to a change, for any tool: what it runs, how, the tasks derived for it, and the tasks it follows.",
+      "description": "How a pipeline or task relates to a change, for any tool: what it runs, how, the tasks derived for it, the tasks it follows, and what it loads.",
       "type": "object",
       "properties": {
         "tool": { "$ref": "#/$defs/Name" },
@@ -451,14 +455,30 @@
         "tasksMore": { "$ref": "#/$defs/Count" },
         "after": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
         "notes": { "type": "array", "items": { "$ref": "#/$defs/Text" } },
+        "loads": { "type": "array", "items": { "$ref": "#/$defs/Name" }, "description": "The tables or dbt sources it writes, by name, that the change reaches or that changed." },
+        "loadsMore": { "$ref": "#/$defs/Count" },
         "job": { "$ref": "#/$defs/Name", "description": "A Dagster schedule's job (task 8.9). Sent only for a schedule." },
-        "cron": { "$ref": "#/$defs/Name", "description": "A Dagster schedule's cron schedule (task 8.9). Sent only for a schedule." }
+        "cron": { "$ref": "#/$defs/Name", "description": "When the row runs, whatever its subkind (L2): its own cron, as a Dagster schedule's (task 8.9), or else its pipeline's, as a GitHub Actions workflow's or a Databricks job's. Several are joined by '; '. Sent only when one is known." }
       },
-      "required": ["tool", "pipeline", "operator", "how", "runs", "runsMore", "tasks", "tasksMore", "after", "notes"],
+      "required": [
+        "tool", "pipeline", "operator", "how", "runs", "runsMore", "tasks", "tasksMore", "after", "notes", "loads",
+        "loadsMore"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderBundle": {
+      "description": "A Databricks bundle, and which of its targets it was read with: the one the Databricks CLI picks when none is named (design_next_phase section 7.1, D-o).",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/Name" },
+        "target": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }], "description": "Null when the CLI would pick none." },
+        "reason": { "anyOf": [{ "$ref": "#/$defs/Text" }, { "type": "null" }], "description": "Why no target was read; null when one was." }
+      },
+      "required": ["name", "target", "reason"],
       "additionalProperties": false
     },
     "ReaderSummary": {
-      "description": "Protocol 2. What one reader looked at and found. analysed is false when nothing was read, and reason says why, so nobody reads that as nothing being affected.",
+      "description": "What one reader looked at and found. analysed is false when nothing was read, and reason says why, so nobody reads that as nothing being affected.",
       "type": "object",
       "properties": {
         "tool": { "$ref": "#/$defs/Name" },
@@ -473,13 +493,29 @@
         "unknowns": { "$ref": "#/$defs/Count" },
         "opaqueTasks": { "$ref": "#/$defs/Count", "description": "Tasks whose commands cannot be read and do not mention dbt: counted, not listed." },
         "unlinked": { "$ref": "#/$defs/Count", "description": "Consumers whose tables are none of this dbt project's, such as Looker views of other tables: counted, not listed." },
-        "problems": { "type": "array", "items": { "$ref": "#/$defs/Text" } }
+        "problems": { "type": "array", "items": { "$ref": "#/$defs/Text" } },
+        "export": { "anyOf": [{ "$ref": "#/$defs/ReaderExport" }, { "type": "null" }], "description": "The export it read, for a reader that reads one; null otherwise." },
+        "pullRequestOnly": { "$ref": "#/$defs/PullRequestOnly", "description": "In a review: its pipelines that run on pull requests only." },
+        "bundles": { "type": "array", "items": { "$ref": "#/$defs/ReaderBundle" }, "maxItems": 50, "description": "Databricks bundles with a job or pipeline, by name, the first 50. In a review, those its rows are in, or with no such row all of them. Sent only when there are any." }
       },
-      "required": ["tool", "analysed", "reason", "paths", "files", "pipelines", "tasks", "consumers", "links", "unknowns", "opaqueTasks", "unlinked", "problems"],
+      "required": [
+        "tool", "analysed", "reason", "paths", "files", "pipelines", "tasks", "consumers", "links", "unknowns", "opaqueTasks",
+        "unlinked", "problems", "export"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderExport": {
+      "description": "An export the reader read in place of the tool's files (design_next_phase section 6.8).",
+      "type": "object",
+      "properties": {
+        "file": { "$ref": "#/$defs/Name", "description": "The file's name, never its path." },
+        "date": { "$ref": "#/$defs/Text", "description": "When the export was made, in ISO 8601, so a stale export is visible." }
+      },
+      "required": ["file", "date"],
       "additionalProperties": false
     },
     "ReaderStatus": {
-      "description": "Protocol 2. One reader: whether it is reading now, and what its last read found.",
+      "description": "One reader: whether it is reading now, and what its last read found.",
       "type": "object",
       "properties": {
         "tool": { "$ref": "#/$defs/Name" },
@@ -492,12 +528,11 @@
       "additionalProperties": false
     },
     "PipelinesParams": {
-      "description": "Protocol 2.",
       "type": "object",
       "properties": {
         "nodes": {
           "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/Id" }, "maxItems": 200 }, { "type": "null" }],
-          "description": "Only the tasks that run or read these nodes; null for every pipeline and task."
+          "description": "Only the tasks that run, read or load these nodes; null for every pipeline and task. A task that loads a physical table loads each source that reads it."
         },
         "tools": {
           "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/Name" }, "maxItems": 50 }, { "type": "null" }],
@@ -508,7 +543,7 @@
       "additionalProperties": false
     },
     "PipelineTask": {
-      "description": "Protocol 2. A task, or a pipeline that is one link as a whole (a Cosmos DbtDag).",
+      "description": "A task, or a pipeline that is one link as a whole (a Cosmos DbtDag).",
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
@@ -519,7 +554,11 @@
         "operator": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
         "owner": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
         "how": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
-        "nodes": { "type": "array", "items": { "$ref": "#/$defs/Id" } },
+        "nodes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Id" },
+          "description": "What it runs, reads or loads, of the nodes asked for: for a load into a physical table, each source that reads the table, or the table if no source does."
+        },
         "derivedTasks": { "type": "array", "items": { "$ref": "#/$defs/Name" } },
         "confidence": { "anyOf": [{ "$ref": "#/$defs/Confidence" }, { "type": "null" }] },
         "origins": { "type": "array", "items": { "$ref": "#/$defs/Origin" }, "maxItems": 5 },
@@ -530,7 +569,6 @@
       "additionalProperties": false
     },
     "Pipeline": {
-      "description": "Protocol 2.",
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
@@ -539,13 +577,14 @@
         "name": { "$ref": "#/$defs/Name" },
         "owner": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
         "location": { "anyOf": [{ "$ref": "#/$defs/Location" }, { "type": "null" }] },
-        "tasks": { "type": "array", "items": { "$ref": "#/$defs/PipelineTask" } }
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/PipelineTask" } },
+        "pullRequestOnly": { "type": "boolean", "description": "It runs on pull requests only. Sent only when it does." }
       },
       "required": ["id", "tool", "subkind", "name", "owner", "location", "tasks"],
       "additionalProperties": false
     },
     "PipelinesResult": {
-      "description": "Protocol 2. The pipelines and tasks touching some nodes, or all of them, for each reader that reads pipelines (the Pipelines view).",
+      "description": "The pipelines and tasks touching some nodes, or all of them, for each reader that reads pipelines (the Pipelines view).",
       "type": "object",
       "properties": {
         "readers": { "type": "array", "items": { "$ref": "#/$defs/ReaderStatus" } },
@@ -556,7 +595,6 @@
       "additionalProperties": false
     },
     "ConsumersParams": {
-      "description": "Protocol 2.",
       "type": "object",
       "properties": {
         "nodes": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "minItems": 1, "maxItems": 200 }
@@ -565,7 +603,7 @@
       "additionalProperties": false
     },
     "ConsumerRead": {
-      "description": "Protocol 2. How a consumer reads one node: the whole node, or the columns listed.",
+      "description": "How a consumer reads one node: the whole node, or the columns listed.",
       "type": "object",
       "properties": {
         "node": { "$ref": "#/$defs/Id" },
@@ -577,7 +615,7 @@
       "additionalProperties": false
     },
     "Consumer": {
-      "description": "Protocol 2. Something that reads dbt's models from outside dbt: a metric, a dashboard, a report.",
+      "description": "Something that reads dbt's models from outside dbt: a metric, a dashboard, a report.",
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
@@ -592,7 +630,7 @@
       "additionalProperties": false
     },
     "ConsumersResult": {
-      "description": "Protocol 2. What reads some nodes, directly, and how (the Consumers view), with each reader of consumers, so that one still reading or failed is not taken to mean that nothing reads them.",
+      "description": "What reads some nodes, directly, and how (the Consumers view), with each reader of consumers, so that one still reading or failed is not taken to mean that nothing reads them.",
       "type": "object",
       "properties": {
         "readers": { "type": "array", "items": { "$ref": "#/$defs/ReaderStatus" } },
@@ -635,7 +673,7 @@
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
-        "kind": { "$ref": "#/$defs/NodeKind" },
+        "kind": { "enum": ["airflow_dag", "airflow_task"], "description": "Protocol 2's lineage/airflow wrote an Airflow DAG and task with these kinds." },
         "name": { "$ref": "#/$defs/Name" },
         "operator": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
         "owner": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
@@ -672,16 +710,6 @@
         "unknowns": { "type": "array", "items": { "$ref": "#/$defs/Unknown" } }
       },
       "required": ["stage", "summary", "dags", "unknowns"],
-      "additionalProperties": false
-    },
-    "AirflowStatus": {
-      "type": "object",
-      "properties": {
-        "stage": { "$ref": "#/$defs/AirflowStage" },
-        "generation": { "$ref": "#/$defs/Count", "description": "One per scan started." },
-        "summary": { "$ref": "#/$defs/AirflowSummary" }
-      },
-      "required": ["stage", "generation", "summary"],
       "additionalProperties": false
     },
     "OtherFile": {
@@ -750,12 +778,12 @@
         "changedNodes": { "type": "array", "items": { "$ref": "#/$defs/ChangedNode" } },
         "impacted": { "type": "array", "items": { "$ref": "#/$defs/ReviewImpacted" } },
         "owners": { "type": "array", "items": { "$ref": "#/$defs/OwnerGroup" } },
-        "airflow": { "$ref": "#/$defs/AirflowSummary", "description": "Kept in protocol 2 for one version; pipelines replaces it." },
-        "pipelines": { "type": "array", "items": { "$ref": "#/$defs/ReaderSummary" }, "description": "Protocol 2: what each reader of pipelines read, for the review's Pipelines section. Never sent in protocol 1." },
-        "consumers": { "type": "array", "items": { "$ref": "#/$defs/ReaderSummary" }, "description": "Protocol 2: what each reader of consumers read, for the review's Consumers section. Never sent in protocol 1." },
+        "pipelines": { "type": "array", "items": { "$ref": "#/$defs/ReaderSummary" }, "description": "What each reader of pipelines read, for the review's Pipelines section." },
+        "consumers": { "type": "array", "items": { "$ref": "#/$defs/ReaderSummary" }, "description": "What each reader of consumers read, for the review's Consumers section." },
+        "upstream": { "type": "array", "items": { "$ref": "#/$defs/ReviewImpacted" }, "description": "What loads a changed source or table, for the review's Upstream section (design_next_phase section 7.5, item 5): each row a pipeline or task, whose pipeline.loads names what it loads." },
         "unknowns": { "type": "array", "items": { "$ref": "#/$defs/Unknown" } },
         "otherFiles": { "type": "array", "items": { "$ref": "#/$defs/OtherFile" } },
-        "outsideProject": { "$ref": "#/$defs/Count" },
+        "outsideWorkspace": { "$ref": "#/$defs/Count", "description": "How many changed files are outside the workspace, which no reader reads: they are only counted. A file beside the dbt project, in the workspace, is reviewed, by its path relative to the project (U3)." },
         "notes": { "type": "array", "items": { "$ref": "#/$defs/Text" } },
         "markdown": { "$ref": "#/$defs/Text" },
         "locations": {
@@ -766,7 +794,7 @@
       },
       "required": [
         "project", "base", "artifacts", "columnLineage", "summary", "changedNodes", "impacted", "owners",
-        "airflow", "unknowns", "otherFiles", "outsideProject", "notes", "markdown", "locations"
+        "pipelines", "consumers", "upstream", "unknowns", "otherFiles", "outsideWorkspace", "notes", "markdown", "locations"
       ],
       "additionalProperties": false
     },
@@ -908,13 +936,12 @@
         "fromCache": { "type": "boolean" },
         "indexedAt": { "anyOf": [{ "$ref": "#/$defs/Name" }, { "type": "null" }] },
         "rules": { "$ref": "#/$defs/RulesStatus" },
-        "airflow": { "$ref": "#/$defs/AirflowStatus", "description": "Kept in protocol 2 for one version; readers replaces it." },
-        "readers": { "type": "array", "items": { "$ref": "#/$defs/ReaderStatus" }, "description": "Protocol 2: every reader, what it found, read and linked, its unknowns, and any failure. Never sent in protocol 1." }
+        "readers": { "type": "array", "items": { "$ref": "#/$defs/ReaderStatus" }, "description": "Every reader, what it found, read and linked, its unknowns, and any failure." }
       },
       "required": [
         "protocolVersion", "server", "project", "trusted", "state", "indexing", "generation",
         "columnLineage", "message", "errors", "errorCount", "artifacts", "counts", "columnStates",
-        "stale", "fromCache", "indexedAt", "rules", "airflow"
+        "stale", "fromCache", "indexedAt", "rules", "readers"
       ],
       "additionalProperties": false
     }

@@ -1,0 +1,188 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 16 December 2026 from each repository's own files, before the reader was run on it. Where a profile and a job differ, the profile's target is used, as dbt parse would use it. Where no profile is committed, the catalog and schema are those the dbt_task gives in the bundle's default target. A value that depends on who deploys (the user's short name) has the stand-in 'user'.",
+ "AnselmoBorges/pocdabdbt": {
+  "dabdbt": {
+   "adapter": "databricks",
+   "database": "rescue_dev",
+   "schema": "rescue",
+   "schema_rule": "default",
+   "source": "dbt_profiles/profiles.yml's default target, dev, which the job's commands name with --profiles-dir. No generate_schema_name macro.",
+   "jinja": {
+    "{{ var('source_olist_database', 'sqlolist' ~ (target.name | default('dev'))) }}": "sqlolistdev"
+   }
+  }
+ },
+ "DataGobes/jev-demos": {
+  "04-dbt-semantic-tests/jaffle_shop": {
+   "adapter": "duckdb",
+   "database": "jaffle_shop",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "profiles.yml: DuckDB in the file jaffle_shop.duckdb, which names the database; dbt-duckdb's default schema."
+  },
+  "05-dbt-databricks/jaffle_shop": {
+   "adapter": "databricks",
+   "database": "jev_demo",
+   "schema": "jaffle_shop",
+   "schema_rule": "default",
+   "jinja": {
+    "{{ var('production', false) }}": false
+   },
+   "source": "profiles.yml. The var production is not set in dbt_project.yml, so it takes the default written in the expression."
+  }
+ },
+ "GonzalezSanchez/iot-monitoring-platform": {
+  "backend/project2b-behavior-analyzer/dbt": {
+   "adapter": "postgres",
+   "database": "p2b_dev",
+   "schema": "public",
+   "schema_rule": "default",
+   "source": "profiles.yml, with the default its env_var() gives for the database."
+  },
+  "backend/project2c-lakehouse-dbt/dbt": {
+   "adapter": "databricks",
+   "database": "p2c_dev",
+   "schema": "gold",
+   "schema_rule": "custom",
+   "source": "profiles.yml's default target, dev, which is also what the bundle's dbt_task gives. macros/ has a generate_schema_name that uses a custom schema as it is."
+  }
+ },
+ "ShamenParis/databricks-dabs-playbook": {
+  "learning/11-run-dbt-on-databricks/src/dbt_project": {
+   "adapter": "databricks",
+   "database": "main",
+   "schema": "demo",
+   "schema_rule": "default",
+   "source": "No profile is committed: resources/jobs/dbt_job.yml's dbt_task."
+  }
+ },
+ "SteveRobbinson/next-station": {
+  "dbt_next_station": {
+   "adapter": "databricks",
+   "database": "main",
+   "schema": "bronze",
+   "schema_rule": "default",
+   "source": "No profile is committed: databricks.yml's first dbt_task. Its four dbt_tasks share the catalog, and two of them write to the schema silver; one manifest has one target schema, so the first task's is used. dbt_project.yml's seeds: key is not the project's name, so dbt applies none of it."
+  }
+ },
+ "anirvandecodes/job-ready-dbt-databricks-data-engineering-project": {
+  ".": {
+   "adapter": "databricks",
+   "database": "workspace",
+   "schema": "silver",
+   "schema_rule": "custom",
+   "source": "profiles.yml.example's default target, dev; databricks.yml gives the same catalog. macros/ has a generate_schema_name that uses a custom schema as it is."
+  }
+ },
+ "datarootsio/databricks-training-trainees": {
+  "day-03/examples/dbt_olist": {
+   "adapter": "databricks",
+   "database": "training_user",
+   "schema": "staging",
+   "schema_rule": "custom",
+   "source": "profiles.yml: the catalog is training_ and the env var DBT_USER, with the stand-in 'user'. macros/ has a generate_schema_name that uses a custom schema as it is."
+  },
+  "day-03/exercises/dbt_olist": {
+   "adapter": "databricks",
+   "database": "training_user",
+   "schema": "staging",
+   "schema_rule": "custom",
+   "source": "profiles.yml: the catalog is training_ and the env var DBT_USER, with the stand-in 'user'. macros/ has a generate_schema_name that uses a custom schema as it is."
+  },
+  "day-03/solutions/dbt_olist": {
+   "adapter": "databricks",
+   "database": "training_user",
+   "schema": "staging",
+   "schema_rule": "custom",
+   "source": "profiles.yml: the catalog is training_ and the env var DBT_USER, with the stand-in 'user'. macros/ has a generate_schema_name that uses a custom schema as it is."
+  },
+  "day-04/dbt_olist_bundle": {
+   "adapter": "databricks",
+   "database": "training_user",
+   "schema": "staging",
+   "schema_rule": "custom",
+   "source": "profiles.yml takes the catalog from DBT_CATALOG, which the job sets from databricks.yml's catalog variable: in the default target, local, training_ and the user's short name, with the stand-in 'user'. macros/ has a generate_schema_name that uses a custom schema as it is."
+  }
+ },
+ "getcommunityone/open-navigator": {
+  ".": {
+   "adapter": "postgres",
+   "database": "open_navigator",
+   "schema": "public",
+   "schema_rule": "custom",
+   "source": "dbt_project/profiles.yml.example and .env.example. dbt_project/macros has a generate_schema_name that uses a custom schema as it is."
+  },
+  "dbt_project": {
+   "adapter": "postgres",
+   "database": "open_navigator",
+   "schema": "public",
+   "schema_rule": "custom",
+   "source": "profiles.yml.example and the repository's .env.example. macros/ has a generate_schema_name that uses a custom schema as it is."
+  },
+  "apps/agent-analysis-sync/dbt": {
+   "adapter": "databricks",
+   "database": "dbw_opennav_prod_eastus_001",
+   "schema": "open_navigator_analysis",
+   "schema_rule": "default",
+   "source": "No profile is committed: the bundle's dbt_task in resources/analysis.job.yml, with the defaults of databricks.yml's variables."
+  }
+ },
+ "kamalendubiswas-db/dbt-dss-demo": {
+  ".": {
+   "adapter": "databricks",
+   "database": "dev_dss_dbt_catalog",
+   "schema": "bronze",
+   "schema_rule": "custom",
+   "source": "profiles.yml gives the schema and takes the catalog from DBT_CATALOG: databricks.yml's dbt_catalog in the default target, dev. Its generate_schema_name puts the var schema_prefix before a custom schema, and the prefix is empty by default."
+  }
+ },
+ "kiranskmr/workflows_automation": {
+  ".": {
+   "adapter": "databricks",
+   "database": "dev",
+   "schema": "dbt",
+   "schema_rule": "default",
+   "source": "profiles.yml takes both from the environment: databricks.yml's dbt_catalog and dbt_schema in the default target, dev. No generate_schema_name macro."
+  }
+ },
+ "randypitcherii/shareables": {
+  "databricks/demos/dbt": {
+   "adapter": "databricks",
+   "database": "rpw_dev",
+   "schema": "dbt_user",
+   "schema_rule": "custom",
+   "source": "What its jobs pass: databricks.yml's production_catalog and production_schema in the default target, dev, with the stand-in 'user'. scripts/databricks_dbt_runner.py sets DBT_DEPLOYMENT_ENVIRONMENT to production for every mode but CI, and there generate_schema_name uses a custom schema as it is. The env vars the jobs do not set take the defaults written in the expressions.",
+   "jinja": {
+    "{{ var('deployment_environment', env_var('DBT_DEPLOYMENT_ENVIRONMENT', 'development')) != 'production' }}": false,
+    "{{ var('deployment_environment', env_var('DBT_DEPLOYMENT_ENVIRONMENT', 'development')) != 'production' and var('ai_ml_inference_serving_endpoint', env_var('DBT_AI_ML_INFERENCE_SERVING_ENDPOINT', '')) != '' }}": false,
+    "{{ var('deployment_environment', 'development') != 'production' }}": false,
+    "{{ var('ai_ml_inference_serving_endpoint', '') != '' }}": false,
+    "{{ env_var('DBT_S3_INVENTORY_TABLE', '') | trim != '' }}": false,
+    "{{ s3_inventory_use_sample_data() }}": true,
+    "{{ env_var('DBT_S3_INVENTORY_CATALOG', 'main') }}": "main",
+    "{{ env_var('DBT_S3_INVENTORY_SCHEMA', 's3_inventory') }}": "s3_inventory",
+    "{{ env_var('DBT_S3_INVENTORY_TABLE', 'inventory') }}": "inventory"
+   }
+  },
+  "experiments/dbt_v2_databricks_compat/dbt_project": {
+   "adapter": "databricks",
+   "database": "my_catalog",
+   "schema": "dbt_v2_compat",
+   "schema_rule": "default",
+   "source": "profiles.yml takes both from the environment: the defaults of scripts/_common.py. No generate_schema_name macro."
+  }
+ },
+ "thangbuiq/reversed-ats-platform": {
+  "rats-dbt-transformer": {
+   "adapter": "databricks",
+   "database": "workspace",
+   "schema": "analytical_layer",
+   "schema_rule": "target",
+   "source": "profiles.yml. macros/generate_schema_name.sql always gives the target's schema.",
+   "jinja": {
+    "{{ env_var('DATABRICKS_CATALOG', 'workspace') }}": "workspace",
+    "{{ env_var('DBT_LINKEDIN_SOURCE_SCHEMA', 'bronze_layer') }}": "bronze_layer"
+   }
+  }
+ }
+}

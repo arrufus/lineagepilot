@@ -38,6 +38,9 @@ REQUIRED = [
     "extension/sample/target/manifest.json",
     "extension/sample/target/catalog.json",
     "extension/sample/changes/rename-order-total/target/manifest.json",
+    "extension/sample/databricks.yml",
+    "extension/sample/resources/nightly.job.yml",
+    "extension/sample/.github/workflows/nightly.yml",  # a folder vsce leaves out of its own root
     "extension/dist/extension.js",
     "extension/dist/webview/webview.js",
     "extension/dist/webview/webview.css",

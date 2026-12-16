@@ -1,6 +1,7 @@
 version: 2
 models:
   - name: dim_customers
+    access: public
     columns:
       - name: customer_id
         data_tests: [unique]

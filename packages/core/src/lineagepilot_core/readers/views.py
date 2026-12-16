@@ -12,7 +12,6 @@ from typing import Any
 
 from lineagepilot_core.graph.ids import split_column_id
 from lineagepilot_core.graph.model import (
-    AIRFLOW,
     PIPELINE_KINDS,
     Confidence,
     Edge,
@@ -21,38 +20,27 @@ from lineagepilot_core.graph.model import (
     Node,
     NodeKind,
 )
+from lineagepilot_core.readers.common.summary import clip
 from lineagepilot_core.readers.registry import READERS
 
 _STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-# Free text from the workspace is cut to this many characters (design section 9)
-_TEXT_LIMIT = 4000
 # What a task does to a dbt node: runs it, or writes the table a source reads
 # What puts a task in the Pipelines view: what it runs, loads, or reads, as a Dagster asset that
 # is not dbt's reads a dbt node (D-b, task 8.7)
 _TASK_EDGES = (EdgeKind.ORCHESTRATES, EdgeKind.LOADS, EdgeKind.CONSUMES)
 
 
-def _clip(text: str | None) -> str | None:
-    if text is None or len(text) <= _TEXT_LIMIT:
-        return text
-    return text[: _TEXT_LIMIT - 1] + "…"
-
-
-def reader_summaries(
-    graph: MetadataGraph | None, kinds: Iterable[NodeKind]
-) -> list[dict[str, Any]]:
+def reader_summaries(graph: MetadataGraph, kinds: Iterable[NodeKind]) -> list[dict[str, Any]]:
     """What each reader that adds nodes of these kinds read into ``graph``, by tool.
 
-    Airflow is always listed, as protocol 1 had it: without a scan it says the DAG files were not
-    analysed. Any other reader is listed once it has read into ``graph``, or been marked not
-    analysed there, so a caller that never asked for it, such as the CLI before task 8.9, does not
-    put a "not analysed" in every review."""
+    A reader is listed once it has read into ``graph``, or been marked not analysed there: the
+    server and the CLI mark every reader they do not link, so a graph built without the readers,
+    as in a test, does not put a "not analysed" in its review (LP-kex)."""
     wanted = frozenset(kinds)
     return [
         READERS[tool].summary_json(graph)
         for tool in sorted(READERS)
-        if READERS[tool].kinds & wanted
-        and (tool == AIRFLOW or (graph is not None and tool in graph.readers))
+        if READERS[tool].kinds & wanted and tool in graph.readers
     ]
 
 
@@ -68,11 +56,17 @@ def pipelines_view(
     allowed = None if tools is None else set(tools)
     pipelines: dict[str, dict[str, Any]] = {}
     for node in sorted(_pipeline_nodes(graph, allowed), key=lambda n: n.id):
-        edges = graph.out_edges(node.id, _TASK_EDGES)
-        touching = edges if wanted is None else [e for e in edges if e.downstream in wanted]
-        if wanted is not None and not touching:
-            continue
-        pipeline_id = _pipeline_of(node)
+        touching = [
+            (e, _about(graph, e))
+            for e in graph.out_edges(node.id, _TASK_EDGES)
+            if not _in_a_pipeline(graph, e.downstream)
+        ]
+        if wanted is not None:
+            touching = [(e, [n for n in about if n in wanted]) for e, about in touching]
+            touching = [(e, about) for e, about in touching if about]
+            if not touching:
+                continue
+        pipeline_id = pipeline_of(node)
         pipeline = pipelines.setdefault(pipeline_id, _pipeline_json(graph, pipeline_id, node))
         if node.kind is NodeKind.TASK or touching:
             pipeline["tasks"].append(_task_json(node, touching))
@@ -85,9 +79,9 @@ def pipelines_view(
     unknowns = sorted(
         (
             {
-                "subject": _clip(u.subject),
-                "reference": _clip(u.reference),
-                "reason": _clip(u.reason),
+                "subject": clip(u.subject),
+                "reference": clip(u.reference),
+                "reason": clip(u.reason),
             }
             for u in graph.unresolved
             if u.evidence.origin in origins
@@ -95,6 +89,28 @@ def pipelines_view(
         key=lambda u: (u["subject"], u["reference"], u["reason"]),
     )
     return {"pipelines": [pipelines[p] for p in sorted(pipelines)], "unknowns": unknowns}
+
+
+def _in_a_pipeline(graph: MetadataGraph, node_id: str) -> bool:
+    """Whether what a task reads is another task's, as a pipeline's dataset reads another of its
+    datasets (task 10.6): that is the pipeline's own order, not what the task has to do with dbt."""
+    node = graph.nodes.get(node_id)
+    return node is not None and node.kind in PIPELINE_KINDS
+
+
+def _about(graph: MetadataGraph, edge: Edge) -> list[str]:
+    """The nodes a task's edge is about: what it runs, loads or reads. A load into a physical
+    table is about the sources that read the table, as traversal follows it (LP-4mz, the final
+    phases' U5); a table no source reads is about itself."""
+    if edge.kind is EdgeKind.LOADS:
+        target = graph.nodes.get(edge.downstream)
+        if target is not None and target.kind is NodeKind.RELATION:
+            sources = [
+                n.id for n in graph.logical_nodes_for(target.id) if n.kind is NodeKind.SOURCE
+            ]
+            if sources:
+                return sources
+    return [edge.downstream]
 
 
 def _pipeline_nodes(graph: MetadataGraph, tools: set[str] | None) -> list[Node]:
@@ -105,49 +121,60 @@ def _pipeline_nodes(graph: MetadataGraph, tools: set[str] | None) -> list[Node]:
     ]
 
 
-def _pipeline_of(node: Node) -> str:
-    """The pipeline a task is in, by its ID: ``<tool>:<pipeline>``, as Airflow's DAG IDs are."""
+def pipeline_of(node: Node) -> str:
+    """The pipeline a task is in: ``<tool>:`` and its ``pipeline`` property, or an Airflow task's
+    ``dag``. Never a split of the task's ID, whose names may hold dots (D-s, LP-96p): a task with
+    neither is a pipeline of its own. The review reads a row's cron from it too (LP-1wo)."""
     if node.kind is NodeKind.PIPELINE:
         return node.id
     name = node.properties.get("pipeline") or node.properties.get("dag")
-    if not name:  # read it from the task's ID, <tool>:<pipeline>.<task>
-        prefix, suffix = f"{node.tool}:", f".{node.name}"
-        inside = node.id.startswith(prefix) and node.id.endswith(suffix)
-        name = node.id[len(prefix) : -len(suffix)] if inside else ""
-    return f"{node.tool}:{name or node.name}"
+    return f"{node.tool}:{name}" if isinstance(name, str) and name else node.id
+
+
+def pull_request_pipeline(graph: MetadataGraph, node: Node) -> str | None:
+    """The pipeline a pipeline or task is in, when that runs on pull requests only: it checks a
+    change rather than runs in production (design D-p). None for any other."""
+    pipeline = graph.nodes.get(pipeline_of(node))
+    if pipeline is None or pipeline.properties.get("pull_request_only") is not True:
+        return None
+    return pipeline.id
 
 
 def _pipeline_json(graph: MetadataGraph, pipeline_id: str, member: Node) -> dict[str, Any]:
     node = graph.nodes.get(pipeline_id)
-    return {
+    pipeline = {
         "id": pipeline_id,
         "tool": member.tool,
         "subkind": node.subkind if node else None,
-        "name": _clip(node.name if node else pipeline_id.partition(":")[2]),
-        "owner": _clip(node.owner) if node else None,
+        "name": clip(node.name if node else pipeline_id.partition(":")[2]),
+        "owner": clip(node.owner) if node else None,
         "location": None,
         "tasks": [],
     }
+    if node is not None and pull_request_pipeline(graph, node) is not None:
+        pipeline["pullRequestOnly"] = True  # optional, and sent only then
+    return pipeline
 
 
-def _task_json(node: Node, edges: list[Edge]) -> dict[str, Any]:
+def _task_json(node: Node, touching: list[tuple[Edge, list[str]]]) -> dict[str, Any]:
     tasks = node.properties.get("tasks", {})
-    targets = sorted(e.downstream for e in edges)
+    edges = [e for e, _ in touching]
+    targets = sorted(n for _, about in touching for n in about)
     derived = sorted({t for target in targets for t in tasks.get(target, ())})
     return {
         "id": node.id,
         "kind": node.kind_name,
         "tool": node.tool,
         "subkind": node.subkind,
-        "name": _clip(node.name),
-        "operator": _clip(node.properties.get("operator")),
-        "owner": _clip(node.owner),
-        "how": sorted({_clip(e.transformation) for e in edges if e.transformation}),
+        "name": clip(node.name),
+        "operator": clip(node.properties.get("operator")),
+        "owner": clip(node.owner),
+        "how": sorted({clip(e.transformation) for e in edges if e.transformation}),
         "nodes": targets,
-        "derivedTasks": [_clip(t) for t in derived],
+        "derivedTasks": [clip(t) for t in derived],
         "confidence": _weakest(edges),
         "origins": sorted({ev.origin.value for e in edges for ev in e.evidence})[:5],
-        "notes": [_clip(n) for n in node.properties.get("notes", ())],
+        "notes": [clip(n) for n in node.properties.get("notes", ())],
         "location": None,
     }
 
@@ -162,13 +189,15 @@ def _weakest(edges: list[Edge]) -> str | None:
 
 def consumers_view(graph: MetadataGraph, nodes: Iterable[str]) -> dict[str, Any]:
     """What reads each of ``nodes`` directly, and how: the whole node, or which of its columns
-    (the Consumers view). Through a view to an explore is the graph's job, not this one's."""
+    (the Consumers view). Through a view to an explore is the graph's job, not this one's. A
+    consumer's fields that read its own, as a LookML view's or a TMDL table's can, are not
+    something that reads it (U3)."""
     reads: dict[str, dict[str, dict[str, Any]]] = {}
 
     def read(consumer: str, node_id: str, edge: Edge, column: str | None) -> None:
         # Only consumers: a task that reads a node, such as a Dagster asset, is in the Pipelines
         # view, under its pipeline (D-b)
-        if graph.nodes[consumer].kind is not NodeKind.CONSUMER:
+        if consumer == node_id or graph.nodes[consumer].kind is not NodeKind.CONSUMER:
             return
         entry = reads.setdefault(consumer, {}).setdefault(node_id, {"columns": set(), "edges": []})
         entry["edges"].append(edge)
@@ -195,8 +224,8 @@ def consumers_view(graph: MetadataGraph, nodes: Iterable[str]) -> dict[str, Any]
                 "id": node.id,
                 "tool": node.tool or node.kind_name,
                 "subkind": node.subkind,
-                "name": _clip(node.name),
-                "owner": _clip(node.owner),
+                "name": clip(node.name),
+                "owner": clip(node.owner),
                 "location": None,
                 "reads": [
                     _read_json(node_id, entry)
@@ -212,7 +241,7 @@ def _read_json(node_id: str, entry: dict[str, Any]) -> dict[str, Any]:
     strongest = min((e.confidence for e in edges), key=_STRENGTH.index)
     return {
         "node": node_id,
-        "columns": sorted(_clip(c) or "" for c in entry["columns"]),
+        "columns": sorted(clip(c) or "" for c in entry["columns"]),
         "confidence": strongest.value,
         "origins": sorted({ev.origin.value for e in edges for ev in e.evidence})[:5],
     }

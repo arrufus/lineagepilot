@@ -40,6 +40,7 @@ from lineagepilot_core.graph.model import (
     MetadataGraph,
     NodeKind,
 )
+from lineagepilot_core.steps import Steps, finish
 
 _MASKING_INDICATORS = (
     "_hash", "_hashed", "_masked", "_encrypted", "_redacted",
@@ -145,11 +146,31 @@ class PIIIndex:
 
 def pii_index(graph: MetadataGraph) -> PIIIndex:
     """Direct indicators, then the flow of PII along every lineage path."""
+    return finish(pii_index_in_steps(graph))
+
+
+def pii_index_in_steps(graph: MetadataGraph) -> Steps[PIIIndex]:
+    """``pii_index`` a step at a time: a column's flow, or a few hundred indicators, at a step.
+
+    At 5,000 models it is about 0.14 s of work, which the language server does after a graph
+    loads without holding its event loop (LP-uf9). Between steps a reader may link or unlink
+    its nodes and their columns, and lineage computed on demand may add a model's ``derives``
+    edges: the columns are listed before the first step, and a column's edges are followed
+    within a step. What the index says is about dbt's columns, which a reader never changes.
+    """
     index = PIIIndex()
     # Indicators are about dbt's columns: the flow stops at a consumer's column. Which consumers
     # use a node with PII is in ``PIIExposureReport.consumers``, at the level of the node.
-    in_dbt = {cid for cid, c in graph.columns.items() if graph.nodes[c.node_id].kind in DBT_KINDS}
-    direct = {cid: c for cid, c in graph.columns.items() if c.pii_type and cid in in_dbt}
+    in_dbt: set[str] = set()
+    direct: dict[str, Column] = {}
+    columns = list(graph.columns.items())
+    for n, (cid, column) in enumerate(columns):
+        if n % _COLUMNS_A_STEP == 0:
+            yield
+        if graph.nodes[column.node_id].kind in DBT_KINDS:
+            in_dbt.add(cid)
+            if column.pii_type:
+                direct[cid] = column
     # column -> the direct, unmasked PII origins that reach it
     origins: dict[str, set[str]] = {}
     queue: deque[str] = deque()
@@ -157,24 +178,34 @@ def pii_index(graph: MetadataGraph) -> PIIIndex:
         if not is_masked(column):
             origins[cid] = {cid}
             queue.append(cid)
+    yield
 
+    # A column is taken again each time more origins reach it, so where its flow goes, and
+    # which of those columns are masked, is worked out once
+    after: dict[str, list[tuple[str, bool]]] = {}
     # Worklist to a fixed point, so every path contributes its origins (F12)
     while queue:
         cid = queue.popleft()
         carried = origins[cid]
-        for step in steps(graph, cid, Direction.DOWNSTREAM, Granularity.COLUMN):
-            if step.ref not in in_dbt:
+        if cid not in after:
+            after[cid] = [
+                (step.ref, is_masked(graph.columns[step.ref]))
+                for step in steps(graph, cid, Direction.DOWNSTREAM, Granularity.COLUMN)
+                if step.ref in in_dbt
+            ]
+        for ref, masked in after[cid]:
+            if masked:
+                origins.setdefault(ref, set())  # reached, but the flow stops here
                 continue
-            target = graph.columns[step.ref]
-            if is_masked(target):
-                origins.setdefault(step.ref, set())  # reached, but the flow stops here
-                continue
-            known = origins.setdefault(step.ref, set())
+            known = origins.setdefault(ref, set())
             if not carried <= known:
                 known |= carried
-                queue.append(step.ref)
+                queue.append(ref)
+        yield
 
-    for cid, found in origins.items():
+    for n, (cid, found) in enumerate(origins.items()):
+        if n % _INDICATORS_A_STEP == 0:
+            yield
         column = graph.columns[cid]
         upstream = tuple(sorted(found - {cid}))
         if cid in direct:
@@ -210,9 +241,16 @@ def pii_index(graph: MetadataGraph) -> PIIIndex:
                 masked=True,
             )
 
+    yield
     index.indicators = dict(sorted(index.indicators.items()))
-    index.unknown = _unknown_downstream(graph, index.nodes())
+    yield
+    index.unknown = yield from _unknown_downstream_in_steps(graph, index.nodes())
     return index
+
+
+# About a millisecond's work a step at 5,000 models
+_COLUMNS_A_STEP = 5_000
+_INDICATORS_A_STEP = 500
 
 
 def _types(direct: dict[str, Column], origins: Iterable[str]) -> set[str]:
@@ -220,8 +258,16 @@ def _types(direct: dict[str, Column], origins: Iterable[str]) -> set[str]:
 
 
 def _unknown_downstream(graph: MetadataGraph, pii_nodes: set[str]) -> dict[str, str]:
+    return finish(_unknown_downstream_in_steps(graph, pii_nodes))
+
+
+def _unknown_downstream_in_steps(
+    graph: MetadataGraph, pii_nodes: set[str]
+) -> Steps[dict[str, str]]:
+    """The models downstream of ``pii_nodes`` whose column lineage is unknown, a node a step."""
     unknown: dict[str, str] = {}
     for node_id in sorted(pii_nodes):
+        yield
         for step in steps(graph, node_id, Direction.DOWNSTREAM, Granularity.MODEL):
             downstream = graph.nodes[step.ref]
             if downstream.kind not in _SQL_KINDS or step.ref in unknown:

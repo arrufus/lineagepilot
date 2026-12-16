@@ -1,0 +1,520 @@
+{
+  "repo": "SteveRobbinson/next-station",
+  "url": "https://github.com/SteveRobbinson/next-station",
+  "sha": "f4753e29b93f256e0d03eaa85238805c1a91a5f0",
+  "license": "Apache-2.0",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks==1.11.6 (pyproject.toml, the wheel's dependency); the dbt tasks install nothing of their own",
+    "ci_cli": "the deploy workflow installs the CLI from databricks/setup-cli main's install.sh, unpinned"
+  },
+  "dbt_projects": [
+    "dbt_next_station"
+  ],
+  "targets": {
+    "databricks.yml": {
+      "bundle_name": "geo-etl-pipeline",
+      "include": [],
+      "targets": {
+        "prod": {
+          "default": null,
+          "mode": null,
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "prod",
+      "why": "the only target",
+      "variables_that_matter": {
+        "sql_warehouse_id": {
+          "value": "9c7e19e24a2b95ec",
+          "from": "default"
+        },
+        "databricks__schema_bronze": {
+          "value": "bronze",
+          "from": "default"
+        },
+        "databricks__schema_silver": {
+          "value": "silver",
+          "from": "default"
+        },
+        "dbt_project_directory": {
+          "value": "dbt_next_station",
+          "from": "default"
+        }
+      },
+      "notes": "One target, prod, with no settings: the CLI picks it. No variable changes a dbt name; dbt_project_directory (default dbt_next_station) gives the project. The CI workflow deploys with -t prod and sets BUNDLE_VAR_sql_warehouse_id, which names no relation."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "src/next_station/jobs/job_01_api_to_s3_railway_stations.py",
+      "what": "job_task:etl_geo_job.ingest_railway_stations (python_wheel_task, entry point ingest_railway_stations): an API call written to S3, upstream of the table the next task loads"
+    },
+    {
+      "file": "src/next_station/jobs/job_01_api_to_s3_population_grid.py",
+      "what": "job_task:etl_geo_job.ingest_population_grid (python_wheel_task, entry point ingest_population_grid): an API download written to S3, upstream of the table the next task loads"
+    },
+    {
+      "file": ".github/workflows/deploy.yml",
+      "what": "a GitHub Actions workflow that deploys and runs the bundle with -t prod; not a bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:etl_geo_job.preprocess_railway_stations",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 96,
+      "job": "etl_geo_job",
+      "task_key": "preprocess_railway_stations",
+      "task_type": "python_wheel_task",
+      "task_as_written": {
+        "package_name": "next_station",
+        "entry_point": "preprocess_railway_stations"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "ingest_railway_stations"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "package_name": "next_station",
+        "entry_point": "preprocess_railway_stations"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "bronze.railway_stations"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Entry point preprocess_railway_stations is next_station.jobs.job_02_s3_to_bronze_railway_stations:load_railway_stations_to_databricks (pyproject.toml [project.scripts]). It reads the S3 JSON and saveAsTable()s settings.databricks.railway_stations_bronze_fqn = catalog main (DatabricksConfig default) . DATABRICKS__SCHEMA_BRONZE (the job cluster's spark_env_vars, ${var.databricks__schema_bronze} = bronze) . railway_stations, i.e. main.bronze.railway_stations: the table of source bronze.railway_stations (catalog main, schema bronze)."
+    },
+    {
+      "id": "job_task:etl_geo_job.railway_stations_bronze",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 106,
+      "job": "etl_geo_job",
+      "task_key": "railway_stations_bronze",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "source": "GIT",
+        "project_directory": "${var.dbt_project_directory}",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "commands": [
+          "dbt deps",
+          "dbt run --select stg_railway_stations"
+        ],
+        "catalog": "main",
+        "schema": "bronze"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt run --select stg_railway_stations"
+      ],
+      "commands_derived": null,
+      "project_directory": "${var.dbt_project_directory}",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "preprocess_railway_stations"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "source": "GIT",
+        "project_directory": "dbt_next_station",
+        "warehouse_id": "9c7e19e24a2b95ec",
+        "commands": [
+          "dbt deps",
+          "dbt run --select stg_railway_stations"
+        ],
+        "catalog": "main",
+        "schema": "bronze"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "stg_railway_stations"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "bronze.stg_railway_stations"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: The job's git_source is this repository (https://github.com/SteveRobbinson/next-station, branch main) and the task has source: GIT, so it runs dbt_next_station as it is on main at run time; the files read are main's HEAD. 'dbt run --select stg_railway_stations' runs that model. warehouse_id is set, so Databricks generates the profile from catalog main and schema bronze; the model sets no custom schema, so it builds main.bronze.stg_railway_stations, which the project also declares as source bronze.stg_railway_stations (read by int_railway_stations_h3): the writes record that."
+    },
+    {
+      "id": "job_task:etl_geo_job.railway_stations_silver",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 120,
+      "job": "etl_geo_job",
+      "task_key": "railway_stations_silver",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "source": "GIT",
+        "project_directory": "${var.dbt_project_directory}",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "commands": [
+          "dbt deps",
+          "dbt run --select int_railway_stations_h3"
+        ],
+        "catalog": "main",
+        "schema": "silver"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt run --select int_railway_stations_h3"
+      ],
+      "commands_derived": null,
+      "project_directory": "${var.dbt_project_directory}",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "railway_stations_bronze"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "source": "GIT",
+        "project_directory": "dbt_next_station",
+        "warehouse_id": "9c7e19e24a2b95ec",
+        "commands": [
+          "dbt deps",
+          "dbt run --select int_railway_stations_h3"
+        ],
+        "catalog": "main",
+        "schema": "silver"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "int_railway_stations_h3"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: The job's git_source is this repository (https://github.com/SteveRobbinson/next-station, branch main) and the task has source: GIT, so it runs dbt_next_station as it is on main at run time; the files read are main's HEAD. 'dbt run --select int_railway_stations_h3' runs that model, built as main.silver.int_railway_stations_h3 (task catalog main, schema silver). It reads source bronze.stg_railway_stations, not a ref()."
+    },
+    {
+      "id": "job_task:etl_geo_job.preprocess_population_grid",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 144,
+      "job": "etl_geo_job",
+      "task_key": "preprocess_population_grid",
+      "task_type": "python_wheel_task",
+      "task_as_written": {
+        "package_name": "next_station",
+        "entry_point": "preprocess_population_grid"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "ingest_population_grid"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "package_name": "next_station",
+        "entry_point": "preprocess_population_grid"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "bronze.population_grid"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "Entry point preprocess_population_grid is job_02_s3_to_bronze_population_grid:load_population_grid_to_databricks: it saveAsTable()s settings.databricks.population_grid_bronze_fqn = main.bronze.population_grid (catalog main, DATABRICKS__SCHEMA_BRONZE = bronze), the table of source bronze.population_grid."
+    },
+    {
+      "id": "job_task:etl_geo_job.population_grid_bronze",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 158,
+      "job": "etl_geo_job",
+      "task_key": "population_grid_bronze",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "source": "GIT",
+        "project_directory": "${var.dbt_project_directory}",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "commands": [
+          "dbt deps",
+          "dbt run --select stg_population_grid"
+        ],
+        "catalog": "main",
+        "schema": "bronze"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt run --select stg_population_grid"
+      ],
+      "commands_derived": null,
+      "project_directory": "${var.dbt_project_directory}",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "preprocess_population_grid"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "source": "GIT",
+        "project_directory": "dbt_next_station",
+        "warehouse_id": "9c7e19e24a2b95ec",
+        "commands": [
+          "dbt deps",
+          "dbt run --select stg_population_grid"
+        ],
+        "catalog": "main",
+        "schema": "bronze"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "stg_population_grid"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": [
+          "bronze.stg_population_grid"
+        ]
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: The job's git_source is this repository (https://github.com/SteveRobbinson/next-station, branch main) and the task has source: GIT, so it runs dbt_next_station as it is on main at run time; the files read are main's HEAD. 'dbt run --select stg_population_grid' runs that model, built as main.bronze.stg_population_grid (task catalog main, schema bronze, no custom schema), which is also the table of source bronze.stg_population_grid."
+    },
+    {
+      "id": "job_task:etl_geo_job.population_grid_silver",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 172,
+      "job": "etl_geo_job",
+      "task_key": "population_grid_silver",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "source": "GIT",
+        "project_directory": "${var.dbt_project_directory}",
+        "warehouse_id": "${var.sql_warehouse_id}",
+        "commands": [
+          "dbt deps",
+          "dbt run --select int_population_grid_h3"
+        ],
+        "catalog": "main",
+        "schema": "silver"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt run --select int_population_grid_h3"
+      ],
+      "commands_derived": null,
+      "project_directory": "${var.dbt_project_directory}",
+      "profiles_directory": null,
+      "source": "GIT",
+      "depends_on": [
+        "population_grid_bronze"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "source": "GIT",
+        "project_directory": "dbt_next_station",
+        "warehouse_id": "9c7e19e24a2b95ec",
+        "commands": [
+          "dbt deps",
+          "dbt run --select int_population_grid_h3"
+        ],
+        "catalog": "main",
+        "schema": "silver"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "int_population_grid_h3"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: The job's git_source is this repository (https://github.com/SteveRobbinson/next-station, branch main) and the task has source: GIT, so it runs dbt_next_station as it is on main at run time; the files read are main's HEAD. 'dbt run --select int_population_grid_h3' runs that model, built as main.silver.int_population_grid_h3."
+    },
+    {
+      "id": "job_task:etl_geo_job.publish_data_to_s3",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 186,
+      "job": "etl_geo_job",
+      "task_key": "publish_data_to_s3",
+      "task_type": "python_wheel_task",
+      "task_as_written": {
+        "package_name": "next_station",
+        "entry_point": "publish_serving_data"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "population_grid_silver",
+        "railway_stations_silver"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": {
+        "git_url": "https://github.com/SteveRobbinson/next-station",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+      },
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "package_name": "next_station",
+        "entry_point": "publish_serving_data"
+      },
+      "project_path": "dbt_next_station",
+      "package": "dbt_next_station",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [
+          "int_population_grid_h3",
+          "int_railway_stations_h3"
+        ],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "Entry point publish_serving_data is jobs.publish_serving_data:run_export_job: for each of settings.export_tasks it spark.table()s databricks.population_grid_silver_fqn and railway_stations_silver_fqn = main.silver.int_population_grid_h3 and main.silver.int_railway_stations_h3 (DATABRICKS__SCHEMA_SILVER = silver) and writes them to S3. Those are the relations the two silver dbt tasks build (catalog main, schema silver)."
+    }
+  ]
+}

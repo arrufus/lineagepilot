@@ -200,6 +200,6 @@ def test_a_work_tree_in_another_repository_is_read_with_that_repository_s_settin
     commit_all(project)
     add_config(project, f'[core]\n\tworktree = "{other.as_posix()}"\n')
     found = git_changes(read_project(project), "main")
-    assert found.files == [] and found.outside_project == 1
+    assert found.files == [] and found.outside_workspace == 1
     assert not trap.exists()
     plain_git_springs(other, trap, "diff", "--name-status", "main", "--")

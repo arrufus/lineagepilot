@@ -10,10 +10,18 @@ LP-SEC-05):
   ``RecursionError``, which callers did not expect. Here it is a ``YAMLError``, which they do.
 
 ``shown`` is for putting a value from such a file in a message: never more than a short line.
+
+PyYAML reads YAML 1.1, where a plain ``on``, ``off``, ``yes`` or ``no`` is a boolean, so a GitHub
+Actions workflow's ``on:`` key loads as ``True``. With ``core=True`` a document is read with YAML
+1.2's core schema instead (YAML 1.2.2, section 10.3.2), as GitHub reads a workflow and as the
+Databricks CLI 1.28.0 reads a bundle, through ``go.yaml.in/yaml/v3`` 3.0.6: the booleans are
+``true`` and ``false`` alone, ``0777`` is 777, and a date or ``1:30`` is a string.
 """
 
 from __future__ import annotations
 
+import math
+import re
 import reprlib
 from typing import Any
 
@@ -22,6 +30,64 @@ import yaml
 # Nodes, counting every use of an alias in full. A 2 MB file with no aliases has fewer.
 MAX_EXPANDED_NODES = 1_000_000
 MAX_SHOWN = 120
+
+_INT = "tag:yaml.org,2002:int"
+_FLOAT = "tag:yaml.org,2002:float"
+
+
+class CoreLoader(yaml.SafeLoader):
+    """``SafeLoader`` with YAML 1.2's core schema for plain scalars. ``<<`` still merges a
+    mapping, as the Databricks CLI's loader does."""
+
+    yaml_implicit_resolvers: dict[Any, list[tuple[str, re.Pattern[str]]]] = {}
+
+
+for _tag, _pattern, _first in (
+    ("tag:yaml.org,2002:null", r"~|null|Null|NULL|", ["~", "n", "N", ""]),
+    ("tag:yaml.org,2002:bool", r"true|True|TRUE|false|False|FALSE", list("tTfF")),
+    (_INT, r"[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+", list("-+0123456789")),
+    (
+        _FLOAT,
+        r"[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+        r"|[-+]?(?:\.inf|\.Inf|\.INF)|\.nan|\.NaN|\.NAN",
+        list("-+.0123456789"),
+    ),
+    ("tag:yaml.org,2002:merge", r"<<", ["<"]),
+):
+    CoreLoader.add_implicit_resolver(_tag, re.compile(f"^(?:{_pattern})$"), _first)
+
+
+def _core_int(loader: yaml.SafeLoader, node: yaml.Node) -> int:
+    text = str(loader.construct_scalar(node))
+    try:
+        if text.startswith("0o"):
+            return int(text[2:], 8)
+        if text.startswith("0x"):
+            return int(text[2:], 16)
+        return int(text)
+    except ValueError:
+        raise yaml.constructor.ConstructorError(
+            None, None, f"{shown(text)} is not an integer", node.start_mark
+        ) from None
+
+
+def _core_float(loader: yaml.SafeLoader, node: yaml.Node) -> float:
+    text = str(loader.construct_scalar(node))
+    number = text.lower().lstrip("+-")
+    if number == ".inf":
+        return -math.inf if text.startswith("-") else math.inf
+    if number == ".nan":
+        return math.nan
+    try:
+        return float(text)
+    except ValueError:
+        raise yaml.constructor.ConstructorError(
+            None, None, f"{shown(text)} is not a number", node.start_mark
+        ) from None
+
+
+CoreLoader.add_constructor(_INT, _core_int)
+CoreLoader.add_constructor(_FLOAT, _core_float)
 
 
 class YAMLTooLarge(yaml.YAMLError):
@@ -32,9 +98,16 @@ class YAMLTooDeep(yaml.YAMLError):
     """The document is nested deeper than the parser can follow."""
 
 
-def compose(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES) -> yaml.Node | None:
-    """The node tree of a one-document YAML text, like ``yaml.compose`` with ``SafeLoader``."""
-    loader = yaml.SafeLoader(text)
+def _loader(text: str | bytes, core: bool) -> yaml.SafeLoader:
+    return CoreLoader(text) if core else yaml.SafeLoader(text)
+
+
+def compose(
+    text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES, core: bool = False
+) -> yaml.Node | None:
+    """The node tree of a one-document YAML text, like ``yaml.compose`` with ``SafeLoader``, or
+    with YAML 1.2's core schema if ``core``."""
+    loader = _loader(text, core)
     try:
         node = loader.get_single_node()
     except RecursionError:
@@ -46,12 +119,12 @@ def compose(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES) -> yaml.Node
     return node
 
 
-def load(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES) -> Any:
-    """Like ``yaml.safe_load``, within the budget."""
-    node = compose(text, max_nodes)
+def load(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES, core: bool = False) -> Any:
+    """Like ``yaml.safe_load``, within the budget; with YAML 1.2's core schema if ``core``."""
+    node = compose(text, max_nodes, core)
     if node is None:
         return None
-    loader = yaml.SafeLoader("")
+    loader = _loader("", core)
     try:
         return loader.construct_document(node)
     except RecursionError:
@@ -64,11 +137,13 @@ def load(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES) -> Any:
 MAX_DOCUMENTS = 1_000
 
 
-def load_documents(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES) -> list[tuple[Any, int]]:
+def load_documents(
+    text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES, core: bool = False
+) -> list[tuple[Any, int]]:
     """Like ``yaml.safe_load_all``, within the budget: each document with the line it starts on,
     counting from 1. The budget is for the whole stream, so many small documents cannot add up to
-    what one large one may not."""
-    loader = yaml.SafeLoader(text)
+    what one large one may not. With YAML 1.2's core schema if ``core``."""
+    loader = _loader(text, core)
     documents: list[tuple[Any, int]] = []
     spent = 0
     try:

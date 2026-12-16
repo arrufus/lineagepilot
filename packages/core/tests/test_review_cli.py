@@ -13,18 +13,21 @@ from pathlib import Path
 import pytest
 from support import IMPACT_SHOP, apply_rename, copy_impact_shop
 
+from lineagepilot_core import children, limits
 from lineagepilot_core.analysis.review import (
     BaseRef,
     ChangedFile,
     FileStatus,
     review_changes,
 )
-from lineagepilot_core.cli import EXIT_OK, EXIT_UNKNOWN, EXIT_USAGE, main
+from lineagepilot_core.cli import EXIT_OK, EXIT_UNKNOWN, EXIT_USAGE, build_parser, flag, main
 from lineagepilot_core.gitdiff import GitError, git_changes
-from lineagepilot_core.indexer import index_project
+from lineagepilot_core.indexer import DEFAULT_MAX_ARTIFACT_BYTES, index_project
 from lineagepilot_core.project import read_project
+from lineagepilot_core.readers import child
 from lineagepilot_core.readers.airflow.link import link_airflow
 from lineagepilot_core.readers.airflow.scan import scan_airflow
+from lineagepilot_core.readers.registry import READERS
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
@@ -66,7 +69,11 @@ def repo(tmp_path):
 def shop(tmp_path):
     """The same, with its Dagster code locations (8.9) and its BI files (9.9), as the acceptance
     scenario has them."""
-    return committed(copy_impact_shop(tmp_path / "impact_shop", dagster=True, bi=True))
+    return committed(
+        copy_impact_shop(
+            tmp_path / "impact_shop", dagster=True, bi=True, databricks=True, github=True
+        )
+    )
 
 
 def run(*args, out=None):
@@ -171,7 +178,41 @@ class TestGitChanges:
         (top / "analytics" / "models" / "marts" / "orders.sql").write_text("select 1 as a\n")
         found = git_changes(read_project(top / "analytics"), "main")
         assert [f.path for f in found.files] == ["models/marts/orders.sql"]
-        assert found.outside_project == 1
+        assert found.outside_workspace == 1
+
+    def test_files_beside_a_project_in_the_workspace_are_kept(self, tmp_path):
+        """A DAG file at the repository's root reaches the review, as the graph writes it (U3)."""
+        top = tmp_path / "mono"
+        (top / "dags").mkdir(parents=True)
+        copy_impact_shop(top / "analytics")
+        (top / "dags" / "a.py").write_text("one\n")
+        git(top, "init", "-q", "-b", "main")
+        commit_all(top)
+        (top / "README.md").write_text("new\n")
+        git(top, "mv", "dags/a.py", "dags/b.py")
+        (top / "analytics" / "models" / "marts" / "orders.sql").write_text("select 1 as a\n")
+        found = git_changes(read_project(top / "analytics"), "main", workspace=top)
+        assert sorted(found.files, key=lambda f: f.path) == [
+            ChangedFile("../README.md", FileStatus.UNTRACKED),
+            ChangedFile("../dags/b.py", FileStatus.RENAMED, "../dags/a.py"),
+            ChangedFile("models/marts/orders.sql", FileStatus.MODIFIED),
+        ]
+        assert found.outside_workspace == 0
+
+    def test_files_outside_the_workspace_are_counted(self, tmp_path):
+        top = tmp_path / "mono"
+        copy_impact_shop(top / "data" / "analytics")
+        (top / "README.md").write_text("one\n")
+        (top / "data" / "notes.md").write_text("one\n")
+        git(top, "init", "-q", "-b", "main")
+        commit_all(top)
+        (top / "README.md").write_text("two\n")
+        (top / "data" / "notes.md").write_text("two\n")
+        found = git_changes(
+            read_project(top / "data" / "analytics"), "main", workspace=top / "data"
+        )
+        assert [f.path for f in found.files] == ["../notes.md"]
+        assert found.outside_workspace == 1
 
     def test_a_git_inside_the_project_is_refused(self, repo, monkeypatch):
         planted = repo / "bin"
@@ -183,6 +224,22 @@ class TestGitChanges:
         monkeypatch.setenv("PATH", f"{planted}{os.pathsep}{os.environ['PATH']}")
         with pytest.raises(GitError, match="inside the project"):
             git_changes(read_project(repo), "main")
+        assert not marker.exists()
+
+    def test_a_git_inside_the_workspace_is_refused(self, tmp_path, monkeypatch):
+        top = tmp_path / "mono"
+        copy_impact_shop(top / "analytics")
+        git(top, "init", "-q", "-b", "main")
+        commit_all(top)
+        planted = top / "tools"
+        planted.mkdir()
+        fake = planted / ("git.cmd" if sys.platform == "win32" else "git")
+        marker = top / "planted-git-ran"
+        fake.write_text(f'#!/bin/sh\ntouch "{marker}"\n')
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{planted}{os.pathsep}{os.environ['PATH']}")
+        with pytest.raises(GitError, match="inside the workspace"):
+            git_changes(read_project(top / "analytics"), "main", workspace=top)
         assert not marker.exists()
 
     def test_no_git_at_all(self, repo, monkeypatch):
@@ -224,6 +281,33 @@ class TestReviewCommand:
         expected = golden.replace("`origin/main` (`0123456789ab`)", f"`main` (`{commit}`)")
         expected = expected[: expected.index("<details>")]
         assert text.rstrip("\n") == expected.rstrip("\n")
+
+    def test_a_dag_file_beside_the_project_lists_its_tasks(self, tmp_path):
+        """A project in a folder of the repository, its DAG files at the root (U3, LP-o59)."""
+        top = tmp_path / "mono"
+        project = copy_impact_shop(top / "analytics")
+        shutil.move(project / "dags", top / "dags")
+        dag = top / "dags" / "daily_marts.py"
+        text = dag.read_text(encoding="utf-8").replace(
+            "parent.parent\n", 'parent.parent / "analytics"\n'
+        )
+        dag.write_text(text, encoding="utf-8")
+        committed(top)
+        dag.write_text(text + "# a change\n", encoding="utf-8")
+        (top / "README.md").write_text("new\n")
+        code, text = run("--project-dir", str(project), "--base", "main", "--no-cache")
+        assert code == EXIT_OK
+        assert "- `marts` (Airflow task group, modified): `../dags/daily_marts.py`" in text
+        assert "  - DAG `daily_marts`; dbt, through Cosmos: `customer_revenue`" in text
+        assert "- `notify_finance` (Airflow task, modified)" in text
+        assert "- `../README.md` (new)" in text
+        assert "No other task in the 4 DAG files read runs a changed or downstream node." in text
+        # A workspace that leaves out the DAG files reads none, and counts them
+        out = io.StringIO()
+        args = ["review", "--project-dir", str(project), "--base", "main", "--json"]
+        main([*args, "--workspace", str(project), "--no-cache"], out)
+        review = json.loads(out.getvalue())
+        assert review["outsideWorkspace"] == 2 and review["changedNodes"] == []
 
     def test_json_is_the_whole_review(self, repo):
         apply_rename(repo)
@@ -337,6 +421,7 @@ class TestAirflowInTheCommands:
         """A view with no table of its own reads the one named like it (task 9.3)."""
         (repo / "looker").mkdir()
         (repo / "looker" / "orders.view.lkml").write_text("view: orders {}\n", encoding="utf-8")
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         out = io.StringIO()
         code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
@@ -367,6 +452,7 @@ class TestAirflowInTheCommands:
             "    explore: orders\n    fields: [orders.order_id]\n",
             encoding="utf-8",
         )
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         out = io.StringIO()
         code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
@@ -412,6 +498,7 @@ class TestAirflowInTheCommands:
             "  - {type: saved_chart, properties: {chartSlug: revenue}}\n",
             encoding="utf-8",
         )
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         out = io.StringIO()
         code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
@@ -456,6 +543,7 @@ class TestAirflowInTheCommands:
             "\t\t\t\tin\n\t\t\t\t    R\n",
             "utf-8",
         )
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         out = io.StringIO()
         code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
@@ -514,6 +602,7 @@ class TestAirflowInTheCommands:
                 ),
                 "utf-8",
             )
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         out = io.StringIO()
         code = main(["review", "--project-dir", str(repo), "--base", "main", "--json"], out)
@@ -547,6 +636,7 @@ class TestAirflowInTheCommands:
             "    explore: revenue\n    fields: [revenue.value]\n",
             encoding="utf-8",
         )
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         manifest_path = repo / "target" / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -587,6 +677,7 @@ class TestAirflowInTheCommands:
             "view: other {\n  sql_table_name: elsewhere.thing ;;\n}\n",
             encoding="utf-8",
         )
+        commit_all(repo, "its files, so only the rename is reviewed")
         apply_rename(repo)
         args = ["review", "--project-dir", str(repo), "--base", "main", "--json"]
         out = io.StringIO()
@@ -617,7 +708,7 @@ class TestAirflowInTheCommands:
         out = io.StringIO()
         assert main(["airflow", "--project-dir", str(repo), "--workspace", str(repo)], out) == 0
         text = out.getvalue()
-        assert "3 DAG files in dags: 3 DAGs" in text and "daily_marts  marts" in text
+        assert "4 DAG files in dags: 4 DAGs" in text and "daily_marts  marts" in text
         assert "dags/backfill.py:12  loop or factory" in text
         out = io.StringIO()
         assert main(["airflow", "--workspace", str(repo), "--json"], out) == 0
@@ -632,4 +723,90 @@ class TestAirflowInTheCommands:
         assert main(scan_args, out) == 0
         assert (
             "path_map is not a mapping" in json.loads(out.getvalue())["annotations"]["problems"][0]
+        )
+
+
+class TestReadersInTheCLI:
+    """LP-id8: the CLI runs every reader in the registry, each in a child process with the
+    language server's limits, as the CI Action must for a pull request's untrusted files."""
+
+    @pytest.fixture
+    def started(self, monkeypatch):
+        """The tool of every child the CLI starts, by its request."""
+        tools: list[str] = []
+        real = children.run
+
+        def run(cmd, timeout, on_stderr=None):
+            assert cmd[3] == child.BOOTSTRAP and timeout == child.SCAN_TIMEOUT_S
+            assert children.memory_limit_of(cmd) == limits.memory_limit(DEFAULT_MAX_ARTIFACT_BYTES)
+            tools.append(json.loads(cmd[5])["tool"])
+            return real(cmd, timeout, on_stderr)
+
+        monkeypatch.setattr(children, "run", run)
+        return tools
+
+    def test_every_reader_is_read_in_a_child_with_the_servers_limits(self, repo, started):
+        apply_rename(repo)
+        code, text = run("--project-dir", str(repo), "--base", "main")
+        assert code == EXIT_OK and "`daily_marts`" in text
+        assert sorted(started) == sorted(READERS)
+        started.clear()
+        code, text = run("--project-dir", str(repo), "--base", "main", "--no-dagster")
+        assert code == EXIT_OK and sorted(started) == sorted(set(READERS) - {"dagster"})
+
+    def test_impact_reads_them_the_same_way(self, repo, started):
+        code = main(["impact", "orders", "--project-dir", str(repo)], io.StringIO())
+        assert code == EXIT_OK and sorted(started) == sorted(READERS)
+
+    def test_every_readers_options_come_from_the_registry(self):
+        """Its paths, its other settings, and one to leave it out; Airflow's paths are still
+        --dag-folder too."""
+        for command in ("review", "impact"):
+            for tool, reader in READERS.items():
+                settings = (
+                    [word for setting in reader.settings for word in (f"--{flag(setting)}", "x")]
+                    if getattr(reader, "settings", ())
+                    else []
+                )
+                argv = [command, *(["t"] if command == "impact" else [])]
+                argv += [f"--{flag(tool)}-path", "a", f"--no-{flag(tool)}", *settings]
+                args = build_parser().parse_args(argv)
+                assert getattr(args, f"{tool}_paths") == ["a"] and getattr(args, f"no_{tool}")
+                for setting in getattr(reader, "settings", ()):
+                    assert getattr(args, setting) == "x"
+        args = build_parser().parse_args(["review", "--dag-folder", "a", "--airflow-path", "b"])
+        assert args.airflow_paths == ["a", "b"]
+        assert flag("github_actions") == "github-actions"
+        assert flag("lookerSqlDialect") == "looker-sql-dialect"
+
+    def test_a_reader_that_cannot_be_read_says_why_and_the_others_are_read(self, repo, monkeypatch):
+        real = children.run
+
+        def timing_out(cmd, timeout, on_stderr=None):
+            if json.loads(cmd[5])["tool"] == "looker":
+                raise TimeoutError
+            return real(cmd, timeout, on_stderr)
+
+        monkeypatch.setattr(children, "run", timing_out)
+        apply_rename(repo)
+        code, text = run("--project-dir", str(repo), "--base", "main")
+        assert code == EXIT_OK and "`daily_marts`" in text
+        assert (
+            "#### Looker\n\nNot analysed: the LookML files could not be read: reading them took "
+            "longer than 120 s." in text
+        )
+
+    def test_a_reader_whose_link_fails_costs_only_itself(self, repo, monkeypatch):
+        """As in the server (LP-os6): the graph is every other reader's too."""
+
+        def broken(graph, scan):
+            raise RuntimeError("a bug")
+
+        monkeypatch.setattr(READERS["dagster"], "link", broken)
+        apply_rename(repo)
+        code, text = run("--project-dir", str(repo), "--base", "main")
+        assert code == EXIT_OK and "`daily_marts`" in text
+        assert (
+            "#### Dagster\n\nNot analysed: the Dagster definitions could not be linked: "
+            "RuntimeError." in text
         )

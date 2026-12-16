@@ -7,8 +7,10 @@ plain dict in the shape the schema gives its result. Errors use the protocol's c
 
 from __future__ import annotations
 
+import contextlib
 import functools
-from collections.abc import Callable
+import gc
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -24,16 +26,16 @@ from lineagepilot_core.export import (
     pii_inventory_markdown,
     safe_filename,
 )
-from lineagepilot_core.graph.model import PIPELINE_KINDS, NodeKind
+from lineagepilot_core.graph.model import NodeKind
 from lineagepilot_core.readers.airflow.view import airflow_view
-from lineagepilot_core.readers.registry import READERS
+from lineagepilot_core.readers.registry import CONSUMER_READERS, PIPELINE_READERS
 from lineagepilot_core.readers.views import consumers_view, pipelines_view
 from pygls.exceptions import JsonRpcServerError
 from pygls.uris import to_fs_path
 
 from lineagepilot_lsp import protocol
 from lineagepilot_lsp.context import GraphContext, clip
-from lineagepilot_lsp.project import DbtProject, relative_to
+from lineagepilot_lsp.project import DbtProject, relative_to_project
 
 DEFAULT_MAX_NODES = 2000
 
@@ -41,14 +43,34 @@ _Handler = TypeVar("_Handler", bound=Callable[..., dict[str, Any]])
 
 
 def _batched(handler: _Handler) -> _Handler:
-    """A request that places many nodes: its locations are found in one batch (task 7.10)."""
+    """A request that places many nodes: its locations are found in one batch (task 7.10), and
+    the collector waits until it is answered (``collector_paused``)."""
 
     @functools.wraps(handler)
     def placed(ctx: GraphContext, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        with ctx.batch():
+        with ctx.batch(), collector_paused():
             return handler(ctx, *args, **kwargs)
 
     return placed  # type: ignore[return-value]
+
+
+@contextlib.contextmanager
+def collector_paused() -> Iterator[None]:
+    """The garbage collector off while a request builds its answer, and on again after if it was
+    on before (LP-6ny).
+
+    A review of 100 models at 5,000 models with every reader on builds 10,000 rows, each a few
+    dicts and lists. The collector ran again and again over the rows built so far, and took 0.1 s
+    of the review's 0.36 s. The answer is plain JSON, which reference counting frees once it is
+    sent; a cycle made meanwhile is collected once the collector is on again.
+    """
+    was_enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if was_enabled:
+            gc.enable()
 
 
 def unknown_node(ref: str) -> JsonRpcServerError:
@@ -147,7 +169,7 @@ def impact(ctx: GraphContext, params: protocol.ImpactParams, column_stage: str) 
                 "subkind": node.subkind,
             }
         )
-    return {
+    result = {
         "targets": list(found.targets),
         "truncated": found.truncated,
         "counts": found.counts(),
@@ -158,6 +180,9 @@ def impact(ctx: GraphContext, params: protocol.ImpactParams, column_stage: str) 
         ],
         "columnLineage": column_stage,
     }
+    if found.checks:
+        result["pullRequestOnly"] = found.checks.to_json()
+    return result
 
 
 def export(ctx: GraphContext, params: protocol.ExportParams) -> dict[str, Any]:
@@ -259,8 +284,7 @@ def pipelines(
         for task in pipeline["tasks"]:
             task["location"] = ctx.location(task["id"])
     tools = None if params.tools is None else set(params.tools)
-    of_pipelines = {tool for tool, reader in READERS.items() if reader.kinds & PIPELINE_KINDS}
-    listed = [r for r in readers if r["tool"] in of_pipelines]
+    listed = [r for r in readers if r["tool"] in PIPELINE_READERS]
     return {"readers": [r for r in listed if tools is None or r["tool"] in tools], **view}
 
 
@@ -277,29 +301,29 @@ def consumers(
     view = consumers_view(ctx.graph, params.nodes)
     for consumer in view["consumers"]:
         consumer["location"] = ctx.location(consumer["id"])
-    of_consumers = {tool for tool, reader in READERS.items() if NodeKind.CONSUMER in reader.kinds}
-    return {"readers": [r for r in readers if r["tool"] in of_consumers], **view}
+    return {"readers": [r for r in readers if r["tool"] in CONSUMER_READERS], **view}
 
 
 def changed_files(
-    project: DbtProject, params: protocol.ReviewParams
+    project: DbtProject, params: protocol.ReviewParams, workspace: Path | None = None
 ) -> tuple[list[ChangedFile], int]:
-    """The review's files relative to the project, and how many are outside it."""
+    """The review's files relative to the project, a file beside it in ``workspace`` with
+    ``../`` (U3), and how many are outside the workspace."""
     files: list[ChangedFile] = []
     outside = 0
     for file in params.changed_files:
-        relative = _relative(project, file.uri)
+        relative = _relative(project, workspace, file.uri)
         if relative is None:
             outside += 1
             continue
-        previous = _relative(project, file.previous_uri) if file.previous_uri else None
+        previous = _relative(project, workspace, file.previous_uri) if file.previous_uri else None
         files.append(ChangedFile(relative, FileStatus(file.status), previous))
     return files, outside
 
 
-def _relative(project: DbtProject, uri: str) -> str | None:
+def _relative(project: DbtProject, workspace: Path | None, uri: str) -> str | None:
     path = to_fs_path(uri)  # None for anything that is not a file
-    return relative_to(Path(path), project.root) if path else None
+    return relative_to_project(Path(path), project.root, workspace) if path else None
 
 
 @_batched
@@ -307,7 +331,7 @@ def review(
     ctx: GraphContext,
     params: protocol.ReviewParams,
     files: list[ChangedFile],
-    outside: int,
+    outside_workspace: int,
     baseline: ManifestBaseline | None,
     column_stage: str,
 ) -> dict[str, Any]:
@@ -321,12 +345,12 @@ def review(
         ctx.project,
         baseline=baseline,
         base=BaseRef(params.baseline.ref, params.baseline.commit),
-        outside_project=outside,
+        outside_workspace=outside_workspace,
         column_lineage=ctx.on_demand.status if computing else None,
         column_stage=column_stage,
     )
     locations = {}
-    for entry in (*result["changedNodes"], *result["impacted"]):
+    for entry in (*result["changedNodes"], *result["impacted"], *result["upstream"]):
         if entry["id"] in ctx.graph.nodes:  # a node only the baseline has is nowhere to open
             location = ctx.location(entry["id"])
             if location is not None:

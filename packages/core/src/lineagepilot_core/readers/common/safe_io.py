@@ -63,6 +63,18 @@ def _below(path: str, base: str) -> list[str]:
     return [p for p in path[len(base) :].split(os.sep) if p]
 
 
+def _parts(path: str) -> list[str]:
+    """A path's components, with ``.`` left out and ``..`` kept where it is."""
+    return [p for p in re.split(f"[{re.escape(_SEPARATORS)}]", path) if p and p != "."]
+
+
+def _starts_with(parts: list[str], prefix: list[str]) -> bool:
+    return len(parts) >= len(prefix) and all(
+        os.path.normcase(a) == os.path.normcase(b)
+        for a, b in zip(parts[: len(prefix)], prefix, strict=True)
+    )
+
+
 def resolve_inside(path: str, root: str) -> str | None:
     """``path`` with its symlinks resolved, if it and every link it passes through stay inside
     ``root``; otherwise None. ``path`` is untrusted and absolute; ``root`` is trusted.
@@ -76,7 +88,56 @@ def resolve_inside(path: str, root: str) -> str | None:
     full = os.path.normpath(path)
     if not os.path.isabs(full) or is_remote(full) or not is_inside(full, base):
         return None
-    current, pending, links = base, _below(full, base), 0
+    return _follow(base, _below(full, base), base)
+
+
+def resolve_as_opened(path: str, root: str) -> str | None:
+    """Where opening ``path`` leads, with its symlinks resolved, if that and every link on the way
+    are inside ``root``; otherwise None. ``path`` is untrusted; ``root`` is trusted.
+
+    For a caller that goes on to open ``path`` itself, not what this returns. So, unlike
+    ``resolve_inside``, a ``..`` is not taken away first: after a link it goes up from where the
+    link leads, as POSIX systems go. Windows takes a ``..`` away before it follows links, so there
+    this can refuse a path that would open inside: the safe way to be wrong.
+
+    ``path`` may be spelled under ``root`` or under its real path, as the editor and git spell a
+    folder under macOS's ``/var`` differently. A path spelled under neither is followed the same way
+    from the top of its drive, where a link may lead anywhere on this machine but not to another,
+    and then compared with ``root``.
+    """
+    if not isinstance(path, str) or not path or "\0" in path or is_remote(path):
+        return None
+    if not os.path.isabs(path):
+        path = os.path.join(os.getcwd(), path)
+    drive, rest = os.path.splitdrive(path)
+    parts = _parts(rest)
+    base = os.path.realpath(root)
+    for spelling in (os.path.abspath(root), base):
+        spelled_drive, spelled_rest = os.path.splitdrive(spelling)
+        prefix = _parts(spelled_rest)
+        if os.path.normcase(drive) == os.path.normcase(spelled_drive) and _starts_with(
+            parts, prefix
+        ):
+            found = _follow(base, parts[len(prefix) :], base)
+            break
+    else:
+        top = drive + os.sep
+        found = _follow(top, parts, top)
+    if found is None:
+        return None
+    # Every link on the way has been read and followed, so this touches nothing new: it gives
+    # each name the case it has on disk, and on Windows a short name (RUNNER~1) its long one
+    real = os.path.realpath(found)
+    return real if is_inside(real, base) else None
+
+
+def _follow(current: str, pending: list[str], base: str) -> str | None:
+    """``current`` with the components ``pending`` followed from it one at a time, as the system
+    follows them, if that stays inside ``base``; otherwise None. A link is read as a string, and
+    checked, before its target takes its place. ``current`` is ``base`` or a real folder in it."""
+    base_drive, base_rest = os.path.splitdrive(base)
+    base_parts = _parts(base_rest)
+    links = 0
     while pending:
         name = pending.pop(0)
         if name == ".":
@@ -106,13 +167,15 @@ def resolve_inside(path: str, root: str) -> str | None:
             return None
         drive, rest = os.path.splitdrive(target)
         if drive or (rest and rest[0] in _SEPARATORS):
-            # Absolute; on Windows a link to \x is on the link's own drive
-            absolute = os.path.normpath(target if drive else os.path.splitdrive(base)[0] + target)
-            if not is_inside(absolute, base):
+            # Absolute; on Windows a link to \x is on the link's own drive. Its components are
+            # followed from the root as written: a .. in it goes up from where any link leads
+            parts = _parts(rest)
+            same_drive = os.path.normcase(drive or base_drive) == os.path.normcase(base_drive)
+            if not same_drive or not _starts_with(parts, base_parts):
                 return None
-            current, pending = base, _below(absolute, base) + pending
+            current, pending = base, parts[len(base_parts) :] + pending
         else:
-            pending = [p for p in re.split(f"[{re.escape(_SEPARATORS)}]", target) if p] + pending
+            pending = _parts(target) + pending
     return current
 
 
@@ -142,6 +205,33 @@ def read_capped(path: str, cap: int, root: str) -> bytes | None:
     except (OSError, ValueError):
         return None
     return None if len(data) > st.st_size else data  # it grew while it was read
+
+
+class Budget:
+    """What one scan may read for one purpose, in bytes (LP-3h5). A file is read while no more
+    than ``limit`` bytes have been, so the one that crosses it is read whole, and each after it is
+    left out and counted: the scan ends with what it read, and says what it did not, rather than
+    being stopped for time or memory with nothing."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.spent = 0
+        self.left_out = 0
+
+    def allows(self) -> bool:
+        """Whether another file may be read; one that may not is counted as left out."""
+        if self.spent > self.limit:
+            self.left_out += 1
+            return False
+        return True
+
+    def spend(self, size: int) -> None:
+        self.spent += size
+
+    @property
+    def megabytes(self) -> int:
+        """The limit, in whole megabytes, as messages give it."""
+        return self.limit // 2**20
 
 
 # Why ``read_small`` read nothing

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 from lineagepilot_core.analysis.impact import impact
@@ -10,7 +12,7 @@ from lineagepilot_core.graph.model import LineageState, Node, NodeKind
 from lineagepilot_core.indexer import index_project
 
 from lineagepilot_lsp.context import GraphContext, OnDemandColumns, clip
-from lineagepilot_lsp.locate import Locator, entry_key, yaml_entries
+from lineagepilot_lsp.locate import Locator, entry_key, location_json, yaml_entries
 from lineagepilot_lsp.project import read_project
 
 J = "model.pilot_shop"
@@ -123,6 +125,33 @@ def test_on_demand_needs_a_compiled_file_inside_the_project(model_graph, workspa
     assert on_demand.computed == 0
     # Remembered: the next request does not try again
     assert f"{J}.orders" in on_demand._unavailable
+
+
+def test_on_demand_follows_no_link_to_another_machine(model_graph, workspace, monkeypatch):
+    """LP-j5h: a compiled path is placed in the project without the system resolving it."""
+    import os
+
+    graph, project = model_graph
+    try:
+        os.symlink("//evil-host/share", workspace / "target" / "share")
+    except OSError:
+        pytest.skip("symlinks are not allowed here")
+    graph.nodes[f"{J}.orders"].compiled_path = "target/share/orders.sql"
+    seen: list[str] = []
+
+    def traced(real):
+        def call(path, *args, **kwargs):
+            seen.append(os.fspath(path))
+            return real(path, *args, **kwargs)
+
+        return call
+
+    for module, name in ((os, "lstat"), (os, "stat"), (os, "open"), (os.path, "realpath")):
+        monkeypatch.setattr(module, name, traced(getattr(module, name)))
+    on_demand = OnDemandColumns(graph, project)
+    on_demand.start_request()
+    assert on_demand.status(f"{J}.orders") is None
+    assert [p for p in seen if "evil-host" in p] == []
 
 
 def test_a_slow_trace_costs_a_request_its_budget_and_no_more(model_graph, monkeypatch):
@@ -248,7 +277,6 @@ def test_clip():
 
 
 def test_a_manifest_path_cannot_leave_the_project(tmp_path, workspace):
-    import os
     import sys
 
     outside = tmp_path / "secret"
@@ -291,7 +319,6 @@ def test_a_dag_file_may_be_outside_the_project_but_not_the_workspace(tmp_path, w
 
 
 def test_a_batch_places_files_as_the_full_check_does(tmp_path, workspace):
-    import os
     import sys
 
     outside = tmp_path / "secret"
@@ -312,7 +339,12 @@ def test_a_batch_places_files_as_the_full_check_does(tmp_path, workspace):
         os.symlink(outside / "x.sql", models / "out.sql")
         os.symlink(models / "marts" / "orders.sql", models / "in.sql")
         os.symlink(outside, models / "away")
+        # A folder under a link, out of the workspace or inside it, is not itself one
+        (outside / "deep").mkdir()
+        (outside / "deep" / "y.sql").write_text("select 1\n")
+        os.symlink(models, models / "marts" / "up")
         cases += ["models/out.sql", "models/in.sql", "models/away/x.sql"]
+        cases += ["models/away/deep/y.sql", "models/marts/up/marts/orders.sql"]
     each = {case: locator.file(model, case) for case in cases}
     with locator.batch():
         assert {case: locator.file(model, case) for case in cases} == each
@@ -325,10 +357,62 @@ def test_a_batch_places_files_as_the_full_check_does(tmp_path, workspace):
         # A link is followed only while it stays in the workspace, in a batch or not
         assert each["models/in.sql"] == workspace / "models" / "in.sql"
         assert each["models/out.sql"] is None and each["models/away/x.sql"] is None
+        assert each["models/away/deep/y.sql"] is None
+        up = workspace / "models" / "marts" / "up" / "marts" / "orders.sql"
+        assert each["models/marts/up/marts/orders.sql"] == up
+
+
+def test_a_batch_looks_at_each_folder_once_however_deep(workspace, monkeypatch):
+    """A folder in a plain folder has only itself to look at, not every folder from the root."""
+    from lineagepilot_lsp import locate
+
+    deep = workspace / "models" / "a" / "b" / "c"
+    beside = workspace / "models" / "a" / "b" / "d"
+    for folder in (deep, beside):
+        folder.mkdir(parents=True)
+        (folder / "x.sql").write_text("select 1\n")
+        (folder / "y.sql").write_text("select 1\n")
+    locator = Locator(read_project(workspace), workspace)
+    model = Node("model.pilot_shop.x", NodeKind.MODEL, "x", package="pilot_shop")
+    looked, full = [], []
+    mode, resolve = locate._mode, locate.resolve_inside
+    monkeypatch.setattr(locate, "_mode", lambda path: looked.append(path) or mode(path))
+    monkeypatch.setattr(
+        locate, "resolve_inside", lambda path, root: full.append(path) or resolve(path, root)
+    )
+    with locator.batch():
+        for folder in ("c", "d"):
+            for name in ("x", "y"):
+                assert locator.file(model, f"models/a/b/{folder}/{name}.sql")
+    assert len(looked) == len(set(looked)) == 4 + 5  # the files, then models, a, b, c and d
+    assert full == [os.path.realpath(workspace)]
+
+
+def test_a_batch_writes_a_uri_as_path_does(workspace):
+    names = ["plain.sql", "with space.sql", "50%#1?.sql", "café.sql", "a+b&c=d;e.sql", "~x.sql"]
+    paths = [workspace / "models" / name for name in names]
+    paths += [workspace / "a folder" / "é" / "x.sql", Path(workspace.anchor) / "top.sql"]
+    locator = Locator(read_project(workspace), workspace)
+    with locator.batch():
+        assert [locator.uri(path) for path in paths] == [path.as_uri() for path in paths]
+        assert [locator.uri(str(path)) for path in paths] == [path.as_uri() for path in paths]
+
+
+def test_a_node_s_location_is_its_place_as_the_protocol_writes_it(model_graph):
+    """``Locator.location`` writes what ``Locator.node`` finds, in a batch or not."""
+    graph, project = model_graph
+    ctx = GraphContext(graph, project)
+    ranges = 0
+    for node in ctx.graph.nodes.values():
+        expected = location_json(ctx.locator.node(node))
+        assert ctx.location(node.id) == expected, node.id
+        with ctx.batch():
+            assert ctx.location(node.id) == expected, node.id
+        ranges += bool(expected and expected["range"])
+    assert ranges  # sources and exposures are placed at their entries
 
 
 def test_a_batch_checks_each_folder_once_and_forgets_it_after(tmp_path, workspace, monkeypatch):
-    import os
     import sys
 
     from lineagepilot_lsp import locate
@@ -365,6 +449,77 @@ def test_a_batch_checks_each_folder_once_and_forgets_it_after(tmp_path, workspac
     os.symlink(outside, orders)
     with locator.batch():
         assert locator.file(model, "models/marts/orders.sql") is None
+
+
+def test_a_batch_finds_each_file_once_and_keeps_packages_and_dag_files_apart(
+    tmp_path, workspace, monkeypatch
+):
+    """A review places thousands of rows in fewer files (LP-6ny): in a batch, each file is found
+    once, however many nodes are in it, and its URI written once. The same path is a different
+    file in a package, and a DAG file may be where a dbt file may not."""
+    (tmp_path / "dags").mkdir()
+    (tmp_path / "dags" / "d.py").write_text("# a DAG\n")
+    helper = workspace / "dbt_packages" / "dbt_utils" / "models" / "helper.sql"
+    helper.parent.mkdir(parents=True)
+    helper.write_text("select 1")
+    locator = Locator(read_project(workspace), tmp_path)
+    found = []
+    find = Locator._file
+
+    def counted(self, package, relative, tool):
+        found.append((package, relative, tool))
+        return find(self, package, relative, tool)
+
+    monkeypatch.setattr(Locator, "_file", counted)
+    models = [Node(f"{J}.m{n}", NodeKind.MODEL, f"m{n}", package="pilot_shop") for n in range(3)]
+    package = Node("model.dbt_utils.helper", NodeKind.MODEL, "helper", package="dbt_utils")
+    task = Node("airflow:d.t", NodeKind.TASK, "t", tool="airflow")
+    orders = workspace / "models" / "marts" / "orders.sql"
+    with locator.batch():
+        assert [locator.file(m, "models/marts/orders.sql") for m in models] == [orders] * 3
+        assert locator.file(package, "models/helper.sql") == helper
+        assert locator.file(models[0], "models/helper.sql") is None  # not the project's
+        assert locator.file(task, "../dags/d.py") == tmp_path / "dags" / "d.py"
+        assert locator.file(models[0], "../dags/d.py") is None  # outside the project
+        uris = [locator.uri(orders) for _ in models]
+        assert uris == [orders.as_uri()] * 3 and uris[0] is uris[2]
+    assert len(found) == 5
+    assert locator.uri(orders) == orders.as_uri()  # and outside a batch, as it is
+    locator.file(models[0], "models/marts/orders.sql")
+    assert len(found) == 6  # nothing is kept after the request
+
+
+def test_reading_ahead_reads_each_file_that_places_a_node_once(tmp_path, workspace, monkeypatch):
+    """Sources, exposures and the semantic layer are placed by their YAML entries (LP-6ny): each
+    of their files is read once, a step at a time, and nothing else is read."""
+    from lineagepilot_lsp import locate
+
+    read = []
+    entries = locate.yaml_entries
+    monkeypatch.setattr(locate, "yaml_entries", lambda text: read.append(text) or entries(text))
+    (tmp_path / "secret.yml").write_text("exposures:\n  - name: away\n")
+    yml = "models/marts/orders.yml"
+
+    def exposure(name, path):
+        return Node(f"exposure.pilot_shop.{name}", NodeKind.EXPOSURE, name, file_path=path)
+
+    nodes = [
+        exposure("a", yml),
+        exposure("b", yml),  # in the same file
+        Node(f"{J}.orders", NodeKind.MODEL, "orders", file_path="models/marts/orders.sql"),
+        # Placed by its line, and by its file alone: a tool's node with no entry of its own
+        Node(
+            "airflow:d.t", NodeKind.TASK, "t", tool="airflow", file_path=yml, properties={"line": 3}
+        ),
+        Node("lightdash:t.x", NodeKind.CONSUMER, "x", tool="lightdash", file_path=yml),
+        exposure("c", "../secret.yml"),  # outside the project
+    ]
+    locator = Locator(read_project(workspace), workspace)
+    # A step for each node, and one for each file found and read: the project's and the outsider
+    assert sum(1 for _ in locator.read_ahead(nodes)) == len(nodes) + 2
+    assert len(read) == 1 and list(locator._yaml) == [os.path.normcase(workspace / yml)]
+    assert locator.node(nodes[1])[0] == workspace / yml
+    assert len(read) == 1  # a request finds it read
 
 
 def test_yaml_entries_bound_aliases():

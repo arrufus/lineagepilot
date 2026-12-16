@@ -1,0 +1,558 @@
+{
+ "selected_on": "2026-12-13",
+ "search_plan": {
+  "written": "2026-12-13, before any search was run. Not changed after seeing hits.",
+  "queries": [
+   {
+    "number": 1,
+    "reaches": "Bundle job YAML with a dbt task",
+    "search": "dbt_task in YAML files",
+    "command": "gh search code 'dbt_task' --language yaml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 2,
+    "reaches": "Jobs that refresh a pipeline and run dbt in the same YAML file",
+    "search": "pipeline_task and dbt_task in YAML files",
+    "command": "gh search code 'pipeline_task dbt_task' --language yaml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 3,
+    "reaches": "Bundles whose databricks.yml names dbt anywhere (dbt run from notebooks, Python or shell tasks; pipelines beside a dbt project; dbt tasks in included files)",
+    "search": "dbt in files named databricks.yml",
+    "command": "gh search code 'dbt' --filename databricks.yml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 4,
+    "reaches": "Spark Declarative Pipelines in Python (the pyspark.pipelines API) in a repository that also holds a dbt project and a bundle",
+    "search": "\"from pyspark import pipelines\" in Python files",
+    "command": "gh search code '\"from pyspark import pipelines\"' --language python --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 5,
+    "reaches": "Declarative pipeline SQL (streaming tables, materialized views) in a repository that also holds a dbt project and a bundle",
+    "search": "\"CREATE OR REFRESH\" in SQL files",
+    "command": "gh search code '\"CREATE OR REFRESH\"' --language sql --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   }
+  ],
+  "procedure": [
+   "Each query is run once, in the order 1 to 5, and its hits are saved as returned (hits/q<N>.json). Hits are numbered from 1 in that saved order and taken in that order; none is skipped for being easy or hard.",
+   "A hit whose repository is in an excluded organisation, or that is a repository already taken, rejected or passed over earlier (in this query or an earlier one), is passed over: it is recorded by hit number and not counted as a rejection.",
+   "Every other hit's repository is a candidate. It is checked with gh api (fork flag, size, default branch, license) and its tree at the default branch's HEAD is listed; if it still may qualify, it is fetched at that commit as data and its bundle and dbt project are read. It is then taken or rejected with a reason."
+  ]
+ },
+ "acceptance_criteria": [
+  "Not a fork, by GitHub's record, and not in an excluded organisation.",
+  "The repository holds a dbt project: a dbt_project.yml among its own files (not under dbt_packages/, dbt_modules/, node_modules/, a virtualenv or site-packages).",
+  "The repository holds a Databricks Asset Bundle: a databricks.yml or databricks.yaml with a top-level bundle: key.",
+  "That bundle, together with the files its include: names, has a job task that runs dbt (a dbt_task, or another task whose commands run dbt), or defines a pipeline under resources.pipelines (Spark / Lakeflow Declarative Pipelines, Delta Live Tables).",
+  "The dbt project the bundle runs, or beside which its pipelines are defined, is in the same repository.",
+  "Its files at the default branch's HEAD total 200 MB or less (the sum of blob sizes in the git tree, from the GitHub API).",
+  "It can be fetched at the pinned commit."
+ ],
+ "excluded": [
+  "Forks (counted as rejections).",
+  "Repositories in the databricks, databrickslabs, databricks-industry-solutions, databricks-demos and dbt-labs organisations: passed over, not counted as rejections.",
+  "Unchanged copies of a template, tutorial or example, including copies that change only names, comments, IDs, hosts or other cosmetics: the output of databricks bundle init (default-python, default-sql, dbt-sql, the pipeline templates and the like), copies of databricks/bundle-examples, and dbt Labs tutorials such as jaffle_shop. A repository is such a copy when both its bundle and its dbt project are a template's, tutorial's or example's apart from names or cosmetics; one that adds its own models, sources, jobs or pipelines is not.",
+  "Repositories whose dbt project is not in the same repository (for example a dbt_task whose only project is in a remote Git source).",
+  "Repositories whose files at HEAD total over 200 MB.",
+  "Repositories that cannot be fetched."
+ ],
+ "stopping_rule": [
+  "Pass 1: queries 1 to 5 in order. Each query is read down its hits until it has taken 2 repositories, or until its hits run out or reach max_hits_examined (100), whichever comes first. Its stopping point is recorded.",
+  "Pass 2, only if pass 1 took fewer than 12: round-robin over queries 1 to 5 in order, each resuming at the hit after its stopping point and reading on until it takes 1 more repository or its hits run out or reach 100. Rounds repeat until 12 repositories are taken or every query's hits have run out or reached 100.",
+  "Selection stops as soon as 12 repositories are taken. No query is added and no query is read past its 100th hit. If fewer than 10 are taken, the shortfall is recorded with counts per query and the owner decides whether to amend the plan."
+ ],
+ "queries": [
+  {
+   "number": 1,
+   "command": "gh search code 'dbt_task' --language yaml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 100,
+   "repositories_returned": 78,
+   "hits_examined": 17,
+   "taken": {
+    "10": "SteveRobbinson/next-station (pass 1)",
+    "11": "kamalendubiswas-db/dbt-dss-demo (pass 1)",
+    "12": "getcommunityone/open-navigator (pass 2, round 1)",
+    "13": "kiranskmr/workflows_automation (round 2)",
+    "16": "anirvandecodes/job-ready-dbt-databricks-data-engineering-project (round 3)",
+    "17": "AnselmoBorges/pocdabdbt (round 4)"
+   },
+   "passed_over": {
+    "1-8": "databricks/bundle-examples and databricks/cli (databricks organisation)",
+    "15": "getcommunityone/open-navigator (already taken at hit 12)"
+   },
+   "rejected_hits": {
+    "9": "ris-tlp/audiophile-e2e-pipeline",
+    "14": "romaklimenko/databricks-medallion"
+   },
+   "stopped_after": "pass 1 after hit 11 (second repository taken); pass 2 resumed at hit 12 and stopped after hit 17 (round 4); hits 18-100 were not evaluated"
+  },
+  {
+   "number": 2,
+   "command": "gh search code 'pipeline_task dbt_task' --language yaml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 0,
+   "repositories_returned": 0,
+   "hits_examined": 0,
+   "taken": {},
+   "passed_over": {},
+   "rejected_hits": {},
+   "stopped_after": "no hits were returned; the query was run once, as planned, and not changed"
+  },
+  {
+   "number": 3,
+   "command": "gh search code 'dbt' --filename databricks.yml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 100,
+   "repositories_returned": 88,
+   "hits_examined": 19,
+   "taken": {
+    "8": "randypitcherii/shareables (pass 1)",
+    "13": "DataGobes/jev-demos (pass 1)",
+    "14": "ShamenParis/databricks-dabs-playbook (pass 2, round 1)",
+    "15": "thangbuiq/reversed-ats-platform (round 2)",
+    "16": "GonzalezSanchez/iot-monitoring-platform (round 3)",
+    "19": "datarootsio/databricks-training-trainees (round 4, the twelfth)"
+   },
+   "passed_over": {
+    "1-7": "databricks/cli and databricks/bundle-examples (databricks organisation)",
+    "9": "randypitcherii/shareables (already taken at hit 8)",
+    "10-12": "databricks/cli (databricks organisation)"
+   },
+   "rejected_hits": {
+    "17": "danilodatabricks/cicd-example",
+    "18": "alexxx-db/databricks-asset-bundles-examples"
+   },
+   "stopped_after": "pass 1 after hit 13 (second repository taken); pass 2 resumed at hit 14 and stopped after hit 19, when the twelfth repository was taken; hits 20-100 were not evaluated"
+  },
+  {
+   "number": 4,
+   "command": "gh search code '\"from pyspark import pipelines\"' --language python --limit 100 --json repository,path,url,sha",
+   "hits_returned": 5,
+   "repositories_returned": 2,
+   "hits_examined": 5,
+   "taken": {},
+   "passed_over": {
+    "3-5": "andresmorera04/DbsFreeLakeflowSparkDeclarativePipelineDataVaultDwh (already rejected at hit 2)"
+   },
+   "rejected_hits": {
+    "1": "debaprasadnayak/platograph",
+    "2": "andresmorera04/DbsFreeLakeflowSparkDeclarativePipelineDataVaultDwh"
+   },
+   "stopped_after": "hit 5, the last hit returned, in pass 1; nothing taken"
+  },
+  {
+   "number": 5,
+   "command": "gh search code '\"CREATE OR REFRESH\"' --language sql --limit 100 --json repository,path,url,sha",
+   "hits_returned": 1,
+   "repositories_returned": 1,
+   "hits_examined": 1,
+   "taken": {},
+   "passed_over": {},
+   "rejected_hits": {
+    "1": "Mohit12441/anihubstream"
+   },
+   "stopped_after": "hit 1, the only hit returned, in pass 1; nothing taken"
+  }
+ ],
+ "repos": [
+  {
+   "repo": "SteveRobbinson/next-station",
+   "url": "https://github.com/SteveRobbinson/next-station",
+   "sha": "f4753e29b93f256e0d03eaa85238805c1a91a5f0",
+   "license": "Apache-2.0",
+   "query": 1,
+   "hit": 10,
+   "taken_in": "pass 1",
+   "default_branch": "main",
+   "files_at_head": 82,
+   "size_mb_at_head": 0.76,
+   "bundles_with_targets_recorded": [
+    "databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "python_wheel_task"
+   ],
+   "job_task_links": 7,
+   "pipeline_table_links": 0,
+   "links": 7,
+   "resolved": 7,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 4
+  },
+  {
+   "repo": "kamalendubiswas-db/dbt-dss-demo",
+   "url": "https://github.com/kamalendubiswas-db/dbt-dss-demo",
+   "sha": "aad2d17ba2eb78b86ca46406f14f88051a4335f4",
+   "license": "none found (read as data only)",
+   "query": 1,
+   "hit": 11,
+   "taken_in": "pass 1",
+   "default_branch": "dev",
+   "files_at_head": 52,
+   "size_mb_at_head": 11.2,
+   "bundles_with_targets_recorded": [
+    "databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "notebook_task"
+   ],
+   "job_task_links": 3,
+   "pipeline_table_links": 0,
+   "links": 3,
+   "resolved": 2,
+   "none": 0,
+   "unknown": 1,
+   "unsure": 0
+  },
+  {
+   "repo": "randypitcherii/shareables",
+   "url": "https://github.com/randypitcherii/shareables",
+   "sha": "7fc64cce8ec4e6eb046c503598a2beb578ba3adb",
+   "license": "Apache-2.0",
+   "query": 3,
+   "hit": 8,
+   "taken_in": "pass 1",
+   "default_branch": "main",
+   "files_at_head": 1064,
+   "size_mb_at_head": 19.89,
+   "bundles_with_targets_recorded": [
+    "databricks/demos/dbt/databricks.yml",
+    "databricks/demos/lakewatch-getting-started/databricks.yml",
+    "experiments/dbt_v2_databricks_compat/databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "spark_python_task"
+   ],
+   "job_task_links": 9,
+   "pipeline_table_links": 0,
+   "links": 9,
+   "resolved": 7,
+   "none": 0,
+   "unknown": 2,
+   "unsure": 2
+  },
+  {
+   "repo": "DataGobes/jev-demos",
+   "url": "https://github.com/DataGobes/jev-demos",
+   "sha": "645dccbd3985b717c95fa32d59803d3341a4927e",
+   "license": "MIT",
+   "query": 3,
+   "hit": 13,
+   "taken_in": "pass 1",
+   "default_branch": "main",
+   "files_at_head": 350,
+   "size_mb_at_head": 5.68,
+   "bundles_with_targets_recorded": [
+    "05-dbt-databricks/databricks.yml"
+   ],
+   "task_types": [
+    "notebook_task"
+   ],
+   "job_task_links": 1,
+   "pipeline_table_links": 0,
+   "links": 1,
+   "resolved": 1,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 1
+  },
+  {
+   "repo": "getcommunityone/open-navigator",
+   "url": "https://github.com/getcommunityone/open-navigator",
+   "sha": "5137b37b973cafef63d8015e9cc78244e812d0a9",
+   "license": "MIT",
+   "query": 1,
+   "hit": 12,
+   "taken_in": "pass 2, round 1",
+   "default_branch": "main",
+   "files_at_head": 7270,
+   "size_mb_at_head": 70.69,
+   "bundles_with_targets_recorded": [
+    "apps/agent-analysis-sync/databricks.yml",
+    "apps/lakebase-serving-sync/databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "notebook_task"
+   ],
+   "job_task_links": 3,
+   "pipeline_table_links": 0,
+   "links": 3,
+   "resolved": 1,
+   "none": 2,
+   "unknown": 0,
+   "unsure": 1
+  },
+  {
+   "repo": "ShamenParis/databricks-dabs-playbook",
+   "url": "https://github.com/ShamenParis/databricks-dabs-playbook",
+   "sha": "4ccad025797ce7c4561ba05785db4fb0bf2cf2a9",
+   "license": "none found (read as data only)",
+   "query": 3,
+   "hit": 14,
+   "taken_in": "pass 2, round 1",
+   "default_branch": "main",
+   "files_at_head": 286,
+   "size_mb_at_head": 109.16,
+   "bundles_with_targets_recorded": [
+    "learning/11-run-dbt-on-databricks/databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "notebook_task"
+   ],
+   "job_task_links": 3,
+   "pipeline_table_links": 0,
+   "links": 3,
+   "resolved": 2,
+   "none": 1,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "kiranskmr/workflows_automation",
+   "url": "https://github.com/kiranskmr/workflows_automation",
+   "sha": "8c114ca0f76441ee66f4bdfa71776269bbd485e4",
+   "license": "none found (read as data only)",
+   "query": 1,
+   "hit": 13,
+   "taken_in": "pass 2, round 2",
+   "default_branch": "main",
+   "files_at_head": 140,
+   "size_mb_at_head": 2.98,
+   "bundles_with_targets_recorded": [
+    "databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "notebook_task",
+    "pipeline_task",
+    "spark_python_task"
+   ],
+   "job_task_links": 13,
+   "pipeline_table_links": 26,
+   "links": 39,
+   "resolved": 10,
+   "none": 29,
+   "unknown": 0,
+   "unsure": 4
+  },
+  {
+   "repo": "thangbuiq/reversed-ats-platform",
+   "url": "https://github.com/thangbuiq/reversed-ats-platform",
+   "sha": "47e9c1da8f1e031f71cc4cbb2e60254026eb4b85",
+   "license": "Apache-2.0",
+   "query": 3,
+   "hit": 15,
+   "taken_in": "pass 2, round 2",
+   "default_branch": "main",
+   "files_at_head": 298,
+   "size_mb_at_head": 6.75,
+   "bundles_with_targets_recorded": [
+    "rats-dbt-transformer/databricks.yml",
+    "rats-kafka-consumer/databricks.yml",
+    "rats-kafka-producer/databricks.yml",
+    "rats-vectordb-materializer/databricks.yml"
+   ],
+   "task_types": [
+    "python_wheel_task",
+    "spark_python_task"
+   ],
+   "job_task_links": 3,
+   "pipeline_table_links": 0,
+   "links": 3,
+   "resolved": 3,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 2
+  },
+  {
+   "repo": "anirvandecodes/job-ready-dbt-databricks-data-engineering-project",
+   "url": "https://github.com/anirvandecodes/job-ready-dbt-databricks-data-engineering-project",
+   "sha": "e1c2a32823499b3efc6a0082a290bfaf168f45e9",
+   "license": "MIT",
+   "query": 1,
+   "hit": 16,
+   "taken_in": "pass 2, round 3",
+   "default_branch": "main",
+   "files_at_head": 40,
+   "size_mb_at_head": 0.25,
+   "bundles_with_targets_recorded": [
+    "databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task"
+   ],
+   "job_task_links": 1,
+   "pipeline_table_links": 0,
+   "links": 1,
+   "resolved": 1,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "GonzalezSanchez/iot-monitoring-platform",
+   "url": "https://github.com/GonzalezSanchez/iot-monitoring-platform",
+   "sha": "f4d2168c65a22a3423488d9628466b94bd521668",
+   "license": "all rights reserved: LICENSE forbids use, copying or changes without written permission (GitHub: NOASSERTION); read as data only",
+   "query": 3,
+   "hit": 16,
+   "taken_in": "pass 2, round 3",
+   "default_branch": "main",
+   "files_at_head": 381,
+   "size_mb_at_head": 4.29,
+   "bundles_with_targets_recorded": [
+    "backend/project2c-lakehouse-dbt/databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task",
+    "spark_python_task"
+   ],
+   "job_task_links": 2,
+   "pipeline_table_links": 0,
+   "links": 2,
+   "resolved": 2,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "AnselmoBorges/pocdabdbt",
+   "url": "https://github.com/AnselmoBorges/pocdabdbt",
+   "sha": "7a43245b16dd7842d3e1e529632c7821d7dc7b94",
+   "license": "none found (read as data only)",
+   "query": 1,
+   "hit": 17,
+   "taken_in": "pass 2, round 4",
+   "default_branch": "main",
+   "files_at_head": 42,
+   "size_mb_at_head": 3.28,
+   "bundles_with_targets_recorded": [
+    "dabdbt/databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task"
+   ],
+   "job_task_links": 4,
+   "pipeline_table_links": 0,
+   "links": 4,
+   "resolved": 4,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 4
+  },
+  {
+   "repo": "datarootsio/databricks-training-trainees",
+   "url": "https://github.com/datarootsio/databricks-training-trainees",
+   "sha": "39ddf5bc5081018b3f0b483fc66ca75f90b8b051",
+   "license": "none found (read as data only)",
+   "query": 3,
+   "hit": 19,
+   "taken_in": "pass 2, round 4",
+   "default_branch": "main",
+   "files_at_head": 220,
+   "size_mb_at_head": 1.54,
+   "bundles_with_targets_recorded": [
+    "day-04/dbt_olist_bundle/databricks.yml"
+   ],
+   "task_types": [
+    "dbt_task"
+   ],
+   "job_task_links": 1,
+   "pipeline_table_links": 0,
+   "links": 1,
+   "resolved": 1,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  }
+ ],
+ "totals": {
+  "repositories": 12,
+  "links": 76,
+  "job_task_links": 50,
+  "pipeline_table_links": 26,
+  "resolved": 41,
+  "none": 32,
+  "unknown": 3,
+  "unsure": 18,
+  "candidates_rejected": 7
+ },
+ "rejected": [
+  {
+   "repo": "ris-tlp/audiophile-e2e-pipeline",
+   "query": 1,
+   "hit": 9,
+   "reason": "no Databricks Asset Bundle: no databricks.yml or databricks.yaml in its tree"
+  },
+  {
+   "repo": "romaklimenko/databricks-medallion",
+   "query": 1,
+   "hit": 14,
+   "reason": "no committed bundle: it holds databricks.yml.tmpl, which scripts/generate_databricks_yml.py renders into a databricks.yml that is not in the repository"
+  },
+  {
+   "repo": "danilodatabricks/cicd-example",
+   "query": 3,
+   "hit": 17,
+   "reason": "a copy of databricks/bundle-examples: its dbt_sql bundle and dbt project are blob-identical to bundle-examples at b98c8c0b, its default_python bundle inlines the default-python template's own job and pipeline with the workspace host and user changed, and its other bundles are bundle-examples' examples; nothing of its own runs dbt or puts a pipeline beside a dbt project"
+  },
+  {
+   "repo": "alexxx-db/databricks-asset-bundles-examples",
+   "query": 3,
+   "hit": 18,
+   "reason": "a copy of databricks/bundle-examples: its dbt_sql bundle and dbt project match bundle-examples at ea3cd448 apart from .vscode/__builtins__.pyi; its pipeline bundles (default_python, lakeflow_pipelines_python, lakeflow_pipelines_sql, pipeline_with_schema, the two ingestion-monitoring bundles) are bundle-examples' with only cosmetic or version differences; the echostar-* bundles it adds hold no dbt and no pipeline"
+  },
+  {
+   "repo": "debaprasadnayak/platograph",
+   "query": 4,
+   "hit": 1,
+   "reason": "a lineage-scanning tool: its dbt project and a bundle are separate test fixtures (the fixture bundle's dbt_task project_directory '.' holds no dbt project), and its own bundle runs no dbt and defines no pipeline beside a dbt project"
+  },
+  {
+   "repo": "andresmorera04/DbsFreeLakeflowSparkDeclarativePipelineDataVaultDwh",
+   "query": 4,
+   "hit": 2,
+   "reason": "no dbt_project.yml and no databricks.yml in its tree"
+  },
+  {
+   "repo": "Mohit12441/anihubstream",
+   "query": 5,
+   "hit": 1,
+   "reason": "no dbt_project.yml and no databricks.yml in its tree"
+  }
+ ],
+ "shortfalls": "None against the count: 12 repositories were taken, 6 from query 1 and 6 from query 3, and selection stopped there. Against the plan's intent there is a gap: the queries meant to reach pipelines took nothing. Query 2 returned no hits, and queries 4 and 5 returned 5 and 1 hits (from 2 and 1 repositories), none of which qualified. So pipelines appear only where a dbt-oriented hit happened to hold one: 26 of the 76 links are pipeline datasets, all in one repository (kiranskmr/workflows_automation), all from one SQL pipeline in the legacy syntax (CREATE OR REFRESH [TEMPORARY] LIVE TABLE, LIVE. references, the pipeline's target: rather than schema:). No label covers a Python pipeline (pyspark.pipelines or dlt), a streaming table, a pipeline with schema:, a pipeline whose dataset is a dbt source's table, or a run_job_task. The links are uneven: that one repository holds 39 of the 76 links, 29 of them none. Only 3 links expect unknown. No repository commits a dbt manifest, so every node set is worked out from project files. 18 links are marked UNSURE:.",
+ "selection_notes": "The plan (search_plan, acceptance_criteria, excluded, stopping_rule) was written on 2026-12-13 before any search and was not changed. The five searches were run once each on 2026-12-13 with gh search code, in the order 1 to 5, each with --limit 100; the hits were saved as returned in hits/q<N>.json and numbered from 1 in that order. Hits were taken in that order and none was skipped for being easy or hard; hits in the excluded organisations, and repositories already seen, were passed over and are not counted as rejections. Each other candidate was checked with gh api (fork flag, size, default branch, license) and by listing its tree at the default branch's HEAD; none was a fork. Candidates that might qualify were fetched at that commit as data: git init, remote add, a shallow fetch of the SHA with --no-recurse-submodules, and checkout of FETCH_HEAD, with git run as 'git -c core.hooksPath=/dev/null', the clone's hooks folder removed, protocol.file.allow=never, the LFS filters emptied and GIT_LFS_SKIP_SMUDGE=1. Nothing from a repository was imported, executed, installed or built. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was checked (kamalendubiswas-db/dbt-dss-demo's default branch is dev). Sizes are the sum of blob sizes in the tree at HEAD, from the GitHub API; the largest taken is ShamenParis/databricks-dabs-playbook at 109 MB. GonzalezSanchez/iot-monitoring-platform has a submodule, temp, which was not fetched and is listed in out_of_scope. Pass 1 took 4 repositories (2 each from queries 1 and 3; query 2 had no hits and queries 4 and 5 ran out with nothing taken), so pass 2 ran four rounds over queries 1 and 3 until the twelfth was taken. Two copies of bundle-examples were compared file by file with the template's tree at the matching commit, by blob SHA, through gh api.",
+ "conventions": [
+  "A unit is a job task (id job_task:<job key>.<task_key>) or a pipeline dataset (id pipeline_table:<pipeline key>.<dataset name>), keyed as the bundle's resources name them. A bundle is in scope when it holds or names a dbt project, runs dbt, or has a unit that reads or writes a dbt relation or a dbt source's table (or that a careful person could take to). Every job task and pipeline dataset of an in-scope bundle is a link, with expect none when it touches no dbt node, except a task wholly upstream of the tables the dbt side reads (an API or Kafka ingest into storage that a later task loads), which is listed in out_of_scope. Each other bundle is one out_of_scope entry. CI workflows, Terraform, Makefiles, laptop scripts, generated resources that are not committed, dashboards and apps are out_of_scope as not bundle units.",
+  "line is the job task's task_key: line in the file that defines the task. A pipeline dataset's file and line are its CREATE statement in SQL, its decorator in Python, or its create_streaming_table call; pipeline_file and pipeline_line give the pipeline's key.",
+  "Each link is labelled under the target the CLI picks with no -t and no DATABRICKS_BUNDLE_TARGET: no targets gives one named default; one target is picked; with several, the one with default: true. The labels record every target's name, default, mode, variables and overridden resources, and their notes say how catalogs, schemas and Git branches differ by target. varies_by_target lists, as {target, what}, only the targets under which a link's expect or node lists would differ. Variables resolve as the CLI does (target value, then default); a variable with no default and no target value is recorded as unset, and a lookup variable as resolved at deploy time. ${var.*}, ${bundle.target}, ${bundle.name} and ${resources.*.id} are resolved; ${workspace.*} values stay as written and are described in reason. Development mode prefixes names and pauses schedules but changes no catalog or schema; schedules are recorded as written.",
+  "include: entries are expanded with Go's filepath.Glob, as the CLI does: ** matches one path segment, like *; a glob that matches nothing adds nothing; an entry without glob characters that matches no file stops the bundle from loading, which is recorded.",
+  "dbt nodes are named, not given as unique IDs: models in models; seeds, snapshots and functions (dbt 1.11 user-defined functions) in other_nodes as seed.<name>, snapshot.<name> and function.<name>; sources as <source name>.<table name>. Nodes of installed packages that are not in the repository are not listed. Tests are never listed; reason says when a command runs them. project_path and package name the dbt project a link's nodes belong to.",
+  "A command's nodes follow dbt's rules: run builds models; build builds models, seeds, snapshots and functions; seed and snapshot build their own type; test, compile, docs generate, debug, deps, source freshness, show, ls and run-operation build no node. A task that runs dbt but builds no node is resolved with empty lists and says 'builds no node'. retry and clone, and selection by state:, result: or source_status:, are unknown, as is a selection that depends on files that exist only at run time. The bare selector is fqn (also without the package name) unless it contains '/' (path) or ends in .sql, .py or .csv (file); tag, path, file, source, resource_type, package and config.* methods, the +, n+ and @ operators, unions, comma intersections and --exclude are applied.",
+  "Ephemeral models are selected but never built, so they are left out of runs. Disabled nodes are left out. An enabled: that is Jinja is evaluated by hand against the variables and environment variables the task sets, and reason says so. dbt_project.yml configs apply at every level of a node's fqn, including a key named after the node itself.",
+  "A dbt source's table is database.schema.identifier with dbt's defaults: database from database: or catalog: (dbt-databricks aliases catalog to database), else the target's catalog; schema from schema:, else the source's name; identifier from identifier:, else the table's name. env_var() and target.* in these are resolved with the values the dbt run would have, else the env_var default. A model's relation is the dbt task's catalog and schema (a dbt_task with warehouse_id generates the profile from them) with the project's own generate_schema_name or +schema.",
+  "For a task that does not run dbt, reads lists the dbt relations and dbt source tables its own code reads, and writes lists the tables of dbt sources it writes, found by reading its notebook, script, wheel entry point or SQL with the job's resolved parameters. For a task that runs dbt, runs lists the nodes built and reads stays empty (what it reads follows from the nodes and the project's graph); writes lists a dbt source whose table is the relation of a node it runs. DDL that changes only a relation's metadata (column masks, row filters, grants, comments) is neither a read nor a write. A pipeline_task takes reads and writes from the datasets of the pipeline it refreshes.",
+  "A pipeline dataset's pipeline_catalog and pipeline_schema are the pipeline's catalog and its schema: (or legacy target:); full_name is catalog.schema.name for a published dataset and null for a temporary one. loads lists the dbt sources whose table is the dataset's full name. reads lists the dbt relations and dbt source tables its query names directly; reads of the same pipeline's datasets (LIVE.x) are not listed.",
+  "A table named with two parts in a task's code is resolved through the session's default catalog; when the files do not set it, the label takes the catalog the rest of the repository points to and the reason starts with UNSURE:.",
+  "Job parameters and notebook widgets are resolved from their declared defaults; when the code branches on them, the label follows the defaults and starts with UNSURE:. A task that runs dbt through a notebook or script records, in commands_derived, the dbt commands read from that code.",
+  "A task with source: GIT runs the files of the job's git_source at run time. When that is this repository, the label reads the pinned commit and starts with UNSURE:, naming the branch (and, when the branch is not the default one, how it stood on the selection date); when git_url is a variable, the reason gives the evidence for which repository it names.",
+  "dbt_projects lists every folder in the repository holding a dbt_project.yml, not under dbt_packages or a virtualenv, whether or not a bundle runs it. pins records the Databricks CLI version the bundle requires, the pipelines' channel, and the dbt packages as the job's environment or libraries write them. license is the SPDX id, or 'none found (read as data only)'.",
+  "Labels were drafted with a script of the labeller's own (a YAML loader that keeps line numbers, the CLI's target, include and variable rules, and dbt's selection rules applied to project text), not a reader. Every link in all 12 repositories was then checked by eye against the files (for the longest node lists, 49 and 20 models, the selecting rule and the count rather than each name); line numbers were also checked mechanically. Nothing from the repositories was imported, executed or installed."
+ ]
+}

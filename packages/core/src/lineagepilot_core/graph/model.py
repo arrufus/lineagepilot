@@ -54,16 +54,11 @@ TOOL_KINDS = PIPELINE_KINDS | {NodeKind.CONSUMER}
 
 AIRFLOW = "airflow"
 DAGSTER = "dagster"
+DATABRICKS = "databricks"
+GITHUB_ACTIONS = "github_actions"
 LOOKER = "looker"
 LIGHTDASH = "lightdash"
 POWERBI = "powerbi"
-# How protocol 1 wrote an Airflow DAG and task, before the generic kinds (task 7.5). A protocol 1
-# client still gets these, lineage/airflow always does, and they name the review's Airflow rows
-# until its sections are by tool (task 7.7).
-_LEGACY_KINDS = {
-    (NodeKind.PIPELINE.value, AIRFLOW): "airflow_dag",
-    (NodeKind.TASK.value, AIRFLOW): "airflow_task",
-}
 
 
 def kind_name(kind: NodeKind, tool: str | None = None) -> str:
@@ -72,14 +67,42 @@ def kind_name(kind: NodeKind, tool: str | None = None) -> str:
     return kind.value
 
 
-def legacy_kind(kind: str, tool: str | None) -> str:
-    """A kind as written out (``kind_name``), as protocol 1 wrote it: ``airflow_task`` for an
-    Airflow task. A kind protocol 1 did not have is returned as it is."""
-    return _LEGACY_KINDS.get((kind, tool), kind)
-
-
 # Up to this many pieces of evidence on an edge, a list search is cheaper than a set
 _EVIDENCE_LIST = 8
+
+
+def _shared(*args: Any, **kwargs: Any) -> Any:
+    raise TypeError("a shared empty list or mapping cannot be changed: give the record its own")
+
+
+class _NoItems(list):  # type: ignore[type-arg]
+    """The empty list every column without items shares: its tags, say. It cannot be changed."""
+
+    __slots__ = ()
+    append = extend = insert = remove = pop = clear = sort = reverse = _shared
+    __setitem__ = __delitem__ = __iadd__ = __imul__ = _shared
+
+
+class _NoEntries(dict):  # type: ignore[type-arg]
+    """The empty mapping every column without entries shares: its meta, say. It cannot be
+    changed."""
+
+    __slots__ = ()
+    __setitem__ = __delitem__ = update = setdefault = pop = popitem = clear = __ior__ = _shared
+
+
+# A graph's columns without tags, meta, test types or stats share these: at 5,000 models with
+# every reader on, 768,056 empty lists and mappings of their own took 56 MB (LP-8as)
+NO_ITEMS: list[Any] = _NoItems()
+NO_ENTRIES: dict[str, Any] = _NoEntries()
+
+
+def _no_items() -> list[Any]:
+    return NO_ITEMS
+
+
+def _no_entries() -> dict[str, Any]:
+    return NO_ENTRIES
 
 
 class EdgeKind(str, Enum):
@@ -105,6 +128,8 @@ class Origin(str, Enum):
     LOOKML = "lookml"
     LIGHTDASH = "lightdash"
     POWERBI_PROJECT = "powerbi_project"
+    DATABRICKS_BUNDLE = "databricks_bundle"
+    GITHUB_WORKFLOW = "github_workflow"
 
 
 class Confidence(str, Enum):
@@ -164,18 +189,21 @@ class Node:
     materialization: str | None = None
     owner: str | None = None
     group: str | None = None
-    tags: list[str] = field(default_factory=list)
-    meta: dict[str, Any] = field(default_factory=dict)
+    # Unless given their own, nodes share an empty list or mapping that cannot be changed
+    tags: list[str] = field(default_factory=_no_items)
+    meta: dict[str, Any] = field(default_factory=_no_entries)
     test_count: int = 0
-    test_types: list[str] = field(default_factory=list)
+    test_types: list[str] = field(default_factory=_no_items)
     file_path: str | None = None  # the file that defines it, relative to the project
-    patch_path: str | None = None  # the YAML file that documents it
+    # The YAML file that documents it. A Databricks task has its other file: the SQL or notebook a
+    # job's task runs, or the YAML of a declarative pipeline's dataset
+    patch_path: str | None = None
     properties: dict[str, Any] = field(default_factory=dict)
     language: str | None = None  # sql or python, for models
     compiled_path: str | None = None  # where dbt writes the compiled SQL
     source_sha256: str | None = None  # of a model's source text, as the manifest saw it
     in_catalog: bool = False  # catalog.json has an entry for it
-    primary_key: list[str] = field(default_factory=list)  # contract primary-key columns
+    primary_key: list[str] = field(default_factory=_no_items)  # contract primary-key columns
     tool: str | None = None  # for a pipeline, task or consumer: airflow, dbt_semantic...
     subkind: str | None = None  # what the tool calls it: dag, job, metric, view...
 
@@ -200,11 +228,12 @@ class Column:
     semantic_type: str | None = None
     pii_type: str | None = None
     pii_detected_by: str | None = None
-    tags: list[str] = field(default_factory=list)
-    meta: dict[str, Any] = field(default_factory=dict)
+    # Unless given their own, columns share an empty list or mapping that cannot be changed
+    tags: list[str] = field(default_factory=_no_items)
+    meta: dict[str, Any] = field(default_factory=_no_entries)
     test_count: int = 0
-    test_types: list[str] = field(default_factory=list)
-    stats: dict[str, Any] = field(default_factory=dict)
+    test_types: list[str] = field(default_factory=_no_items)
+    stats: dict[str, Any] = field(default_factory=_no_entries)
     in_catalog: bool = False  # catalog.json lists it, so it exists in the warehouse
 
     @property
@@ -223,8 +252,11 @@ class Edge:
     @property
     def confidence(self) -> Confidence:
         """The strongest confidence among the evidence."""
+        evidence = self.evidence
+        if len(evidence) == 1:  # as nearly every edge has: nothing to compare (LP-6ny)
+            return evidence[0].confidence
         order = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-        return min((e.confidence for e in self.evidence), key=order.index)
+        return min((e.confidence for e in evidence), key=order.index)
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,6 +299,18 @@ class AirflowSummary:
     consumers: int = 0  # declared in the annotation file (task 7.4)
 
 
+@dataclass(frozen=True)
+class BundleRead:
+    """A Databricks bundle with a job or pipeline in the graph, and the target it was read with,
+    or why it was read with none (design D-o)."""
+
+    name: str
+    target: str | None = None
+    reason: str | None = None
+    # Its jobs and pipelines, as the ``pipeline`` property of their nodes and tasks names them
+    pipelines: frozenset[str] = frozenset()
+
+
 @dataclass
 class ReaderSummary:
     """What a reader's last read looked at and found, in the protocol's ``ReaderSummary`` terms
@@ -286,6 +330,8 @@ class ReaderSummary:
     problems: tuple[str, ...] = ()
     # Consumers whose tables are none of this dbt project's: counted, not listed (task 9.3)
     unlinked: int = 0
+    # The Databricks reader's: the review names the target each was read with (task 10.9)
+    bundles: tuple[BundleRead, ...] = ()
 
 
 class GraphError(ValueError):
@@ -311,6 +357,9 @@ class MetadataGraph:
         self._out: defaultdict[str, list[Edge]] = defaultdict(list)
         self._in: defaultdict[str, list[Edge]] = defaultdict(list)
         self._files: defaultdict[str, set[str]] = defaultdict(set)
+        # One string for each value columns share: a type, a name, a description (add_column).
+        # Kept while the graph is: a reader linked again adds only what it has not seen
+        self._texts: dict[str, str] = {}
         # Column lineage state per model or snapshot; absent means not computed yet
         self.column_lineage: dict[str, ColumnLineageStatus] = {}
         # What each model's compiled SQL selects, in order, as written there. Not the same as
@@ -344,12 +393,24 @@ class MetadataGraph:
     # Building
 
     def add_node(self, node: Node) -> Node:
-        """Add a node. Adding an existing relation returns the one already there."""
+        """Add a node. Adding an existing relation returns the one already there.
+
+        What it has no items in is shared, as a column's is (``add_column``), but not its
+        properties, which readers fill in as they link it.
+        """
         existing = self.nodes.get(node.id)
         if existing is not None:
             if node.kind is NodeKind.RELATION and existing.kind is NodeKind.RELATION:
                 return existing
             raise GraphError(f"duplicate node: {node.id}")
+        if not node.tags:
+            node.tags = NO_ITEMS
+        if not node.meta:
+            node.meta = NO_ENTRIES
+        if not node.test_types:
+            node.test_types = NO_ITEMS
+        if not node.primary_key:
+            node.primary_key = NO_ITEMS
         self.nodes[node.id] = node
         for path in (node.file_path, node.patch_path):
             if path:
@@ -357,10 +418,37 @@ class MetadataGraph:
         return node
 
     def add_column(self, column: Column) -> Column:
-        if column.node_id not in self.nodes:
+        """Add a column. Its node's ID is then the node's own string, what it has no items in is
+        shared, and so is a name, a type or a description equal to another column's: at 5,000
+        models with every reader on, a column's own copies took 92 MB (LP-8as)."""
+        node = self.nodes.get(column.node_id)
+        if node is None:
             raise GraphError(f"column {column.id} belongs to an unknown node")
         if column.id in self.columns:
             raise GraphError(f"duplicate column: {column.id}")
+        column.node_id = node.id
+        # Written out, not a loop over the names: at 5,000 models a warm start adds 127,000 columns
+        share = self._texts.setdefault
+        column.name = share(column.name, column.name)
+        if text := column.data_type:
+            column.data_type = share(text, text)
+        if text := column.description:
+            column.description = share(text, text)
+        if text := column.semantic_type:
+            column.semantic_type = share(text, text)
+        if text := column.pii_type:
+            column.pii_type = share(text, text)
+        if text := column.pii_detected_by:
+            column.pii_detected_by = share(text, text)
+        # Most have the shared ones already, as their defaults
+        if column.tags is not NO_ITEMS and not column.tags:
+            column.tags = NO_ITEMS
+        if column.meta is not NO_ENTRIES and not column.meta:
+            column.meta = NO_ENTRIES
+        if column.test_types is not NO_ITEMS and not column.test_types:
+            column.test_types = NO_ITEMS
+        if column.stats is not NO_ENTRIES and not column.stats:
+            column.stats = NO_ENTRIES
         self.columns[column.id] = column
         self._columns_by_node[column.node_id].append(column.id)
         return column
@@ -376,11 +464,16 @@ class MetadataGraph:
         """Add an edge, or add evidence to the same edge if it exists.
 
         Both ends must already be in the graph; a reference that cannot be resolved is an
-        ``Unresolved`` record instead.
+        ``Unresolved`` record instead. The edge holds its ends' own ID strings, not those it was
+        given: at 5,000 models with every reader on, copies of them took 38 MB (LP-8as).
         """
-        for end in (upstream, downstream):
-            if end not in self.nodes and end not in self.columns:
-                raise GraphError(f"edge {kind.value} {upstream} -> {downstream}: {end} is unknown")
+        nodes, columns = self.nodes, self.columns
+        up = nodes.get(upstream) or columns.get(upstream)
+        down = nodes.get(downstream) or columns.get(downstream)
+        if up is None or down is None:
+            end = upstream if up is None else downstream
+            raise GraphError(f"edge {kind.value} {upstream} -> {downstream}: {end} is unknown")
+        upstream, downstream = up.id, down.id
         key = (kind, upstream, downstream)
         edge = self._edges.get(key)
         if edge is None:
@@ -483,22 +576,26 @@ class MetadataGraph:
     def unresolved_for(self, subject: str) -> list[Unresolved]:
         return [u for u in self.unresolved if u.subject == subject]
 
-    def stats(self, legacy: bool = False) -> dict[str, Any]:
-        """Counts, with node kinds as written out, or with ``legacy`` as protocol 1 wrote them."""
+    def stats(self, edge_kinds: bool = True) -> dict[str, Any]:
+        """Counts, with node kinds as written out (``kind_name``). Without ``edge_kinds`` the edges
+        are not counted by kind: at 5,000 models that takes 10 ms, and the server's status, sent
+        after every change, does not use it (LP-qji)."""
         node_kinds: dict[str, int] = defaultdict(int)
         for node in self.nodes.values():
-            node_kinds[legacy_kind(node.kind_name, node.tool) if legacy else node.kind_name] += 1
-        edge_kinds: dict[str, int] = defaultdict(int)
-        for edge in self._edges.values():
-            edge_kinds[edge.kind.value] += 1
-        return {
+            node_kinds[node.kind_name] += 1
+        found = {
             "nodes": len(self.nodes),
             "columns": len(self.columns),
             "edges": len(self._edges),
             "unresolved": len(self.unresolved),
             "node_kinds": dict(sorted(node_kinds.items())),
-            "edge_kinds": dict(sorted(edge_kinds.items())),
         }
+        if edge_kinds:
+            kinds: dict[str, int] = defaultdict(int)
+            for edge in self._edges.values():
+                kinds[edge.kind.value] += 1
+            found["edge_kinds"] = dict(sorted(kinds.items()))
+        return found
 
 
 def _of_kinds(edges: Iterable[Edge], kinds: Iterable[EdgeKind] | None) -> list[Edge]:

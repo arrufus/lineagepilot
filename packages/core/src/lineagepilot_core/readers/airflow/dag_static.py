@@ -21,13 +21,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any
 
-from sqlglot import exp, parse
-from sqlglot.errors import SqlglotError
-
-from lineagepilot_core.parsers.sql_parser import parse_sql
 from lineagepilot_core.readers.airflow import cosmos as cz
 from lineagepilot_core.readers.common import evaluator
 from lineagepilot_core.readers.common.categories import UnknownCategory, most_specific
+from lineagepilot_core.readers.common.dbt_commands import Container, find_project, select_nodes, why
 from lineagepilot_core.readers.common.evaluator import (
     FILE_SIZE_CAP,
     MAX_STEPS,
@@ -41,6 +38,7 @@ from lineagepilot_core.readers.common.evaluator import (
     to_str,
 )
 from lineagepilot_core.readers.common.folders import (
+    MAX_CHECKED,
     SKIP_SCAN_DIRS,
     glob_match,
 )
@@ -57,8 +55,9 @@ from lineagepilot_core.readers.common.manifest import (
     load_dbt_ls_file,
     manifest_from_dict,
 )
-from lineagepilot_core.readers.common.projects import ManifestChoice, ProjectIndex
+from lineagepilot_core.readers.common.projects import ProjectIndex
 from lineagepilot_core.readers.common.safe_io import (
+    Budget,
     env_tail,
     is_absolute,
     is_inside,
@@ -70,12 +69,14 @@ from lineagepilot_core.readers.common.safe_io import (
 from lineagepilot_core.readers.common.selector import select as run_select
 from lineagepilot_core.readers.common.shell import (
     BUILDING_COMMANDS,
+    DBT_NAME,
     DbtInvocation,
     find_dbt_in_argv,
     find_dbt_in_shell,
     parse_dbt_argv,
     runs_a_variable,
 )
+from lineagepilot_core.readers.common.sql_tables import tables_of
 from lineagepilot_core.readers.common.values import (
     CallV,
     Const,
@@ -170,21 +171,9 @@ SQL_OPS = {
 }
 # These name a table rather than give a statement
 SQL_TABLE_OPS = {"SQLColumnCheckOperator", "SQLTableCheckOperator", "SQLIntervalCheckOperator"}
-_JINJA_EXPRESSION = re.compile(r"\{\{.*?\}\}", re.S)
-_JINJA_BLOCK = re.compile(r"\{%.*?%\}", re.S)
-_JINJA_PLACEHOLDER = "__lp_jinja__"
-# dbt as a word or part of a name, as in `dbt_run` or `acme/dbt-duckdb`, but not in `xdbtx`
-_DBT_NAME = re.compile(r"(?<![a-z])dbt(?![a-z])", re.I)
 _CREATES_TASKS = re.compile(r"dag|task|operator|group", re.I)
 POD_OPS = {"KubernetesPodOperator", "GKEStartPodOperator", "EksPodOperator", "AKSPodOperator"}
 DOCKER_OPS = {"DockerOperator", "DockerSwarmOperator"}
-RESOURCE_TYPES_FOR_COMMAND = {
-    "run": ("model",),
-    "test": ("model", "seed", "snapshot"),
-    "build": ("model", "seed", "snapshot"),
-    "seed": ("seed",),
-    "snapshot": ("snapshot",),
-}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -223,15 +212,6 @@ class TaskHandle:
     owner: str | None = None
 
 
-@dataclass(frozen=True)
-class Container:
-    """dbt runs in a container, so the paths it is given are the container's (LP-c05).
-    ``mounts`` are its bind mounts that could be read: (the path in the container, the host
-    folder)."""
-
-    mounts: tuple[tuple[str, str], ...] = ()
-
-
 # ---------------------------------------------------------------------------------------------
 # workspace module loader (cross-module constants)
 # ---------------------------------------------------------------------------------------------
@@ -245,7 +225,7 @@ class ModuleLoader(evaluator.ModuleLoader):
     def operators_in(self, path: str, name: str) -> set[str]:
         key = (path, name)
         if key not in self._operators:
-            self._operators[key] = _operators_defined_in(path, name, self.workspace)
+            self._operators[key] = _operators_defined_in(path, name, self.workspace, self.budget)
         return self._operators[key]
 
 
@@ -295,8 +275,7 @@ class FileScanner(Evaluator):
         return UnknownCategory.LOOP_OR_FACTORY
 
     def _why(self, rec: dict[str, Any], category: UnknownCategory, reason: str) -> None:
-        rec["unknown_reasons"].append(reason)
-        rec["categories"].append(category.value)
+        why(rec, category, reason)
 
     # --- the shared evaluator's hooks ---------------------------------------------------------
     def _defined(self, fv: FuncV, scope: Scope, ctx: Ctx) -> None:  # type: ignore[override]
@@ -498,7 +477,7 @@ class FileScanner(Evaluator):
                 if kind is None or kind in ("dag", "task_group", "chain"):
                     continue
                 runs_dbt = kind.startswith("cosmos") or kind == "airflow_dbt_operator"
-                if not runs_dbt and not _DBT_NAME.search(self._segment(sub)):
+                if not runs_dbt and not DBT_NAME.search(self._segment(sub)):
                     continue
                 self._unresolved(
                     sub.lineno,
@@ -599,7 +578,7 @@ class FileScanner(Evaluator):
                 category=UnknownCategory.WRAPPER,
                 mentions_dbt=True,
             )
-        elif _DBT_NAME.search(last) and _CREATES_TASKS.search(last):
+        elif DBT_NAME.search(last) and _CREATES_TASKS.search(last):
             self._unresolved(
                 node.lineno,
                 node.col_offset,
@@ -612,7 +591,7 @@ class FileScanner(Evaluator):
 
     def _no_dbt_command(self, handle: TaskHandle, node: ast.AST, ctx: Ctx, seen_in: str) -> None:
         """A task that mentions dbt in which no dbt command could be read: never nothing."""
-        if not _DBT_NAME.search(seen_in):
+        if not DBT_NAME.search(seen_in):
             return
         self._unresolved(
             node.lineno,  # type: ignore[attr-defined]
@@ -1050,39 +1029,10 @@ class FileScanner(Evaluator):
         label: str = "project_dir",
         container: Container | None = None,
     ) -> str | None:
-        """Turn a project path value into a workspace dbt project directory.
-
-        ``container`` says dbt runs in a container, so a path is the container's: one that
-        matches no project goes through the container's bind mounts, and then, with exactly one
-        dbt project in the workspace, to that project (LP-c05). Both are ``heuristic``.
-        """
+        """Turn a project path value into a workspace dbt project directory, as
+        ``find_project`` does with the string the value is (``container`` is explained there)."""
         if raw is None:
-            if base_dir:
-                m = self.index.match(base_dir)
-                if m.path:
-                    rec["notes"].append(
-                        f"project taken from the working directory {base_dir}"
-                        + (f"; {m.note}" if m.note else "")
-                    )
-                    rec["confidence"] = weakest(rec["confidence"], m.conf)
-                    return m.path
-                if container is not None:
-                    mounted = self._through_mount(rec, base_dir, container)
-                    if mounted:
-                        return mounted
-                rec["notes"].append(f"the working directory {base_dir} is not known: {m.reason}")
-            only = self.index.only_project()
-            if only:
-                rec["notes"].append(
-                    f"no {label}: dbt uses its working directory; "
-                    "assumed the only dbt project in the workspace"
-                )
-                rec["confidence"] = weakest(rec["confidence"], "heuristic")
-                return only
-            self._why(
-                rec, UnknownCategory.NO_PROJECT, f"no {label} and the working directory is unknown"
-            )
-            return None
+            return find_project(rec, None, base_dir, self.index, label, container)
         s = as_str(raw)
         if s is None and isinstance(raw, EnvPath) and env_tail(raw.text) is not None:
             s = raw.text
@@ -1099,114 +1049,9 @@ class FileScanner(Evaluator):
                 f"{label} not resolvable" + (f": {raw.reason}" if isinstance(raw, Unknown) else ""),
             )
             return None
-        rec["project_path_raw"] = s
         rec["confidence"] = weakest(rec["confidence"], raw.conf)
         rec["notes"].extend(raw.notes)
-        if "{{" in s:
-            self._why(rec, UnknownCategory.JINJA, f"{label} contains a Jinja template: {s}")
-            return None
-        m = self.index.match(s, base_dir)
-        if m.path is None and container is not None:
-            path = s
-            if base_dir and not is_absolute(s) and env_tail(s) is None:
-                path = posixpath.normpath(posixpath.join(base_dir, s))
-            found = self._through_mount(rec, path, container) or self._only_in_container(
-                rec, s, label
-            )
-            if found:
-                return found
-        if m.path is None:
-            self._why(rec, UnknownCategory.NO_PROJECT, m.reason or f"{label} {s!r} not found")
-            return None
-        if m.note:
-            rec["notes"].append(m.note)
-        rec["confidence"] = weakest(rec["confidence"], m.conf)
-        return m.path
-
-    def _through_mount(self, rec: dict[str, Any], path: str, container: Container) -> str | None:
-        """A path in the container, through the bind mount whose target holds it: the longest
-        one decides. The host folder is matched as any project path is (LP-c05)."""
-        for target, source in sorted(container.mounts, key=lambda m: -len(m[0])):
-            root = target.rstrip("/")
-            if path != root and not path.startswith(f"{root}/"):
-                continue
-            rest = path[len(root) :].strip("/")
-            host = posixpath.join(source, rest) if rest else source
-            m = self.index.match(host)
-            if m.path is None:
-                return None
-            rec["notes"].append(
-                f"container path {path!r} is mounted from the host folder {host!r}"
-                + (f"; {m.note}" if m.note else "")
-            )
-            rec["confidence"] = weakest(rec["confidence"], "heuristic")
-            return m.path
-        return None
-
-    def _only_in_container(self, rec: dict[str, Any], raw: str, label: str) -> str | None:
-        """A container path that names no project, and no mount: the workspace's only project,
-        if it has exactly one (LP-c05). With two or more, it stays unknown."""
-        only = self.index.only_project()
-        if only is None:
-            return None
-        rec["notes"].append(
-            f"{label} {raw!r} is a path in the container, and neither it nor a mount names a dbt "
-            "project here; assumed the only dbt project in the workspace"
-        )
-        rec["confidence"] = weakest(rec["confidence"], "heuristic")
-        return only
-
-    def _apply_selection(
-        self,
-        rec: dict[str, Any],
-        choice: ManifestChoice,
-        command: str | None,
-        select: list[str],
-        exclude: list[str],
-        selector: str | None,
-    ) -> Manifest | None:
-        if choice.manifest is None:
-            self._why(rec, UnknownCategory.NO_PROJECT, choice.reason or "no manifest available")
-            return None
-        m = choice.manifest
-        if choice.kind == "stand_in" and not m.of_type("model"):
-            self._why(
-                rec,
-                UnknownCategory.GENERATED_PROJECT,
-                "dbt project has no model files in the workspace (generated at build time?)",
-            )
-        rec["manifest"] = {
-            "kind": choice.kind,
-            "path": self.index.relative(m.path) if m.path else None,
-            **m.artifact_version(),
-        }
-        rec["notes"].extend(choice.notes)
-        rec["confidence"] = weakest(rec["confidence"], choice.conf)
-        types = RESOURCE_TYPES_FOR_COMMAND.get(command or "", None)
-        if types is None:
-            rec["resolved_models"], rec["resolved_nodes"] = [], []
-            return m
-        sel = run_select(
-            m,
-            select or None,
-            exclude or None,
-            selector,
-            resource_types=("model", "seed", "snapshot"),
-        )
-        if sel.unknown:
-            self._why(
-                rec, UnknownCategory.UNSUPPORTED_SELECTOR, f"selector not supported: {sel.reason}"
-            )
-            return m
-        rec["notes"].extend(sel.notes)
-        ids = sorted(sel.ids)  # type: ignore[arg-type]
-        nodes = [i for i in ids if m.nodes[i].resource_type in types]
-        if command == "test":
-            nodes = [i for i in nodes if i in m.tested]
-            rec["notes"].append("dbt test: linked to selected nodes that have at least one test")
-        rec["resolved_nodes"] = nodes
-        rec["resolved_models"] = [i for i in nodes if m.nodes[i].resource_type == "model"]
-        return m
+        return find_project(rec, s, base_dir, self.index, label, container)
 
     def _link_from_invocation(
         self,
@@ -1249,8 +1094,8 @@ class FileScanner(Evaluator):
             rec["notes"].append(
                 "dynamic task mapping over a literal list: union of all mapped values"
             )
-        for _, reason in inv.unknown_fields.items():
-            self._why(rec, _category_of_template(reason), reason)
+        for category, reason in inv.unknowns():
+            self._why(rec, category, reason)
         project_raw: Val | None = Const(inv.project_dir) if inv.project_dir else None
         if project_raw is None and isinstance(env, DictV) and "DBT_PROJECT_DIR" in env.items:
             project_raw = env.items["DBT_PROJECT_DIR"]
@@ -1283,13 +1128,14 @@ class FileScanner(Evaluator):
             if self.index.is_other_project(proj):
                 rec["other_project"] = True
             elif "dbt_command" not in inv.unknown_fields:
-                self._apply_selection(
+                select_nodes(
                     rec,
                     self.index.manifest_for(proj),
                     inv.command,
                     inv.select,
                     inv.exclude,
                     inv.selector,
+                    self.index,
                 )
         self._finish(rec, ctx)
 
@@ -1600,7 +1446,23 @@ class FileScanner(Evaluator):
             return item
         # Airflow finds a template next to the DAG file, wherever the operator was built
         path = os.path.join(os.path.dirname(self.home), item.strip())
+        budget = self.loader.budget
+        if not budget.allows():
+            self._unresolved(
+                node.lineno,
+                node.col_offset,
+                f"its SQL file {item.strip()} was not read: the scan read over "
+                f"{budget.megabytes} MB before it",
+                ctx,
+                dag_id=handle.dag_id,
+                task_id=handle.task_id,
+                category=UnknownCategory.LIMIT,
+                mentions_dbt=False,
+            )
+            return None
         data = read_capped(path, MAX_SQL_BYTES, self.index.workspace)
+        if data is not None:
+            budget.spend(len(data))
         if data is None:
             self._unresolved(
                 node.lineno,
@@ -1680,8 +1542,8 @@ class FileScanner(Evaluator):
                 select.extend(inv.select)
                 exclude.extend(inv.exclude)
                 selector = selector or inv.selector
-                for reason in inv.unknown_fields.values():
-                    self._why(rec, _category_of_template(reason), reason)
+                for category, reason in inv.unknowns():
+                    self._why(rec, category, reason)
         if any("{{" in s for s in select + exclude):
             self._why(rec, UnknownCategory.JINJA, "Jinja template in select/exclude")
         if mapped & {"select", "models", "exclude"}:
@@ -1695,8 +1557,14 @@ class FileScanner(Evaluator):
             if self.index.is_other_project(proj):
                 rec["other_project"] = True
             else:
-                self._apply_selection(
-                    rec, self.index.manifest_for(proj), command, select, exclude, selector
+                select_nodes(
+                    rec,
+                    self.index.manifest_for(proj),
+                    command,
+                    select,
+                    exclude,
+                    selector,
+                    self.index,
                 )
         self._finish(rec, ctx)
 
@@ -2029,9 +1897,7 @@ class FileScanner(Evaluator):
             return ids
         s = run_select(m, sel or None, exc or None, selector, resource_types=types)
         if s.unknown:
-            self._why(
-                rec, UnknownCategory.UNSUPPORTED_SELECTOR, f"selector not supported: {s.reason}"
-            )
+            self._why(rec, UnknownCategory.UNSUPPORTED_SELECTOR, s.why)
             return None
         rec["notes"].extend(s.notes)
         externals = [n.unique_id for n in m.nodes.values() if n.external]
@@ -2111,10 +1977,6 @@ def _owner_of(kwargs: dict[str, Val]) -> str | None:
     return as_str(default_args.items.get("owner")) if isinstance(default_args, DictV) else None
 
 
-def _category_of_template(reason: str) -> UnknownCategory:
-    return UnknownCategory.JINJA if "Jinja" in reason else UnknownCategory.NOT_LITERAL
-
-
 def _task_list(v: Val) -> list[TaskHandle] | None:
     if isinstance(v, TaskV):
         return [v.handle] if v.handle is not None else None
@@ -2174,12 +2036,16 @@ def _classify(fname: str) -> str | None:
     return None
 
 
-def _operators_defined_in(path: str, name: str, workspace: str) -> set[str]:
-    """Operator classes constructed inside definition ``name`` of a workspace module (AST only)."""
+def _operators_defined_in(path: str, name: str, workspace: str, budget: Budget) -> set[str]:
+    """Operator classes constructed inside definition ``name`` of a workspace module (AST only);
+    none once the scan has read its budget."""
     found: set[str] = set()
+    if not budget.allows():
+        return found
     data = read_capped(path, FILE_SIZE_CAP, workspace)
     if data is None:
         return found
+    budget.spend(len(data))
     try:
         tree = ast.parse(data)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
@@ -2256,11 +2122,16 @@ def _airflowignore(folder: str, workspace: str, problems: list[str]) -> list[_Ig
 
 
 def discover_dag_files(
-    root: str, safe_mode: bool = True, workspace: str | None = None
+    root: str,
+    safe_mode: bool = True,
+    workspace: str | None = None,
+    checking: Budget | None = None,
 ) -> tuple[list[str], list[dict[str, str]], list[str]]:
     """Python files Airflow would consider: its safe-mode heuristic, ``.airflowignore``, and no
     dbt project folders, whose Python models are not DAGs. Nothing outside ``workspace`` (by
-    default ``root``) is read or listed."""
+    default ``root``) is read or listed. The heuristic reads each file, from ``checking``: past
+    it, a file is skipped unread (LP-3h5)."""
+    checking = Budget(MAX_CHECKED) if checking is None else checking
     files: list[str] = []
     skipped: list[dict[str, str]] = []
     problems: list[str] = []
@@ -2297,11 +2168,21 @@ def discover_dag_files(
                 skipped.append({"path": relative, "why": ".airflowignore"})
                 continue
             if safe_mode:
+                if not checking.allows():
+                    skipped.append(
+                        {
+                            "path": relative,
+                            "why": f"not checked: over {checking.megabytes} MB of Python in the "
+                            "DAG folders was read first",
+                        }
+                    )
+                    continue
                 head = read_capped(full, FILE_SIZE_CAP, space)
                 if head is None:
                     # Over the cap, or not a regular file: FileScanner says which
                     files.append(full)
                     continue
+                checking.spend(len(head))
                 head = head.lower()
                 if b"dag" not in head or b"airflow" not in head:
                     skipped.append(
@@ -2340,12 +2221,18 @@ def scan_dags(
     files: list[str] = []
     skipped: list[dict[str, str]] = []
     problems: list[str] = []
+    checking = Budget(MAX_CHECKED)
     for folder in folders:
-        found, skips, ignored = discover_dag_files(folder, safe_mode, ws)
+        found, skips, ignored = discover_dag_files(folder, safe_mode, ws, checking)
         files.extend(found)
         prefix = "" if folder == ws else f"{index.relative(folder)}/"
         skipped.extend({**s, "path": f"{prefix}{s['path']}"} for s in skips)
         problems.extend(ignored)
+    if checking.left_out:
+        problems.append(
+            f"{checking.left_out} Python file{'s were' if checking.left_out > 1 else ' was'} not "
+            f"checked for DAGs: over {checking.megabytes} MB in the DAG folders was read first"
+        )
     ordered = sorted(set(files))
     if len(ordered) > MAX_DAG_FILES:
         problems.append(f"{len(ordered)} DAG files found; only the first {MAX_DAG_FILES} were read")
@@ -2414,7 +2301,7 @@ def _read_sql(fs: FileScanner, index: ProjectIndex) -> None:
         writes: list[list[str | None]] = []
         dialect = _dialect(index)
         for sql in statements:
-            found = _tables_of(sql, dialect)
+            found = tables_of(sql, dialect)
             if isinstance(found, str):
                 rec["status"], rec["reason"] = "unknown", found
                 break
@@ -2444,47 +2331,3 @@ def _dialect(index: ProjectIndex) -> str | None:
     manifest = index.manifest_for(project).manifest
     adapter = manifest.metadata.get("adapter_type") if manifest is not None else None
     return adapter if isinstance(adapter, str) else None
-
-
-def _tables_of(
-    sql: str, dialect: str | None
-) -> tuple[list[list[str | None]], list[list[str | None]]] | str:
-    """The tables a statement reads and writes, each ``[database, schema, table]``; or why not."""
-    if _JINJA_BLOCK.search(sql):
-        return "the SQL has a Jinja block, so its statements are only known at run time"
-    text = _JINJA_EXPRESSION.sub(_JINJA_PLACEHOLDER, sql)
-    reads: list[list[str | None]] = []
-    writes: list[list[str | None]] = []
-    try:
-        trees = [t for t in parse(text, dialect=dialect) if t is not None]
-    except (SqlglotError, ValueError, RecursionError, MemoryError) as e:
-        return f"the SQL cannot be parsed: {type(e).__name__}"
-    if not trees:
-        return "the SQL is empty"
-    for tree in trees:
-        if not isinstance(
-            tree,
-            (
-                exp.Select,
-                exp.Union,
-                exp.Insert,
-                exp.Update,
-                exp.Merge,
-                exp.Delete,
-                exp.Create,
-                exp.Drop,
-            ),
-        ):
-            tree_tables = list(tree.find_all(exp.Table))
-            if not tree_tables:
-                continue
-        parsed = parse_sql(tree.sql(dialect=dialect), dialect=dialect or "")
-        if not parsed.is_valid:
-            return "the SQL cannot be parsed"
-        for side, out in ((parsed.reads, reads), (parsed.writes, writes)):
-            for ref in side:
-                if _JINJA_PLACEHOLDER in ref.qualified_name:
-                    shown = ref.qualified_name.replace(_JINJA_PLACEHOLDER, "{{ ... }}")
-                    return f"a table name is a template: {shown}"
-                out.append([ref.database, ref.schema, ref.table])
-    return reads, writes

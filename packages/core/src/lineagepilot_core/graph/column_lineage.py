@@ -47,6 +47,7 @@ from lineagepilot_core.parsers.sql_lineage import (
     sql_output_columns,
     sqlglot_dialect,
 )
+from lineagepilot_core.project import relative_to
 
 logger = logging.getLogger(__name__)
 
@@ -71,8 +72,10 @@ def compiled_sql(result: ParseResult, project_root: Path | None = None) -> dict[
         if node.compiled_code:
             found[node.unique_id] = node.compiled_code
         elif root and node.compiled_path:
-            path = (root / node.compiled_path).resolve()
-            if not path.is_relative_to(root) or not path.is_file():
+            # Placed in the project through any link without the system resolving it (LP-j5h)
+            relative = relative_to(root / node.compiled_path, root)
+            path = root / relative if relative is not None else None
+            if path is None or not path.is_file():
                 continue
             try:
                 found[node.unique_id] = path.read_text(encoding="utf-8")

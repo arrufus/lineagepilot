@@ -1,7 +1,7 @@
 """Conformance rules with five result states, a coverage-aware score and rule packs."""
 
 from lineagepilot_core.rules.builtin import builtin_rules
-from lineagepilot_core.rules.engine import active_rules, evaluate
+from lineagepilot_core.rules.engine import active_rules, evaluate, evaluate_in_steps
 from lineagepilot_core.rules.model import (
     Category,
     Evaluation,
@@ -33,6 +33,7 @@ __all__ = [
     "active_rules",
     "builtin_rules",
     "evaluate",
+    "evaluate_in_steps",
     "load_rule_pack",
     "parse_rule_pack",
 ]

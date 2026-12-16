@@ -6,8 +6,9 @@ working tree using the same filter, and add the untracked files, so that the pan
 ``lineagepilot review`` are given the same input.
 
 A checkout can hold anything, including a ``git`` executable in the folder this runs from, so git
-is found on ``PATH`` and refused if it comes from inside the project. Only read commands run,
-with arguments rather than a shell, and a ref is passed where it cannot be taken for an option.
+is found on ``PATH`` and refused if it comes from inside the project or the workspace. Only read
+commands run, with arguments rather than a shell, and a ref is passed where it cannot be taken for
+an option.
 
 A ``.git`` folder can hold anything too when it arrives with the files, from an archive or a
 shared folder (a clone never copies one). Its configuration and hooks name programs that git
@@ -29,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from lineagepilot_core.analysis.review import BaseRef, ChangedFile, FileStatus
-from lineagepilot_core.project import DbtProject, relative_to
+from lineagepilot_core.project import DbtProject, relative_to, relative_to_project
 
 DEFAULT_BASES = ("origin/HEAD", "origin/main", "origin/master", "main", "master")
 _TIMEOUT_S = 120
@@ -62,14 +63,19 @@ class GitError(RuntimeError):
 class GitChanges:
     base: BaseRef
     files: list[ChangedFile] = field(default_factory=list)
-    outside_project: int = 0
+    outside_workspace: int = 0
 
 
-def git_changes(project: DbtProject, base: str | None = None) -> GitChanges:
+def git_changes(
+    project: DbtProject, base: str | None = None, workspace: Path | None = None
+) -> GitChanges:
     """The files that differ from the merge-base of ``HEAD`` and ``base``, or of the default
-    branch, including untracked files. Paths are relative to the project; files outside it
-    are only counted."""
-    executable = _executable(project.root)
+    branch, including untracked files.
+
+    Paths are relative to the project, and a file beside it, such as a DAG file, starts with
+    ``../`` (U3). Files outside ``workspace``, the folder the readers read, are only counted: no
+    reader read them. Without a workspace, that is the project."""
+    executable = _executable(project.root, workspace)
     git = _command(executable, project.root)
     top = Path(_run(git, project.root, "rev-parse", "--show-toplevel").strip())
     # core.worktree can make the top another repository, with a configuration of its own
@@ -77,18 +83,19 @@ def git_changes(project: DbtProject, base: str | None = None) -> GitChanges:
     ref, commit = _merge_base(git, top, base)
     changes = GitChanges(BaseRef(ref, commit))
     for status, path, previous in _tracked(git, top, commit):
-        _add(changes, project, top, status, path, previous)
+        _add(changes, project, workspace, top, status, path, previous)
     for path in _split(_run(git, top, "ls-files", "--others", "--exclude-standard", "-z")):
-        _add(changes, project, top, FileStatus.UNTRACKED, path, None)
+        _add(changes, project, workspace, top, FileStatus.UNTRACKED, path, None)
     return changes
 
 
-def _executable(root: Path) -> str:
+def _executable(root: Path, workspace: Path | None) -> str:
     found = shutil.which("git")
     if found is None:
         raise GitError("git is not on PATH")
-    if relative_to(Path(found), root) is not None:
-        raise GitError(f"refusing to run {found}, which is inside the project")
+    for folder, name in ((root, "project"), (workspace, "workspace")):
+        if folder is not None and relative_to(Path(found), folder) is not None:
+            raise GitError(f"refusing to run {found}, which is inside the {name}")
     return found
 
 
@@ -194,14 +201,15 @@ def _split(output: str) -> list[str]:
 def _add(
     changes: GitChanges,
     project: DbtProject,
+    workspace: Path | None,
     top: Path,
     status: FileStatus,
     path: str,
     previous: str | None,
 ) -> None:
-    relative = relative_to(top / path, project.root)
+    relative = relative_to_project(top / path, project.root, workspace)
     if relative is None:
-        changes.outside_project += 1
+        changes.outside_workspace += 1
         return
-    before = relative_to(top / previous, project.root) if previous else None
+    before = relative_to_project(top / previous, project.root, workspace) if previous else None
     changes.files.append(ChangedFile(relative, status, before))

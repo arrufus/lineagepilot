@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from lineagepilot_core.readers.airflow.dag_static import _tables_of, scan_dags
+from lineagepilot_core.readers.airflow.dag_static import scan_dags
+from lineagepilot_core.readers.common.sql_tables import tables_of
 
 HEADER = """
 from airflow import DAG
@@ -146,8 +147,20 @@ class TestSqlOperators:
         assert any("a SQL task" in u["reason"] for u in result["unresolved"])
 
     def test_statements_with_no_tables(self):
-        assert _tables_of("set search_path = x; commit", None) == ([], [])
-        assert _tables_of("  ", None) == "the SQL is empty"
+        assert tables_of("set search_path = x; commit", None) == ([], [])
+        assert tables_of("  ", None) == "the SQL is empty"
+
+    def test_a_statement_of_another_kind_reads_its_tables(self):
+        assert tables_of("TRUNCATE TABLE a.b", "databricks") == ([[None, "a", "b"]], [])
+
+    def test_a_statement_sqlglot_cannot_read_back(self, monkeypatch):
+        from lineagepilot_core.parsers.sql_parser import SqlParseResult
+        from lineagepilot_core.readers.common import sql_tables
+
+        monkeypatch.setattr(
+            sql_tables, "parse_sql", lambda sql, dialect: SqlParseResult(is_valid=False)
+        )
+        assert tables_of("select * from a.b", None) == "the SQL cannot be parsed"
 
 
 class TestOwners:

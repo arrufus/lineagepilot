@@ -8,6 +8,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
+import { repositoryFor } from '../../gitExtension';
 import type { ReviewResult } from '../../protocol';
 import type { ReviewHostMessage } from '../../reviewMessages';
 import type { ReviewPanel } from '../../reviewPanel';
@@ -172,11 +173,13 @@ suite(`change impact review (${label})`, () => {
     }
   });
 
-  test('the working tree changing brings the review up to date by itself', async function () {
+  test('git noticing the working tree change brings the review up to date by itself', async function () {
     this.timeout(60_000);
     await reviewOf(panel, (r) => r.summary.changedFiles >= 2);
     fs.rmSync(newModel(), { force: true });
-    git('status');
+    // vscode.git runs its status a second after a file changes, but only while its window has
+    // focus, and a test's window may never get it (LP-l21). So run the status it would run
+    await (await repositoryFor(root())).status();
     await until('the review to drop the deleted file', 45_000, () =>
       panel.latest?.unknowns.every((u) => !u.subject.includes('added_by_this_branch')) || undefined);
   });

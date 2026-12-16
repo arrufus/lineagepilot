@@ -21,7 +21,7 @@ EXPECTED = index_project(FIXTURE, column_lineage=False).graph.stats()
 async def test_indexes_on_start_model_graph_first(start):
     client, result = await start()
     lineage = result.capabilities.experimental["lineagePilot"]
-    assert lineage["protocolVersion"] == 1 and lineage["protocolVersions"] == [1, 2]
+    assert lineage["protocolVersion"] == 3 and lineage["protocolVersions"] == [2, 3]
 
     status = await client.ready()
     assert status["state"] == "ready" and status["columnLineage"] == "done"
@@ -89,7 +89,7 @@ async def test_an_oversized_manifest_is_unknown(start):
 async def test_watchers_are_registered(start, workspace):
     client, _ = await start(options={"dagFolders": ["dags", "../elsewhere", "/abs"]})
     await client.ready()
-    [registration] = client.registrations
+    [registration] = [r for r in client.registrations if r.id == "lineagepilot-watch"]
     assert registration.method == types.WORKSPACE_DID_CHANGE_WATCHED_FILES
     # Compared as paths: on Windows the client's URI may spell the drive letter c: or C:
     patterns = {
@@ -119,7 +119,10 @@ async def test_without_dynamic_registration_the_server_says_so(start):
 
 
 async def test_artifact_changes_are_debounced_into_one_reindex(start, workspace):
-    client, _ = await start()
+    """With the editor's window, 1 s, not the suite's 100 ms (LP-264). Since the work that follows
+    "ready" runs in slices between messages (LP-qji), the ten changes made two reindexes in about
+    half the extension's runs on Windows: the server took over 100 ms between two of them."""
+    client, _ = await start(options={"debounceMs": 1000})
     await client.ready()
     target = workspace / "target"
     for name in ("manifest.json", "catalog.json"):
@@ -198,20 +201,24 @@ async def test_a_moved_target_path_is_followed(start, workspace):
     assert status["state"] == "ready"
     assert status["artifacts"]["manifest"]["path"] == str(workspace / "build" / "manifest.json")
     # The watchers moved with it, and the old ones were taken back (LP-m2b)
-    [registration] = client.registrations
+    [registration] = [r for r in client.registrations if r.id == "lineagepilot-watch"]
     patterns = [w["globPattern"]["pattern"] for w in registration.register_options["watchers"]]
     assert any(p.startswith("build/") for p in patterns), patterns
 
 
 async def test_dag_changes_are_read_again(start, workspace):
     client, _ = await start()
-    status = await client.wait_for_update(lambda u: u["airflow"]["stage"] == "done")
-    generation = status["airflow"]["generation"]
+
+    def airflow(update):
+        return next(r for r in update["readers"] if r["tool"] == "airflow")
+
+    status = await client.wait_for_update(lambda u: airflow(u)["stage"] == "done")
+    generation = airflow(status)["generation"]
     dag = workspace / "dags" / "daily.py"
     dag.parent.mkdir()
     dag.write_text("")
     client.file_changed(dag, types.FileChangeType.Created)
-    await client.wait_for_update(lambda u: u["airflow"]["generation"] > generation)
+    await client.wait_for_update(lambda u: airflow(u)["generation"] > generation)
 
 
 async def test_without_storage_snapshots_go_to_a_temporary_directory(start, workspace):
@@ -223,7 +230,17 @@ async def test_without_storage_snapshots_go_to_a_temporary_directory(start, work
 
 @pytest.mark.parametrize(
     "versions, chosen",
-    [([1, 2], 2), ([1], 1), ([2], 2), ([2, 99], 2), ([99], None), (None, None), ("1", None)],
+    [
+        ([2, 3], 3),
+        ([3], 3),
+        ([2], 2),
+        ([1, 2], 2),
+        ([3, 99], 3),
+        ([1], None),
+        ([99], None),
+        (None, None),
+        ("1", None),
+    ],
 )
 async def test_protocol_version_negotiation(start, versions, chosen):
     client, result = await start(options={"protocolVersions": versions})

@@ -8,12 +8,18 @@ A reader reads one tool's files as data and links what it finds to the dbt graph
   When nothing is found, the reader's summary says where it looked.
 - **Reading**: ``read`` runs in a child process with a time limit and a memory limit, through
   ``readers.common.safe_io``. It reads only regular files inside the workspace, never runs
-  anything, and so works in Restricted Mode. What it returns is plain JSON. A reader that takes
-  other settings than its paths names them in ``settings``, a tuple of the client's option names
-  (``lookerSqlDialect``, task 9.3); ``read`` is then given them as ``settings``, a mapping of
-  those the client sent.
+  anything, and so works in Restricted Mode. What it returns is plain JSON. Work whose cost has no
+  useful bound, as parsing SQL has none, is done here, within the limits, and ``link`` is given
+  what it found (LP-1l6). A reader that takes other settings than its paths names them in
+  ``settings``, a tuple of the client's option names (``lookerSqlDialect``, task 9.3); ``read``
+  is then given them as ``settings``, a mapping of those the client sent.
 - **Linking**: ``link`` puts what was read into a graph, against that graph's manifest, and
-  ``unlink`` takes it out again, leaving the dbt graph as it was indexed.
+  ``unlink`` takes it out again, leaving the dbt graph as it was indexed. ``link_in_steps`` links
+  a step at a time, so the language server answers requests meanwhile (LP-qji). The language
+  server gives it the scan from the file the child process wrote (``common.scan_file``): each of
+  the scan's lists is then ``Records``, decoded a batch at a time as it is iterated. A linker
+  takes the scan's lists through ``each`` and ``strings``, a record at a time, and keeps no more
+  of a record than it needs, so the whole scan is never decoded at once (LP-ey9).
 - **Output**: nodes of its ``kinds``, edges with evidence, and named unknowns at the line that
   caused them, with the annotation that answers each, under its ``origins``; and a summary of what
   was read, in ``graph.readers[tool]``, which ``summary_json`` writes as the protocol's
@@ -27,11 +33,12 @@ A reader reads one tool's files as data and links what it finds to the dbt graph
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from lineagepilot_core.graph.model import MetadataGraph, NodeKind, Origin
+from lineagepilot_core.steps import Steps
 
 
 @runtime_checkable
@@ -65,6 +72,12 @@ class Reader(Protocol):
         """Whether a file, relative to the workspace, is one the reader reads."""
         ...
 
+    def files_read(self, scan: Mapping[str, Any]) -> list[str]:
+        """The files a scan read, relative to the workspace. The server watches their folders,
+        so that deleting or renaming one reads them again: the editor reports a folder's
+        deletion as the folder's alone (LP-3wq)."""
+        ...
+
     # Reading, in a child process
 
     def read(
@@ -79,9 +92,18 @@ class Reader(Protocol):
 
     # Linking and output
 
-    def link(self, graph: MetadataGraph, scan: dict[str, Any]) -> Any:
+    def link(self, graph: MetadataGraph, scan: Mapping[str, Any]) -> Any:
         """Replace what an earlier read added to ``graph`` with this one's, and return its summary,
         which is also in ``graph.readers[tool]``."""
+        ...
+
+    def link_in_steps(
+        self, graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+    ) -> Steps[Any]:
+        """``link``, a step at a time (``lineagepilot_core.steps``): a step is a record of the
+        scan, or a few nodes taken out. Between steps the graph holds part of the read. With
+        ``reading``, from the first step until the last the reader's summary says it is not
+        analysed, for that reason, as ``mark_not_analysed`` would."""
         ...
 
     def unlink(self, graph: MetadataGraph) -> None:

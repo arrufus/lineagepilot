@@ -35,8 +35,6 @@ const ICONS = {
   snapshot: Camera,
   exposure: Table,
   relation: Table,
-  airflow_dag: Workflow,
-  airflow_task: Clock,
   pipeline: Workflow,
   task: Clock,
   consumer: ChartColumn,

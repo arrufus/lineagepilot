@@ -44,10 +44,11 @@ from __future__ import annotations
 
 import posixpath
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from lineagepilot_core.graph.ids import bi_name, column_id
+from lineagepilot_core.graph.ids import column_id, id_name
 from lineagepilot_core.graph.model import (
     POWERBI,
     ArtifactVersion,
@@ -66,11 +67,21 @@ from lineagepilot_core.graph.model import (
     Unresolved,
 )
 from lineagepilot_core.readers.common.categories import UnknownCategory, explanation, label
-from lineagepilot_core.readers.common.declared import link_owned
+from lineagepilot_core.readers.common.declared import link_owned_in_steps
 from lineagepilot_core.readers.common.folders import WORKSPACE
+from lineagepilot_core.readers.common.records import (
+    MAX_NAME,
+    answered,
+    located,
+    well_formed_unknown,
+)
 from lineagepilot_core.readers.common.references import References
+from lineagepilot_core.readers.common.scan_file import each, objects, strings
+from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.powerbi.ids import field_id, model_id, table_id
 from lineagepilot_core.readers.powerbi.link_report import PAGE, link_reports
+from lineagepilot_core.steps import Steps, finish
 
 POWERBI_ORIGINS = frozenset({Origin.POWERBI_PROJECT})
 FILE_KINDS = ("tmdl", "bim", "reports", "pbix", "over_cap")
@@ -78,36 +89,24 @@ NOT_READ = "the Power BI files were not read"
 MODEL, TABLE = "semantic_model", "table"
 # A declared consumer's subkind, by its ID's kind
 _SUBKINDS = {"model": MODEL, "table": TABLE, "page": PAGE}
-_TEXT_LIMIT = 4000
 _MAX_PROBLEMS = 100
-MAX_NAME = 1000
 _SEVERAL_SHOWN = 5
-_CATEGORIES = {c.value for c in UnknownCategory}
 _RESOLVED = ColumnLineageStatus(LineageState.RESOLVED)
-
-
-def _strings(value: Any) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
-def _records(value: Any) -> list[dict[str, Any]]:
-    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
-
-
-def _clip(text: str | None) -> str | None:
-    if text is None or len(text) <= _TEXT_LIMIT:
-        return text
-    return text[: _TEXT_LIMIT - 1] + "…"
 
 
 def unlink_powerbi(graph: MetadataGraph) -> None:
     """Remove everything an earlier read added, leaving the dbt graph as it was indexed."""
-    for node_id in [n.id for n in graph.nodes.values() if n.tool == POWERBI]:
-        graph.remove_node(node_id)
-        graph.consumer_lineage.pop(node_id, None)
+    finish(_unlink_in_steps(graph))
+    graph.readers.pop(POWERBI, None)
+
+
+def _unlink_in_steps(graph: MetadataGraph) -> Steps[None]:
+    """What ``unlink_powerbi`` takes out, but its summary, a few nodes at a step."""
+    ours = [n.id for n in graph.nodes.values() if n.tool == POWERBI]
+    yield from remove_nodes_in_steps(graph, ours)
+    yield
     graph.unresolved = [u for u in graph.unresolved if not _ours(u)]
     graph.unknown_scope = {u: s for u, s in graph.unknown_scope.items() if not _ours(u)}
-    graph.readers.pop(POWERBI, None)
 
 
 def _ours(unknown: Unresolved) -> bool:
@@ -122,26 +121,40 @@ def mark_not_analysed(graph: MetadataGraph, reason: str) -> None:
     graph.readers[POWERBI] = ReaderSummary(tool=POWERBI, analysed=False, reason=reason)
 
 
-def link_powerbi(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
+def link_powerbi(graph: MetadataGraph, scan: Mapping[str, Any]) -> ReaderSummary:
     """Replace the graph's Power BI part with this read's. See ``scan_powerbi`` for the input."""
-    unlink_powerbi(graph)
+    return finish(link_powerbi_in_steps(graph, scan))
+
+
+def link_powerbi_in_steps(
+    graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+) -> Steps[ReaderSummary]:
+    """``link_powerbi``, a step at a time (``Reader.link_in_steps``)."""
+    graph.readers.pop(POWERBI, None)
+    if reading is not None:
+        graph.readers[POWERBI] = ReaderSummary(tool=POWERBI, analysed=False, reason=reading)
+    yield from _unlink_in_steps(graph)
     project = scan.get("project")
     project = project if isinstance(project, str) and project else "."
     hashes = scan.get("hashes") if isinstance(scan.get("hashes"), dict) else {}
     annotations = scan.get("annotations") if isinstance(scan.get("annotations"), dict) else {}
-    acknowledged = _records(annotations.get("acknowledged"))
+    acknowledged = objects(annotations.get("acknowledged"))
     linker = _Linker(graph, project, hashes, acknowledged)
-    for model in _records(scan.get("models")):
+    # Each list is taken a record at a time, and a model is let go once linked: from a scan
+    # file, a list is decoded a batch at a time as it is taken (LP-ey9)
+    for model in each(scan.get("models")):
+        yield
         if _named(model):
-            linker.model(_identified(model))
-    link_reports(linker, _records(scan.get("reports")))
-    for record in _records(scan.get("unknowns")):
-        if _well_formed(record) and not _answered(record, acknowledged):
+            yield from linker.model(_identified(model))
+    yield from link_reports(linker, each(scan.get("reports")))
+    for record in each(scan.get("unknowns")):
+        yield
+        if _well_formed(record) and not answered(record, acknowledged):
             linker.whole_file(record)
     file = annotations.get("file") if isinstance(annotations.get("file"), str) else None
-    declared = link_owned(
+    declared = yield from link_owned_in_steps(
         graph,
-        _records(annotations.get("consumers")),
+        objects(annotations.get("consumers")),
         POWERBI,
         Origin.POWERBI_PROJECT,
         linker.path(file) if file else None,
@@ -149,8 +162,8 @@ def link_powerbi(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
         _SUBKINDS,
     )
     files = scan.get("files") if isinstance(scan.get("files"), dict) else {}
-    count = sum(len(_strings(files.get(kind))) for kind in FILE_KINDS)
-    paths = tuple(_strings(scan.get("paths")))
+    count = sum(len(strings(files.get(kind))) for kind in FILE_KINDS)
+    paths = tuple(strings(scan.get("paths")))
     analysed, reason = True, None
     if declared:
         pass  # the annotation file declares Power BI consumers: they are linked, whatever was found
@@ -163,6 +176,7 @@ def link_powerbi(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
             f"no Power BI semantic models or reports were found in {where}; "
             "set lineagePilot.powerbi.paths if they are elsewhere"
         )
+    yield
     ours = [n for n in graph.nodes.values() if n.tool == POWERBI]
     summary = ReaderSummary(
         tool=POWERBI,
@@ -173,7 +187,7 @@ def link_powerbi(graph: MetadataGraph, scan: dict[str, Any]) -> ReaderSummary:
         consumers=sum(n.kind is NodeKind.CONSUMER for n in ours),
         links=sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours),
         unknowns=sum(1 for u in graph.unresolved if _ours(u)),
-        problems=tuple(_strings(scan.get("problems"))[:_MAX_PROBLEMS]),
+        problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
         unlinked=linker.unlinked,
     )
     graph.readers[POWERBI] = summary
@@ -197,7 +211,7 @@ class _Table:
 
     @property
     def unknown(self) -> bool:
-        return any(_well_formed_unknown(u) for u in _records(self.record.get("unknowns")))
+        return any(well_formed_unknown(u) for u in objects(self.record.get("unknowns")))
 
 
 class _Linker:
@@ -220,15 +234,17 @@ class _Linker:
 
     # Models
 
-    def model(self, model: dict[str, Any]) -> None:
+    def model(self, model: dict[str, Any]) -> Steps[None]:
         found: dict[str, _Table] = {}
-        for record in _records(model.get("tables")):
+        for record in objects(model.get("tables")):
+            yield
             if _named(record) and record["name"] not in found:
                 found[record["name"]] = self._matched(_identified(record, model["name"]))
         for table in found.values():
-            for column in _records(table.record.get("columns")):
+            yield
+            for column in objects(table.record.get("columns")):
                 table.tables.update(r[0] for r in _pairs(column.get("refs")) if r[0] != table.name)
-            table.tables.update(t for t in _strings(table.record.get("tables")) if t != table.name)
+            table.tables.update(t for t in strings(table.record.get("tables")) if t != table.name)
             table.tables &= set(found)
         nodes = _linked(found)
         self.unlinked += len(found) - len(nodes)
@@ -251,6 +267,7 @@ class _Linker:
             },
         )
         for name in sorted(nodes):
+            yield
             table = found[name]
             record = table.record
             self._consumer(
@@ -262,7 +279,7 @@ class _Linker:
                 model_node,
                 self.evidence(record["file"], record["line"], Confidence.DECLARED),
             )
-            for column in _records(record.get("columns")):
+            for column in objects(record.get("columns")):
                 if _well_formed_column(column) and column["id"] not in self.graph.columns:
                     self.graph.add_column(
                         Column(
@@ -279,7 +296,9 @@ class _Linker:
                     )
         ids = {name: found[name].record["id"] for name in nodes}
         for name in sorted(nodes):
+            yield
             self._edges(found[name], ids)
+        yield
         for name in sorted(nodes):
             table = found[name]
             node_id = table.record["id"]
@@ -295,8 +314,8 @@ class _Linker:
 
     def _matched(self, record: dict[str, Any]) -> _Table:
         table = _Table(record)
-        for read in _records(record.get("reads")):
-            if not (_parts(read.get("parts")) and _located(read)):
+        for read in objects(record.get("reads")):
+            if not (_parts(read.get("parts")) and located(read)):
                 continue
             found = self.references.match(read["parts"])
             confidence = (
@@ -348,12 +367,12 @@ class _Linker:
                     ids[other],
                     self.evidence(record["file"], record["line"], Confidence.INFERRED),
                 )
-        for unknown in _records(record.get("unknowns")):
-            if _well_formed_unknown(unknown):
+        for unknown in objects(record.get("unknowns")):
+            if well_formed_unknown(unknown):
                 self._unknown(node_id, label(unknown["category"]), unknown, None)
         for unknown, scope in table.ambiguous:
             self._unknown(node_id, label(unknown["category"]), unknown, scope)
-        for column in _records(record.get("columns")):
+        for column in objects(record.get("columns")):
             if _well_formed_column(column):
                 self._column(table, column, ids)
 
@@ -361,7 +380,7 @@ class _Linker:
         node_id = table.record["id"]
         column_node = column["id"]
         file, line = column["file"], column["line"]
-        for read in _records(column.get("reads")):
+        for read in objects(column.get("reads")):
             if not (_parts(read.get("parts")) and isinstance(read.get("column"), str)):
                 continue
             found = self.references.match(read["parts"])
@@ -403,7 +422,7 @@ class _Linker:
         for owner, name in _pairs(column.get("refs")):
             if owner not in ids:
                 continue  # a table of other sources: nothing of dbt to read
-            target = f"{ids[owner]}#{bi_name(name)}"
+            target = f"{ids[owner]}#{id_name(name)}"
             if target in self.graph.columns and target != column_node:
                 self.graph.add_edge(
                     EdgeKind.CONSUMES,
@@ -411,7 +430,7 @@ class _Linker:
                     target,
                     self.evidence(file, line, Confidence.INFERRED),
                 )
-        for owner in _strings(column.get("tables")):
+        for owner in strings(column.get("tables")):
             if owner in ids:
                 self.graph.add_edge(
                     EdgeKind.CONSUMES,
@@ -419,8 +438,8 @@ class _Linker:
                     ids[owner],
                     self.evidence(file, line, Confidence.INFERRED),
                 )
-        for unknown in _records(column.get("unknowns")):
-            if not _well_formed_unknown(unknown):
+        for unknown in objects(column.get("unknowns")):
+            if not well_formed_unknown(unknown):
                 continue
             if unknown.get("partial") is True:
                 self.partial[node_id] += 1
@@ -446,7 +465,7 @@ class _Linker:
         """An unknown about a table or one of its columns. One about a table whose source cannot
         be known is in every review (``scope`` None); one about a partial name, where impact
         reaches the relations it may be; one about a column, where impact reaches the column."""
-        if _answered(record, self.acknowledged):
+        if answered(record, self.acknowledged):
             return
         unresolved = self._unresolved(subject, reference, record)
         if unresolved in self.seen:
@@ -468,8 +487,8 @@ class _Linker:
         category = record["category"]
         return Unresolved(
             subject=subject,
-            reference=_clip(reference) or reference,
-            reason=f"{path}:{record['line']}: {_clip(record['reason'])}. {explanation(category)}",
+            reference=clip(reference) or reference,
+            reason=f"{path}:{record['line']}: {clip(record['reason'])}. {explanation(category)}",
             evidence=self.evidence(record["file"], record["line"], Confidence.HEURISTIC),
         )
 
@@ -551,20 +570,11 @@ def _parts(value: Any) -> bool:
     )
 
 
-def _located(record: dict[str, Any]) -> bool:
-    return (
-        isinstance(record.get("file"), str)
-        and 0 < len(record["file"]) <= MAX_NAME
-        and isinstance(record.get("line"), int)
-        and not isinstance(record.get("line"), bool)
-    )
-
-
 def _named(record: dict[str, Any]) -> bool:
     return (
         isinstance(record.get("name"), str)
         and 0 < len(record["name"]) <= MAX_NAME
-        and _located(record)
+        and located(record)
     )
 
 
@@ -575,7 +585,7 @@ def _identified(record: dict[str, Any], model: str | None = None) -> dict[str, A
         return {**record, "id": model_id(record["name"])}
     table = record["name"]
     columns = []
-    for column in _records(record.get("columns")):
+    for column in objects(record.get("columns")):
         if isinstance(column.get("name"), str) and 0 < len(column["name"]) <= MAX_NAME:
             columns.append(
                 {
@@ -588,51 +598,9 @@ def _identified(record: dict[str, Any], model: str | None = None) -> dict[str, A
 
 
 def _well_formed_column(record: dict[str, Any]) -> bool:
-    return _located(record)
-
-
-def _well_formed_unknown(record: dict[str, Any]) -> bool:
-    return (
-        record.get("category") in _CATEGORIES
-        and isinstance(record.get("reason"), str)
-        and _located(record)
-    )
+    return located(record)
 
 
 def _well_formed(record: dict[str, Any]) -> bool:
-    return _well_formed_unknown(record) and record.get("subject") is None
-
-
-def _answered(record: dict[str, Any], acknowledged: list[dict[str, Any]]) -> bool:
-    """Whether the annotation file acknowledges this unknown: by its file, and its line if the
-    entry gives one. An entry that names a DAG or a task is about another reader."""
-    for entry in acknowledged:
-        if not entry.get("file") or entry["file"] != record["file"]:
-            continue
-        if entry.get("line") and entry["line"] != record["line"]:
-            continue
-        if entry.get("dag_id") or entry.get("task_id"):
-            continue
-        return True
-    return False
-
-
-def reader_summary_json(summary: Any) -> dict[str, Any]:
-    """The reader's summary as the protocol's ``ReaderSummary`` (protocol 2)."""
-    if not isinstance(summary, ReaderSummary):
-        summary = ReaderSummary(tool=POWERBI, analysed=False, reason=NOT_READ)
-    return {
-        "tool": POWERBI,
-        "analysed": summary.analysed,
-        "reason": _clip(summary.reason),
-        "paths": [_clip(p) for p in summary.paths],
-        "files": summary.files,
-        "pipelines": summary.pipelines,
-        "tasks": summary.tasks,
-        "consumers": summary.consumers,
-        "links": summary.links,
-        "unknowns": summary.unknowns,
-        "opaqueTasks": summary.opaque_tasks,
-        "unlinked": summary.unlinked,
-        "problems": [_clip(p) for p in summary.problems],
-    }
+    """An unknown from the child process, about nothing in particular."""
+    return well_formed_unknown(record) and record.get("subject") is None

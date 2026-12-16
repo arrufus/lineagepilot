@@ -1,0 +1,696 @@
+{
+ "repo": "jzavala-gonzalez/calcula-apagones",
+ "url": "https://github.com/jzavala-gonzalez/calcula-apagones",
+ "sha": "5c7e30bcf6514cb5687c64c0faa09c2afad8438e",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": "requirements.txt",
+   "requirement": "dbt-core==1.7.7",
+   "installed_by": "pip install -q -r requirements.txt in every job that runs dbt"
+  },
+  {
+   "file": "requirements.txt",
+   "requirement": "dbt-duckdb==1.7.1",
+   "installed_by": "the same"
+  }
+ ],
+ "dbt_projects": [
+  "calcula_apagones"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/project_setup.yml",
+   "name": "Project Setup",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "DatawarehouseType": {
+        "type": "choice",
+        "required": "true",
+        "options": [
+         "postgres",
+         "snowflake",
+         "redshift",
+         "bigquery"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt.yml",
+   "name": "Manual dbt build - prod",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_force.yml",
+   "name": "Manual dbt run force - prod",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "name": "Scheduled dbt run - prod",
+   "triggers": {
+    "events": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "schedule": [
+     "*/12 * * * *"
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "file": ".github/workflows/run_dbt_on_pr.yml",
+   "name": "Run dbt on PR to main",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     },
+     "push": {
+      "branches": [
+       "!main"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/project_setup.yml",
+   "what": "workflow_dispatch job that runs update_profile_with_prod.py and opens a PR; no dbt command"
+  },
+  {
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "what": "step 5 runs save_and_publish_docs.sh: copies target/ files and runs ghp-import; no dbt command"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/run_dbt.yml:run_dbt:2",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt.yml",
+   "line": 41,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. dbt deps builds and tests nothing (the project has no packages.yml)."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt.yml:run_dbt:3",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt.yml",
+   "line": 46,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones\nmkdir databases\ndbt build --target prod\ndbt snapshot --target prod\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt build --target prod",
+    "dbt snapshot --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [
+    "clientes_apagados_por_region_fecha_mas_reciente_json",
+    "clientes_apagados_por_region_por_dia",
+    "clientes_energizados",
+    "clientes_energizados_fecha_mas_reciente",
+    "clientes_energizados_por_region",
+    "int_marca_hora_presentada_listado",
+    "int_regiones_listado",
+    "stg_archiva_apagones__capturas_regiones_sin_servicio",
+    "upload__clientes_apagados_por_region_fecha_mas_reciente_json",
+    "upload__clientes_energizados",
+    "upload__clientes_energizados_fecha_mas_reciente_json",
+    "upload__clientes_energizados_por_region"
+   ],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. dbt build with no selection builds every model (the project has no seeds) and runs their tests; dbt snapshot finds no snapshot (snapshots/ holds only .gitkeep). The four upload__ models are materialized external (dbt-duckdb)."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_force.yml:run_dbt:2",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_force.yml",
+   "line": 40,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. dbt deps builds and tests nothing (the project has no packages.yml)."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_force.yml:run_dbt:3",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_force.yml",
+   "line": 45,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones \ndbt run --target prod\n",
+   "triggers": {
+    "events": [
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "workflow_dispatch": {
+      "inputs": {
+       "logLevel": {
+        "required": "true",
+        "default": "warning",
+        "type": "choice",
+        "options": [
+         "info",
+         "warning",
+         "debug"
+        ]
+       },
+       "tags": {
+        "required": "false",
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "job": "run_dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt run --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [
+    "clientes_apagados_por_region_fecha_mas_reciente_json",
+    "clientes_apagados_por_region_por_dia",
+    "clientes_energizados",
+    "clientes_energizados_fecha_mas_reciente",
+    "clientes_energizados_por_region",
+    "int_marca_hora_presentada_listado",
+    "int_regiones_listado",
+    "stg_archiva_apagones__capturas_regiones_sin_servicio",
+    "upload__clientes_apagados_por_region_fecha_mas_reciente_json",
+    "upload__clientes_energizados",
+    "upload__clientes_energizados_fecha_mas_reciente_json",
+    "upload__clientes_energizados_por_region"
+   ],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. dbt run with no selection runs every model."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_cron.yml:dbt_scheduled_run:2",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "line": 29,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "schedule": [
+     "*/12 * * * *"
+    ],
+    "filters": {}
+   },
+   "job": "dbt_scheduled_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. dbt deps builds and tests nothing (the project has no packages.yml)."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_cron.yml:dbt_scheduled_run:4",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_cron.yml",
+   "line": 38,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones\nmkdir databases \ndbt build\ndbt docs generate\n",
+   "triggers": {
+    "events": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "schedule": [
+     "*/12 * * * *"
+    ],
+    "filters": {}
+   },
+   "job": "dbt_scheduled_run",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt build",
+    "dbt docs generate"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [
+    "clientes_apagados_por_region_fecha_mas_reciente_json",
+    "clientes_apagados_por_region_por_dia",
+    "clientes_energizados",
+    "clientes_energizados_fecha_mas_reciente",
+    "clientes_energizados_por_region",
+    "int_marca_hora_presentada_listado",
+    "int_regiones_listado",
+    "stg_archiva_apagones__capturas_regiones_sin_servicio",
+    "upload__clientes_apagados_por_region_fecha_mas_reciente_json",
+    "upload__clientes_energizados",
+    "upload__clientes_energizados_fecha_mas_reciente_json",
+    "upload__clientes_energizados_por_region"
+   ],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. Unlike the template it came from, this build has no state selector: dbt build with no selection builds every model and runs their tests, on the profile's default target, prod. Step 3's get_manifest.sh (set -e) fails the job when gh-pages has no manifest.json, which stops this step but does not change what it selects."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_pr.yml:dbt_run_on_pr:2",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_pr.yml",
+   "line": 28,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones \ndbt deps\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     },
+     "push": {
+      "branches": [
+       "!main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_run_on_pr",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script changes into calcula_apagones first. dbt deps builds and tests nothing (the project has no packages.yml)."
+  },
+  {
+   "id": "step:.github/workflows/run_dbt_on_pr.yml:dbt_run_on_pr:4",
+   "unit": "step",
+   "file": ".github/workflows/run_dbt_on_pr.yml",
+   "line": 39,
+   "name": "dbt build",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "cd calcula_apagones \ndbt build --target dev\n",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     },
+     "push": {
+      "branches": [
+       "!main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_run_on_pr",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "calcula_apagones"
+    ]
+   },
+   "env": {},
+   "dbt_commands": [
+    "dbt build --target dev"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "calcula_apagones",
+   "package": "calcula_apagones",
+   "models": [
+    "clientes_apagados_por_region_fecha_mas_reciente_json",
+    "clientes_apagados_por_region_por_dia",
+    "clientes_energizados",
+    "clientes_energizados_fecha_mas_reciente",
+    "clientes_energizados_por_region",
+    "int_marca_hora_presentada_listado",
+    "int_regiones_listado",
+    "stg_archiva_apagones__capturas_regiones_sin_servicio",
+    "upload__clientes_apagados_por_region_fecha_mas_reciente_json",
+    "upload__clientes_energizados",
+    "upload__clientes_energizados_fecha_mas_reciente_json",
+    "upload__clientes_energizados_por_region"
+   ],
+   "other_nodes": [],
+   "reason": "UNSURE: The script changes into calcula_apagones first. dbt build with no selection builds every model. But calcula_apagones/profiles.yml, the only profile in the repository, has no dev output, so on a GitHub-hosted runner the command should fail at profile loading and build nothing; labelled with what it selects."
+  }
+ ],
+ "notes": [
+  "The workflows come from the template C00ldudeNoonan/simple-dbt-runner (the same file names, get_manifest.sh, save_and_publish_docs.sh and update_profile_with_prod.py), edited; the dbt project is the owner's own."
+ ]
+}

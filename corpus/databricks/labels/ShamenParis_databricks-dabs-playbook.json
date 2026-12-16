@@ -1,0 +1,254 @@
+{
+  "repo": "ShamenParis/databricks-dabs-playbook",
+  "url": "https://github.com/ShamenParis/databricks-dabs-playbook",
+  "sha": "4ccad025797ce7c4561ba05785db4fb0bf2cf2a9",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks>=1.0.0,<2.0.0 (the job's environment Default, environment_version 5)"
+  },
+  "dbt_projects": [
+    "learning/11-run-dbt-on-databricks/src/dbt_project"
+  ],
+  "targets": {
+    "learning/11-run-dbt-on-databricks/databricks.yml": {
+      "bundle_name": "11-run-dbt-on-databricks",
+      "include": [
+        "resources/jobs/*.yml"
+      ],
+      "targets": {},
+      "chosen_without_t": "default",
+      "why": "no targets: the CLI defines a target named default",
+      "variables_that_matter": {
+        "sql_warehouse_id": {
+          "value": null,
+          "from": "lookup"
+        }
+      },
+      "notes": "No targets: the CLI defines one named default, with no mode. sql_warehouse_id is a lookup of the warehouse named 'Serverless Starter Warehouse', resolved at deploy time; it names no table."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "learning/01-introduction-to-dab/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/02-job-parameters/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/03-schedule-a-job/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/04-file-trigger/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/05-table-update-trigger/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/06-run-multiple-tasks/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/07-task-parameters/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/08-use-if-else-task/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/09-sql-tasks-with-variable-lookup/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/10-run-sql-alerts/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/12-create-pipeline/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/13-advanced-job-pipeline/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "learning/14-upstream-job-completion/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "scenarios/01-automate-databricks-resources-creation/teams/DataEngineering/Development/bundle/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    },
+    {
+      "file": "scenarios/02-enterprise-databricks-orchestration/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task; none of its job tasks or pipeline datasets names main.demo.stg_users or main.demo.raw_dbt_users (12, 13 and the two scenarios define pipelines in main.demo, on other tables)"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:dbt_orchestration_job.task_a_setup_data",
+      "unit": "job_task",
+      "bundle": "learning/11-run-dbt-on-databricks/databricks.yml",
+      "file": "learning/11-run-dbt-on-databricks/resources/jobs/dbt_job.yml",
+      "line": 8,
+      "job": "dbt_orchestration_job",
+      "task_key": "task_a_setup_data",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../../src/task_a_setup.py"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "default",
+      "task_resolved": {
+        "notebook_path": "../../src/task_a_setup.py"
+      },
+      "project_path": "learning/11-run-dbt-on-databricks/src/dbt_project",
+      "package": "dab_dbt_demo",
+      "expect": "none",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "The notebook src/task_a_setup.py creates, truncates and fills main.demo.raw_dbt_users, the table that stg_users selects from. The model names that table literally (FROM main.demo.raw_dbt_users), not through source(), and the project declares no sources, so the table is no dbt node and there is nothing to list."
+    },
+    {
+      "id": "job_task:dbt_orchestration_job.task_b_dbt_run",
+      "unit": "job_task",
+      "bundle": "learning/11-run-dbt-on-databricks/databricks.yml",
+      "file": "learning/11-run-dbt-on-databricks/resources/jobs/dbt_job.yml",
+      "line": 14,
+      "job": "dbt_orchestration_job",
+      "task_key": "task_b_dbt_run",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "../../src/dbt_project",
+        "commands": [
+          "dbt deps",
+          "dbt run"
+        ],
+        "catalog": "main",
+        "schema": "demo",
+        "warehouse_id": "${var.sql_warehouse_id}"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt run"
+      ],
+      "commands_derived": null,
+      "project_directory": "../../src/dbt_project",
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "task_a_setup_data"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "default",
+      "task_resolved": {
+        "project_directory": "../../src/dbt_project",
+        "commands": [
+          "dbt deps",
+          "dbt run"
+        ],
+        "catalog": "main",
+        "schema": "demo",
+        "warehouse_id": "${var.sql_warehouse_id}"
+      },
+      "project_path": "learning/11-run-dbt-on-databricks/src/dbt_project",
+      "package": "dab_dbt_demo",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "stg_users"
+        ],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "project_directory ../../src/dbt_project, relative to resources/jobs/, is the bundle's src/dbt_project (dab_dbt_demo). 'dbt run' builds its one model, stg_users, as a table in main.demo (warehouse_id is set, so the profile comes from the task's catalog main and schema demo)."
+    },
+    {
+      "id": "job_task:dbt_orchestration_job.task_c_validate_output",
+      "unit": "job_task",
+      "bundle": "learning/11-run-dbt-on-databricks/databricks.yml",
+      "file": "learning/11-run-dbt-on-databricks/resources/jobs/dbt_job.yml",
+      "line": 28,
+      "job": "dbt_orchestration_job",
+      "task_key": "task_c_validate_output",
+      "task_type": "notebook_task",
+      "task_as_written": {
+        "notebook_path": "../../src/task_c_validate.py"
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "task_b_dbt_run"
+      ],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "default",
+      "task_resolved": {
+        "notebook_path": "../../src/task_c_validate.py"
+      },
+      "project_path": "learning/11-run-dbt-on-databricks/src/dbt_project",
+      "package": "dab_dbt_demo",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [
+          "stg_users"
+        ],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "The notebook src/task_c_validate.py runs SELECT * FROM main.demo.stg_users, the relation of the model stg_users under the dbt task's catalog main and schema demo."
+    }
+  ]
+}

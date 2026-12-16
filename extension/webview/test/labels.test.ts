@@ -3,7 +3,7 @@
 import { strict as assert } from 'assert';
 
 import {
-  groupWord, kindKey, kindLabel, pipelineWord, subkindLabel, toolLabel, toolOfId, withoutTool,
+  groupWord, kindKey, kindLabel, pipelineWord, rowsOf, rowWords, subkindLabel, toolLabel, toolOfId, withoutTool,
 } from '../../src/kinds';
 import { DEFAULT_SETTINGS, HostMessage, ViewSettings, WebviewMessage } from '../../src/webviewMessages';
 import { edgeLabel, nodeLabel, plural, transformationLabel } from '../src/labels';
@@ -69,7 +69,17 @@ suite('kinds and tools (task 7.6)', () => {
     assert.equal(kindLabel({ kind: 'consumer', tool: 'dbt_semantic', subkind: 'metric' }), 'dbt semantic layer metric');
     assert.equal(kindLabel({ kind: 'consumer', tool: 'looker' }), 'Looker consumer');
     assert.equal(kindLabel({ kind: 'task', tool: null }), 'task');
-    assert.equal(kindLabel({ kind: 'airflow_task' }), 'Airflow task');
+  });
+
+  test('a review row\'s words are its tool\'s: a subkind is one thing in one tool and another in the next (LP-mwj)', () => {
+    assert.deepEqual(rowWords('dagster', 'dbt_assets'), [0, 'dbt asset definition', 'dbt asset definitions']);
+    assert.deepEqual(rowWords('dagster', 'schedule'), [2, 'schedule', 'schedules']);
+    assert.equal(rowWords('databricks', 'job'), undefined);
+    assert.equal(rowWords('github_actions', 'schedule'), undefined);
+    assert.equal(rowWords(null, 'job'), undefined);
+    assert.equal(rowWords('dagster', undefined), undefined);
+    assert.deepEqual(rowsOf('dagster').map(([subkind]) => subkind), ['dbt_assets', 'job', 'schedule', 'asset']);
+    assert.deepEqual(rowsOf('airflow'), []);
   });
 
   test('keys and IDs', () => {

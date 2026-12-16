@@ -29,6 +29,8 @@ dev = [
     "pydot>=3.0",
     # Re-parses the review's Markdown as CommonMark with tables, as GitHub reads it (LP-SEC-02)
     "markdown-it-py>=3.0",
+    # Validates the fixture workflows against GitHub's pinned schema (task 10.8, design D-r)
+    "jsonschema>=4.23",
 ]
 # Kept out of `dev` so the auditor and its dependencies are not part of what it audits.
 audit = ["pip-audit>=2.7"]

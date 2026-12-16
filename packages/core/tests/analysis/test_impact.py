@@ -21,6 +21,7 @@ from lineagepilot_core.graph import (
 from lineagepilot_core.graph.column_lineage import add_column_lineage, compiled_sql
 from lineagepilot_core.graph.model import ColumnLineageStatus, LineageState
 from lineagepilot_core.parsers import DbtParser
+from lineagepilot_core.readers.registry import PIPELINE_READERS, READERS
 
 DECLARED = Evidence(Origin.MANIFEST, Confidence.DECLARED)
 INFERRED = Evidence(Origin.COMPILED_SQL, Confidence.INFERRED)
@@ -138,6 +139,27 @@ def test_confidence_takes_the_strongest_path(graph):
     assert impact(graph, ["a"]).nodes["f"].confidence is Confidence.DECLARED
 
 
+def test_a_stronger_path_found_later_still_wins_and_is_passed_on(graph):
+    """The first path to reach x is weak and short; the strong one is longer, so x has its
+    confidence before c, which the strong path comes through, has its own. What x reaches, and
+    a cycle among tasks after it, take the stronger confidence too."""
+    for node_id in ("x", "y"):
+        graph.add_node(Node(node_id, NodeKind.MODEL, node_id))
+    graph.add_edge(EdgeKind.DEPENDS_ON, "a", "x", GUESSED)  # depth 1, weak
+    graph.add_edge(EdgeKind.DEPENDS_ON, "c", "x", DECLARED)  # a, b, c, x: depth 3, strong
+    graph.add_edge(EdgeKind.DEPENDS_ON, "x", "y", DECLARED)
+    for task in ("airflow:dag.u", "airflow:dag.v"):
+        graph.add_node(Node(task, NodeKind.TASK, task, tool="airflow"))
+    graph.add_edge(EdgeKind.ORCHESTRATES, "airflow:dag.u", "y", DECLARED)
+    graph.add_edge(EdgeKind.TASK_DEPENDS_ON, "airflow:dag.u", "airflow:dag.v", DECLARED)
+    graph.add_edge(EdgeKind.TASK_DEPENDS_ON, "airflow:dag.v", "airflow:dag.u", DECLARED)
+    nodes = impact(graph, ["a"]).nodes
+    assert nodes["x"].depth == 1
+    confidences = {n: nodes[n].confidence for n in ("x", "y", "airflow:dag.u", "airflow:dag.v")}
+    assert set(confidences.values()) == {Confidence.DECLARED}
+    assert nodes["airflow:dag.t"].confidence is Confidence.HEURISTIC  # its own edge is a guess
+
+
 def test_max_depth(graph):
     result = impact(graph, ["a"], max_depth=1)
     assert set(result.nodes) == {"b", "d"} and result.truncated
@@ -151,6 +173,22 @@ def test_unknowns_cover_targets_impacted_nodes_and_their_columns(graph):
     graph.add_unresolved(Unresolved("b#other", "ref", "reason", INFERRED))
     result = impact(graph, ["a"])
     assert [u.subject for u in result.unknowns] == ["a", "b#other", "b#x", "d"]
+
+
+@pytest.mark.parametrize("tool", sorted(READERS))
+def test_a_reader_of_pipelines_unknowns_are_listed_wherever_they_are(graph, tool):
+    """A task or job whose selection cannot be read may run any node, so every unknown from a
+    reader of pipelines is listed, as the registry says which they are (LP-pd4); another reader's
+    only where the impact reaches its subject."""
+    origins = READERS[tool].origins
+    assert origins
+    for origin in origins:
+        found = Unresolved(
+            f"{tool}:far.away", origin.value, "reason", Evidence(origin, GUESSED.confidence)
+        )
+        graph.add_unresolved(found)
+    listed = {u.evidence.origin for u in impact(graph, ["a"]).unknowns}
+    assert listed == (origins if tool in PIPELINE_READERS else set())
 
 
 def test_a_reader_can_widen_where_an_unknown_is_listed(graph):

@@ -117,7 +117,15 @@ flowchart LR
 
 **Process model**: one language server per dbt project, that is per folder with a `dbt_project.yml` in any workspace folder. Usually that is one per workspace folder; a repository with several dbt projects gets one each, so a failure in one never affects another (task 2.1). Multi-root workspaces work the same way. The transport is **stdio only**: the extension never opens a network port.
 
-The server is told at initialise which project it serves, whether the workspace is trusted, and where to cache snapshots (`context.storageUri`). It indexes in a child process (section 11), and the editor watches the files for it: `target/manifest.json` and `catalog.json` (re-index, debounced), `dbt_project.yml` (follow moved paths), the files dbt reads to build the manifest (the staleness warning), `.lineagepilot/rules.yml` at the project root (re-run the rules), and the Airflow DAG folders and the annotation file, `.lineagepilot/lineage.yml` or `airflow.yml` (read the DAG files again).
+The server is told at initialise which project it serves, whether the workspace is trusted, and where to cache snapshots (`context.storageUri`). It indexes in a child process (section 11), and the editor watches the files for it: `target/manifest.json` and `catalog.json` (re-index, debounced), `dbt_project.yml` (follow moved paths), the files dbt reads to build the manifest (the staleness warning), `.lineagepilot/rules.yml` at the project root (re-run the rules), and each reader's files and the annotation file, `.lineagepilot/lineage.yml` or `airflow.yml`. A changed file is read again by the readers that own it, and the annotation file by every reader.
+
+Folders are watched as well (LP-3wq).
+- **Why the readers' globs miss them.** VS Code reports a deleted or renamed folder as one event, for the folder alone, and sends it only to a watcher whose glob matches the folder itself. On Linux it may also report a new folder and miss the files written into it at once, as a checkout writes them (LP-4uf).
+- **What the server watches.** Each folder that holds a file a reader read, each folder above it, and the workspace's root. It watches what is created or deleted in them, as one pattern.
+- **Who reads again.**
+  - A deleted folder: the readers that read a file in it.
+  - A new folder: the readers whose folders it is in, if it is in a folder they read files in, or at the root.
+- **Not seen:** a new folder elsewhere whose files went unreported, and a folder moved in from outside the workspace. They are read at the next change, or on **Re-index Lineage**.
 
 ### 4.1 Components
 
@@ -208,6 +216,7 @@ Logical-to-physical mappings are stored as explicit edges, so a dbt model and th
 | `derives` | column → column, with a transformation type |
 | `materialises` | logical node → physical relation |
 | `orchestrates` | Airflow task → dbt node(s) it runs or reads; `transformation` says how (`dbt run`, `dbt, through Cosmos`, `reads`, `writes`, or an annotation's `consumes`, `produces`, `transforms`, `validates`) |
+| `loads` | task → the dbt source whose table it fills: an annotation's `produces:` of a source or of the table a source reads, or a SQL task's write into one (LP-7yh, LP-d1q). A table that dbt builds, as a seed can, and a source reads is the source's, for a write. Followed only along data flow (LP-5d3) |
 | `task_depends_on` | Airflow task → the task that runs after it, and a task → the group it is in |
 
 Every edge and every finding carries an evidence record:
@@ -312,7 +321,7 @@ acknowledged:                     # unknowns a person has answered
   - file: dags/factory.py
 ```
 
-A reference is a dbt ID, a table name or a model's name if it is unique; one that matches nothing is an unknown, not dropped. An annotated task's own unknowns count as answered. It is data, like the manifest, so it loads in Restricted Mode too, and a path map cannot leave the workspace.
+A reference is a dbt ID, a table name or a model's name if it is unique; one that matches nothing is an unknown, not dropped. What a task `produces:` into a dbt source, or into the table a source reads, it `loads`: it is upstream of the source. What it `produces:` into anything else dbt builds, it `orchestrates`, as before (LP-7yh, LP-d1q). An annotated task's own unknowns count as answered. It is data, like the manifest, so it loads in Restricted Mode too, and a path map cannot leave the workspace.
 
 **A scan sits on top of the graph, and is never in a snapshot.** A DAG file changes far more often than the manifest, and re-indexing column lineage for it would cost seconds at best. So the language server reads DAG files in a child process of their own (section 11) and applies the result to whichever graph is loaded; the model-level and full graphs of one manifest share one scan. It starts again when a DAG file or the annotation file changes, and when a new manifest arrives, because selectors are evaluated over a manifest. A module imported from outside the DAG folders is not watched: **Re-index Lineage** picks that up. Only DAGs that touch this project become nodes, with all their tasks; a link to another dbt project in the workspace is left to that project's server, which reads the same files.
 
@@ -331,10 +340,10 @@ Post-MVP. If the Snowflake parser returns, its SQL construction must be fixed fi
 | Activation | `workspaceContains:**/dbt_project.yml`, or on command. |
 | CodeLens (model SQL, `schema.yml`) | `↓ 14 models · 3 Airflow tasks · 1 exposure · PII`. Clicking opens the impact view for that node. |
 | Hover on `ref()` / `source()` and on select-list columns | Upstream and downstream summary, with the evidence class for each edge. |
-| Sidebar tree views | **Lineage** (upstream and downstream of the active file) and **Airflow** (the DAGs and tasks that run or read the active file's nodes, or all of them when it has none, each with how sure the link is and why, then what could not be read). |
+| Sidebar tree views | **Lineage** (upstream and downstream of the active file) and **Airflow** (the DAGs and tasks that run or read the active file's nodes, or all of them when it has none, each with how sure the link is and why, then what could not be read). A file a reader read, such as a DAG file, is served from the project whose reader read it, also when it is beside the project in the workspace folder (U3). |
 | Lineage graph webview | **Show Lineage Graph** (command palette, or a node in the Lineage view). Model and column modes, a depth and direction control, filters by node kind, a highlighting search, auto-layout and lazy expansion (+). Clicking a node shows its details and previews its file at the node's range beside the graph; double-click, O or **Open** opens it. Arrow keys follow the edges. Follows the VS Code theme. |
 | Problems panel | Conformance and PII diagnostics on model and `schema.yml` files, each with its rule ID, mapped severity and a docs link. |
-| **Change Impact Review** panel | **Review Changes** (command palette, or the compare icon on the Lineage view). **Change base** picks a branch or tag, defaulting to the merge-base with the default branch. Shows changed nodes with their columns as a diff, then downstream impact grouped by dbt models, exposures, Airflow tasks and owners, each row with how it was reached, its confidence (the graph's line styles) and its evidence, then an **Unknowns** section. **Run dbt compile** appears when a changed model is newer than the manifest, in a trusted workspace. **Copy as Markdown** copies the review for the pull request. It updates by itself when the index or the working tree changes. In Restricted Mode VS Code's Git extension is off, so the panel says it cannot tell what changed, and offers **Manage Workspace Trust**. |
+| **Change Impact Review** panel | **Review Changes** (command palette, or the compare icon on the Lineage view). **Change base** picks a branch or tag, defaulting to the merge-base with the default branch. Shows changed nodes with their columns as a diff, then downstream impact grouped by dbt models, exposures, Airflow tasks and owners, each row with how it was reached, its confidence (the graph's line styles) and its evidence, then an **Unknowns** section. **Run dbt compile** appears when a changed model is newer than the manifest, in a trusted workspace. **Copy as Markdown** copies the review for the pull request. It updates by itself when the index or the working tree changes, and only then: the Git status run each review starts with fires Git's change event too, which does not count (LP-l21). A review is shown as it ends, unless one that started later has been shown already. In Restricted Mode VS Code's Git extension is off, so the panel says it cannot tell what changed, and offers **Manage Workspace Trust**. |
 | Status bar | `Lineage: 1,204 nodes · manifest 3 min old`, or a stale-artifact warning. |
 | Commands | Show lineage · Analyze impact of current model · Review changes · Refresh artifacts · Export graph (JSON / Mermaid / DOT / GraphML / Cypher) · PII inventory (Markdown / CSV). |
 
@@ -348,7 +357,8 @@ Navigation features that competitors already have (go-to-definition for `ref()`,
 2. **Files to nodes**: map changed files to nodes using the manifest's `original_file_path` and `patch_path` (for `schema.yml`). A renamed file also maps through its old path, while the manifest is older than the rename.
    - A file that defines a node (`definition`) is compared and followed downstream.
    - A YAML file that only describes nodes (`properties`) is listed but not followed. It documents the data rather than changing it, and one file often documents dozens of models. That is stated under **Unknowns**, for the case where it does change the data, such as the table a source reads.
-   - A file no node maps to is an **Unknown** if it could change one: a macro, `dbt_project.yml` or `packages.yml`, a new model the manifest has not seen, or a deleted file no artifact knows. Anything else is listed under "other changed files". dbt's own output under `target/` is left out.
+   - A file no dbt node maps to maps to what a reader read in it, anywhere in the workspace (U3): a DAG file to its DAG and tasks, a LookML file to its views, a TMDL file to its table. Each is a `definition`, followed downstream at model level. A changed task also says what it runs, the tasks it follows and what it loads. A model's YAML is dbt's alone, though it can define a Lightdash table, which the model's change reaches anyway.
+   - A file no node maps to is an **Unknown** if it could change one: a macro, `dbt_project.yml` or `packages.yml`, a new model the manifest has not seen, or a deleted file no artifact knows. Anything else is listed under "other changed files". dbt's own output under `target/` is left out. A file outside the workspace, which no reader reads, is only counted.
 3. **Column changes**: compare each changed node's current output columns, from compiled SQL, with a baseline. Baselines in priority order, per node:
    1. A baseline manifest from `lineagePilot.baseline.manifestPath` (typically the production manifest used for `--state`). Its compiled SQL gives what the node selected; a node it does not have is new. It is read in a child process, like an index, and only for the changed nodes. One that cannot be read is an **Unknown**, and the next baseline is used.
    2. Columns from `catalog.json`, which reflect what is actually deployed.
@@ -358,10 +368,11 @@ Navigation features that competitors already have (go-to-definition for `ref()`,
 
    What a model selects is recorded on the graph at index time (`output_columns`), from the lineage trace or, without a catalog, from qualifying the SQL alone, which expands `select *` over a CTE but not over a table. So a developer who ran `dbt compile` but never `dbt docs generate` still gets a comparison against a baseline manifest. The comparison is by name, folded to the adapter's case rules, and by type where the baseline and the current graph both state one.
 4. **Traverse downstream** on the current graph: use column edges where they exist, and fall back to model-level edges marked `inferred`. Two traversals are merged. Changed columns follow column lineage, which says what breaks. Then everything else below a changed node is listed at model level, with the reason, because comparing names cannot rule out a change in how an unchanged column is computed (LP-85e would narrow this). A removed column stays in the graph while the catalog lists it; once it is gone, nothing can be traced from it and its dependents are reached at model level.
-5. **Cross into Airflow** through the `orchestrates` edges, then along `task_depends_on` to the tasks that run after. Group the results by DAG, and take owners from `meta.owner` or `group`, and for a task from `owner=` or `default_args`. Heuristic links are shown by default and labelled, with why: most correct links are heuristic (section 6.2), so hiding them would hide most of the real ones. A Cosmos DAG or group is one row, with the task ids derived for what it runs. Every unknown from the DAG files is listed in every review, because a task whose selector cannot be read may run any node; a task whose command cannot be read and does not mention dbt is only counted, or one line each would bury the rest. When DAG files were not read, the review says why (none found, still being read, or the reader failed) rather than that no task is impacted. A changed DAG file is listed as another changed file and not followed (LP-o59).
-6. **Emit a structured result** as JSON, rendered as Markdown. A headless CLI entry point (`lineagepilot review`) produces the identical output for CI.
+5. **Cross into Airflow** through the `orchestrates` edges, then along `task_depends_on` to the tasks that run after. Group the results by DAG, and take owners from `meta.owner` or `group`, and for a task from `owner=` or `default_args`. Heuristic links are shown by default and labelled, with why: most correct links are heuristic (section 6.2), so hiding them would hide most of the real ones. A Cosmos DAG or group is one row, with the task ids derived for what it runs. Every unknown from the DAG files is listed in every review, because a task whose selector cannot be read may run any node; a task whose command cannot be read and does not mention dbt is only counted, or one line each would bury the rest. When DAG files were not read, the review says why (none found, still being read, or the reader failed) rather than that no task is impacted. A changed DAG file lists its DAG and tasks, as step 2 says (LP-o59).
+6. **List what loads a changed source** under **Upstream** (LP-b1i). These are the tasks with a `loads` edge into the source, or into the table it reads, grouped by tool. Each row keeps its evidence's confidence, says what it loads, and has its owner in its own column; these owners are not added to **Owners**, which lists who to ask about what the change breaks. What a loader waits for is not listed. A task that runs downstream of the change and also loads tables says what it loads, but only on a path that reaches it through what it reads (LP-5d3). When a source changed and nothing loads it, the section says so.
+7. **Emit a structured result** as JSON, rendered as Markdown. A headless CLI entry point (`lineagepilot review`) produces the identical output for CI.
 
-The output is deterministic: the same inputs always give the same review, with stable sorting and IDs, so reviews can be compared across pull requests. It holds nothing about the machine or the time: paths are relative to the project, and the language server adds where to open each node as a separate field (`locations`), left out of `lineagepilot review --json` and the Markdown. An end-to-end test compares the panel's response with the command's output on the same repository, Markdown and JSON, and a golden file pins the text.
+The output is deterministic: the same inputs always give the same review, with stable sorting and IDs, so reviews can be compared across pull requests. It holds nothing about the machine or the time: paths are relative to the project, as the graph writes them, so a file beside it in the workspace starts with `../`; and the language server adds where to open each node as a separate field (`locations`), left out of `lineagepilot review --json` and the Markdown. An end-to-end test compares the panel's response with the command's output on the same repository, Markdown and JSON, and a golden file pins the text.
 
 **Markdown is untrusted output.** Names, paths and reasons come from the workspace, and the text is pasted where other people read it and where GitHub renders it. So workspace text only reaches the page as a code span (in which nothing renders, and `@team` mentions nobody) or with its punctuation escaped and any mention broken up; control and bidirectional characters are removed. sqlglot's error messages carried terminal escape codes, which are stripped where they are made. A long list is cut, with a count, to stay under GitHub's limit of 65,536 characters on a comment. Hypothesis tests that any name keeps the tables and the structure intact.
 
@@ -384,11 +395,13 @@ Standard LSP, plus versioned custom requests. The client lists the `lineage/*` p
 | `lineage/refresh` | none | Status |
 | `lineage/indexUpdated` (notification) | Status | none |
 | `lineage/reviewChanges` | `changedFiles[]` (at most 20,000: `uri`, `status`, `previousUri`), `baseline` (`ref`, `commit`, `manifestPath`) | A review result (section 8), and where to open each node |
-| `lineage/airflow` | `nodes` (at most 200, or null for all) | The DAGs and tasks touching them, each with how, confidence, notes and where to open it, the unknowns, and what the scan read |
+| `lineage/pipelines` | `nodes` (at most 200, or null for all), optional `tools` | Each reader's status, and the pipelines and tasks that run or load them, each with how, confidence, notes and where to open it |
+| `lineage/consumers` | `nodes` (1–200) | Each reader's status, and the consumers that read them, with the columns each reads |
+| `lineage/airflow` | `nodes` (at most 200, or null for all) | Protocol 2 only. The DAGs and tasks touching them, each with how, confidence, notes and where to open it, the unknowns, and what the scan read |
 
 Errors carry the protocol's codes: `NotReady` (-32001, no graph is loaded, with the reason), `UnknownNode` (-32002, the graph has no such ID, perhaps after a re-index) and `ProtocolMismatch` (-32003); malformed params get the standard `InvalidParams`.
 
-`protocol/lineage-protocol.schema.json` is the single source. `protocol/generate.py` writes zod schemas for the extension and dataclass validators for the server from it, and CI fails if either is out of date. Each side validates everything it receives, and both are tested against the same contract examples (`protocol/examples.json`). Free text from the workspace is cut to 4,000 characters by the server.
+`protocol/lineage-protocol.schema.json` is the single source. `protocol/generate.py` writes zod schemas for the extension and dataclass validators for the server from it, and CI fails if either is out of date. Each side validates everything it receives, and both are tested against the same contract examples (`protocol/examples.json`). Free text from the workspace is cut to 4,000 characters by the server. The schema is protocol 3, which the extension speaks; the server also speaks protocol 2, for one version (LP-jsw). A shipped protocol is frozen: `protocol/v2/` keeps protocol 2's schema as 0.5.1 shipped it, and the generator carries its definitions into the server; `protocol/v3/` keeps protocol 3's as 0.6.0 ships it, so a change to anything but a description is protocol 4. The server builds every answer in protocol 3. For a protocol 2 client it adds back protocol 2's `airflow` fields, then fits the answer to protocol 2's definitions: a key protocol 2 does not have goes, and so does a list item that needs a value protocol 2 does not have, such as a new origin. An answer with nothing left to send fails with `ProtocolMismatch`. No server speaks protocol 1 since protocol 3: a client that offers only protocol 1 is told to update, and `protocol/v1/` keeps its schema as a record. A test holds the core's enums to the schema's closed lists. The schema's only values the core does not write are reserved for the readers of phases 10 and 11: the confidence `observed`, and the origins `databricks_bundle`, `github_workflow`, `dlt_static`, `meltano`, `openlineage` and `export`. Since the client's validators are strict, a change to anything but a description is a new protocol (LP-qs3), and protocol 3 is frozen when it ships.
 
 Every request carries a `params` object, even an empty one. Spike S1 found that vscode-languageclient omits `params` when none are given, and pygls 2.1 then fails to decode the request and never replies, so the call hangs. The server's decoder now treats a missing `params` as null, so such a request is answered with `InvalidParams` instead of hanging.
 
@@ -435,10 +448,10 @@ Unless a panel retains its context, which costs memory, VS Code destroys a hidde
 | Secrets (post-MVP connectors) | Held only in VS Code SecretStorage, never in settings or environment variables. Each secret is bound to the host it was entered for. |
 | Network | No listener, stdio only. No outbound network in the MVP. There is no telemetry (decision D-7). If it is ever added, it must respect `vscode.env.isTelemetryEnabled`. The closed beta's opt-in usage counts, which stayed on the user's machine, were removed at the first public release (0.2.0); on activation the extension deletes any it had stored. |
 | Code execution | DAG files are analysed with the AST only; user Python is never imported. Every integration test configuration, Restricted Mode included, has a DAG file that leaves a marker if it is ever imported or run. dbt runs only on an explicit user command in a trusted workspace. |
-| DAG files | Read as bytes, regular files inside the workspace only, under 2 MB. Strings and lists a file builds are capped, each file has a budget of evaluation steps, format strings cannot reach attributes or allocate memory, and no more than 5,000 files are read. A module is imported only from inside the workspace, as syntax. The scan runs in a child process with a time limit. Nothing about the machine reaches its result, and nothing from a file is echoed into it: an `.airflowignore` line that cannot be used is reported by its number. |
+| DAG files | Read as bytes, regular files inside the workspace only, under 2 MB. Strings and lists a file builds are capped, each file has a budget of evaluation steps, format strings cannot reach attributes or allocate memory, and no more than 5,000 files are read, nor more than 64 MB of them with the modules they import and the SQL files they name: each file past that is `limit`. Telling which Python files are DAGs reads at most 256 MB, and the scan says how many it left unchecked. A module is imported only from inside the workspace, as syntax. The scan runs in a child process with a time limit. Nothing about the machine reaches its result, and nothing from a file is echoed into it: an `.airflowignore` line that cannot be used is reported by its number. |
 | Paths from the workspace | A path written in a DAG file, an annotation file, `dbt_project.yml` or the manifest, or met as a symlink, is followed only while it stays inside the workspace (for a dbt node, the project). It is checked as a string before any filesystem call, then each symlink's target is read and checked before it is followed, so nothing outside is ever passed to `stat` or `open`: on Windows a `stat` of `//host/share` can open an SMB connection and send the user's credentials. The DAG folder setting is a relative pattern of bounded length and wildcards, matched one path component at a time with `fnmatch`. `lineagePilot.openNode`, like the webviews' `openFile`, opens only `file:` URIs inside a workspace folder. |
 | Untrusted YAML | `dbt_project.yml`, properties files, annotation files and rule packs are parsed with a budget on alias expansion and nesting depth, which a "billion laughs" file or deep nesting exceeds; either is reported as a YAML error. A value from such a file is cut short before it is put in a message. |
-| Resource limits | Manifest size cap (configurable). Parsing runs in a worker with a per-statement time budget for sqlglot. Each child process (index, DAG scan, baseline) has a memory limit of 16 times the artifact cap, at least 4 GB and at most three quarters of the machine's memory: `RLIMIT_AS` on Linux, and on every platform the server watching its memory and stopping it past the limit, the only limit on macOS and Windows (a Job Object made killed children hang the server's tests on Windows CI). The server reads a DAG scan of at most 128 MB. Column lineage computed on demand is traced on a thread of its own, one model at a time, and a request waits for it only within its 250 ms budget. Rule-pack and `.airflowignore` regexes are at most 200 characters and are matched only against text of at most 512. A pattern is refused if its backtracking could grow faster than that text: a repeat or alternatives inside a repeat (atomic groups and possessive repeats included), two repeats or alternatives in a row that can take the same text, alternatives that can match the same text, or a backreference. Python's `re` cannot be interrupted and re2 cannot be bundled, so this bounds each match before it starts, at a few milliseconds; a pattern whose match ever takes over 50 ms is also switched off. This closes the ReDoS class (DCS-61r, LP-SEC-06). |
+| Resource limits | Manifest size cap (configurable). Parsing runs in a worker with a per-statement time budget for sqlglot. Each child process (the index, each reader's scan, the baseline) has a memory limit of 16 times the artifact cap the user sets, at least 4 GB and at most three quarters of the machine's memory: `RLIMIT_AS` on Linux, and on every platform the process that started it watching its memory and stopping it past the limit, the only limit on macOS and Windows (a Job Object made killed children hang the server's tests on Windows CI). A reading that fails does not end the watch: it reads again while the child runs, and logs a warning after three failures in a row (LP-q9h). At most three readers' child processes run at once, beside the indexer's (LP-aua). The CLI's `review` and `impact` read each reader's files in the same child, with the same time and memory limits, three at a time, so the CI Action does not parse a pull request's files in its own process (LP-id8). Its `airflow` command, which prints the DAG scan as it is, still reads in its own process. The server reads a reader's scan of at most 128 MB. Column lineage computed on demand is traced on a thread of its own, one model at a time, and a request waits for it only within its 250 ms budget. Rule-pack and `.airflowignore` regexes are at most 200 characters and are matched only against text of at most 512. A pattern is refused if its backtracking could grow faster than that text: a repeat or alternatives inside a repeat (atomic groups and possessive repeats included), two repeats or alternatives in a row that can take the same text, alternatives that can match the same text, or a backreference. Python's `re` cannot be interrupted and re2 cannot be bundled, so this bounds each match before it starts, at a few milliseconds; a pattern whose match ever takes over 50 ms is also switched off. This closes the ReDoS class (DCS-61r, LP-SEC-06). |
 | Webview | CSP of `default-src 'none'; script-src 'nonce-…'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data:`, with a fresh nonce for each page. `localResourceRoots` is limited to the bundled webview build. No remote resources. React rendering only, no `innerHTML`. zod runs `jitless` in the webview: otherwise it probes for `eval` with `new Function`, which the CSP reports as a violation. Every message is validated both ways; `openFile` opens only `file:` URIs inside the workspace folder. The review's page copies nothing itself: the extension copies the server's text. |
 | Exporters | Escaping for each format is fixed **before** export ships: Cypher uses parameters or JSON escaping; XML escapes every field; DOT uses quoted, escaped IDs; Mermaid uses generated IDs; CSV neutralises leading formula characters. This closes LP-auw, LP-aml and LP-l1s. |
 | Supply chain | `package-lock.json` and `uv.lock` with hashes; bundled libraries installed with `--require-hashes`; the released VSIX built without npm install scripts, apart from esbuild's; in CI, `npm audit` (what ships, and the tools that build, publish and test it), `pip-audit`, and gitleaks over the whole git history; a reproducible VSIX, whose build provenance is attested once the repository is public; the publisher account protected with 2FA; publishing only from CI. |
@@ -491,7 +504,7 @@ So **indexing runs in a child process**, never on the server's event loop: an `a
 | Warm start, before and after adding it | 0.79 and 0.81 s (budget 1 s) |
 | Peak server memory, on Linux (`VmHWM`), running those reviews | 375 MB cold, 372 MB warm; before Phase 4, with no reviews, 363 and 360 MB (budget 500 MB) |
 
-**The DAG scan** (Phase 5, `packages/lsp/scripts/server_budgets.py`, the same 5,000-model project, Python 3.13, 6 November 2026). Deliberately heavy: 51 DAG files, 2,000 shell tasks each with its own selector, and a Cosmos DAG over every model, which gives 6,437 links. Linux is the project's container on an Apple M4; memory there is `VmHWM`, as for Phase 4.
+**The DAG scan** (Phase 5, `packages/lsp/scripts/server_budgets.py`, the same 5,000-model project, Python 3.13, 6 November 2026). Deliberately heavy: 51 DAG files, 2,000 shell tasks each with its own selector, and a Cosmos DAG over every model, which gives 6,437 links. (All 6,437 came from the shell tasks, it turned out on 10 December: the Cosmos DAG matched no project, and linked nothing. See "All six readers on" below.) Linux is the project's container on an Apple M4; memory there is `VmHWM`, as for Phase 4.
 
 | Measure | macOS | Linux |
 |---|---|---|
@@ -518,7 +531,7 @@ On Linux, the scan adds about 4 MB to Phase 4's 375 and 372 MB. macOS reads high
 
 **Every reader on** (Phase 7, task 7.10, `packages/lsp/scripts/server_budgets.py`, 18 November 2026). The same kind of 5,000-model project, rebuilt with spike S2's generator and dbt 1.12.6, on an Apple M4 with Python 3.14. Each reader gets a heavy workload of its own:
 
-- Airflow, as in Phase 5: 51 DAG files, 2,000 shell tasks and a Cosmos DAG over every model, which gives 6,437 links.
+- Airflow, as in Phase 5: 51 DAG files, 2,000 shell tasks and a Cosmos DAG over every model, which gives 6,437 links (from the shell tasks alone, as above).
 - The dbt semantic layer: a semantic model on 1,207 of the 1,251 marts, 3,751 metrics (one on each mart filtered on a dimension computed by an expression), 121 saved queries. That is 8,999 fields and 13,603 column-level reads, written in 13 YAML files, 2.1 MB in all. The graph grows from 13,056 nodes to 20,186.
 
 Three runs with every reader on, and one with none (memory on macOS is the current RSS, not the peak):
@@ -555,6 +568,265 @@ Before the fixes, a review of 100 models took 425–442 ms; with the semantic YA
 | The Airflow scan linked, warm | 2.2 s | 2.2–2.4 s | |
 
 The merge slows nothing that has a budget, and it brings LP-dtt's memory saving to the larger graph. The warm start has 6% of room, and a busy machine takes it. Four earlier runs of the merged tree were made while other work was running. They took 0.98–1.04 s for the warm start and 245–306 ms for a cold review of 100 models, and one of them missed both budgets. So a missed budget is checked by running both trees again, alternating, on an idle machine, before it is taken for a regression.
+
+**All six readers on** (LP-rpj, the window's task W.3, `packages/lsp/scripts/server_budgets.py`, 10 December 2026). The same kind of 5,000-model project, rebuilt with spike S2's generator and dbt 1.12, on an Apple M4 with Python 3.14.2. The harness now gives each reader of the server its workload's folder as its paths setting, and a reader that is not chosen none, so `--readers none` turns every reader off. It times each reader until it has linked, and asks for CodeLens and impact one after the other from "ready" until every reader has linked. Memory is now the server's own peak (`ru_maxrss`), on macOS as on Linux; the macOS tables above give the current RSS. Each reader has a heavy workload, and each reads it whole: every reader links, with no unknowns.
+
+- **Airflow** as in Phase 5, its Cosmos DAG now linked: 11,440 links.
+- **The semantic layer** as in Phase 7.
+- **Dagster:** 10 code locations, each a dbt asset definition over a tenth of the model folders, 200 jobs that each select a model and what is downstream of it, each on a schedule, and an asset that reads each of its marts. 9,864 links.
+- **Looker:** a view on each of the 1,250 marts, with 22,989 dimensions and measures on its numbers; an explore on each, joining the next mart; 100 dashboards of 10 elements. 7,250 links.
+- **Lightdash:** the 1,250 marts as tables, through the manifest's `meta`, with 4,861 metrics and a join each; 2,000 charts and 200 dashboards as code. 24,773 links.
+- **Power BI:** 10 projects, each a TMDL semantic model over a tenth of the marts that renames a column, and a report of 20 pages of 10 visuals. 5,250 links.
+
+The graph grows from 13,056 nodes to 32,965. Three runs with every reader on, and one with none:
+
+| Measure | Every reader on | No reader | Budget |
+|---|---|---|---|
+| Lineage ready, warm | 0.94–0.97 s | 0.88 s | 1 s |
+| Lineage ready, cold | 3.60–3.71 s | 3.40 s | none at 5,000 models |
+| Every reader linked, warm and cold | 5.25–5.39 s and 8.46–8.64 s | | |
+| Each reader linked, cold: Airflow, Dagster, Looker, Lightdash, Power BI | 6.1–6.9, 8.5–8.6, 6.9–7.0, 6.3–6.5 and 6.6–6.8 s | | |
+| Requests answered from "ready" until every reader has linked | 618–1,010 | 1 | |
+| CodeLens p95 in that time | 0.93–1.04 ms | | 100 ms |
+| CodeLens, the worst in that time: the first request after "ready" | 1.97–2.29 s | 2.15–2.26 s | |
+| **Impact, the worst in that time** | **615–1,183 ms** | 172–212 ms | 300 ms |
+| CodeLens p95, on model files, after | 3.3–6.0 ms | 0.6 ms | 100 ms |
+| CodeLens on the semantic YAML, 13 files and 5,079 lenses, the worst file | 23–29 ms | | 100 ms |
+| Impact, worst of 20 sources | 2.8–3.1 ms | 0.6 ms | 300 ms |
+| A review of 1 and of 10 changed models | 3.8–4.0 ms and 10–41 ms | 2.2–2.6 ms and 4–5 ms | |
+| **A review of 100 changed models** | **530–548 ms** | 60–63 ms | 300 ms |
+| A review of 100 changed marts | 101–114 ms | 22–30 ms | |
+| **Server memory at its peak** | **668–687 MB** | 376–381 MB | 500 MB |
+
+The warm start holds, with 3–6% of room, as before. Dagster links last: reading its 10 locations takes 3.2–3.6 s in one process. It has no budget of its own, and these times are its reference, as the DAG scan's are for Airflow.
+
+**Three budgets are missed, and a fourth stall shows in the worst case. Each is reported to the owner, as W.3 requires (LP-qji, LP-6ny, LP-8as and LP-uf9):**
+
+- *Impact while the readers link* (LP-qji). The server links each reader's scan on its event loop (`apply_scan`), so a request waits until a link is done. In one process at this size, Lightdash's link takes 0.51 s, and Looker's and Power BI's 0.17 s each. Lightdash's includes parsing SQL with sqlglot, which LP-1l6 (G3) has since moved to its child process. The scan's JSON is decoded in a thread, but the decoding holds the GIL.
+- *A review of 100 changed models* (LP-6ny). It takes about twice as long as with only Airflow and the semantic layer: one run of today's code with those two, on 18 November's workload (its Cosmos DAG linking nothing), gave 249–254 ms, as then, so nothing has slowed since. The Cosmos DAG and the four new readers add rows: every model now has a Cosmos task and a Dagster asset downstream, many have Dagster jobs, and every mart has a Looker view, a Lightdash table and a Power BI table, each with its dashboards, charts and visuals. A profile of an earlier run put more of the time into placing rows in their files than into the core's review.
+- *Memory* (LP-8as). With those two readers the peak was 444–458 MB, and with none 376–381 MB. With all six, the peak is already 550–581 MB once every reader has linked, before any request; the reviews and lenses after add about 100–130 MB.
+- *The first request after "ready"* (LP-uf9), with or without readers. The server says "ready" and then evaluates the rules and places their 25,856 diagnostics on its event loop in one go, which takes about 2 s at 5,000 models; the code's comment says 0.4 s. CodeLens's p95 hides it among a thousand requests. With no reader, the one request asked for is that one.
+
+**The rules no longer hold the server after "ready"** (LP-uf9, 10 December 2026). The work that follows a graph runs a slice of about 10 ms at a time, and requests are answered between slices:
+1. the PII index, which a CodeLens no longer waits for: a lens shows "PII" once the index is built, just as it says while a reader is still reading;
+2. the rules' evaluation;
+3. placing their diagnostics. Each file is now placed once, not once for each finding: 0.1 s of work at 5,000 models, against 0.73 s;
+4. sending the diagnostics.
+
+The same harness, three runs with every reader on and one with none:
+
+| Measure | Every reader on | No reader | Before, every reader on and none |
+|---|---|---|---|
+| CodeLens, the worst from "ready" until every reader has linked | 386–627 ms | 261–306 ms | 1.97–2.29 s and 2.15–2.26 s |
+| Impact, the worst in that time | 331–651 ms | 101–119 ms | 615–1,183 ms and 172–212 ms |
+| Requests answered in that time | 1,312–1,572 | 2 | 618–1,010 and 1 |
+| The last diagnostics sent, warm and cold | 2.16–2.21 s and 4.87–5.54 s | 1.79 s and 4.10 s | 2.70–2.74 s and 5.57–5.75 s; 2.92 s and 5.45 s |
+| Lineage ready, warm | 0.95–0.96 s | 0.86 s | 0.94–0.97 s and 0.88 s |
+
+The other measures are as before.
+
+What still holds a request is the readers' links (LP-qji). Even with no files to read, Lightdash's link takes about 160 ms: it goes through every model's `meta` for the tables dbt declares. Each reader's status update takes 5–22 ms, mostly counting all 112,493 edges by kind, which the status does not use. With no reader's files, readers finishing together held the loop for 217–299 ms. So LP-qji now carries CodeLens's target too: within 100 ms from "ready" until every reader has linked, with every reader on and with none.
+
+**The readers' links no longer hold a request** (LP-qji, 10 December 2026). Three changes, each measured with the same harness:
+
+1. **Each scan is linked a slice at a time, one reader after another**, like the rules. A reader whose scan is still to be linked is still reading, as the status and CodeLens say, and its summary says its files are still being read. A new scan of a reader being linked starts its link again. A graph that is replaced stops the links and keeps the scans for the next graph. The status no longer counts the edges by kind, which took 10 ms each time it was sent. Impact then held, but CodeLens did not: in three runs with every reader on and one with none, its worst was 128–227 ms and 143–155 ms, and impact's 120–198 ms and 170–183 ms.
+2. **The rules and the links take turns:** one slice of about 10 ms at each turn of the event loop, however many runs are going (`slices.py`). Before, each run took a slice at each turn. CodeLens's worst was then 121–135 ms and 133–143 ms, in one run each.
+3. **The server reads each message from the client whole** (`stdio.py`). pygls read the `Content-Length` line, the `Content-Type` line, the blank line and then the body on a thread, one read at a time. Each read comes back to the event loop, which takes a turn or two, and while work runs each turn holds a slice. A message waited about eight turns, 80–90 ms. Read whole, it waits two. The reader reads no further than the body the header gives the length of, so it never waits for a message the client sends only once this one is answered.
+
+Three runs with every reader on and one with none:
+
+| Measure | Every reader on | No reader | Before (LP-uf9), every reader on and none |
+|---|---|---|---|
+| CodeLens, the worst from "ready" until every reader has linked | 50–95 ms | 37–46 ms | 386–627 ms and 261–306 ms |
+| Impact, the worst in that time | 71–107 ms | 53–57 ms | 331–651 ms and 101–119 ms |
+| Requests answered in that time | 1,513–1,826 | 14 | 1,312–1,572 and 2 |
+| Every reader linked, warm and cold | 5.01–5.39 s and 8.01–8.55 s | | 5.17–5.23 s and 8.17–8.48 s |
+| The last diagnostics sent, warm and cold | 2.34–2.83 s and 5.22–5.66 s | 1.81 s and 4.19 s | 2.16–2.21 s and 4.87–5.54 s; 1.79 s and 4.10 s |
+| Lineage ready, warm | 0.91–0.96 s | 0.85 s | 0.95–0.96 s and 0.86 s |
+
+The diagnostics are sent up to 0.6 s later: the rules now share turns with the links. The other measures are as before. Two budgets are still missed: a review of 100 changed models, 527–546 ms (LP-6ny), and peak memory, 675–693 MB (LP-8as).
+
+CodeLens's worst, 95 ms in one cold run, has little room. A trace of the slowest requests shows what they wait for:
+
+- **A scan being decoded.** It is decoded on a thread, but `json.loads` of a scan of 6–9 MB holds the GIL for 26–44 ms, and the event loop waits that long. Decoding a scan a batch at a time (LP-8as, for memory) would also shorten this.
+- **Garbage collection.** Collections of the young objects take 5–10 ms.
+- **Impact's own time.** The first impact after a link builds the downstream index again: up to 70 ms of its own, within its 300 ms.
+
+**Peak memory with every reader on is within its budget** (LP-8as, 10 December 2026). The peak came once every reader had linked, as the harness exported the whole graph and asked for its reviews: 675–693 MB. Four changes, each measured with the same harness:
+
+1. **A reader's scan is held as the file its child process wrote, and decoded only as it is linked, one scan at a time.** Decoded, a scan takes 4 to 6 times its size, and the readers finish together: on a cold start, the decoded scans took about 130 MB at once. A scan's file is deleted once it is linked on the full graph, when a later scan fails, when the reader's files change and on refresh (LP-ey9).
+2. **The graph keeps one copy of what its records share.** At 5,000 models with every reader on: an edge holds its ends' own ID strings, not equal copies, 38 MB; a column holds its node's, 13 MB; nodes and columns without tags, meta, test types, stats or a primary key share one empty list or mapping, which cannot be changed, 64 MB; and columns share a name, a type or a description equal to another's, 23 MB. In one process with tracemalloc, the graph with every reader linked took 343 MB and now takes 234 MB: 134 MB for dbt's own graph, 100 MB for the readers' links. Sharing a column's text costs about 20 ms of a warm start's snapshot load.
+3. **A message is written a piece at a time** (`stdio.py`). pygls escaped a message whole, joined its header to it and encoded the whole: a whole graph's export, 19 MB of JSON at this size, took 63 MB more as it was sent, and now takes 23 MB. A long string in a reply's result is escaped a piece at a time, and each piece is written as it is made. The JSON export makes each node and edge a mapping only as it writes it: made all at once, they took 17 MB more while the text was written.
+4. **A reply of the server's own is written as it is.** pygls's converter copied a `lineage/*` result whole before writing it, and a review's result is large. This also took about 100 ms from a review of 100 models.
+
+Measured as they were made, in three runs with every reader on: with 1 and the IDs and the empties of 2, the peak was 527–596 MB, and 320–327 MB with no reader; with the rest of 2 and with 3, 483–506 MB; with 4, as below.
+
+Three runs with every reader on and one with none:
+
+| Measure | Every reader on | No reader | Before (LP-qji), every reader on and none |
+|---|---|---|---|
+| **Server memory at its peak, cold and warm** | **486–489 MB and 433–479 MB** | 284 and 305 MB | 675–693 MB and 385 MB |
+| A review of 100 changed models | 431–489 ms | 47–51 ms | 527–546 ms and 57–59 ms |
+| CodeLens, the worst from "ready" until every reader has linked | 40–55 ms | 36–40 ms | 50–95 ms and 37–46 ms |
+| Impact, the worst in that time | 64–94 ms | 32–64 ms | 71–107 ms and 53–57 ms |
+| Every reader linked, warm and cold | 5.17–5.65 s and 8.49–8.95 s | | 5.01–5.39 s and 8.01–8.55 s |
+| The last diagnostics sent, warm and cold | 2.24–2.40 s and 5.18–5.53 s | 1.88 s and 4.21 s | 2.34–2.83 s and 5.22–5.66 s; 1.81 s and 4.19 s |
+| **Lineage ready, warm** | **0.94–1.00 s** | 0.90 s | 0.91–0.96 s and 0.85 s |
+
+The other measures are as before. Every reader links 0.2–0.5 s later: each scan is decoded in turn as it is linked, where before they were decoded as their readers finished.
+
+Two budgets have little room or none:
+
+- *The warm start* read 1.00 s in one run, the budget. The harness rounds to the hundredth, so it may have been a few milliseconds over (LP-3ck). The sharing in item 2 costs a few tens of milliseconds of it, where before it had 3–6% of room.
+- *Memory* has 11–14 MB of room on a cold start, and 21–67 MB warm. A cold start ends larger: the model-level graph and its links come first, and Python keeps the memory they used. In one traced run, the server took 445 MB once every reader had linked on the full graph, against 359 MB warm. The rest of the peak is the export and the review on top. What is left to save: the export's text is copied once more to end it with a line break, 19 MB; a scan decoded a batch at a time (LP-ey9); and the evidence the linkers make, an artifact record and a location for each edge, many equal to another's, 16 MB in all. Phase 10's two readers each add to the peak.
+
+**The warm start has its room back** (LP-3ck, 10 December 2026). Timed stage by stage, a warm start took 0.97–0.98 s: 0.26–0.29 s to import the server, of which lsprotocol's types take 0.10 s; 0.055 s to hash the manifest and catalog, 146 MB here; 0.50 s to load the snapshot; 0.035 s for the first collection after the load, which went through the 730,000 objects it made; and 0.10 s to collect the new graph in full as it was frozen. Two changes:
+
+1. **A new graph is frozen, not collected again.** The graph it replaces is collected as it is released (`release_graph`), and a warm start has none, so nothing is left for the second collection to find. With no graph, what was there is still collected.
+2. **A load freezes what it built before the collector runs again** (`indexing.load_frozen`).
+
+Three runs with every reader on and one with none:
+
+| Measure | Every reader on | No reader | Before (LP-8as), every reader on and none |
+|---|---|---|---|
+| **Lineage ready, warm** | **0.81–0.86 s** | 0.78 s | 0.94–1.00 s and 0.90 s |
+| Server memory at its peak, cold and warm | 476–491 MB and 442–466 MB | 291 and 293 MB | 486–489 MB and 433–479 MB; 284 and 305 MB |
+| A review of 100 changed models | 423–518 ms | 48 ms | 431–489 ms and 47–51 ms |
+
+The other measures are as before. What is left of a warm start is the imports, the hashes and the load itself.
+
+**A review of 100 changed models is within its budget** (LP-6ny, 10 December 2026). With every reader on, the review's 100 staging models impact 10,191 rows, and its answer is 10.3 MB of JSON. With Phase 7's two readers it was about 4,000 rows and 4.7 MB. Timed in one process, with its YAML already read, the review took 353 ms. In the server, on a quiet machine, its handler took 222–239 ms and writing the answer 39 ms. The harness's client took 36–50 ms more to decode it, as pygls calls Python for each JSON object it reads. A review's first read of the semantic layer's YAML added about 40 ms to the handler. Five changes, each timed in one process, from 353 ms:
+
+1. **The collector waits while a request builds its answer** (`collector_paused`). A review's 10,000 rows made enough objects for Python to collect the young ones over and over, each time going through more of them: about 100 ms. The requests that place many nodes now run with the collector off, and turn it on again after if it was on: graph, impact, Airflow, pipelines, consumers and review. What a request made is then collected once, in 4–6 ms, as the graph is frozen. 253 ms.
+2. **Impact's confidences are found in one pass.** A row's confidence is the strongest, over the paths that reach it, of the path's weakest step. It was found by going over every row again until none changed. It is now found as Dijkstra's algorithm finds shortest paths, with the three levels for distances: each step's level is worked out once, and a row is taken again only when a stronger path reaches it. 225 ms.
+3. **Rows are made with less work.** A row reached one way takes its origins as they are, and only rows reached more than one way are sorted and merged. Kinds and levels are looked up, not searched for, and an edge with one piece of evidence gives it directly. 210 ms.
+4. **A file is found once in a request.** A review places its rows in far fewer files than rows. The locator now finds each file, and writes its URI, once in a request, using strings rather than path objects until the file is found. As before, nothing is kept after the request, so a file that becomes a link is checked afresh. 188–195 ms.
+5. **The YAML that places nodes is read ahead.** Sources, exposures and the semantic layer are placed by their entries in YAML. Once a graph's diagnostics are sent, the server reads those files, one at a time, in the slices the rules run in (LP-uf9). It finds each file and reads it in the same slice, as a request does. At this size, that is 37 files in about 80 ms, kept in 1.6 MB until a file changes. A review asked sooner reads the files it needs itself, as before. `block_yaml` also reads them faster: the semantic layer's 13 files, 2.07 MB, in 72 ms against 81.
+
+With 1 to 4, three runs with every reader on gave 304–326 ms; with 5, as below. In every change, the answers of five reviews and two impacts at this size were the same as before, byte for byte.
+
+Three runs with every reader on and one with none:
+
+| Measure | Every reader on | No reader | Before (LP-3ck), every reader on and none |
+|---|---|---|---|
+| **A review of 100 changed models, cold and warm** | **262–268 ms and 267–273 ms** | 42 ms | 438–518 ms and 423–449 ms; 48 ms |
+| A review of 100 changed marts, cold and warm | 76–79 ms and 69–73 ms | 20 ms | 95–101 ms and 86–98 ms; 20 ms |
+| A review of 10 changed models, cold | 9–10 ms | 4 ms | 39–41 ms; 4 ms |
+| Server memory at its peak, cold and warm | 491–494 MB and 468–476 MB | 297 and 278 MB | 476–491 MB and 442–466 MB; 291 and 293 MB |
+| Lineage ready, warm | 0.84–0.89 s | 0.79 s | 0.81–0.86 s and 0.78 s |
+
+The other measures are as before. A review of 100 models has 27–38 ms of room. About 75–90 ms of it is the answer's size: writing it, and the harness's client decoding it.
+
+Memory has 6–9 MB of room on a cold start, against 9–24 MB in LP-3ck's runs. Runs with 1 to 4 and without the read-ahead peaked at 488–493 MB, so the 1.6 MB read ahead is not what took it. The cold peaks vary by about 15 MB from run to run. Each of Phase 10's two readers adds to the peak.
+
+**The owner's decision: every budget stays as set** (LP-4ue, 11 December 2026). Each miss reported above has been fixed to its budget, so none is set again. The latest numbers, three runs with every reader on, Phase 10's two among them (LP-255.7, 16 December 2026, below):
+
+| Budget | Latest | Least room |
+|---|---|---|
+| Impact while the readers link, ≤ 300 ms (LP-qji) | 39–48 ms | 252 ms |
+| CodeLens from "ready" until every reader has linked, ≤ 100 ms (LP-qji, LP-uf9) | 35–51 ms | 49 ms |
+| A review of 100 changed models, ≤ 300 ms (LP-6ny, LP-4vk) | 240–259 ms | 41 ms |
+| Server memory at its peak, ≤ 500 MB (LP-8as) | 487–496 MB cold, 491–496 MB warm | 4 MB |
+| Lineage ready, warm, ≤ 1 s (LP-3ck) | 0.80–0.83 s | 0.17 s |
+
+Memory has the least room. What is left to save is listed under LP-8as above: the export's text copied once more, and the linkers' evidence.
+
+**A scan is decoded a batch at a time** (LP-ey9, 11 December 2026). A reader's child process writes its scan as JSON lines, as a snapshot is (`readers/common/scan_file.py`): a header with each of the scan's lists named and counted, and the rest of the scan, then each list's records in batches of about 64 KB. The server decodes only the header, on a thread. A linker takes each list a record at a time, and a batch is decoded in the link's step that first needs it. A record is let go once linked, unless the linker keeps it:
+
+- *Airflow* no longer copies its lists to drop names too long to show. It counts them as it takes them.
+- *Dagster, Lightdash and Power BI* take each list as they come to it. Lightdash takes its charts twice, once for its tables and once for themselves, and each pass decodes them again.
+- *Looker* merges a view's fields as it reads each model's version of the view, and keeps only the version's table. Before, it kept every version whole until the fields were read.
+
+Batches are decoded with the standard library, as the server decoded a scan before. orjson, where it can be imported, took 60 MB to decode Airflow's 4 MB scan, whose Cosmos DAG over every model is one record of 1.4 MB. A test links every reader's scan from a file of one record a batch, and finds the graph the same as from the scan decoded whole, field for field.
+
+Each reader's scan of this workload, linked in one process on this project's graph, decoded whole and then a batch at a time:
+
+| Reader | Scan | Peak above the graph | Decoding before the link | Longest step |
+|---|---|---|---|---|
+| Airflow | 4.0 MB | 16.6 MB, now 8.4 MB | 12 ms, now 0.1 ms | 12 ms, now 5–6 ms |
+| Dagster | 2.3 MB | 16.4 MB, now 11.1 MB | 7–8 ms, now 0.1 ms | 7–8 ms, now 3 ms |
+| Looker | 9.0 MB | 87.5 MB, now 61.6 MB | 36–37 ms, now 0.4–0.5 ms | 44–51 ms, now 25 ms |
+| Lightdash | 2.0 MB | 60.5 MB, now 54.0 MB | 5–6 ms, now 0.4 ms | 64–67 ms, now 65 ms |
+| Power BI | 6.1 MB | 57.8 MB, now 36.1 MB | 31–37 ms, now 0.9 ms | 90–99 ms, now 63 ms |
+
+What each link leaves in the graph is the same: 6.9, 11.1, 43.3, 17.1 and 32.8 MB.
+
+The same harness on this machine, Python 3.13.3, with the 1 November artifacts of the 5,000-model project. The earlier runs in this section used a rebuild of them. Three runs of `main` and three of this change, taken in turn, so that the machine's drift falls on both:
+
+| Measure, every reader on | Before | After |
+|---|---|---|
+| **Server memory at its peak, cold and warm** | **467–474 MB and 461–474 MB** | **459–470 MB and 455–467 MB** |
+| CodeLens, the worst from "ready" until every reader has linked, cold and warm | 40–62 ms and 46–63 ms | 34–68 ms and 35–44 ms |
+| Impact, the worst in that time, cold and warm | 53–61 ms and 45–52 ms | 39–47 ms and 43–45 ms |
+| Requests answered in that time, cold and warm | 1,937–2,054 and 1,940–1,969 | 2,068–2,308 and 1,959–2,082 |
+| A review of 100 changed models, cold and warm | 275–293 ms and 259–262 ms | 258–293 ms and 256–262 ms |
+| Lineage ready, warm | 0.80 s | 0.79–0.82 s |
+
+The other measures are as before. The peak comes as the harness exports the graph and asks for its reviews, after every link, so what the links save shows there only as the memory Python kept from them. Three earlier runs of each, before and then after, gave 486–490 MB against 463–470 MB cold. The review of 100 models read 279–308 ms in those after runs. The lineage-ready time, which comes before any reader links, was slower by as much, so it was the machine. Run in turn, the review is as before.
+
+**What still holds a step is the collector.** The longest steps in the table are collections of the objects the link has made since the graph was last frozen. In two more runs of those three readers alone, Looker's took 18–21 ms, Lightdash's 37–48 ms and Power BI's 50–58 ms. With the collector off, none of their steps took 10 ms. CodeLens's worst while the readers link, 68 ms in one cold run, is one of them (LP-5lr).
+
+**No SQL is parsed in the server** (LP-1l6, 11 December 2026). Lightdash's linker parsed the SQL of its tables' and charts' fields with sqlglot on the server's event loop, outside the child process's limits, which §7.2 and LP-SEC-05 rule out (G3). The child process now parses it (`readers/lightdash/sql.py`), and the scan says what each expression names: a field, a column, another alias's column, or why it cannot be read. The linker finds those names in the graph as before, and parses nothing.
+
+- *The tables' SQL is in the models' `meta`,* in the manifest. The child finds it without decoding the file, as it finds the adapter: it looks for the bytes of each `sql` and `sql_on` key and decodes just the value. At this size that takes 0.11 s and 51 MB, where decoding the 138 MB manifest whole takes 0.45 s and 665 MB. It finds 2,478 expressions.
+- *The child's read* of this workload takes 1.41–1.42 s and 114–115 MB, against 1.20–1.29 s and 77–80 MB. *The link,* in one process, takes 0.44 s, against 0.56 s, and leaves the same graph, byte for byte. The old linker and the new give the same for 49 expressions, the hard ones among them, in four dialects and three explores: 588 cases.
+- *Two things change.* A column named like the linker's placeholders, `lp_ref_7`, no longer stops the link with an error. A column whose name is not a word, as a seed's `Order ID`, is read as that column when its dimension has no SQL of its own: no manifest has that SQL, which `tables` writes.
+- *SQL the child did not read is an unknown,* when the files were read with another manifest or none. A new manifest is read again.
+
+The harness, three runs of `main` and three of this change, taken in turn: no budget missed, and the same as before but for the requests answered while the readers link, 2,267–2,315 cold and 2,204–2,333 warm, against 1,974–2,128 and 1,987–2,040. Every reader has linked 7.82–8.00 s after the start, against 7.95–8.02 s; the peak is 470–472 MB cold and 468–477 MB warm, against 471–475 MB and 467–476 MB.
+
+**The readers' child processes take turns, three at a time** (LP-aua, 11 December 2026). The server started every reader's child at once, beside the indexer's, and gave each a memory limit from the core's default artifact size, 1 GB, not from the user's setting: 16 GB each on this machine, where the indexer has 8 GB. Each child walks the workspace, and Airflow's and Dagster's each decode the manifest, about 745 MB each at this size. Phase 10 takes the readers from five to seven.
+
+- *A child starts only with a turn,* and the readers share three. A reader waiting for one is still reading, as the status says. Its time limit starts with its child, not with its wait. A reader started again or stopped while it waits gives up its place, and starts no child for that scan.
+- *Each child is given the user's artifact size,* as the indexer and the baseline are, so its memory limit is the indexer's: 8 GB with the default 512 MB.
+
+The harness, three runs of `main` and three of each cap, taken in turn. The memory of all the processes, the server and its children, was sampled with `ps` every 50 ms:
+
+| Measure, every reader on | `main`, no cap | Two at once | Three at once |
+|---|---|---|---|
+| **Every reader linked, cold and warm** | **8.25–8.82 s and 4.86–5.06 s** | 9.28–9.86 s and 5.91–6.35 s | **8.19–8.39 s and 4.78–5.01 s** |
+| **All the processes at their peak, cold and warm** | **2,338–2,396 MB and 1,907–1,921 MB** | 2,148–2,157 MB and 1,681–1,698 MB | **2,265–2,296 MB and 1,798–1,814 MB** |
+| Child processes at once, cold and warm | 6 and 5 | 3 and 2 | 4 and 3 |
+| Server memory at its peak, cold and warm | 468–471 MB and 464–474 MB | 470–475 MB and 472–479 MB | 474–475 MB and 470–474 MB |
+| Requests answered while the readers link, cold and warm | 2,227–2,346 and 2,240–2,265 | 3,772–3,951 and 3,665–3,805 | 2,152–2,302 and 2,046–2,180 |
+
+Three at a time take no longer than all at once. Dagster's read is the longest, 3.5 s alone, and it starts in the first three, so the others finish within it. Two at a time take a second longer, as Power BI waits for Dagster. The peak falls by only about 100 MB, because Airflow's and Dagster's children, which take the most, still run together. What the cap bounds is what more readers add. The other measures are as before: CodeLens's and impact's worst while the readers link, 36–59 ms and 38–51 ms; a review of 100 changed models, 285–296 ms; lineage ready warm, 0.83–0.88 s. That review missed its budget in the first run of `main`, 328 ms cold, and in the first run with two at a time. This machine has 16 cores, so five children at once hardly contended. On fewer cores they would contend more, which was not measured.
+
+**On Windows CI the extension's tests that make every reader read again slowed with the cap, but the readers were not the cause** (LP-l21, 11 December 2026). Two acceptance tests change a DAG file or the annotation file, then wait for the review to follow. On Windows they took 7.7–14.4 s in 4 runs before the cap, and 8.9–51 s, with two failures, in 9 runs after it. The server's log now says how long each read waited for a turn and took, and when it was linked. In 2 runs on Windows, Python 3.10 and 3.13:
+
+- *The readers:* a child took 0.5–2.9 s, and the two readers in the second wave waited 0.7–2.9 s for a turn. Airflow's reader, which the tests wait for, never waited: 56 reads. Linking took at most 0.09 s, and every reader was linked 1.6–2.7 s after each of 16 changes.
+- *The review:* each review starts with Git's status, which fires Git's change event whether anything changed or not. So the panel reviewed again a second later, for ever, and it dropped a review that a later one had overtaken. A review's Git commands took 0.5–6.4 s there, so few reviews reached the page. The second wave of children kept the runner busy for longer, which is the likely reason the cap made it worse.
+
+The panel now ignores the event from its own status run, and shows each review as it ends unless a later one has been shown. With that, the two tests take 8.3–11.7 s on Windows and 3.5–6.5 s elsewhere, and a review left alone does not run again. The cap stays at three.
+
+**A review with every reader on is within its budget again** (LP-4vk, 16 December 2026). With Phase 10's two readers, the review of 100 changed models was at its budget: `main` gave 284–303 ms, over it in one run of three. Its answer has 10,618 rows, 3,200 of them tasks, and is 10.9 MB of JSON. Four changes, timed in one process, from 219 ms to 160 ms:
+
+1. **A file is placed with less work.** Below a folder that is known to hold no link on its way from the root, a folder is looked at once, not followed from the root again: 4,263 looks at the disk in place of 7,243. A link, or anything else, still gets the full check. Paths stay strings until a caller needs a path object, and a folder's URI is written once for its files. 45 ms is now 27.
+2. **The Markdown's words are worked out once for a table,** and its rows written once, not again for each number of rows tried until the review fits a comment. 33 ms is now 13.
+3. **Impact reads each node's outgoing edges once,** not once for each kind it follows. 66 ms is now 56.
+4. **A row's evidence is written straight to JSON.** 37 ms is now 33.
+
+The answers of two reviews at this size, 10.9 MB and 29.1 MB, are the same as before, byte for byte. Three runs of `main` and three of this change, taken in turn:
+
+| Measure, every reader on | Before | After |
+|---|---|---|
+| **A review of 100 changed models, cold and warm** | **284–303 ms and 286–298 ms** | **240–259 ms and 243–251 ms** |
+| A review of 100 changed marts, cold and warm | 86–102 ms and 86 ms | 74–78 ms and 75–76 ms |
+| Server memory at its peak, cold and warm | 491–497 MB and 493–497 MB | 487–496 MB and 491–496 MB |
+| CodeLens, the worst from "ready" until every reader has linked, cold and warm | 37–42 ms and 36–42 ms | 35–40 ms and 38–51 ms |
+| Impact, the worst in that time, cold and warm | 39–49 ms and 38–48 ms | 39–41 ms and 44–48 ms |
+| Every reader linked, cold and warm | 8.85–9.79 s and 5.53–5.73 s | 9.01–9.19 s and 5.59–5.65 s |
+| Lineage ready, warm | 0.79–0.83 s | 0.80–0.83 s |
+
+No budget is missed, and no reader leaves a file unread or an unknown. The machine was busy with other programs: in three more runs of this change, at a load average above 6, the review took 253–294 ms, and one warm start of the three took 1.03 s, against its 1 s.
+
+**The measurement found faults in its own workloads, fixed before the numbers above.** The harness now reports a reader that linked nothing or left unknowns, and `--check` fails on one.
+
+- *Airflow's Cosmos DAG linked nothing, since Phase 5.* It named a container path, which the reader matches by its last folder names against the project's path in the workspace. Here the project is the workspace's root, which has no folder names to match (LP-z4f). The DAG now names the project where it is, as a local Airflow does: 5,003 more links.
+- *Dagster's definitions were all unknown.* Each selected 500 models by name, past the reader's limit of 10,000 characters for a selector, so its definitions, jobs and schedules were unknown, 4,012 unknowns, and nothing linked. Each now selects its folders with `path:`.
+- *A versioned mart* was written twice: Looker rightly refused the explore defined twice, and Dagster's `get_asset_key_for_model` on its name was unknown (LP-zju). A tool now reads a versioned model's latest version only.
+
+With 4,012 Dagster unknowns, every request was slower (LP-y3w), so the first runs measured that and not the readers' work. From "ready" until every reader had linked, 1 to 24 requests were answered, against 618–1,010 here. The first lens on a semantic YAML file took 390 ms, against 23–29 ms. Impact on the worst of 20 sources took 11.5–13 ms, against about 3 ms. The CodeLens p95 in that time, the only measure there that has a budget, read 56 ms to 2.4 s, against about 1 ms. Only the workloads changed between those runs and these, and the fixed ones do more: the Cosmos DAG's 5,003 links among them. A project whose jobs are all built in code would see the same.
 
 **The graph webview in a browser** (Phase 3 exit, beads LP-08j, `extension/webview/perf/`, 4 November 2026): the production bundle under the webview's CSP, in Chrome 156 on an Apple M4 with a 60 Hz display, in a 1600×913 page, on a layered graph of 500 models and 931 edges. Chrome is not VS Code's own Chromium, and this machine is slower than the M4 Max above, so the figures indicate rather than reproduce what the editor does.
 
@@ -698,7 +970,7 @@ How the Airflow linkage is tested (Phase 5):
 | # | Decision | Consequences |
 |---|---|---|
 | D-5 | **Licence: MIT**, for the extension, `lineagepilot_core` and `lineagepilot_lsp`. | `LICENSE` at the root and in each package. Open VSX accepts the VSIX, and `check_vsix.py --release` passes. The VSIX carries `THIRD_PARTY_NOTICES.md` for the npm and Python code it bundles. Any paid tier would be a separate product or service, such as the CI Action in the backlog. The business model stays undecided. |
-| D-7 | **No telemetry.** For the beta only: opt-in usage counts, shared by hand. | **Revised 13 November 2026:** the usage counts and **Copy Usage Counts** were removed at the first public release (0.2.0), with the walkthrough's beta step and the weekly check-in form. On activation, 0.2.0 deletes any counts 0.1.x stored. No telemetry still holds, and so does the no-network promise. What the beta had: off by default. When the user turns it on in their own settings, the extension counts, by week and on the machine only, the days a dbt project was open and how often the review was opened and copied. **Copy Usage Counts** puts them on the clipboard for the beta's weekly check-in. Turning counting off deletes them, at once if the extension is running, or else when it next starts. The no-network promise holds. Gate G1 is scored from the check-ins, and the counts corroborate them ([beta.md](beta.md)). |
+| D-7 | **No telemetry.** For the beta only: opt-in usage counts, shared by hand. | **Revised 13 November 2026:** the usage counts and **Copy Usage Counts** were removed at the first public release (0.2.0), with the walkthrough's beta step and the weekly check-in form. On activation, 0.2.0 to 0.5.1 deleted any counts 0.1.x stored; later versions do not look for them (LP-kex). No telemetry still holds, and so does the no-network promise. What the beta had: off by default. When the user turns it on in their own settings, the extension counts, by week and on the machine only, the days a dbt project was open and how often the review was opened and copied. **Copy Usage Counts** puts them on the clipboard for the beta's weekly check-in. Turning counting off deletes them, at once if the extension is running, or else when it next starts. The no-network promise holds. Gate G1 is scored from the check-ins, and the counts corroborate them ([beta.md](beta.md)). |
 | — | **The closed beta gets a VSIX from GitHub releases**, not from a registry. | The release pipeline builds and tests one VSIX on a tag and attaches it to a GitHub release. The Marketplace and Open VSX jobs stay off until the public release after G1 ([release.md](release.md)). |
 
 ### Decided (13 November 2026, at Gate G1)
@@ -725,6 +997,12 @@ Proposed in [design_next_phase.md](design_next_phase.md) §11 and approved as pr
 | D-14 | **The annotation file is `.lineagepilot/lineage.yml`**, and `.lineagepilot/airflow.yml` is still read. | Task 7.4. `pipelines` take a `tool`, which defaults to `airflow`, and a new `consumers` section declares what reads a model when no file says so. |
 | — | **Q3: the CI GitHub Action comes after phases 7–11.** | It stays in the backlog. |
 | — | **The Entry phase's result was read, and the work proceeds to Phase 7.** On the second held-out corpus the miss rate is 57.1%, the same for 0.2.0 and the Entry scanner, because the sample barely holds the patterns the Entry fixes address ([corpus/README.md](../corpus/README.md#a-second-corpus-after-the-entry-fixes-lp-aax)). | The new causes it found (LP-244 to LP-249) stay in the backlog, as candidates for the G2 window. |
+
+### Decided (10 December 2026, at Gate G2)
+
+| # | Decision | Consequences |
+|---|---|---|
+| — | **Gate G2 passed**, by the product owner's judgment (LP-254), before the window's end on 28 December. | Quality was measured: false positives are at most 0.6% of links. Use and value rest on what teams testing LineagePilot told the owner offline: its reviews drove comments on their pull requests and improved their impact analysis. Nothing was filed through the `decision` form. The work continues into phases 10 and 11 ([design_next_phase.md](design_next_phase.md) §10), in the plan's order, since Q1 is unanswered. |
 
 ### Open
 

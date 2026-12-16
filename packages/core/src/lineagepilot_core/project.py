@@ -10,6 +10,7 @@ default and is reported, cut short.
 from __future__ import annotations
 
 import os
+import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -76,18 +77,41 @@ def _under(relative: str, folder: str) -> bool:
 
 
 def relative_to(path: Path, root: Path) -> str | None:
-    """``path`` relative to ``root`` with forward slashes, or None if it is outside.
+    """Where ``path`` leads, relative to ``root`` with forward slashes, or None if it is outside.
+
+    ``path`` comes from git, the editor or the manifest, and a repository's links can lead it
+    anywhere, so the system is never asked to resolve it: on Windows, resolving a link to
+    ``//host/share`` opens an SMB connection to that host with the user's credentials (LP-SEC-03,
+    LP-j5h). ``safe_io.resolve_as_opened`` reads and checks each link before following it, as
+    opening ``path`` would follow it. ``root`` is trusted.
 
     Compared with the platform's case rules: on Windows a URI from the editor may spell
     the drive letter differently, and a deleted file does not resolve to canonical case.
     """
-    full, base = str(path.resolve()), str(root.resolve())
+    full = safe_io.resolve_as_opened(os.fspath(path), os.fspath(root))
+    if full is None:
+        return None
+    base = os.path.realpath(root)
     if os.path.normcase(full) == os.path.normcase(base):
         return "."
-    prefix = base.rstrip("\\/") + os.sep
-    if not os.path.normcase(full).startswith(os.path.normcase(prefix)):
+    return Path(full[len(base.rstrip("\\/")) + 1 :]).as_posix()
+
+
+def relative_to_project(path: Path, root: Path, workspace: Path | None) -> str | None:
+    """Where ``path`` leads, relative to the project at ``root``, as the graph writes a reader's
+    files: one beside the project starts with ``../``. None if it is outside ``workspace``, the
+    folder the readers read, which holds the project; or outside the project without one.
+
+    A path inside the project is ``relative_to``'s. One beside it is placed in the workspace the
+    same way, so a link anywhere on the way is read, never resolved (LP-SEC-03)."""
+    inside = relative_to(path, root)
+    if inside is not None or workspace is None:
+        return inside
+    there = relative_to(path, workspace)
+    project = relative_to(root, workspace)
+    if there is None or project is None:
         return None
-    return Path(full[len(prefix) :]).as_posix()
+    return there if project == "." else posixpath.relpath(there, project)
 
 
 def read_project(root: Path) -> DbtProject:
@@ -168,9 +192,8 @@ def _inside(
     if relative.is_absolute() or (relative.parts and ":" in relative.parts[0]):
         problems.append(f"{key} {shown(value)} is absolute; ignored")
         return fallback
-    base = root.resolve()
-    resolved = (root / relative).resolve()
-    if not resolved.is_relative_to(base):
+    inside = relative_to(root / relative, root)  # through any link the repository holds
+    if inside is None:
         problems.append(f"{key} {shown(value)} leaves the project; ignored")
         return fallback
-    return resolved.relative_to(base).as_posix() or "."
+    return inside

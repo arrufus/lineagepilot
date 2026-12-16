@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -14,21 +14,20 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.readers.airflow.dag_static import (
     DEFAULT_DAG_FOLDERS,
-    clean_dag_folder,
     in_dag_folder,
 )
 from lineagepilot_core.readers.airflow.link import (
     AIRFLOW_ORIGINS,
     link_airflow,
+    link_airflow_in_steps,
     mark_not_analysed,
     unlink_airflow,
 )
 from lineagepilot_core.readers.airflow.scan import scan_airflow
 from lineagepilot_core.readers.airflow.view import reader_summary_json
-from lineagepilot_core.readers.common.folders import WORKSPACE
-
-# As for every reader's paths setting: the package.json bound, and what the server keeps
-MAX_PATHS = 50
+from lineagepilot_core.readers.common.folders import WORKSPACE, clean_paths
+from lineagepilot_core.readers.common.scan_file import keys
+from lineagepilot_core.steps import Steps
 
 
 class AirflowReader:
@@ -40,11 +39,7 @@ class AirflowReader:
     origins = AIRFLOW_ORIGINS
 
     def clean_paths(self, paths: Iterable[Any]) -> list[str]:
-        """The setting's folders that are safe to use, each once, in order, and no more than
-        ``MAX_PATHS``, as for every reader: a workspace's own settings choose them, and each is
-        walked and watched (LP-33j)."""
-        cleaned = (clean_dag_folder(folder) for folder in paths)
-        return list(dict.fromkeys(f for f in cleaned if f))[:MAX_PATHS]
+        return clean_paths(paths)
 
     def watch_globs(self, paths: Sequence[str]) -> list[str]:
         # The whole workspace is **, as for the other readers: ./**/*.py may match nothing
@@ -56,6 +51,9 @@ class AirflowReader:
     def owns(self, relative: str, paths: Sequence[str]) -> bool:
         return relative.endswith(".py") and in_dag_folder(relative, self.clean_paths(paths))
 
+    def files_read(self, scan: Mapping[str, Any]) -> list[str]:
+        return keys(scan.get("files"))
+
     def read(
         self,
         project_root: str | Path,
@@ -65,8 +63,13 @@ class AirflowReader:
     ) -> dict[str, Any]:
         return scan_airflow(project_root, workspace, paths, manifest)
 
-    def link(self, graph: MetadataGraph, scan: dict[str, Any]) -> AirflowSummary:
+    def link(self, graph: MetadataGraph, scan: Mapping[str, Any]) -> AirflowSummary:
         return link_airflow(graph, scan)
+
+    def link_in_steps(
+        self, graph: MetadataGraph, scan: Mapping[str, Any], reading: str | None = None
+    ) -> Steps[AirflowSummary]:
+        return link_airflow_in_steps(graph, scan, reading)
 
     def unlink(self, graph: MetadataGraph) -> None:
         unlink_airflow(graph)

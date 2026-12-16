@@ -410,6 +410,7 @@ def _apply_versions(
                 "unique_id": uid,
                 "name": mname,
                 "version": v,
+                "latest_version": latest_v,
                 "fqn": node["fqn"][:-1] + [mname, f"v{v}"],
             }
         )

@@ -2,8 +2,8 @@
 // Validates everything the language server sends to the extension (design section 9).
 import * as z from 'zod';
 
-export const PROTOCOL_VERSION = 2;
-export const PROTOCOL_VERSIONS = [1, 2] as const;
+export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSIONS = [2, 3] as const;
 
 export const ErrorCode = {
   NotReady: -32001,
@@ -26,18 +26,19 @@ export type Uri = z.infer<typeof Uri>;
 export const Count = z.int().min(0);
 export type Count = z.infer<typeof Count>;
 
-/** pipeline, task and consumer are protocol 2, with a tool. In protocol 1 an Airflow DAG and task are airflow_dag and airflow_task, and no other pipeline, task or consumer is sent. */
-export const NodeKind = z.enum(["model", "seed", "snapshot", "source", "exposure", "relation", "airflow_dag", "airflow_task", "pipeline", "task", "consumer", "column"]);
+/** A pipeline, task or consumer has a tool, and what the tool calls it. */
+export const NodeKind = z.enum(["model", "seed", "snapshot", "source", "exposure", "relation", "pipeline", "task", "consumer", "column"]);
 export type NodeKind = z.infer<typeof NodeKind>;
 
-/** loads, consumes and part_of are protocol 2: an edge of those kinds is never sent in protocol 1. */
 export const EdgeKind = z.enum(["depends_on", "derives", "materialises", "orchestrates", "task_depends_on", "loads", "consumes", "part_of"]);
 export type EdgeKind = z.infer<typeof EdgeKind>;
 
-export const Confidence = z.enum(["declared", "inferred", "heuristic"]);
+/** declared: a definition states it. inferred: parsing derived it. heuristic: a pattern or a partial name matched. observed: a record of a run shows it, such as an OpenLineage run event (D-11); no rule treats it as declared. */
+export const Confidence = z.enum(["declared", "inferred", "heuristic", "observed"]);
 export type Confidence = z.infer<typeof Confidence>;
 
-export const Origin = z.enum(["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs", "lookml", "lightdash", "powerbi_project"]);
+/** Where a fact was read from: the dbt artifacts, an annotation, or one origin per reader (design_next_phase section 7.1). export is a file the user saved from a tool's service (section 6.8). */
+export const Origin = z.enum(["manifest", "compiled_sql", "catalog", "dag_static", "annotation", "dagster_defs", "lookml", "lightdash", "powerbi_project", "databricks_bundle", "github_workflow", "dlt_static", "meltano", "openlineage", "export"]);
 export type Origin = z.infer<typeof Origin>;
 
 export const Direction = z.enum(["upstream", "downstream", "both"]);
@@ -121,8 +122,8 @@ export const GraphNode = z.strictObject({
   columnLineage: LineageState.nullable(),
   columnLineageReason: Text.nullable(),
   pii: z.boolean(),
-  tool: Name.nullable().optional(),
-  subkind: Name.nullable().optional(),
+  tool: Name.nullable(),
+  subkind: Name.nullable(),
 });
 export type GraphNode = z.infer<typeof GraphNode>;
 
@@ -165,10 +166,17 @@ export const ImpactedNode = z.strictObject({
   reason: Text.nullable(),
   location: Location.nullable(),
   owner: Name.nullable(),
-  tool: Name.nullable().optional(),
-  subkind: Name.nullable().optional(),
+  tool: Name.nullable(),
+  subkind: Name.nullable(),
 });
 export type ImpactedNode = z.infer<typeof ImpactedNode>;
+
+/** Pipelines that run on pull requests only, as a GitHub Actions workflow can: they check a change, so they are counted and not listed (design_next_phase section 7.1, D-p). Sent only when there are any. */
+export const PullRequestOnly = z.strictObject({
+  runs: Count,
+  mayRun: Count,
+});
+export type PullRequestOnly = z.infer<typeof PullRequestOnly>;
 
 export const ImpactResult = z.strictObject({
   targets: z.array(Id),
@@ -177,6 +185,7 @@ export const ImpactResult = z.strictObject({
   nodes: z.array(ImpactedNode),
   unknowns: z.array(Unknown),
   columnLineage: ColumnStage,
+  pullRequestOnly: PullRequestOnly.optional(),
 });
 export type ImpactResult = z.infer<typeof ImpactResult>;
 
@@ -289,6 +298,25 @@ export const ReviewFile = z.strictObject({
 });
 export type ReviewFile = z.infer<typeof ReviewFile>;
 
+/** How a pipeline or task relates to a change, for any tool: what it runs, how, the tasks derived for it, the tasks it follows, and what it loads. */
+export const ImpactPipeline = z.strictObject({
+  tool: Name,
+  pipeline: Name.nullable(),
+  operator: Name.nullable(),
+  how: z.array(Name),
+  runs: z.array(Name),
+  runsMore: Count,
+  tasks: z.array(Name),
+  tasksMore: Count,
+  after: z.array(Name),
+  notes: z.array(Text),
+  loads: z.array(Name),
+  loadsMore: Count,
+  job: Name.optional(),
+  cron: Name.optional(),
+});
+export type ImpactPipeline = z.infer<typeof ImpactPipeline>;
+
 export const ChangedNode = z.strictObject({
   id: Id,
   kind: NodeKind,
@@ -297,6 +325,9 @@ export const ChangedNode = z.strictObject({
   status: z.enum(["added", "modified", "deleted", "renamed", "untracked", "properties"]),
   files: z.array(ReviewFile),
   columns: ColumnDiff,
+  tool: Name.nullable(),
+  subkind: Name.nullable(),
+  pipeline: ImpactPipeline.nullable(),
 });
 export type ChangedNode = z.infer<typeof ChangedNode>;
 
@@ -318,37 +349,6 @@ export const ReviewSameAs = z.strictObject({
 });
 export type ReviewSameAs = z.infer<typeof ReviewSameAs>;
 
-/** How a task or DAG relates to a change. A Cosmos DAG or group is one link in the file; tasks holds the task ids derived for the nodes it runs. */
-export const ImpactAirflow = z.strictObject({
-  dag: Name.nullable(),
-  operator: Name.nullable(),
-  how: z.array(Name),
-  runs: z.array(Name),
-  runsMore: Count,
-  tasks: z.array(Name),
-  tasksMore: Count,
-  after: z.array(Name),
-  notes: z.array(Text),
-});
-export type ImpactAirflow = z.infer<typeof ImpactAirflow>;
-
-/** Protocol 2. How a pipeline or task relates to a change, for any tool: what it runs, how, the tasks derived for it, and the tasks it follows. */
-export const ImpactPipeline = z.strictObject({
-  tool: Name,
-  pipeline: Name.nullable(),
-  operator: Name.nullable(),
-  how: z.array(Name),
-  runs: z.array(Name),
-  runsMore: Count,
-  tasks: z.array(Name),
-  tasksMore: Count,
-  after: z.array(Name),
-  notes: z.array(Text),
-  job: Name.optional(),
-  cron: Name.optional(),
-});
-export type ImpactPipeline = z.infer<typeof ImpactPipeline>;
-
 export const ReviewImpacted = z.strictObject({
   id: Id,
   kind: NodeKind,
@@ -363,12 +363,11 @@ export const ReviewImpacted = z.strictObject({
   reason: Text.nullable(),
   via: z.array(ImpactEvidence).max(5),
   viaMore: Count,
-  airflow: ImpactAirflow.nullable(),
-  tool: Name.nullable().optional(),
-  subkind: Name.nullable().optional(),
-  pipeline: ImpactPipeline.nullable().optional(),
-  exports: z.array(Name).max(20).optional(),
-  sameAs: z.array(ReviewSameAs).max(50).optional(),
+  tool: Name.nullable(),
+  subkind: Name.nullable(),
+  pipeline: ImpactPipeline.nullable(),
+  exports: z.array(Name).max(20),
+  sameAs: z.array(ReviewSameAs).max(50),
 });
 export type ReviewImpacted = z.infer<typeof ReviewImpacted>;
 
@@ -379,7 +378,22 @@ export const OwnerGroup = z.strictObject({
 });
 export type OwnerGroup = z.infer<typeof OwnerGroup>;
 
-/** Protocol 2. What one reader looked at and found. analysed is false when nothing was read, and reason says why, so nobody reads that as nothing being affected. */
+/** A Databricks bundle, and which of its targets it was read with: the one the Databricks CLI picks when none is named (design_next_phase section 7.1, D-o). */
+export const ReaderBundle = z.strictObject({
+  name: Name,
+  target: Name.nullable(),
+  reason: Text.nullable(),
+});
+export type ReaderBundle = z.infer<typeof ReaderBundle>;
+
+/** An export the reader read in place of the tool's files (design_next_phase section 6.8). */
+export const ReaderExport = z.strictObject({
+  file: Name,
+  date: Text,
+});
+export type ReaderExport = z.infer<typeof ReaderExport>;
+
+/** What one reader looked at and found. analysed is false when nothing was read, and reason says why, so nobody reads that as nothing being affected. */
 export const ReaderSummary = z.strictObject({
   tool: Name,
   analysed: z.boolean(),
@@ -394,10 +408,13 @@ export const ReaderSummary = z.strictObject({
   opaqueTasks: Count,
   unlinked: Count,
   problems: z.array(Text),
+  export: ReaderExport.nullable(),
+  pullRequestOnly: PullRequestOnly.optional(),
+  bundles: z.array(ReaderBundle).max(50).optional(),
 });
 export type ReaderSummary = z.infer<typeof ReaderSummary>;
 
-/** Protocol 2. One reader: whether it is reading now, and what its last read found. */
+/** One reader: whether it is reading now, and what its last read found. */
 export const ReaderStatus = z.strictObject({
   tool: Name,
   stage: ReaderStage,
@@ -407,14 +424,13 @@ export const ReaderStatus = z.strictObject({
 });
 export type ReaderStatus = z.infer<typeof ReaderStatus>;
 
-/** Protocol 2. */
 export const PipelinesParams = z.strictObject({
   nodes: z.array(Id).max(200).nullable(),
   tools: z.array(Name).max(50).nullable().optional(),
 });
 export type PipelinesParams = z.infer<typeof PipelinesParams>;
 
-/** Protocol 2. A task, or a pipeline that is one link as a whole (a Cosmos DbtDag). */
+/** A task, or a pipeline that is one link as a whole (a Cosmos DbtDag). */
 export const PipelineTask = z.strictObject({
   id: Id,
   kind: NodeKind,
@@ -433,7 +449,6 @@ export const PipelineTask = z.strictObject({
 });
 export type PipelineTask = z.infer<typeof PipelineTask>;
 
-/** Protocol 2. */
 export const Pipeline = z.strictObject({
   id: Id,
   tool: Name,
@@ -442,10 +457,11 @@ export const Pipeline = z.strictObject({
   owner: Name.nullable(),
   location: Location.nullable(),
   tasks: z.array(PipelineTask),
+  pullRequestOnly: z.boolean().optional(),
 });
 export type Pipeline = z.infer<typeof Pipeline>;
 
-/** Protocol 2. The pipelines and tasks touching some nodes, or all of them, for each reader that reads pipelines (the Pipelines view). */
+/** The pipelines and tasks touching some nodes, or all of them, for each reader that reads pipelines (the Pipelines view). */
 export const PipelinesResult = z.strictObject({
   readers: z.array(ReaderStatus),
   pipelines: z.array(Pipeline),
@@ -453,13 +469,12 @@ export const PipelinesResult = z.strictObject({
 });
 export type PipelinesResult = z.infer<typeof PipelinesResult>;
 
-/** Protocol 2. */
 export const ConsumersParams = z.strictObject({
   nodes: z.array(Id).min(1).max(200),
 });
 export type ConsumersParams = z.infer<typeof ConsumersParams>;
 
-/** Protocol 2. How a consumer reads one node: the whole node, or the columns listed. */
+/** How a consumer reads one node: the whole node, or the columns listed. */
 export const ConsumerRead = z.strictObject({
   node: Id,
   columns: z.array(Name),
@@ -468,7 +483,7 @@ export const ConsumerRead = z.strictObject({
 });
 export type ConsumerRead = z.infer<typeof ConsumerRead>;
 
-/** Protocol 2. Something that reads dbt's models from outside dbt: a metric, a dashboard, a report. */
+/** Something that reads dbt's models from outside dbt: a metric, a dashboard, a report. */
 export const Consumer = z.strictObject({
   id: Id,
   tool: Name,
@@ -480,7 +495,7 @@ export const Consumer = z.strictObject({
 });
 export type Consumer = z.infer<typeof Consumer>;
 
-/** Protocol 2. What reads some nodes, directly, and how (the Consumers view), with each reader of consumers, so that one still reading or failed is not taken to mean that nothing reads them. */
+/** What reads some nodes, directly, and how (the Consumers view), with each reader of consumers, so that one still reading or failed is not taken to mean that nothing reads them. */
 export const ConsumersResult = z.strictObject({
   readers: z.array(ReaderStatus),
   consumers: z.array(Consumer),
@@ -510,7 +525,7 @@ export type AirflowParams = z.infer<typeof AirflowParams>;
 /** A task, or a DAG that is one link as a whole (a Cosmos DbtDag). */
 export const AirflowTask = z.strictObject({
   id: Id,
-  kind: NodeKind,
+  kind: z.enum(["airflow_dag", "airflow_task"]),
   name: Name,
   operator: Name.nullable(),
   owner: Name.nullable(),
@@ -541,13 +556,6 @@ export const AirflowResult = z.strictObject({
   unknowns: z.array(Unknown),
 });
 export type AirflowResult = z.infer<typeof AirflowResult>;
-
-export const AirflowStatus = z.strictObject({
-  stage: AirflowStage,
-  generation: Count,
-  summary: AirflowSummary,
-});
-export type AirflowStatus = z.infer<typeof AirflowStatus>;
 
 /** A changed file no node maps to, that cannot change one. */
 export const OtherFile = z.strictObject({
@@ -598,12 +606,12 @@ export const ReviewResult = z.strictObject({
   changedNodes: z.array(ChangedNode),
   impacted: z.array(ReviewImpacted),
   owners: z.array(OwnerGroup),
-  airflow: AirflowSummary,
-  pipelines: z.array(ReaderSummary).optional(),
-  consumers: z.array(ReaderSummary).optional(),
+  pipelines: z.array(ReaderSummary),
+  consumers: z.array(ReaderSummary),
+  upstream: z.array(ReviewImpacted),
   unknowns: z.array(Unknown),
   otherFiles: z.array(OtherFile),
-  outsideProject: Count,
+  outsideWorkspace: Count,
   notes: z.array(Text),
   markdown: Text,
   locations: z.record(z.string(), Location),
@@ -711,23 +719,22 @@ export const Status = z.strictObject({
   fromCache: z.boolean(),
   indexedAt: Name.nullable(),
   rules: RulesStatus,
-  airflow: AirflowStatus,
-  readers: z.array(ReaderStatus).optional(),
+  readers: z.array(ReaderStatus),
 });
 export type Status = z.infer<typeof Status>;
 
 export const requests = {
-  'lineage/status': { params: EmptyParams, result: Status, since: 1, until: 2 },
-  'lineage/refresh': { params: EmptyParams, result: Status, since: 1, until: 2 },
-  'lineage/graph': { params: GraphParams, result: GraphResult, since: 1, until: 2 },
-  'lineage/impact': { params: ImpactParams, result: ImpactResult, since: 1, until: 2 },
-  'lineage/export': { params: ExportParams, result: ExportResult, since: 1, until: 2 },
-  'lineage/nodesForFile': { params: NodesForFileParams, result: NodesForFileResult, since: 1, until: 2 },
-  'lineage/node': { params: NodeParams, result: NodeResult, since: 1, until: 2 },
-  'lineage/reviewChanges': { params: ReviewParams, result: ReviewResult, since: 1, until: 2 },
-  'lineage/airflow': { params: AirflowParams, result: AirflowResult, since: 1, until: 2 },
-  'lineage/pipelines': { params: PipelinesParams, result: PipelinesResult, since: 2, until: 2 },
-  'lineage/consumers': { params: ConsumersParams, result: ConsumersResult, since: 2, until: 2 },
+  'lineage/status': { params: EmptyParams, result: Status, since: 2, until: 3 },
+  'lineage/refresh': { params: EmptyParams, result: Status, since: 2, until: 3 },
+  'lineage/graph': { params: GraphParams, result: GraphResult, since: 2, until: 3 },
+  'lineage/impact': { params: ImpactParams, result: ImpactResult, since: 2, until: 3 },
+  'lineage/export': { params: ExportParams, result: ExportResult, since: 2, until: 3 },
+  'lineage/nodesForFile': { params: NodesForFileParams, result: NodesForFileResult, since: 2, until: 3 },
+  'lineage/node': { params: NodeParams, result: NodeResult, since: 2, until: 3 },
+  'lineage/reviewChanges': { params: ReviewParams, result: ReviewResult, since: 2, until: 3 },
+  'lineage/airflow': { params: AirflowParams, result: AirflowResult, since: 2, until: 2 },
+  'lineage/pipelines': { params: PipelinesParams, result: PipelinesResult, since: 2, until: 3 },
+  'lineage/consumers': { params: ConsumersParams, result: ConsumersResult, since: 2, until: 3 },
 } as const;
 export type RequestMethod = keyof typeof requests;
 

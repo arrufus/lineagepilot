@@ -1,0 +1,156 @@
+{
+  "repo": "anirvandecodes/job-ready-dbt-databricks-data-engineering-project",
+  "url": "https://github.com/anirvandecodes/job-ready-dbt-databricks-data-engineering-project",
+  "sha": "e1c2a32823499b3efc6a0082a290bfaf168f45e9",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "dbt-databricks>=1.0.0,<2.0.0 (the job environment's dependencies); requirements.txt for local runs",
+    "ci_cli": "databricks/setup-cli@main, unpinned"
+  },
+  "dbt_projects": [
+    "."
+  ],
+  "targets": {
+    "databricks.yml": {
+      "bundle_name": "shopflow-dbt",
+      "include": [
+        "resources/dbt_shopflow_job.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": {
+            "warehouse_id": "${var.warehouse_id_dev}",
+            "catalog": "workspace"
+          },
+          "overrides_resources": null,
+          "presets": null
+        },
+        "prod": {
+          "default": false,
+          "mode": "production",
+          "variables": {
+            "warehouse_id": "${var.warehouse_id_prod}",
+            "catalog": "workspace"
+          },
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "warehouse_id": {
+          "value": "6f9ea3149e2abcf0",
+          "from": "target"
+        },
+        "catalog": {
+          "value": "workspace",
+          "from": "target"
+        }
+      },
+      "notes": "dev is default: true, so the CLI picks it (the workflows deploy with -t dev and -t prod). Both targets set catalog to workspace; the warehouse variables differ only in name. No link's answer changes by target."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": ".github/workflows/deploy-bundle-dev.yml",
+      "what": "deploys the bundle with -t dev from GitHub Actions; not a bundle unit"
+    },
+    {
+      "file": ".github/workflows/deploy-bundle-prod.yml",
+      "what": "deploys the bundle with -t prod from GitHub Actions; not a bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:shopflow_dbt_job.run_dbt_job",
+      "unit": "job_task",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_shopflow_job.yml",
+      "line": 6,
+      "job": "shopflow_dbt_job",
+      "task_key": "run_dbt_job",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "${workspace.root_path}/files/",
+        "commands": [
+          "dbt deps",
+          "dbt seed",
+          "dbt snapshot",
+          "dbt run",
+          "dbt test"
+        ],
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.catalog}",
+        "source": "WORKSPACE"
+      },
+      "commands_as_written": [
+        "dbt deps",
+        "dbt seed",
+        "dbt snapshot",
+        "dbt run",
+        "dbt test"
+      ],
+      "commands_derived": null,
+      "project_directory": "${workspace.root_path}/files/",
+      "profiles_directory": null,
+      "source": "WORKSPACE",
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "${workspace.root_path}/files/",
+        "commands": [
+          "dbt deps",
+          "dbt seed",
+          "dbt snapshot",
+          "dbt run",
+          "dbt test"
+        ],
+        "warehouse_id": "6f9ea3149e2abcf0",
+        "catalog": "workspace",
+        "source": "WORKSPACE"
+      },
+      "project_path": ".",
+      "package": "shopflow_analytics",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "dim_products",
+          "fct_order_items",
+          "fct_orders",
+          "int_order_items_with_product",
+          "int_orders_enriched",
+          "stg_order_items",
+          "stg_orders",
+          "stg_products"
+        ],
+        "other_nodes": [
+          "seed.raw_customers",
+          "seed.raw_order_items",
+          "seed.raw_orders",
+          "seed.raw_products",
+          "snapshot.scd_customers"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "project_directory ${workspace.root_path}/files/ with source WORKSPACE is where the bundle's files are synced: the bundle root, which holds dbt_project.yml. With no selection, 'dbt seed' loads the four seeds, 'dbt snapshot' takes scd_customers, 'dbt run' builds all eight models, and 'dbt test' runs every test."
+    }
+  ]
+}

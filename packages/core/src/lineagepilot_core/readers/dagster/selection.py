@@ -8,6 +8,9 @@ selection runs over that project's manifest through the shared selector engine, 
 resource types a dbt asset definition makes assets of. Each record ends ``resolved``, ``unknown``
 with a category and a reason, or is dropped because it is another dbt project's. A resolved record
 has the asset key of each node it selects (``keys``, task 8.5), or says why they are not known.
+
+A definition has no dbt command, so this is not ``readers/common/dbt_commands.py``, which turns a
+command into a project and the nodes it runs (task 10.3); it takes that module's resource types.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import os
 from typing import Any
 
 from lineagepilot_core.readers.common.categories import UnknownCategory
+from lineagepilot_core.readers.common.dbt_commands import SELECTABLE
 from lineagepilot_core.readers.common.projects import ProjectIndex, ProjectMatch
 from lineagepilot_core.readers.common.selector import select as run_select
 from lineagepilot_core.readers.common.values import weakest
@@ -23,8 +27,8 @@ from lineagepilot_core.readers.dagster.keys import DEFAULT, KeyRule, asset_group
 
 # dagster-dbt 0.29.29's defaults (asset_utils, DBT_DEFAULT_SELECT and its neighbours)
 DEFAULT_SELECT = "fqn:*"
-# What a dbt asset definition makes assets of
-ASSET_TYPES = ("model", "seed", "snapshot")
+# What a dbt asset definition makes assets of: whatever dbt can select
+ASSET_TYPES = SELECTABLE
 # A selection string this long is not one anybody wrote
 MAX_SELECTION = 10_000
 SELECTION_KEYS = ("select", "exclude", "selector")

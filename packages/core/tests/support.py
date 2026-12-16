@@ -34,19 +34,35 @@ def project_config(name: str, catalog: bool = True) -> dict[str, str]:
     return config
 
 
+# What each reader reads in the project, at its root
 BI_FOLDERS = ("looker", "lightdash", "powerbi")
+DATABRICKS_FILES = ("databricks.yml", "resources", "src")
+GITHUB_FOLDERS = (".github",)
+# And what is about the fixture itself
+FIXTURE_ONLY = ("changes", "variants", "make_fixture.py", "PROVENANCE.json")
 
 
-def copy_impact_shop(destination: Path, dagster: bool = False, bi: bool = False) -> Path:
+def copy_impact_shop(
+    destination: Path,
+    dagster: bool = False,
+    bi: bool = False,
+    databricks: bool = False,
+    github: bool = False,
+) -> Path:
     """A working copy of the project as deployed, with target/ ignored as in a real repository.
 
-    Its Dagster code locations (task 8.9) only with ``dagster``, and its LookML, Lightdash chart
-    and Power BI Project (task 9.9) only with ``bi``: each reader's own tests write the files each
-    one needs, and read the whole workspace."""
-    left_out = ("changes", "variants", "make_fixture.py", "PROVENANCE.json")
-    ignore = shutil.ignore_patterns(
-        *left_out, *(() if dagster else ("dagster",)), *(() if bi else BI_FOLDERS)
-    )
+    Its Dagster code locations (task 8.9) only with ``dagster``, its LookML, Lightdash chart
+    and Power BI Project (task 9.9) only with ``bi``, its Databricks bundle only with
+    ``databricks``, and its GitHub Actions workflows only with ``github`` (task 10.9): each
+    reader's own tests write the files each one needs, and read the whole workspace."""
+    left_out = {*FIXTURE_ONLY}
+    left_out.update(() if dagster else ("dagster",), () if bi else BI_FOLDERS)
+    left_out.update(() if databricks else DATABRICKS_FILES, () if github else GITHUB_FOLDERS)
+
+    def ignore(folder: str, names: list[str]) -> set[str]:
+        # At the root alone: a Dagster project has a folder src too
+        return left_out.intersection(names) if Path(folder) == IMPACT_SHOP else set()
+
     shutil.copytree(IMPACT_SHOP, destination, ignore=ignore)
     (destination / ".gitignore").write_text("target/\n", encoding="utf-8")
     return destination

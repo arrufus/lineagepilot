@@ -133,6 +133,18 @@ None is a false positive.
 
 [results/after-silent-fixes.json](results/after-silent-fixes.json) has this run, on the reader `efa4a424…27f2` at `046aa6f`. **It is not a new out-of-sample result:** the fixes were made after reading this corpus, so a reader tuned on it needs a fresh corpus to measure it, as the Airflow reader had. Nothing else was tuned: the other causes in [Why it misses](#why-it-misses) are filed, not fixed.
 
+### The shared dbt commands (task 10.3)
+
+Task 10.3 moved the Airflow reader's code for dbt commands to `readers/common/dbt_commands.py` (LP-85x). The Dagster reader takes only its list of the node types dbt can select, which is the list it had. [results/shared-dbt-commands.json](results/shared-dbt-commands.json) equals [results/after-silent-fixes.json](results/after-silent-fixes.json), apart from the commit and the reader's hash. The reader's whole output was also compared, byte for byte, with the code on `main` before the change: both scans of every repository, and impact-shop's Dagster files. None of it changed.
+
+### The shell parser and selector (task 10.3)
+
+Task 10.3 taught the shared selector `group:`, `access:`, `version:` and `state:modified` (LP-nrk). The Dagster reader runs its definitions' selections through it. [results/shell-and-selector.json](results/shell-and-selector.json) equals [results/shared-dbt-commands.json](results/shared-dbt-commands.json), apart from the commit and the reader's hash. The reader's whole output was also compared, byte for byte, with the code on `main`: both scans of every repository, and impact-shop's Dagster files. None of it changed.
+
+### The bundle pieces (task 10.3)
+
+Task 10.3's last shared pieces are for Databricks bundles and GitHub workflows (LP-96p). The Pipelines view now takes a task's pipeline only from its `pipeline` property, which every Dagster node sets, and never from its ID. [results/bundle-pieces.json](results/bundle-pieces.json) equals [results/shell-and-selector.json](results/shell-and-selector.json), apart from the commit and the reader's hash. The reader's whole output was also compared, byte for byte, with the code on `main`: both scans of every repository, and impact-shop's Dagster files. So were impact-shop's whole graph and its Pipelines view, with every reader on. None of it changed.
+
 ## How it was chosen
 
 1. Four GitHub code searches, run on 2026-11-20 in this order, 50 hits each:

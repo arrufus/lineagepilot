@@ -122,7 +122,7 @@ def test_a_repository_is_scored_link_by_link_and_pooled(airflow, work):
     assert rows["ghost"]["reason"] == "not found: no link and no unresolved record"
     # A repository's metrics carry the scan's own counts; the second scan, only its metrics
     metrics = repo["labelled_folders"]["metrics"]
-    assert (metrics["dag_files"], metrics["unresolved_records"]) == (3, 1)
+    assert (metrics["dag_files"], metrics["unresolved_records"]) == (4, 1)
     assert list(repo["default_folders"]) == ["metrics"]
     summary = found["summary"]["labelled_folders"]
     assert {k: summary[k] for k in ("expected_links", "correct", "misses", "legit_unknowns")} == {

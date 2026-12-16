@@ -158,20 +158,30 @@ def export_graph(view: GraphView, fmt: ExportFormat | str) -> str:
 
 
 def to_json(view: GraphView) -> str:
+    """The view as JSON. Each node and edge is made a mapping only as it is written, and let go
+    after: made all at once, at 5,000 models with every reader on, they took 17 MB more while
+    the text was written (LP-8as)."""
     return (
         json.dumps(
             {
                 "format": "lineagepilot-graph",
                 "version": FORMAT_VERSION,
-                "nodes": [asdict(n) for n in view.nodes],
-                "edges": [asdict(e) for e in view.edges],
+                "nodes": view.nodes,
+                "edges": view.edges,
             },
             indent=2,
             sort_keys=True,
             ensure_ascii=False,
+            default=_as_mapping,
         )
         + "\n"
     )
+
+
+def _as_mapping(value: object) -> dict[str, object]:
+    if isinstance(value, (ExportNode, ExportEdge)):
+        return asdict(value)
+    raise TypeError(f"{type(value).__name__} is not exported")
 
 
 def _short_ids(view: GraphView) -> dict[str, str]:
@@ -189,8 +199,6 @@ _MERMAID_SHAPES = {
     "source": ("[(", ")]"),
     "seed": ("[(", ")]"),
     "exposure": ("{{", "}}"),
-    "airflow_task": ("[[", "]]"),
-    "airflow_dag": ("[[", "]]"),
     "task": ("[[", "]]"),
     "pipeline": ("[[", "]]"),
     "consumer": ("{{", "}}"),
@@ -219,8 +227,6 @@ _DOT_SHAPES = {
     "source": "cylinder",
     "seed": "cylinder",
     "exposure": "hexagon",
-    "airflow_task": "component",
-    "airflow_dag": "component",
     "task": "component",
     "pipeline": "component",
     "consumer": "hexagon",
@@ -310,8 +316,6 @@ _CYPHER_LABELS = {
     "source": "Source",
     "exposure": "Exposure",
     "relation": "Relation",
-    "airflow_dag": "AirflowDag",
-    "airflow_task": "AirflowTask",
     "pipeline": "Pipeline",
     "task": "Task",
     "consumer": "Consumer",

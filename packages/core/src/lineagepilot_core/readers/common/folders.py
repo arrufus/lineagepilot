@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import fnmatch
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -21,9 +21,13 @@ from lineagepilot_core.readers.common.safe_io import (
     walk_inside,
 )
 
-# Folders never worth reading: tools' own state, environments and build output
+# Folders never worth reading: tools' own state, environments and build output. The walks below
+# leave out every hidden folder too; naming one here also keeps the server from reading the root
+# again when it is created, as ``.databricks`` is, a bundle's deployment state, by the Databricks
+# CLI's first command in a bundle (LP-96p)
 SKIP_SCAN_DIRS = {
     ".git",
+    ".databricks",
     "__pycache__",
     "node_modules",
     ".venv",
@@ -40,6 +44,13 @@ MAX_FOLDER_PATTERN = 200
 MAX_FOLDER_WILDCARDS = 6
 # The whole workspace, as a cleaned setting has it
 WORKSPACE = "."
+# What discovery reads in one scan to tell whether a file is a reader's, such as a Python file that
+# imports Dagster or mentions a DAG: seconds to read, and more than any real repository's own code.
+# Past it the rest are not checked, and the scan says how many (LP-3h5)
+MAX_CHECKED = 256 * 1024 * 1024
+# A reader's setting names no more folders or patterns than this: package.json's bound, and what
+# the server keeps (LP-33j)
+MAX_PATHS = 50
 
 
 def glob_match(relative: str, pattern: str) -> bool:
@@ -80,6 +91,12 @@ def clean_folder(folder: Any) -> str | None:
     return posix.as_posix().rstrip("/")
 
 
+def clean_paths(paths: Iterable[Any]) -> list[str]:
+    """A reader's setting's folders that are safe to use, each once, in order, and no more than
+    ``MAX_PATHS``: a workspace's own settings choose them, and each is walked and watched."""
+    return list(dict.fromkeys(f for f in (clean_folder(p) for p in paths) if f))[:MAX_PATHS]
+
+
 def in_folders(relative: str, folders: Iterable[str]) -> bool:
     """Whether a file (relative to the workspace) is below one of these folders or patterns. The
     workspace itself, ``.``, holds every file in it."""
@@ -95,6 +112,20 @@ def in_folders(relative: str, folders: Iterable[str]) -> bool:
         if any(p.parts and glob_match(p.as_posix(), target) for p in parents):
             return True
     return False
+
+
+def files_under(folder: str, space: str) -> Iterator[str]:
+    """Every file below ``folder`` (or ``folder`` itself, if it is a file), in a stable order,
+    leaving out tools' own state, environments and hidden folders, such as Power BI's ``.pbi/``."""
+    if not os.path.isdir(folder):
+        yield folder
+        return
+    for dirpath, dirnames, filenames in walk_inside(folder, space):
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in SKIP_SCAN_DIRS and not d.startswith(".")
+        )
+        for name in sorted(filenames):
+            yield os.path.join(dirpath, name)
 
 
 def resolve_folders(workspace: str, patterns: Iterable[str]) -> list[str]:

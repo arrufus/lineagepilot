@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 from lineagepilot_core.parsers.data_flow_annotations import (
     ANNOTATION_FILES,
@@ -75,3 +76,29 @@ def resolve_path_map(
         else:
             problems.append(f"path_map: {prefix!r} leaves the workspace; ignored")
     return found, problems
+
+
+def annotated_tasks(tool: str, root: str, space: str) -> dict[str, Any]:
+    """The annotation file's tasks of ``tool``, and what it acknowledges, as a reader's scan has
+    them. The file is read with the dbt project's, as the DAG scan reads it; its problems are the
+    DAG scan's to report."""
+    loader = DataFlowAnnotationLoader()
+    file = load_annotations(loader, root, space)
+    return {
+        "file": file,
+        "tasks": [a.to_json() for a in loader.for_tool(tool)],
+        "acknowledged": loader.acknowledged,
+    }
+
+
+def scrubbed(value: Any, space: str) -> Any:
+    """A scan without where the workspace is on this machine, which is no part of it. A task's dbt
+    project is found through its path here, so the notes about it name the path in the
+    workspace."""
+    if isinstance(value, str):
+        return value.replace(f"{space}/", "").replace(space, ".") if space in value else value
+    if isinstance(value, list):
+        return [scrubbed(v, space) for v in value]
+    if isinstance(value, dict):
+        return {k: scrubbed(v, space) for k, v in value.items()}
+    return value

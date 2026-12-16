@@ -1,0 +1,19 @@
+# A Databricks Asset Bundle beside the dbt project, as `databricks bundle init dbt-sql` lays one
+# out. LineagePilot reads it with the target the Databricks CLI picks when none is named: dev.
+bundle:
+  name: impact_shop
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: The catalog the shop's tables are in
+    default: impact_shop
+
+targets:
+  dev:
+    default: true
+    mode: development
+  prod:
+    mode: production

@@ -33,6 +33,7 @@ unknowns about the node are answered. One the reader did not find is made (task 
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -49,9 +50,11 @@ from lineagepilot_core.graph.model import (
     Origin,
     Unresolved,
 )
-from lineagepilot_core.readers.common.declared import link_owned
+from lineagepilot_core.readers.common.declared import link_owned_in_steps
+from lineagepilot_core.readers.common.scan_file import objects, strings
 from lineagepilot_core.readers.looker.fields import group_of
 from lineagepilot_core.readers.looker.ids import dashboard_id, explore_id, field_id, view_id
+from lineagepilot_core.steps import Steps
 
 if TYPE_CHECKING:
     from lineagepilot_core.readers.looker.link import _Linker, _View
@@ -113,16 +116,18 @@ class Content:
 
     # Fields
 
-    def views(self, explores: list[dict[str, Any]]) -> None:
+    def views(self, explores: Iterable[dict[str, Any]]) -> Steps[None]:
         """Each view's fields as columns, and what each reads."""
         for explore in explores:
-            for join in _records(explore.get("joins")):
+            yield
+            for join in objects(explore.get("joins")):
                 target = _text(join.get("from")) or join.get("name")
                 if isinstance(join.get("name"), str) and isinstance(target, str):
                     self.aliases[join["name"]].add(target)
         for name in sorted(self.linker.nodes):
+            yield
             view = self.linker.found[name]
-            self.fields[name] = self._fields(view)
+            self.fields[name] = view.fields
             self.sources[name] = self._sources(view)
             for item in self.fields[name].values():
                 self.graph.add_column(
@@ -135,8 +140,10 @@ class Content:
                     )
                 )
         for name in sorted(self.linker.nodes):
+            yield
             for item in self.fields[name].values():
                 self._reads(name, item)
+        yield
         for name in sorted(self.linker.nodes):
             view = self.linker.found[name]
             if not self.sources[name] and view.unknown:
@@ -144,30 +151,6 @@ class Content:
             else:
                 status = self._status(view_id(name))
             self.graph.consumer_lineage[view_id(name)] = status
-
-    def _fields(self, view: _View) -> dict[str, _Field]:
-        found: dict[str, _Field] = {}
-        for record in view.records:
-            for raw in _records(record.get("fields")):
-                name, kind = raw.get("name"), raw.get("kind")
-                if not (isinstance(name, str) and name and isinstance(kind, str)):
-                    continue
-                if not _located(raw):
-                    continue
-                item = found.get(name)
-                if item is None:
-                    kind_type = raw.get("type") if isinstance(raw.get("type"), str) else None
-                    item = found[name] = _Field(name, kind, kind_type, raw["file"], raw["line"])
-                    item.timeframes = _strings(raw.get("timeframes")) or None
-                    item.intervals = _strings(raw.get("intervals")) or None
-                reads = raw.get("reads") if isinstance(raw.get("reads"), dict) else {}
-                item.columns += [c for c in _strings(reads.get("columns")) if c not in item.columns]
-                for ref in _records_or_lists(reads.get("fields")):
-                    if ref not in item.refs:
-                        item.refs.append(ref)
-                item.unknown = item.unknown or reads.get("unknown") is True
-                item.default = item.default or reads.get("default") is True
-        return found
 
     def _sources(self, view: _View) -> list[_Source]:
         """How ``${TABLE}`` reads, for each of the view's tables."""
@@ -182,7 +165,7 @@ class Content:
             derived = [m for m in self.linker.matches(table) if m[2] == "derived_table"]
             views = [
                 (view_id(v["name"]), Confidence.INFERRED)
-                for v in _records(table.get("views"))
+                for v in objects(table.get("views"))
                 if isinstance(v.get("name"), str) and v["name"] in nodes and v["name"] != view.name
             ]
             if dbt:
@@ -342,18 +325,19 @@ class Content:
 
     # Explores
 
-    def explores(self, explores: list[dict[str, Any]]) -> None:
+    def explores(self, explores: Iterable[dict[str, Any]]) -> Steps[None]:
         """Each explore with a view of the graph, its views ``part_of`` it."""
         for explore in explores:
+            yield
             model, name = explore.get("model"), explore.get("name")
             if not (isinstance(model, str) and isinstance(name, str) and _located(explore)):
                 continue
             parts = [
                 v
-                for v in _records(explore.get("views"))
+                for v in objects(explore.get("views"))
                 if _located(v) and v.get("name") in self.linker.nodes
             ]
-            if explore.get("extension_required") or not _records(explore.get("views")):
+            if explore.get("extension_required") or not objects(explore.get("views")):
                 continue
             if not parts:
                 self.unlinked += 1
@@ -371,8 +355,9 @@ class Content:
 
     # Dashboards
 
-    def dashboards(self, records: list[dict[str, Any]]) -> None:
+    def dashboards(self, records: Iterable[dict[str, Any]]) -> Steps[None]:
         for record in records:
+            yield
             name = record.get("name")
             if not (isinstance(name, str) and name and _located(record)):
                 continue
@@ -380,7 +365,7 @@ class Content:
                 continue
             reads = [
                 r
-                for r in _records(record.get("reads"))
+                for r in objects(record.get("reads"))
                 if _located(r)
                 and isinstance(r.get("view"), str)
                 and isinstance(r.get("field"), str)
@@ -433,11 +418,19 @@ class Content:
 
     # Declared consumers
 
-    def declared(self, consumers: list[dict[str, Any]], file: str | None) -> int:
+    def declared(self, consumers: list[dict[str, Any]], file: str | None) -> Steps[int]:
         """The annotation file's consumers with a Looker ID, each in its node's place."""
         path = self.linker.path(file) if file else None
-        return link_owned(
-            self.graph, consumers, LOOKER, Origin.LOOKML, path, self.linker.references, _SUBKINDS
+        return (
+            yield from link_owned_in_steps(
+                self.graph,
+                consumers,
+                LOOKER,
+                Origin.LOOKML,
+                path,
+                self.linker.references,
+                _SUBKINDS,
+            )
         )
 
     # Graph
@@ -496,12 +489,29 @@ class Content:
         return _RESOLVED
 
 
-def _records(value: Any) -> list[dict[str, Any]]:
-    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
-
-
-def _strings(value: Any) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+def add_fields(found: dict[str, _Field], record: dict[str, Any]) -> None:
+    """One model's version of a view: its fields, into ``found``, the view's fields so far. A field
+    two versions have is one field, which reads what either reads. Taken as each version is read,
+    so that the version itself need not be kept (LP-ey9)."""
+    for raw in objects(record.get("fields")):
+        name, kind = raw.get("name"), raw.get("kind")
+        if not (isinstance(name, str) and name and isinstance(kind, str)):
+            continue
+        if not _located(raw):
+            continue
+        item = found.get(name)
+        if item is None:
+            kind_type = raw.get("type") if isinstance(raw.get("type"), str) else None
+            item = found[name] = _Field(name, kind, kind_type, raw["file"], raw["line"])
+            item.timeframes = strings(raw.get("timeframes")) or None
+            item.intervals = strings(raw.get("intervals")) or None
+        reads = raw.get("reads") if isinstance(raw.get("reads"), dict) else {}
+        item.columns += [c for c in strings(reads.get("columns")) if c not in item.columns]
+        for ref in _records_or_lists(reads.get("fields")):
+            if ref not in item.refs:
+                item.refs.append(ref)
+        item.unknown = item.unknown or reads.get("unknown") is True
+        item.default = item.default or reads.get("default") is True
 
 
 def _records_or_lists(value: Any) -> list[tuple[str | None, str]]:

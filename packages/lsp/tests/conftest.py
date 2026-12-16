@@ -33,38 +33,41 @@ from lineagepilot_lsp import protocol
 from lineagepilot_lsp.server import converter
 
 REPO = Path(__file__).resolve().parents[3]
-# Protocol 1, as a client built before protocol 2 validates what it receives (task 7.5)
-V1_DEFS = json.loads((REPO / "protocol" / "v1" / "lineage-protocol.schema.json").read_text())[
-    "$defs"
-]
+
+
+def frozen_defs(version: int) -> dict[str, Any]:
+    path = REPO / "protocol" / f"v{version}" / "lineage-protocol.schema.json"
+    return json.loads(path.read_text())["$defs"]
+
+
+# Protocol 2, as 0.5.1 shipped it, the last release before it was frozen (LP-qs3): what a client
+# that negotiated it validates what it receives with since protocol 3 (LP-jsw)
+V2_DEFS = frozen_defs(2)
 FIXTURE = REPO / "fixtures" / "pilot-shop"
 CORE_FIXTURES = REPO / "packages" / "core" / "tests" / "fixtures" / "dbt"
 WAIT_S = 60.0
 
 
 async def review_when_read(client: Any, params: dict[str, Any], timeout: float = WAIT_S) -> Any:
-    """A review once no reader is still reading. A protocol 1 status lists no reader after
-    Airflow, so ``settled`` cannot wait for them there, but the review says which are still being
-    read, in any protocol (task 8.2)."""
+    """A review once no reader is still reading: the review says which are still being read (task
+    8.2). A reader still reading at ``timeout`` fails the test, rather than handing it a review
+    that is not the one it waited for (LP-q9h)."""
     deadline = time.monotonic() + timeout
     while True:
         result = await client.request("lineage/reviewChanges", params)
-        if "are still being read" not in result["markdown"] or time.monotonic() > deadline:
+        if "are still being read" not in result["markdown"]:
             return result
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"readers were still reading after {timeout:.0f} s")
         await asyncio.sleep(0.2)
 
 
 def settled(update: dict[str, Any]) -> bool:
-    """The index is done, and so is every reader: the DAG scan and, from task 8.2, each reader in
-    protocol 2's list, which read in parallel and can finish in any order. A protocol 1 status has
-    no such list, so there this waits for the DAG scan alone: a test that then needs every reader's
-    result reviews with ``review_when_read`` (LP-am9, LP-xg5)."""
+    """The index is done, and so is every reader, which read in parallel and can finish in any
+    order (task 8.2, LP-am9, LP-xg5)."""
     finished = ("done", "failed")
-    return (
-        not update["indexing"]
-        and update["airflow"]["stage"] in finished
-        and all(r["stage"] in finished for r in update.get("readers") or [])
-    )
+    readers = update["readers"]
+    return not update["indexing"] and bool(readers) and all(r["stage"] in finished for r in readers)
 
 
 BUNDLED_SERVER = os.environ.get("LP_TEST_SERVER")
@@ -203,7 +206,8 @@ async def start(server_python, workspace, tmp_path):
             await client.start_io(server_python, "-I", "-m", "lineagepilot_lsp")
         clients.append(client)
         init = {
-            "protocolVersions": [1],
+            # Protocol 3, which the extension speaks; protocol 2 has its own tests (LP-jsw)
+            "protocolVersions": [3],
             "projectRoot": str(root),
             "trusted": True,
             "storagePath": str(tmp_path / "storage"),
@@ -239,11 +243,15 @@ async def start(server_python, workspace, tmp_path):
             await client.stop()
 
 
-def validate_v1(type_name: str, value: Any) -> None:
-    """Hold an answer to protocol 1's schema, as an old client's strict validators would: a key
-    or a value protocol 1 did not have is an error."""
+def validate_v2(type_name: str, value: Any) -> None:
+    """Hold an answer to protocol 2's frozen schema, as a client that negotiated it validates it:
+    a key or a value protocol 2 did not have is an error."""
+    _validate_as(V2_DEFS, type_name, value)
+
+
+def _validate_as(defs: dict[str, Any], type_name: str, value: Any) -> None:
     current = protocol.DEFS
-    protocol.DEFS = V1_DEFS
+    protocol.DEFS = defs
     try:
         protocol.validate(type_name, value)
     finally:

@@ -36,6 +36,10 @@ INCLUDE = [
     "looker",
     "lightdash",
     "powerbi",
+    "databricks.yml",
+    "resources",
+    "src",
+    ".github",
     "target/manifest.json",
     "target/catalog.json",
     "changes/rename-order-total",
@@ -89,8 +93,9 @@ def problems(files: dict[str, bytes]) -> list[str]:
         relative = path[len(CHANGE) + 1:]
         if not relative.startswith("target/") and relative not in files:
             found.append(f"the change edits {relative}, which is not in the sample")
-    if not any(p.startswith("dags/") for p in files):
-        found.append("no DAG files")
+    for folder, what in (("dags/", "DAG files"), ("resources/", "Databricks jobs"), (".github/workflows/", "workflows")):
+        if not any(p.startswith(folder) for p in files):
+            found.append(f"no {what}")
     return found
 
 

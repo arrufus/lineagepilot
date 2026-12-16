@@ -437,7 +437,7 @@ flowchart LR
 | Origins `manifest`, `compiled_sql`, `catalog`, `dag_static`, `annotation` | **One origin per reader**: `dagster_defs`, `lookml`, `powerbi_project`, `lightdash`, `databricks_bundle`, `github_workflow`, `dlt_static`, `meltano`, `openlineage`, `export`. |
 | Confidence `declared`, `inferred`, `heuristic` | **Keep all three.** Proposed in D-11: add `observed`, for a fact read from a record of a run, such as an OpenLineage run event or an export of query history. Such a fact is neither declared in a definition nor derived by parsing. |
 
-Traversal downstream follows `consumes` and `part_of` into consumers. They are leaves as far as dbt is concerned, because nothing in dbt depends on them. A changed ingestion file maps to its pipeline, and traversal goes through `loads` into the dbt graph.
+Traversal downstream follows `consumes` and `part_of` into consumers. They are leaves as far as dbt is concerned, because nothing in dbt depends on them. A changed ingestion file maps to its pipeline, and traversal goes through `loads` into the dbt graph. It does so only along data flow: a task that runs a changed model, or runs after one, writes nothing that model made, so what it loads is not reached through it. Upstream, likewise, a source's loader is reached, but not the tasks it waits for or what they run (LP-5d3).
 
 #### Mapping note: Dagster (task 8.1)
 
@@ -643,7 +643,7 @@ Grouping the review's Dagster rows by code location and job is task 8.9's choice
   - **`graph.consumer_lineage`** holds each view's and each dashboard's status: `resolved`; `partial` when a dbt column or a field it names is not found, each an unknown at the field; `unknown` for a view whose table is not known, and a dashboard that reads what the reader cannot see.
   - **Explores** in a model are nodes when any of their views is: the base view and each joined view are `part_of` the explore, `declared`. A join or base view the reader did not find is `not_literal`. An explore's own `sql_table_name` is one more table of its base view.
   - **LookML dashboards** are nodes when they read a view of the graph: they consume each field their elements, merged queries and filters name, and each of those views at node level. `extends` is followed. One that reads what the reader cannot see, such as an explore no model has, is `unknown`, and its unknowns are in every review, as a view's are whose table cannot be known. A dashboard of other tables is counted as `unlinked`. Dashboard YAML is capped at 32 MB a scan.
-  - **Declared consumers:** an entry of `lineage.yml`'s `consumers` with a Looker ID is the Looker reader's, not the Airflow linker's (`declared.OWNED`). It takes that node's place, adding what it says the node reads and answering the reader's unknowns about it, or is made if the reader found none.
+  - **Declared consumers:** an entry of `lineage.yml`'s `consumers` with a Looker ID is the Looker reader's, not the Airflow linker's (`declared.owned()`: since LP-pd4, every reader of consumers in the registry). It takes that node's place, adding what it says the node reads and answering the reader's unknowns about it, or is made if the reader found none.
   - **The boundary:** Looker's part of the review says "Looks and dashboards saved in the Looker instance are not in the files, so they are not listed." whenever it has rows, in the Markdown and on the review page (`readers/tools.py` and `extension/src/kinds.ts`).
 - **Includes** are resolved from the LookML project's root: the folder that holds `manifest.lkml`, or else the workspace folder. Wildcards match only inside the workspace. A path that leaves the workspace is never followed (design §10).
   - As Looker's reference has them (task 9.2): `/PATH` starts at the project's root, and `PATH`, `./PATH` and `../PATH` at the including file's folder. `.lkml` and `.lookml` may be left off a name. `*` matches within one name, and `**` matches any number of folders, including none. Matching is case-sensitive.
@@ -783,7 +783,7 @@ Grouping the review's Dagster rows by code location and job is task 8.9's choice
   - **Not read:** relationships, hierarchies, roles, perspectives, cultures and annotations, and DAX user-defined functions.
   - **The scan's JSON** leaves out IDs, a column's file when it is its table's, and empty values. So 64 MB of TMDL, the cap, is 60 MB of JSON, under the 128 MB the server reads.
   - **The boundary:** Power BI's part of the review says "Reports in the Power BI service, and models published from .pbix files, are not in the files, so they are not listed." whenever it has rows.
-  - **Declared consumers** with a Power BI ID are the Power BI reader's (`declared.OWNED`).
+  - **Declared consumers** with a Power BI ID are the Power BI reader's (`declared.owned()`).
   - **The fixtures** are in `tests/fixtures/powerbi/`: `shop/` as TMDL, and `shop-bim/` as `model.bim`. Their README marks them unconfirmed until LP-253.17.
 - **As built (task 9.7).** `readers/powerbi/report.py` reads the reports in the child process, and `link_report.py` links their pages.
   - **Files:** each `*.Report` folder's `definition.pbir`, and either its PBIR `definition/` or its legacy `report.json`. PBIR's files are `report.json`, `version.json`, `reportExtensions.json`, `pages/pages.json`, each page's `page.json` and each visual's `visual.json`. Bookmarks, mobile layouts and resources are not read. A PBIR file is capped at 4 MB and a legacy `report.json` at 32 MB. With the models, a scan reads at most 64 MB and 20,000 files, since PBIR writes a file for each visual.
@@ -823,7 +823,7 @@ Grouping the review's Dagster rows by code location and job is task 8.9's choice
   If the model's fingerprint changes, `SNAPSHOT_FORMAT` goes to 6; `tests/test_snapshot_format.py` says whether it does. It did, with the origin `lookml`: format 6, from task 9.2. And again with `ReaderSummary.unlinked`: format 7, from task 9.3; with the origin `lightdash`: format 8, from task 9.5; and with the origin `powerbi_project`: format 9, from task 9.6.
 - **Wiring the readers in:**
   - `LookerReader`, `LightdashReader` and `PowerBIReader` in `readers/registry.py`;
-  - each tool's words for its subkinds in `readers/tools.py` and `extension/src/tools.ts`;
+  - each tool's words for its subkinds in `readers/tools.py` and `extension/src/kinds.ts`;
   - the four settings above.
 - **The Consumers view, CodeLens and the review's Consumers section** are generic since Phase 7 (tasks 7.6 and 7.7). Task 9.9 adds the boundary lines and the golden files; Looker's boundary line came with task 9.4.
 - **Exposures (task 9.8):** a dbt exposure whose `url` names a dashboard that a reader found becomes one row with it.
@@ -852,6 +852,92 @@ Grouping the review's Dagster rows by code location and job is task 8.9's choice
 - **D-l: Power Query parameters.** Recommended, and approved: fill in a literal value, as `heuristic`. The alternative is an unknown wherever a parameter names the database, the schema or the table, as §6.5 says. A database in a parameter is a common way to switch a model between environments. A parameter for the server or the warehouse never matters, since it does not name the table.
 - **D-m: a partial table name that several relations end with.** Recommended, and approved: an unknown, in the three BI readers. The alternative is to drop it, as the SQL operators of the DAG scan do, which is a silent miss. The DAG scan is not changed here.
 
+#### Mapping note: Databricks bundles, Spark Declarative Pipelines and GitHub Actions (Phase 10)
+
+**Approved on 13 December 2026**, with D-n to D-u as recommended below, before any reader code ([the plan](implementation_plan_final_phases.md), task 10.1). The owner answered D-n to D-r in review; D-s to D-u came up while the note was written, and were approved with it. Everything else follows from the code as it is, from tasks 10.4 to 10.8, or from each tool's own documentation and source at the pinned version.
+
+**Versions** (D-r). The pins are the newest releases that were two weeks old on 13 December 2026, as Dagster's were.
+- **Databricks bundles:**
+  - **The pin:** the Databricks CLI 1.28.0, released on 24 November 2026, with `databricks-bundles` 1.28.0.
+  - **Its schema:** `bundle/schema/jsonschema.json` at the tag `v1.28.0` (SHA-256 `9b00eb1b15bb7ddcb7c8ad8b129e469038d10f02a6c2f5a293e66ceaf884f1c8`). It is vendored into the tests, and the fixture bundles are validated against it in CI (task 10.4).
+  - **What the pin decides:** the keys the reader reads, and how it picks a target (D-o). A key the pinned schema does not have is ignored. A task type it does not have is an unknown that names it.
+- **Spark Declarative Pipelines in Python:**
+  - **`pyspark.pipelines`** as Apache Spark 4.3.0 has it, released on 30 October 2026: `table`, `materialized_view`, `temporary_view`, `create_streaming_table`, `append_flow`, `create_auto_cdc_flow` and `create_sink`.
+  - **The older `dlt` module** as its published stub, `databricks-dlt` 0.3.0, has it: `table`, `view`, `read`, `read_stream`, `create_streaming_table`, `append_flow`, `apply_changes` and `apply_changes_from_snapshot`. Its `expect` functions change no lineage, and are ignored.
+  - **Anything else** called on either module is an unknown that names it.
+- **Spark Declarative Pipelines in SQL:** the pipeline statements of Spark 4.3.0, and Databricks' SQL reference for pipelines as published on 13 December 2026. The statements read are task 10.6's. Any other statement that creates a dataset is an unknown.
+- **GitHub Actions:**
+  - **The syntax:** GitHub's "Workflow syntax for GitHub Actions" as published on 13 December 2026. It has no version number.
+  - **Its schema:** SchemaStore's `github-workflow.json` at commit `a59b634656384ee836defa8aab5fe3f0ff3718d5`, of 19 November 2026 (SHA-256 `dc7058e3ec7d8bd25530d63120544f2b0b8331c0ca34db0ec0850fe8e8aa5560`). It is vendored into the tests, and the fixture workflows are validated against it in CI. A key it does not have is ignored.
+
+**What becomes what** (D-n).
+
+| In the tool | Node | ID | Edges |
+|---|---|---|---|
+| A **bundle**: a `databricks.yml` or `databricks.yaml` with its includes | None of its own. Its name starts its resources' IDs | | |
+| A **job**: `resources.jobs.<job>` | `pipeline`, subkind `job` | `databricks:<bundle>/job/<job>` | None of its own. Its schedule or trigger is in its properties |
+| A **job task**: an entry of the job's `tasks` | `task` in its job, with the task's type as its subkind (`dbt_task`, `sql_task` and so on) | `databricks:<bundle>/job/<job>.<task_key>` | As task 10.5 says: `orchestrates` each dbt node a `dbt_task` runs; `task_depends_on` from `depends_on` |
+| A **pipeline**: `resources.pipelines.<pipeline>` | `pipeline`, subkind `declarative_pipeline` | `databricks:<bundle>/pipeline/<pipeline>` | None of its own |
+| A **dataset** the pipeline defines: a table, materialized view, streaming table or view | `task` in its pipeline, subkind `table`, `materialized_view`, `streaming_table` or `view` | `databricks:<bundle>/pipeline/<pipeline>.<dataset>` | `loads` the dbt source whose table it is (D-q). `consumes` each dbt node whose relation it reads |
+| A **workflow**: a file in `.github/workflows/` | `pipeline`, subkind `workflow` | `github_actions:<file>` | None of its own. Its triggers and cron are in its properties (L2) |
+| A **job** in the workflow | `task` in its workflow, subkind `job` | `github_actions:<file>.<job>` | `orchestrates` each dbt node its steps run; `task_depends_on` from `needs` |
+| A **step** | None: it has no stable ID. It is the evidence of its job's edges, with its file and line | | |
+
+- **What each part of an ID is:**
+  - `<bundle>` is `bundle.name` (D-t).
+  - `<job>` and `<pipeline>` are the resource's key under `resources`, not its `name:`. The key is literal and stable, and it is what `${resources.jobs.<key>.id}` names. The `name:` often holds `${bundle.target}`, and a target in `mode: development` prefixes it. The node's display name is `name:` when it is literal, and the key otherwise.
+  - `<task_key>` is the task's `task_key`.
+  - `<dataset>` is the dataset's name as the pipeline defines it: the name after `CREATE … MATERIALIZED VIEW`, `STREAMING TABLE` or `VIEW`, or a decorator's `name=`, or else the function's name. It is qualified only where the pipeline writes it qualified.
+  - `<file>` is the workflow's file name, such as `dbt.yml`. GitHub reads workflows only from `.github/workflows/` itself, not from folders inside it, so the name is enough. Where the setting names several folders and two hold a file of one name, each such file is named by its path, as D-t does for bundles.
+  - `<job>` in a workflow is its job ID. The pinned schema allows only `^[_a-zA-Z][a-zA-Z0-9_-]*$`, so a job ID has no dot.
+- **Every node sets its `pipeline` property** (S3). The review, the Pipelines view and the annotation file take the pipeline from it, never by splitting the ID.
+- **A schedule is the pipeline's `cron` property** (L2): one cron, or a list for a workflow's several `on.schedule` entries. Each of the pipeline's rows in the review shows it.
+- **What is in the graph:** a job or workflow that runs dbt, or reads or writes a dbt node's relation, is in the graph with all its tasks or jobs, and the order between them, as an Airflow DAG is. So the review can show an ingestion task before the dbt task it feeds. A job, pipeline or workflow that touches nothing of dbt is not a node, and the reader's summary counts it as `unlinked`. A pipeline is in the graph when any of its datasets loads a dbt source or reads a dbt node.
+  - **What was not read is never left out without a word** (LP-4dz6, 16 December 2026). A Databricks task whose code is not read and that names dbt, in its key, in what it is given or in the Python file or notebook it runs, is an unknown, and its job is in the graph. Any other task that was not read, and any GitHub job that runs a script or a container with nothing said of dbt, is counted (`opaqueTasks`), whether or not its job or workflow is in the graph.
+- **Origins** (§7.1): `databricks_bundle`, for a bundle and the files its pipelines name, and `github_workflow`.
+- **Confidence:**
+  - an edge from a dbt command is the command's, as the shared pieces give it (task 10.3);
+  - an edge from a table name is D-q's;
+  - a value filled in from a target's variable is the edge's confidence, unless the shared pieces mark it `heuristic`.
+
+**The bundle's target** (D-o). The target is chosen as the Databricks CLI 1.28.0 does when no `-t` is given (`bundle/config/mutator/select_default_target.go`):
+- a bundle with no targets is read with its top-level values only;
+- a bundle with one target is read with that target;
+- a bundle with several targets is read with the one marked `default: true`.
+- **If none of several is marked, or more than one is**, the CLI refuses to choose. The reader then reads the top-level values, and a value that only the targets set is an unknown that names the targets.
+- **The review names the target** it read, or says that none was chosen.
+- **Why the default, and not the production target:** the dbt manifest LineagePilot reads is usually built with the dbt project's development target, and a bundle's default is usually its development target too. So their catalogs and schemas line up for D-q's matching. The alternative was the target in `mode: production`, which is closer to what runs in production, but whose table names would often match nothing in the manifest the editor has.
+
+**Which workflows count** (D-p). A workflow whose triggers are all pull-request events runs dbt as a check on a change, not in production. The pull-request events are `pull_request`, `pull_request_target`, `pull_request_review`, `pull_request_review_comment` and `merge_group`.
+- **Such a workflow is in the graph**, so the Pipelines view lists it, marked as running on pull requests only.
+- **The review and impact count it without rows**: GitHub Actions' part of the review says how many such workflows also run what changed.
+- **Every other workflow gets rows**, whatever its other triggers: a `schedule`, `workflow_dispatch`, `push`, `workflow_run`, `release` and so on.
+- **A workflow triggered only by `workflow_call`** is a reusable workflow, with no rows of its own. Its dbt steps are the evidence of the job that calls it, which task 10.8 follows one level. It counts as its caller does.
+- **Settled when task 10.8 was built** (LP-255.5, 15 December 2026), for review with it:
+  - A workflow whose triggers are pull-request events and `workflow_call` counts as a pull-request-only one: its callers have their own rows. One whose triggers cannot be read gets rows, so that nothing is hidden on a guess.
+  - The count is of workflows, in two numbers: those that run a node in question, and those that may, because of an unknown. Such a workflow's unknowns are not listed in the review either, unless the job itself is what changed.
+  - Impact stops at such a workflow's job: what comes after it in the workflow is part of the same check.
+  - A reusable workflow that runs dbt and that nothing in the workspace calls is named in the reader's problems, and counted as `unlinked`.
+
+**Matching a dataset to dbt** (D-q). A dataset's full name is the pipeline's `catalog` and `schema`, or its older `target`, with the dataset's name, unless the name is qualified. It is matched with `References.table`, as the BI readers' tables are:
+- a full name that is a dbt source's table is `loads`, `inferred`;
+- a partial name that exactly one relation ends with is `loads`, `heuristic`;
+- a partial name that several relations end with is an unknown, as D-m says;
+- a name that matches nothing in dbt is no edge.
+- **The same matching gives `consumes`** for what a dataset reads.
+
+**Decisions, approved on 13 December 2026 as recommended.**
+- **D-n: the IDs above.** Jobs and pipelines under their bundle, with tasks and datasets as tasks in them. Workflows by file, with jobs as tasks. Steps are evidence, not nodes.
+- **D-o: which bundle target.** The one the Databricks CLI picks with no `-t`, as above. When it would refuse to choose, values only targets set are unknowns. The review names the target. The alternative was the production target.
+- **D-p: which workflows count.** Workflows with any trigger other than a pull-request event get rows. Pull-request-only workflows are counted, without rows. The alternative was rows for every workflow.
+- **D-q: `loads` and its confidence.** A full name is `inferred`, a unique partial name `heuristic`, as for the BI readers. The alternative was to drop partial matches, with more misses and fewer false alarms.
+- **D-r: versions.** The pins above. A task type, pipeline function or statement that the pin lacks is an unknown.
+- **D-s: escaping names.** A name in an ID is written as the tool writes it, with `%`, `#` and `/` percent-encoded (`%25`, `%23`, `%2F`), as the BI readers' names are (D-f). A dot is kept, as it is in Airflow's and Dagster's IDs: S3's `pipeline` property says which pipeline a task is in, so nothing splits an ID at its dots. The alternative was to encode dots too, which makes every workflow's ID `github_actions:dbt%2Eyml…`.
+- **D-t: two bundles with one name.** `bundle.name` is required, and is usually unique. When two bundles in the workspace share it, or it is not literal, each such bundle's IDs use its folder, relative to the workspace, in its place, and the review says so. The alternative was an unknown for the second bundle, which would hide all its jobs.
+- **D-u: a dataset written into a dbt model's relation.** Recommended: no edge, and an unknown on the dataset that names the model. Two tools that write one table is something the review should show, and neither `loads` nor `consumes` says it. The alternative was `loads` into the model, which would put the pipeline upstream of a model dbt rebuilds.
+
+The reader's settings are `lineagePilot.databricks.paths` and `lineagePilot.githubActions.paths`, bounded as `lineagePilot.dagster.paths` is (tasks 10.4 and 10.8). The second names the folders that hold a `.github/workflows`, and its default is the workspace folder alone, not the folders in it: GitHub runs only the workflows at a repository's root. Grouping the review's rows is task 10.9's choice, not this note's.
+
 ### 7.2 The reader contract
 
 Every reader is a module under `lineagepilot_core.readers.<tool>`, and declares the following:
@@ -859,8 +945,8 @@ Every reader is a module under `lineagepilot_core.readers.<tool>`, and declares 
 | Part | Contract |
 |---|---|
 | Discovery | A relative glob setting, `lineagePilot.<tool>.paths`, resource-scoped and bounded like `dagFolders`. Its defaults find the tool's marker files (`defs.yaml`, `databricks.yml`, `*.lkml`, `*.SemanticModel/`, `.github/workflows/`). When nothing is found, the reader says where it looked. A reader that takes other settings names them in `settings`, and is given those the client sent (task 9.3: `lineagePilot.looker.sqlDialect`). |
-| Reading | In a child process with a time limit and a memory limit, through `safe_io`. It reads only regular files inside the workspace, with size caps, bounded YAML and evaluation budgets. It works in Restricted Mode, because reading is all it does. |
-| Linking | Against the loaded manifest's graph. Links are by dbt ID, by selector (through the shared engine), by relation name (a full name is `inferred`, a unique partial name is `heuristic`), or by a key specific to the tool, such as a Dagster asset key. An unknown that may hide a read of something other than its subject says where impact lists it (`graph.unknown_scope`, task 9.3). |
+| Reading | In a child process with a time limit and a memory limit, through `safe_io`. It reads only regular files inside the workspace, with size caps, bounded YAML and evaluation budgets. It works in Restricted Mode, because reading is all it does. Work whose cost has no useful bound, such as parsing SQL, is done here, and the linker is given what it found: Lightdash's linker parsed its fields' SQL in the server until LP-1l6. |
+| Linking | Against the loaded manifest's graph. Links are by dbt ID, by selector (through the shared engine), by relation name (a full name is `inferred`, a unique partial name is `heuristic`), or by a key specific to the tool, such as a Dagster asset key. An unknown that may hide a read of something other than its subject says where impact lists it (`graph.unknown_scope`, task 9.3). The language server links a scan from the file the child process wrote, decoding each list a batch at a time as the linker takes its records, so a linker takes each list a record at a time and keeps no more of a record than it needs (LP-ey9). |
 | Output | Nodes, edges with evidence, and named unknowns at the call site, each with a category, one line of explanation and how to answer it in the annotation file. Also a record of what was read. |
 | Lifecycle | Composed on top of the graph, never stored in a snapshot. It runs again when its files change or a new manifest arrives, and it is released after linking, to free memory. |
 | Evidence of quality | Fixtures for each pattern; a conformance test against the tool itself where one is possible; and a held-out corpus before any claim about quality. |
@@ -872,6 +958,7 @@ Every reader is a module under `lineagepilot_core.readers.<tool>`, and declares 
 `.lineagepilot/airflow.yml` becomes `.lineagepilot/lineage.yml`, and `airflow.yml` keeps working.
 - `pipelines` takes a `tool`, which defaults to `airflow` for compatibility.
 - A new `consumers` section declares what reads a model when no file says so, such as a Tableau workbook or a notebook. It works like a dbt exposure, but for any tool, and can name columns.
+- A task's `produces:` of a dbt source, or of a table that is a source's relation, is a `loads` edge: the task writes what the source reads. Its `produces:` of a model stays `orchestrates`, since the task runs the model. An Airflow SQL task's write into a source is `loads` too. Decided 13 December (LP-7yh); done in LP-d1q. A table that dbt builds, as a seed can, and a source reads is the source's, for a write; a name both share, such as a bare `raw_orders`, is an unknown, as any ambiguous name is.
 
 ```yaml
 path_map:
@@ -905,6 +992,7 @@ acknowledged:
   - `lineage/airflow` stays for one protocol version, through the negotiation in design §9.
 - **Status.** `lineage/status` reports, for each reader, what it found, read and linked, its unknowns, and any failure.
 - **Tree views.** The **Airflow** view becomes **Pipelines**, grouped by tool. A new **Consumers** view lists what reads the active file's nodes.
+  - **A file a reader read** shows what was read in it: a DAG file its own DAGs and tasks in **Pipelines**, and a LookML view or a TMDL table what reads it in **Consumers**. A file with dbt nodes is asked about those alone, as before. Such a file beside the project, at the repository's root, is served by the projects of its workspace folder, the nearest first, whose graph has it (U3).
 - **CodeLens.** For example: `↓ 14 models · 3 tasks (Airflow 2, Dagster 1) · 4 consumers (Looker 3, Power BI 1) · 1 exposure`.
 - **Graph webview.** The new kinds appear with their tool's name as a plain label. There are no vendor logos, which would raise trademark questions. The filters cover kind and tool.
 
@@ -915,7 +1003,7 @@ The Markdown gets these sections, in this order:
 2. dbt: models, exposures and the semantic layer.
 3. Pipelines that run them, grouped by tool and then by pipeline.
 4. Consumers, grouped by tool. Each consumer lists the fields that break, at column level where lineage was traced.
-5. Upstream, when a source or an ingestion file changed.
+5. Upstream, when a source or an ingestion file changed. A changed source lists its loaders (LP-b1i); a changed ingestion file waits on files beside the dbt project (U3).
 6. Owners, across tools.
 7. Unknowns, grouped by tool, one line each, with the annotation that answers each one.
 
@@ -935,7 +1023,7 @@ Determinism, escaping and the cut at 65,536 characters (design §8) apply to eve
 
 | Input | Control |
 |---|---|
-| Python (Dagster, dlt, Spark Declarative Pipelines) | The DAG scanner's safe evaluator and budgets, now shared. Never imported. |
+| Python (Dagster, dlt, Spark Declarative Pipelines) | The DAG scanner's safe evaluator and budgets, now shared, with 64 MB read in a scan (LP-3h5). Never imported. |
 | YAML (components, bundles, workflows, Meltano, Lightdash) | `safe_yaml`, with budgets on aliases and depth. Values are capped before they go into a message. |
 | LookML | A bounded parser, with caps on file size, nesting depth and string length. |
 | TMDL and Power Query M | A line-oriented TMDL reader with caps. M is never evaluated: only navigation steps and literal native queries are recognised. |

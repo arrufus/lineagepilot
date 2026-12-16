@@ -28,16 +28,15 @@ from lineagepilot_core.graph.model import (
     Origin,
     ReaderSummary,
 )
-from lineagepilot_core.readers.airflow.link import OTHER_READERS, link_airflow
+from lineagepilot_core.readers.airflow.link import link_airflow
 from lineagepilot_core.readers.airflow.scan import scan_airflow
 from lineagepilot_core.readers.powerbi.link import (
     link_powerbi,
     mark_not_analysed,
-    reader_summary_json,
     unlink_powerbi,
 )
+from lineagepilot_core.readers.powerbi.reader import PowerBIReader
 from lineagepilot_core.readers.powerbi.scan import scan_powerbi
-from lineagepilot_core.readers.registry import READERS
 
 MODEL = "powerbi:model.Shop"
 PAGES = ("powerbi:page.Shop/6c1a3e9b2d4f8a7c5e01", "powerbi:page.Shop/9d4e2b7a1c3f5e8b6a02")
@@ -343,10 +342,6 @@ class TestBesideAirflow:
         after = sorted(u.subject for u in graph.unresolved if u.subject.startswith("powerbi:"))
         assert after == before
 
-    def test_every_other_reader_is_named(self):
-        others = {f"{tool}:" for tool in READERS if tool != "airflow"}
-        assert others <= set(OTHER_READERS)
-
 
 class TestSummary:
     def test_nothing_found(self, tmp_path):
@@ -368,11 +363,12 @@ class TestSummary:
         graph, _ = linked(f"{FIXTURES}/shop")
         mark_not_analysed(graph, "--no-powerbi was given")
         assert not ours(graph) and not graph.consumer_lineage.get(TABLE)
-        assert reader_summary_json(graph.readers["powerbi"])["reason"] == "--no-powerbi was given"
+        reader = PowerBIReader()
+        assert reader.summary_json(graph)["reason"] == "--no-powerbi was given"
         unlink_powerbi(graph)
         assert "powerbi" not in graph.readers
-        assert reader_summary_json(None) == reader_summary_json(graph.readers.get("powerbi"))
-        assert reader_summary_json(None)["reason"] == "the Power BI files were not read"
+        assert reader.summary_json(None) == reader.summary_json(graph)
+        assert reader.summary_json(None)["reason"] == "the Power BI files were not read"
 
     def test_a_project_in_a_folder_of_the_workspace(self):
         graph = powerbi_graph()

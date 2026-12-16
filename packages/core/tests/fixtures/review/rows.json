@@ -1,0 +1,165 @@
+{
+  "about": "How the review orders and counts one tool's pipeline rows. The core's Markdown (tests/export/test_review_markdown.py) and the extension's review page (extension/webview/test/rows.test.ts) are both checked against these cases, so they cannot drift apart (LP-m5a). Each case's nodes, of one tool, are given out of order; 'order' is their names as the review lists them, 'what' how its heading counts them, 'in' how many of which pipelines it says they are in, 'headings' what its first two columns are called, 'listed' what it calls the rows it leaves out, and 'labelled' whether each row has a label of its own.",
+  "cases": [
+    {
+      "name": "unlabelled rows: by pipeline, then the whole pipeline before its tasks, then by name, each by code point",
+      "nodes": [
+        { "kind": "task", "tool": "airflow", "name": "load", "subkind": null, "pipeline": { "pipeline": "b_dag" } },
+        { "kind": "task", "tool": "airflow", "name": "alpha", "subkind": null, "pipeline": { "pipeline": "a_dag" } },
+        { "kind": "task", "tool": "airflow", "name": "Zeta", "subkind": null, "pipeline": { "pipeline": "a_dag" } },
+        { "kind": "pipeline", "tool": "airflow", "name": "a_dag", "subkind": "dag", "pipeline": { "pipeline": "a_dag" } },
+        { "kind": "task", "tool": "airflow", "name": "run", "subkind": "task_group", "pipeline": { "pipeline": "C_dag" } }
+      ],
+      "order": ["run", "a_dag", "Zeta", "alpha", "load"],
+      "what": "5 tasks",
+      "in": "3 DAGs",
+      "headings": ["DAG", "Task"],
+      "listed": "tasks",
+      "labelled": false
+    },
+    {
+      "name": "labelled rows: the definitions, then each job with its schedules, then the assets",
+      "nodes": [
+        { "kind": "task", "tool": "dagster", "name": "orders_asset", "subkind": "asset", "pipeline": { "pipeline": "defs" } },
+        { "kind": "pipeline", "tool": "dagster", "name": "nightly", "subkind": "schedule", "pipeline": { "pipeline": "defs", "job": "daily_job" } },
+        { "kind": "pipeline", "tool": "dagster", "name": "daily_job", "subkind": "job", "pipeline": { "pipeline": "defs" } },
+        { "kind": "task", "tool": "dagster", "name": "dbt_models", "subkind": "dbt_assets", "pipeline": { "pipeline": "defs" } },
+        { "kind": "pipeline", "tool": "dagster", "name": "adhoc_job", "subkind": "job", "pipeline": { "pipeline": "defs" } },
+        { "kind": "pipeline", "tool": "dagster", "name": "hourly", "subkind": "schedule", "pipeline": { "pipeline": "defs", "job": "adhoc_job" } },
+        { "kind": "task", "tool": "dagster", "name": "customers_asset", "subkind": "asset", "pipeline": { "pipeline": "defs" } }
+      ],
+      "order": ["dbt_models", "adhoc_job", "hourly", "daily_job", "nightly", "customers_asset", "orders_asset"],
+      "what": "1 dbt asset definition, 2 jobs, 2 schedules and 2 assets",
+      "in": "1 code location",
+      "headings": ["Code location", "Definition"],
+      "listed": "tasks",
+      "labelled": true
+    },
+    {
+      "name": "one labelled kind: counted by it alone",
+      "nodes": [
+        { "kind": "pipeline", "tool": "dagster", "name": "weekly_job", "subkind": "job", "pipeline": { "pipeline": "jobs" } },
+        { "kind": "pipeline", "tool": "dagster", "name": "daily_job", "subkind": "job", "pipeline": { "pipeline": "jobs" } }
+      ],
+      "order": ["daily_job", "weekly_job"],
+      "what": "2 jobs",
+      "in": "1 code location",
+      "headings": ["Code location", "Definition"],
+      "listed": "tasks",
+      "labelled": true
+    },
+    {
+      "name": "a row not labelled among labelled ones: every row counted as a task, the unlabelled one first",
+      "nodes": [
+        { "kind": "pipeline", "tool": "dagster", "name": "a_job", "subkind": "job", "pipeline": { "pipeline": "defs" } },
+        { "kind": "task", "tool": "dagster", "name": "z_task", "subkind": null, "pipeline": { "pipeline": "defs" } }
+      ],
+      "order": ["z_task", "a_job"],
+      "what": "2 tasks",
+      "in": "1 code location",
+      "headings": ["Code location", "Task"],
+      "listed": "tasks",
+      "labelled": false
+    },
+    {
+      "name": "another tool's job and schedule are not Dagster's: not labelled, and not grouped by job (LP-mwj)",
+      "nodes": [
+        { "kind": "pipeline", "tool": "github_actions", "name": "z_build", "subkind": "job", "pipeline": { "pipeline": "ci.yml" } },
+        { "kind": "pipeline", "tool": "github_actions", "name": "a_nightly", "subkind": "schedule", "pipeline": { "pipeline": "ci.yml", "job": "z_build" } }
+      ],
+      "order": ["a_nightly", "z_build"],
+      "what": "2 jobs",
+      "in": "1 workflow",
+      "headings": ["Workflow", "Job"],
+      "listed": "jobs",
+      "labelled": false
+    },
+    {
+      "name": "a Databricks job's tasks and a pipeline's datasets, by bundle and then by job or pipeline (task 10.9)",
+      "nodes": [
+        { "kind": "task", "tool": "databricks", "name": "orders", "subkind": "streaming_table", "pipeline": { "pipeline": "shop/pipeline/landing" } },
+        { "kind": "task", "tool": "databricks", "name": "report", "subkind": "sql_task", "pipeline": { "pipeline": "shop/job/nightly" } },
+        { "kind": "task", "tool": "databricks", "name": "best", "subkind": "materialized_view", "pipeline": { "pipeline": "shop/pipeline/landing" } },
+        { "kind": "task", "tool": "databricks", "name": "build", "subkind": "dbt_task", "pipeline": { "pipeline": "shop/job/nightly" } },
+        { "kind": "task", "tool": "databricks", "name": "raw", "subkind": "table", "pipeline": { "pipeline": "billing/pipeline/load" } }
+      ],
+      "order": ["raw", "build", "report", "best", "orders"],
+      "what": "2 tasks and 3 datasets",
+      "in": "1 job and 2 pipelines",
+      "headings": ["Job or pipeline", "Task or dataset"],
+      "listed": "tasks and datasets",
+      "labelled": false
+    },
+    {
+      "name": "only a Databricks pipeline's datasets: nothing is said of jobs",
+      "nodes": [
+        { "kind": "task", "tool": "databricks", "name": "open_orders", "subkind": "view", "pipeline": { "pipeline": "shop/pipeline/landing" } }
+      ],
+      "order": ["open_orders"],
+      "what": "1 dataset",
+      "in": "1 pipeline",
+      "headings": ["Pipeline", "Dataset"],
+      "listed": "datasets",
+      "labelled": false
+    },
+    {
+      "name": "a Databricks task declared in the annotation file, which has no subkind, is a job's",
+      "nodes": [
+        { "kind": "task", "tool": "databricks", "name": "scores", "subkind": null, "pipeline": { "pipeline": "shop/job/weekly" } },
+        { "kind": "pipeline", "tool": "databricks", "name": "Nightly", "subkind": "job", "pipeline": { "pipeline": "shop/job/nightly" } }
+      ],
+      "order": ["Nightly", "scores"],
+      "what": "2 tasks",
+      "in": "2 jobs",
+      "headings": ["Job", "Task"],
+      "listed": "tasks",
+      "labelled": false
+    }
+  ],
+  "rowWordsAbout": "What a row's cell says before its name: what it is, for a labelled row and for a Databricks pipeline's dataset (design D-n); null for a name alone.",
+  "rowWords": [
+    { "kind": "task", "tool": "databricks", "subkind": "streaming_table", "text": "streaming table" },
+    { "kind": "task", "tool": "databricks", "subkind": "dbt_task", "text": null },
+    { "kind": "pipeline", "tool": "databricks", "subkind": "declarative_pipeline", "text": null },
+    { "kind": "task", "tool": "github_actions", "subkind": "job", "text": null },
+    { "kind": "task", "tool": "airflow", "subkind": "task_group", "text": null },
+    { "kind": "task", "tool": "dagster", "subkind": "asset", "text": "asset" }
+  ],
+  "wholeAbout": "What a row that is a pipeline itself is the whole of, by its tool and subkind.",
+  "whole": [
+    { "tool": "airflow", "subkind": "dag", "text": "DAG" },
+    { "tool": "databricks", "subkind": "job", "text": "job" },
+    { "tool": "databricks", "subkind": "declarative_pipeline", "text": "pipeline" },
+    { "tool": "github_actions", "subkind": "workflow", "text": "workflow" },
+    { "tool": "dagster", "subkind": null, "text": "pipeline" }
+  ],
+  "filesAbout": "What a tool's files are called.",
+  "files": [
+    { "tool": "airflow", "text": "DAG" },
+    { "tool": "databricks", "text": "bundle" },
+    { "tool": "github_actions", "text": "workflow" },
+    { "tool": "dagster", "text": "pipeline" }
+  ],
+  "notListedAbout": "What each side says of a tool's tasks whose commands could not be read and do not mention dbt.",
+  "notListed": [
+    { "tool": "airflow", "count": 1, "text": "1 task could not be read and does not mention dbt, so it is not listed." },
+    { "tool": "databricks", "count": 3, "text": "3 tasks could not be read and do not mention dbt, so they are not listed." },
+    { "tool": "github_actions", "count": 2, "text": "2 jobs could not be read and do not mention dbt, so they are not listed." }
+  ],
+  "bundleTargetsAbout": "What each side says of the target a Databricks bundle was read with (task 10.9, design D-o), the names as the page shows them.",
+  "bundleTargets": [
+    { "name": "shop", "target": "dev", "reason": null, "text": "Bundle shop is read with its target dev, which the Databricks CLI picks when none is named." },
+    { "name": "shop", "target": null, "reason": "none of its targets (dev, prod) is marked default: true", "text": "Bundle shop is read with no target: none of its targets (dev, prod) is marked default: true." },
+    { "name": "shop", "target": null, "reason": null, "text": "Bundle shop is read with no target." }
+  ],
+  "pullRequestOnlyAbout": "What each side says of a tool's pipelines that run on pull requests only, which have no rows (task 10.8, design D-p); null for nothing.",
+  "pullRequestOnly": [
+    { "tool": "github_actions", "runs": 0, "mayRun": 0, "text": null },
+    { "tool": "github_actions", "runs": 1, "mayRun": 0, "text": "1 workflow that runs on pull requests only also runs a changed or downstream node: counted, not listed." },
+    { "tool": "github_actions", "runs": 2, "mayRun": 0, "text": "2 workflows that run on pull requests only also run a changed or downstream node: counted, not listed." },
+    { "tool": "github_actions", "runs": 2, "mayRun": 1, "text": "2 workflows that run on pull requests only also run a changed or downstream node, and 1 more may: counted, not listed." },
+    { "tool": "github_actions", "runs": 0, "mayRun": 1, "text": "1 workflow that runs on pull requests only may run a changed or downstream node: counted, not listed." },
+    { "tool": "github_actions", "runs": 0, "mayRun": 3, "text": "3 workflows that run on pull requests only may run a changed or downstream node: counted, not listed." },
+    { "tool": null, "runs": 1, "mayRun": 2, "text": "1 pipeline that runs on pull requests only also runs a changed or downstream node, and 2 more may: counted, not listed." }
+  ]
+}

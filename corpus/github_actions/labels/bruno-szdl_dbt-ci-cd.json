@@ -1,0 +1,543 @@
+{
+ "repo": "bruno-szdl/dbt-ci-cd",
+ "url": "https://github.com/bruno-szdl/dbt-ci-cd",
+ "sha": "792b59cad6e5eece5e100bd9f0015ce874d48aeb",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": "dbt-requirements.txt",
+   "requirement": "dbt-snowflake",
+   "installed_by": "pip install -r dbt-requirements.txt in every workflow"
+  }
+ ],
+ "dbt_projects": [
+  "."
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/cd.yml",
+   "name": "CD_action",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/ci.yml",
+   "name": "CI_action",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "opened",
+       "synchronize",
+       "reopened"
+      ],
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/ci_teardown.yml",
+   "name": "CI schema teardown on PR close",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [],
+ "links": [
+  {
+   "id": "step:.github/workflows/cd.yml:CD_job:5",
+   "unit": "step",
+   "file": ".github/workflows/cd.yml",
+   "line": 80,
+   "name": "dbt debug",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt debug --target $DBT_TARGET",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "CD_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "prod"
+    }
+   },
+   "dbt_commands": [
+    "dbt debug --target prod"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt debug builds and tests nothing. DBT_TARGET is set literally in the job's env."
+  },
+  {
+   "id": "step:.github/workflows/cd.yml:CD_job:6",
+   "unit": "step",
+   "file": ".github/workflows/cd.yml",
+   "line": 83,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --target $DBT_TARGET",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "CD_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "prod"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps --target prod"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps installs the hub packages in packages.yml; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/cd.yml:CD_job:7",
+   "unit": "step",
+   "file": ".github/workflows/cd.yml",
+   "line": 86,
+   "name": "dbt build (stateful when possible)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "if [ -f \"./manifest.json\" ]; then\n  dbt build -s 'state:modified+' --state ./state --target $DBT_TARGET\nelse\n  dbt build --target $DBT_TARGET\nfi\n",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "CD_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "prod"
+    }
+   },
+   "dbt_commands": [
+    "dbt build -s 'state:modified+' --state ./state --target prod",
+    "dbt build --target prod"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with a manifest from an earlier run's artifact, outside the repository.",
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script runs `dbt build -s 'state:modified+' --state ./state` when ./manifest.json exists, else a full `dbt build`. The earlier steps fetch the manifest artifact of an earlier run from GitHub's artifact store and exit 1 when there is none, so the step reaches dbt only with ./state/manifest.json in place and takes the state:modified+ branch. Which nodes are modified depends on that manifest, which is outside the repository. (The other branch would build every model and seed: dim_customers, dim_products, fct_orders, stg_customers, stg_order_items, stg_orders, stg_products; seed.raw_customers, seed.raw_order_items, seed.raw_orders, seed.raw_products.)"
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:CI_job:6",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 90,
+   "name": "dbt debug",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt debug --target $DBT_TARGET --vars \"schema_id: $SCHEMA_ID\"\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "opened",
+       "synchronize",
+       "reopened"
+      ],
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "CI_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "pr"
+    }
+   },
+   "env_from_earlier_steps": {
+    "SCHEMA_ID": {
+     "set_by_step": 3,
+     "value_as_written": "${{ github.event.pull_request.number }}__$(echo ${{ github.event.pull_request.head.sha }} | cut -c1-7 | tr '[:lower:]' '[:upper:]')"
+    }
+   },
+   "dbt_commands": [
+    "dbt debug --target pr"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt debug builds and tests nothing. DBT_TARGET is set literally in the job's env."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:CI_job:7",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 94,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --target $DBT_TARGET --vars \"schema_id: $SCHEMA_ID\"\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "opened",
+       "synchronize",
+       "reopened"
+      ],
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "CI_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "pr"
+    }
+   },
+   "env_from_earlier_steps": {
+    "SCHEMA_ID": {
+     "set_by_step": 3,
+     "value_as_written": "${{ github.event.pull_request.number }}__$(echo ${{ github.event.pull_request.head.sha }} | cut -c1-7 | tr '[:lower:]' '[:upper:]')"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps --target pr"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps installs the hub packages in packages.yml; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:CI_job:8",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 98,
+   "name": "dbt build (slim CI when state is available)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "if [ -f \"./manifest.json\" ]; then\n  dbt build -s 'state:modified+' --defer --state ./state --target $DBT_TARGET --vars \"schema_id: $SCHEMA_ID\"\nelse\n  dbt build --target $DBT_TARGET --vars \"schema_id: $SCHEMA_ID\"\nfi\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "opened",
+       "synchronize",
+       "reopened"
+      ],
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "CI_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "pr"
+    }
+   },
+   "env_from_earlier_steps": {
+    "SCHEMA_ID": {
+     "set_by_step": 3,
+     "value_as_written": "${{ github.event.pull_request.number }}__$(echo ${{ github.event.pull_request.head.sha }} | cut -c1-7 | tr '[:lower:]' '[:upper:]')"
+    }
+   },
+   "dbt_commands": [
+    "dbt build -s 'state:modified+' --defer --state ./state --target pr --vars \"schema_id: $SCHEMA_ID\"",
+    "dbt build --target pr --vars \"schema_id: $SCHEMA_ID\""
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with a manifest from an earlier run's artifact, outside the repository.",
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The script runs `dbt build -s 'state:modified+' --state ./state` when ./manifest.json exists, else a full `dbt build`. The earlier steps fetch the manifest artifact of an earlier run from GitHub's artifact store and exit 1 when there is none, so the step reaches dbt only with ./state/manifest.json in place and takes the state:modified+ branch. Which nodes are modified depends on that manifest, which is outside the repository. (The other branch would build every model and seed: dim_customers, dim_products, fct_orders, stg_customers, stg_order_items, stg_orders, stg_products; seed.raw_customers, seed.raw_order_items, seed.raw_orders, seed.raw_products.)"
+  },
+  {
+   "id": "step:.github/workflows/ci_teardown.yml:CI_TEARDOWN_job:4",
+   "unit": "step",
+   "file": ".github/workflows/ci_teardown.yml",
+   "line": 40,
+   "name": "dbt deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps --target $DBT_TARGET",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     }
+    }
+   },
+   "job": "CI_TEARDOWN_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "pr"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps --target pr"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci_teardown.yml:CI_TEARDOWN_job:5",
+   "unit": "step",
+   "file": ".github/workflows/ci_teardown.yml",
+   "line": 43,
+   "name": "Drop PR schemas in Snowflake",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt run-operation drop_pr_schemas --target $DBT_TARGET --vars \"schema_id: $SCHEMA_ID\"\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     }
+    }
+   },
+   "job": "CI_TEARDOWN_job",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_TARGET": {
+     "job": "pr"
+    }
+   },
+   "env_from_earlier_steps": {
+    "SCHEMA_ID": {
+     "set_by_step": 3,
+     "value_as_written": "${{ github.event.pull_request.number }}__$(echo ${{ github.event.pull_request.head.sha }} | cut -c1-7 | tr '[:lower:]' '[:upper:]')"
+    }
+   },
+   "dbt_commands": [
+    "dbt run-operation drop_pr_schemas --target pr --vars \"schema_id: $SCHEMA_ID\""
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": ".",
+   "package": "ci_cd_project",
+   "models": [],
+   "other_nodes": [],
+   "reason": "run-operation runs the macro drop_pr_schemas (macros/drop_pr_staging_schemas.sql), which drops the PR's schema; it runs no dbt node."
+  }
+ ]
+}

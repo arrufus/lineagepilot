@@ -1,0 +1,455 @@
+{
+  "selected_on": "2026-12-13",
+  "search_plan": [
+    {
+      "number": 1,
+      "kind": "a workflow step that runs dbt build directly",
+      "search": "\"dbt build\" path:.github/workflows",
+      "command": "gh search code '\"dbt build\" path:.github/workflows' --limit 100 --json repository,path,url",
+      "limit": 100,
+      "deepest_hit": 100,
+      "quota": 3
+    },
+    {
+      "number": 2,
+      "kind": "a workflow on a schedule that runs dbt run",
+      "search": "\"dbt run\" cron path:.github/workflows",
+      "command": "gh search code '\"dbt run\" cron path:.github/workflows' --limit 100 --json repository,path,url",
+      "limit": 100,
+      "deepest_hit": 100,
+      "quota": 3
+    },
+    {
+      "number": 3,
+      "kind": "a third-party action that runs dbt, under uses:",
+      "search": "\"mwhitaker/dbt-action\" path:.github/workflows",
+      "command": "gh search code '\"mwhitaker/dbt-action\" path:.github/workflows' --limit 100 --json repository,path,url",
+      "limit": 100,
+      "deepest_hit": 100,
+      "quota": 2
+    },
+    {
+      "number": 4,
+      "kind": "a workflow on pull requests that runs dbt with a state selector (slim CI)",
+      "search": "\"state:modified\" pull_request path:.github/workflows",
+      "command": "gh search code '\"state:modified\" pull_request path:.github/workflows' --limit 100 --json repository,path,url",
+      "limit": 100,
+      "deepest_hit": 100,
+      "quota": 2
+    },
+    {
+      "number": 5,
+      "kind": "dbt run from a shell script, which a workflow may call",
+      "search": "\"dbt run\" extension:sh",
+      "command": "gh search code '\"dbt run\" extension:sh' --limit 100 --json repository,path,url",
+      "limit": 100,
+      "deepest_hit": 100,
+      "quota": 2
+    }
+  ],
+  "search_rules": [
+    "The five searches are run once each, in the order 1 to 5, with the exact command given, and their hits are saved as returned (searches/q<N>.json).",
+    "Hits are taken in the order returned, by hit number (1-based). None is skipped for being easy or hard.",
+    "A repository is judged at its first hit. A later hit in the same repository, in the same search or a later one, is passed over, with a note saying where the repository was judged.",
+    "Hits in repositories of the dbt-labs, github and actions organisations are passed over, not counted as rejections.",
+    "Each other candidate is checked with gh api (fork flag, size, default branch, license, template_repository) and by listing its tree at the default branch's HEAD; its workflows are read as text before it is taken or rejected, with a reason.",
+    "If GitHub refuses a query with an error, the error is recorded and the query is not rewritten.",
+    "No search is added and no search goes past its deepest planned hit. If the plan gives fewer than 10 repositories, the shortfall is recorded with counts per query, and the owner decides whether to amend the plan."
+  ],
+  "acceptance_criteria": [
+    "The repository holds a dbt project of its own: a dbt_project.yml in its tree at HEAD, not inside dbt_packages/, a virtualenv, node_modules or a vendored copy of another project.",
+    "At least one workflow, a file directly under .github/workflows/ ending in .yml or .yaml, has a step that runs dbt: a run: script that calls dbt (directly, through a wrapper such as uv run, poetry run or docker run, or through a script file or Makefile in the repository), or an action (third-party, or local under ./.github/actions) that runs dbt. Files in subfolders of .github/workflows/, or .github/workflows/ folders below the repository's root, are not workflows GitHub runs and do not count.",
+    "The dbt project such a step runs is in the same repository.",
+    "None of the exclusions applies."
+  ],
+  "excluded": [
+    "Forks (GitHub's fork flag), rejected.",
+    "Repositories in the dbt-labs, github and actions organisations, passed over rather than counted as rejections.",
+    "Unchanged copies of a tutorial, template or example, including copies that change only names or cosmetics: a repository whose dbt project and workflows are a tutorial's, template's or example's (jaffle_shop, the dbt init starter project, a course's project, a template repository's files, as GitHub's template_repository field, the README or the files show) with nothing of the owner's own. A repository whose dbt project is a tutorial's but whose workflow that runs dbt is its owner's own is not a copy, and its entry says so.",
+    "Repositories whose dbt project is not in the same repository (for example a workflow that checks out another repository and runs dbt there), or that hold no dbt_project.yml of their own.",
+    "Repositories in which no top-level workflow has a step that runs dbt (for example a hit in a comment, in a file outside .github/workflows/, or in a template folder).",
+    "Repositories whose files at the default branch's HEAD total over 200 MB, by the sum of blob sizes in GitHub's tree listing. If the listing is truncated and what it lists already passes 200 MB, the repository is over the limit; if it is truncated below that, the repository is measured after a shallow fetch.",
+    "Repositories that cannot be fetched at the pinned commit as score.py fetch does."
+  ],
+  "stopping_rule": "Each search stops at its quota of repositories taken (3, 3, 2, 2 and 2, which sum to 12) or after its deepest planned hit, hit 100, whichever comes first; hits after the stopping point are not evaluated. A search that reaches hit 100 below its quota is not topped up from another search or from more hits. Selection ends when all five searches have stopped; at most 12 repositories are taken. Each repository taken is pinned to the 40-character SHA of its default branch's HEAD when it is checked.",
+  "queries": [
+    {
+      "number": 1,
+      "search": "\"dbt build\" path:.github/workflows",
+      "command": "gh search code '\"dbt build\" path:.github/workflows' --limit 100 --json repository,path,url",
+      "quota": 3,
+      "hits_returned": 100,
+      "hits_examined": 4,
+      "taken": {
+        "1": "bruno-szdl/dbt-ci-cd",
+        "3": "tuva-health/tuva-core",
+        "4": "bqbooster/dbt-bigquery-monitoring"
+      },
+      "passed_over": {
+        "2": "bruno-szdl/dbt-ci-cd (judged at hit 1)"
+      },
+      "rejected_hits": {},
+      "stopped_after": "hit 4 (bqbooster/dbt-bigquery-monitoring), the third repository taken; hits 5-100 were not evaluated"
+    },
+    {
+      "number": 2,
+      "search": "\"dbt run\" cron path:.github/workflows",
+      "command": "gh search code '\"dbt run\" cron path:.github/workflows' --limit 100 --json repository,path,url",
+      "quota": 3,
+      "hits_returned": 100,
+      "hits_examined": 3,
+      "taken": {
+        "1": "C00ldudeNoonan/simple-dbt-runner",
+        "2": "jzavala-gonzalez/calcula-apagones",
+        "3": "mlegall-ippon/deploy-dbt-github-actions"
+      },
+      "passed_over": {},
+      "rejected_hits": {},
+      "stopped_after": "hit 3 (mlegall-ippon/deploy-dbt-github-actions), the third repository taken; hits 4-100 were not evaluated"
+    },
+    {
+      "number": 3,
+      "search": "\"mwhitaker/dbt-action\" path:.github/workflows",
+      "command": "gh search code '\"mwhitaker/dbt-action\" path:.github/workflows' --limit 100 --json repository,path,url",
+      "quota": 2,
+      "hits_returned": 41,
+      "hits_examined": 2,
+      "taken": {
+        "1": "everpeace/dbt-models-metadata",
+        "2": "1ambda/lakehouse"
+      },
+      "passed_over": {},
+      "rejected_hits": {},
+      "stopped_after": "hit 2 (1ambda/lakehouse), the second repository taken; hits 3-41 were not evaluated"
+    },
+    {
+      "number": 4,
+      "search": "\"state:modified\" pull_request path:.github/workflows",
+      "command": "gh search code '\"state:modified\" pull_request path:.github/workflows' --limit 100 --json repository,path,url",
+      "quota": 2,
+      "hits_returned": 0,
+      "hits_examined": 0,
+      "taken": {},
+      "passed_over": {},
+      "rejected_hits": {},
+      "stopped_after": "no hits: the search returned an empty list, with no error, on 2026-12-13; it was run a second time, unchanged, to rule out a transient failure, and again returned no hits"
+    },
+    {
+      "number": 5,
+      "search": "\"dbt run\" extension:sh",
+      "command": "gh search code '\"dbt run\" extension:sh' --limit 100 --json repository,path,url",
+      "quota": 2,
+      "hits_returned": 100,
+      "hits_examined": 88,
+      "taken": {
+        "67": "microsoft/dbt-fabricspark",
+        "88": "dataforgoodfr/quotaclimat"
+      },
+      "passed_over": {
+        "7": "meteatamel/cloudrun-tutorial (judged at hit 4)",
+        "9-16": "dbt-labs/ade-bench (dbt-labs organisation)",
+        "18": "edx/jenkins-job-dsl (judged at hit 1)",
+        "19-47": "dbt-labs/ade-bench (dbt-labs organisation)",
+        "50": "dataforgoodfr/12_bloom (judged at hit 17)",
+        "51-53": "dbt-labs/ade-bench (dbt-labs organisation)",
+        "54": "edx/jenkins-job-dsl (judged at hit 1)",
+        "55-66": "dbt-labs/ade-bench (dbt-labs organisation)",
+        "70": "godatadriven/whirl (judged at hit 48)",
+        "71-87": "dbt-labs/ade-bench (dbt-labs organisation)"
+      },
+      "rejected_hits": {
+        "1": "edx/jenkins-job-dsl",
+        "2": "geophile/marcel",
+        "3": "fivetran/dbt_fivetran_utils",
+        "4": "meteatamel/cloudrun-tutorial",
+        "5": "facebookexperimental/hermit",
+        "6": "mbforr/modern-gis-workshop",
+        "8": "aiven/aiven-examples",
+        "17": "dataforgoodfr/12_bloom",
+        "48": "godatadriven/whirl",
+        "49": "josephmachado/simple_dbt_project",
+        "68": "ftupas/dbt-spotify-analytics",
+        "69": "mwhitaker/dbt-action"
+      },
+      "stopped_after": "hit 88 (dataforgoodfr/quotaclimat), the second repository taken; hits 89-100 were not evaluated"
+    }
+  ],
+  "repos": [
+    {
+      "repo": "bruno-szdl/dbt-ci-cd",
+      "url": "https://github.com/bruno-szdl/dbt-ci-cd",
+      "sha": "792b59cad6e5eece5e100bd9f0015ce874d48aeb",
+      "license": "none found (read as data only)",
+      "default_branch": "main",
+      "size_mb_at_head": 0.0,
+      "query": 1,
+      "hit": 1,
+      "exercises": "dbt debug, deps and run-operation steps; slim CI and CD builds with state:modified+ against a manifest artifact (unknown)",
+      "links": 8,
+      "resolved": 0,
+      "none": 6,
+      "unknown": 2,
+      "unsure": 0
+    },
+    {
+      "repo": "tuva-health/tuva-core",
+      "url": "https://github.com/tuva-health/tuva-core",
+      "sha": "599e953e10fba61352bfb6e7d64c2a9b58335fb1",
+      "license": "Apache-2.0",
+      "default_branch": "main",
+      "size_mb_at_head": 3.1,
+      "query": 1,
+      "hit": 3,
+      "exercises": "a reusable workflow (pull_request and workflow_call from two dispatch workflows) whose selector is a step output of a github-script job, built from a literal; a matrix from a job output; a local package (../) beside eight git packages; models enabled by a macro over CLI vars",
+      "links": 8,
+      "resolved": 5,
+      "none": 3,
+      "unknown": 0,
+      "unsure": 5
+    },
+    {
+      "repo": "bqbooster/dbt-bigquery-monitoring",
+      "url": "https://github.com/bqbooster/dbt-bigquery-monitoring",
+      "sha": "6a041c4283355daa981f4349b957d2c831d3c126",
+      "license": "MIT",
+      "default_branch": "main",
+      "size_mb_at_head": 1.0,
+      "query": 1,
+      "hit": 4,
+      "exercises": "cd integration_tests in each step; a local composite action; a reusable workflow called with literal inputs (dbt Fusion); env set before the command enabling models through macros; a ref inside a macro; pytest files that call dbt",
+      "links": 28,
+      "resolved": 16,
+      "none": 12,
+      "unknown": 0,
+      "unsure": 5
+    },
+    {
+      "repo": "C00ldudeNoonan/simple-dbt-runner",
+      "url": "https://github.com/C00ldudeNoonan/simple-dbt-runner",
+      "sha": "d836935cf0ab96a83c0d00b99e8dca04ae701b30",
+      "license": "none found (read as data only)",
+      "default_branch": "main",
+      "size_mb_at_head": 0.1,
+      "query": 2,
+      "hit": 1,
+      "exercises": "a template of workflows (cd into the project, deps, build, run-operation, docs) on cron, push, pull_request and dispatch; state:modified+ against a manifest from gh-pages (unknown)",
+      "links": 12,
+      "resolved": 2,
+      "none": 7,
+      "unknown": 3,
+      "unsure": 0,
+      "note": "Its dbt project is the jaffle_shop tutorial's, in project_goes_here/, but its workflows (the runner) are the owner's own, so it is not an unchanged copy (exclusion 3)."
+    },
+    {
+      "repo": "jzavala-gonzalez/calcula-apagones",
+      "url": "https://github.com/jzavala-gonzalez/calcula-apagones",
+      "sha": "5c7e30bcf6514cb5687c64c0faa09c2afad8438e",
+      "license": "none found (read as data only)",
+      "default_branch": "main",
+      "size_mb_at_head": 0.0,
+      "query": 2,
+      "hit": 2,
+      "exercises": "workflows from the simple-dbt-runner template, changed by the owner (no state selector); a target missing from profiles.yml",
+      "links": 8,
+      "resolved": 4,
+      "none": 4,
+      "unknown": 0,
+      "unsure": 1,
+      "note": "Its workflows come from the simple-dbt-runner template (README credit), changed by the owner; its dbt project is its own."
+    },
+    {
+      "repo": "mlegall-ippon/deploy-dbt-github-actions",
+      "url": "https://github.com/mlegall-ippon/deploy-dbt-github-actions",
+      "sha": "4ed13c4a790e271f64166fcafe91001cc64895b9",
+      "license": "none found (read as data only)",
+      "default_branch": "main",
+      "size_mb_at_head": 0.0,
+      "query": 2,
+      "hit": 3,
+      "exercises": "schedules and pushes running deps, run, test and compile; a docs script; @state:modified against a manifest from S3 (unknown); a checkout of another branch",
+      "links": 6,
+      "resolved": 4,
+      "none": 1,
+      "unknown": 1,
+      "unsure": 1
+    },
+    {
+      "repo": "everpeace/dbt-models-metadata",
+      "url": "https://github.com/everpeace/dbt-models-metadata",
+      "sha": "c6e9521b5ba69ea05c186f4ff770b0772ea02a8a",
+      "license": "MIT",
+      "default_branch": "main",
+      "size_mb_at_head": 0.0,
+      "query": 3,
+      "hit": 1,
+      "exercises": "mwhitaker/dbt-action (a Docker action) with dbt_project_folder inputs, in four integration-test projects",
+      "links": 11,
+      "resolved": 5,
+      "none": 6,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "1ambda/lakehouse",
+      "url": "https://github.com/1ambda/lakehouse",
+      "sha": "e306a75389abde601ecdbb36e489c1cd0c1b4f74",
+      "license": "none found (read as data only)",
+      "default_branch": "master",
+      "size_mb_at_head": 4.4,
+      "query": 3,
+      "hit": 2,
+      "exercises": "mwhitaker/dbt-action running dbt deps with --project-dir",
+      "links": 1,
+      "resolved": 0,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0,
+      "note": "Default branch master. Its only dbt step runs dbt deps."
+    },
+    {
+      "repo": "microsoft/dbt-fabricspark",
+      "url": "https://github.com/microsoft/dbt-fabricspark",
+      "sha": "ea1c8cc142db53d3a9a8f7a6bd7eb96e11d75658",
+      "license": "MIT",
+      "default_branch": "main",
+      "size_mb_at_head": 2.4,
+      "query": 5,
+      "hit": 67,
+      "exercises": "an Nx affected target followed through project.json to shell scripts that copy a fixture project and run dbt there, and a Python orchestrator that runs dbt seed in a second project",
+      "links": 1,
+      "resolved": 1,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 1,
+      "note": "A dbt adapter. Its dbt projects are test fixtures (tests/fixtures/dbt-jaffle-shop, a changed jaffle_shop with incremental models, and tests/functional/fixtures/ws2_seed); the workflow reaches them through Nx and scripts."
+    },
+    {
+      "repo": "dataforgoodfr/quotaclimat",
+      "url": "https://github.com/dataforgoodfr/quotaclimat",
+      "sha": "9da98127b1fc0dbd53da4209a05993ae21e26cf9",
+      "license": "MIT",
+      "default_branch": "main",
+      "size_mb_at_head": 96.2,
+      "query": 5,
+      "hit": 88,
+      "exercises": "pytest files that call dbt through subprocess; docker compose up -d whose services run dbt in their entrypoints (unknown)",
+      "links": 2,
+      "resolved": 1,
+      "none": 0,
+      "unknown": 1,
+      "unsure": 2,
+      "note": "The largest repository taken, 96.2 MB at HEAD, under the 200 MB limit."
+    }
+  ],
+  "totals": {
+    "repositories": 10,
+    "links": 85,
+    "resolved": 38,
+    "none": 40,
+    "unknown": 7,
+    "unsure": 15,
+    "links_with_called_from": 22,
+    "links_with_projects_list": 23,
+    "links_with_two_or_more_projects": 7
+  },
+  "rejected": [
+    {
+      "repo": "edx/jenkins-job-dsl",
+      "query": 5,
+      "hit": 1,
+      "reason": "no dbt_project.yml in its tree; the hit is a Jenkins job script (dataeng/resources/dbt-run.sh), and its workflows (ci.yaml, commitlint.yml) run no dbt"
+    },
+    {
+      "repo": "geophile/marcel",
+      "query": 5,
+      "hit": 2,
+      "reason": "no dbt_project.yml and no workflows; the hit is a script among notes (notes/jeffrey/run_dbt.sh)"
+    },
+    {
+      "repo": "fivetran/dbt_fivetran_utils",
+      "query": 5,
+      "hit": 3,
+      "reason": "no workflow under .github/workflows/; the hit is columns_setup.sh"
+    },
+    {
+      "repo": "meteatamel/cloudrun-tutorial",
+      "query": 5,
+      "hit": 4,
+      "reason": "no workflow under .github/workflows/; its dbt projects (dbt/ and dbt-job/) are jaffle-shop copies for a Cloud Run tutorial"
+    },
+    {
+      "repo": "facebookexperimental/hermit",
+      "query": 5,
+      "hit": 5,
+      "reason": "no dbt_project.yml in its tree (the hit is scripts/compat-map.sh)"
+    },
+    {
+      "repo": "mbforr/modern-gis-workshop",
+      "query": 5,
+      "hit": 6,
+      "reason": "no workflow under .github/workflows/; the hit is a workshop script (4-dbt/dbt.sh)"
+    },
+    {
+      "repo": "aiven/aiven-examples",
+      "query": 5,
+      "hit": 8,
+      "reason": "no dbt_project.yml in its tree and no workflow under .github/workflows/ (the hit is solutions/clickhouse-dbt/ch-dbt.sh)"
+    },
+    {
+      "repo": "dataforgoodfr/12_bloom",
+      "query": 5,
+      "hit": 17,
+      "reason": "its dbt project (backend/dbt_trawlwatch) is run by no workflow step: the workflows build Docker images, run pre-commit, and run tox, whose environments only poetry install; the hit is cron.sh"
+    },
+    {
+      "repo": "godatadriven/whirl",
+      "query": 5,
+      "hit": 48,
+      "reason": "no workflow step, or script one calls, runs dbt: dbt runs only inside the example Airflow DAGs that the whirl tool starts in Docker Compose"
+    },
+    {
+      "repo": "josephmachado/simple_dbt_project",
+      "query": 5,
+      "hit": 49,
+      "reason": "no workflow under .github/workflows/ (the hit is qa_script.sh)"
+    },
+    {
+      "repo": "ftupas/dbt-spotify-analytics",
+      "query": 5,
+      "hit": 68,
+      "reason": "no workflow under .github/workflows/ (the hit is dbt/dbt_entrypoint.sh)"
+    },
+    {
+      "repo": "mwhitaker/dbt-action",
+      "query": 5,
+      "hit": 69,
+      "reason": "no dbt_project.yml in its tree: it is the dbt action itself, and its one workflow runs the action with dbt --version on a dbt_project folder it does not hold"
+    }
+  ],
+  "shortfalls": "Short of the plan's quota, not of the aim: 10 repositories against a quota of 12 (3, 3, 2, 2, 2 planned; 3, 3, 2, 0, 2 taken). Query 4 ('\"state:modified\" pull_request path:.github/workflows') returned no hits, with no error, on both runs on 2026-12-13, so it took none of its 2. Following the stopping rule, no search was added or rewritten and no other query was topped up; the owner decides whether to amend the plan. State selectors are still in the corpus through other queries: 7 links expect unknown, 6 of them for state:modified against a manifest outside the repository. The links are uneven: bqbooster/dbt-bigquery-monitoring holds 28 of the 85, 13 of them in a reusable workflow that repeats most of another workflow's steps for dbt Fusion, so pooled results should also be read per repository. Query 5 was dominated by one repository (dbt-labs/ade-bench, 76 of its first 88 hits, passed over as dbt-labs').",
+  "selection_notes": "Plan, rules, acceptance criteria, exclusions and stopping rule were written into this file before any search, and not changed after. Searches run on 2026-12-13 with gh search code (GitHub's legacy code search: default branches only, files under 384 KB, archived repositories not searched, punctuation ignored inside the quoted phrase), in the order 1 to 5, each with --limit 100; the raw hits are in searches/q1.json to q5.json, and q4_rerun_check.json is the second run of query 4. Hits were taken in the order returned. Each candidate was checked with gh api (fork flag, archived, size, default branch, license, template_repository) and by listing its tree at the default branch's HEAD (no listing was truncated; sizes are sums of blob sizes in the listing); its workflows were read as text through the contents API before it was taken or rejected. No candidate was a fork or a template-generated copy. Each repository taken was pinned to its default branch's HEAD when checked, and fetched the way corpus/score.py fetch does: git init, remote add, a shallow fetch of the SHA and a checkout of FETCH_HEAD, with -c core.hooksPath=/dev/null, no submodules and GIT_LFS_SKIP_SMUDGE=1; all ten fetches succeeded and each checkout's HEAD is the pinned SHA. The repositories were read only as text and YAML; nothing in them was imported, executed, installed or built.",
+  "conventions": [
+    "The unit is a workflow step that runs dbt. Its id is step:<workflow path>:<job id>:<n>, n the step's 0-based index in the job. A step of a local composite action (./.github/actions/<name>/action.yml) is labelled once, where it is written, with the id step:<action.yml path>:runs:<n>, and a called_from list of the workflow steps that use it. A step of a reusable workflow is labelled once in that workflow, with called_from naming the calling jobs and their with: inputs as written.",
+    "line is the 1-based line of the step's '-' item in its file.",
+    "A step runs dbt when its run: script calls dbt directly or through a wrapper (uv run, poetry run, docker run, docker compose run), a script file in the repository (followed and listed in scripts_followed), a task-runner config (an Nx project.json target), Python or pytest files that call dbt through subprocess, or an action (third-party or local) that runs dbt. A docker compose up whose services run dbt in their entrypoints is followed too, and labelled unknown when whether the containers run dbt in the job cannot be told from the files.",
+    "dbt --version counts as a dbt command (expect none), also inside a step that installs dbt.",
+    "Not links: steps that only install, upload, download or cache; sqlfluff (with the dbt templater), pre-commit hooks and other tools that render dbt themselves with no dbt command; Python that imports dbt's library without running a command; steps that only mention dbt in text. They, and workflows that run no dbt, are listed in out_of_scope.",
+    "One link per step; when a step runs several dbt commands, its nodes are the union over them, and dbt_commands lists them as written, with repository literals filled in. expect is resolved when at least one command builds or tests a node and every command can be told; none when no command builds or tests anything; unknown when any command's nodes cannot be told from the repository (node lists empty; the reason gives the parts that can be told).",
+    "expect none for dbt deps, debug, parse, clean, compile, docs generate, docs serve, ls/list, show, source freshness, run-operation, init and --version.",
+    "Node sets by command: run lists models; seed lists seeds; snapshot lists snapshots; build lists models, seeds and snapshots selected, plus the models, seeds and snapshots its selected tests depend on; test lists the models, seeds and snapshots its selected tests depend on (eager indirect selection), a unit test counting for the model it tests; clone lists the selected models, seeds and snapshots; retry is unknown.",
+    "Tests, unit tests and sources are never listed. Models are listed by name; seeds and snapshots in other_nodes as seed.<name> and snapshot.<name>. Ephemeral models are listed when selected, and the reason says so.",
+    "Only repository nodes are listed: those of the project the command runs and of its local packages (local: in packages.yml or dependencies.yml). Hub and git packages are not listed; the reason says when the command also builds them. Files that a step or a test writes at run time (for example seeds CSVs downloaded or generated before dbt seed) are not repository nodes; such links are marked UNSURE.",
+    "When a link's nodes come from more than one package (a second project, or a local package beside the project), projects lists one entry per package, {project_path, package, models, other_nodes}, with project_path the folder of that package's dbt_project.yml; the top-level project_path, package, models and other_nodes are then null or empty. Otherwise the top-level fields hold the project's folder, its name and its nodes.",
+    "dbt's selection rules apply: a value with '/' is a path, a value ending .sql/.py/.csv a file, else fqn (with or without the package name, so a bare package name selects the whole package); +, n+ and @ graph operators; space is union and comma intersection within one value; repeated --select or --exclude flags add up; --exclude applies after the union, removing the tests of excluded nodes too; a selectors.yml default applies when there is no --select. Methods read: tag, path, file, package, resource_type, source, config.<key>, test_type, test_name. state:, result: and source_status: selectors are unknown.",
+    "Configs come from dbt_project.yml trees (the root project's over a package's own), YAML properties and config() blocks; tags add up, enabled and materialized override. Jinja in configs is evaluated with dbt's var scoping (root globals, the package's own defaults, the root's package-scoped vars, then --vars), env_var with the values the step sets literally (workflow, job or step env, or assignments before the command) and their defaults otherwise, and the repository's own macros where an enabled config calls one (read in the macro file; the label's reason names it). A ref() made inside a repository macro that a model calls is that model's ref, as dbt records it.",
+    "A committed target/manifest.json would be used if present, and the reason would say so; no repository in this corpus commits one.",
+    "${{ }} expressions: repository literals (env values, with: inputs as written, matrix values) are resolved. inputs, secrets, vars and the github context are unknown where the nodes depend on them; where they only name a schema, a target's credentials or a profiles folder they do not change the nodes. A step or job output that a repository script computes from literals (tuva-core's selector) is resolved and the link is marked UNSURE.",
+    "if: conditions of the step and job are recorded as facts and do not change the nodes; a step that runs only for one matrix value says so in its reason. A shell branch that depends on an artefact from outside the repository (a manifest from S3, gh-pages or an earlier run's artifact) makes the link unknown, unless an earlier step fails the job when the artefact is missing, in which case only the branch with the artefact is followed.",
+    "A literal matrix gives one link with the union of its node sets; a matrix from a job output is recorded as written.",
+    "Working directory: the step's working-directory, else the job's defaults.run, else the workflow's defaults.run, else the repository's root; then any cd in the script; dbt's project is --project-dir if given, else DBT_PROJECT_DIR, else the working directory. Third-party actions are read from their documented inputs (the action's own repository, read as text): mwhitaker/dbt-action changes into dbt_project_folder (default the repository's root) and runs dbt_command.",
+    "A job that checks out another ref of the same repository is labelled from the pinned commit's files and marked UNSURE. A reusable workflow that runs a different dbt engine (dbt Fusion) is labelled by dbt Core's rules, and marked UNSURE where its nodes depend on Jinja-enabled configs.",
+    "facts on each link: name, step_id, uses, with, if, command (the run: text as written), triggers (events, crons and filters of the workflow), job, job_if, needs, matrix, container, working_directory (step, job_defaults, workflow_defaults, project_dir_flag, DBT_PROJECT_DIR, cd_in_script, action_inputs), env (the workflow, job and step env keys that the command uses, that start with DBT_, or that the project's files read through env_var(), by level), env_from_earlier_steps (values earlier steps write to $GITHUB_ENV that the command uses), scripts_followed, and, where scripts are followed, commands_in_scripts.",
+    "pins lists the dbt requirements as {file, requirement, installed_by}. dbt_projects lists the repository's folders holding a dbt_project.yml, including projects no step runs; dbt_project.yml files inside dbt_packages or a virtualenv are not listed.",
+    "Labels were drafted with the labeller's own scripts (a YAML reader that keeps line numbers and a model of dbt's parsing and selection, neither of them a reader of the kind being scored) and then checked by eye: every link in each repository."
+  ]
+}

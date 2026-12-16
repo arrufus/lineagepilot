@@ -1,0 +1,9 @@
+{
+  "file": "github-workflow.json",
+  "what": "The JSON Schema of a GitHub Actions workflow file, which the reader's fixture workflows are validated against (tests/readers/github_actions/test_workflow_schema.py). Only the tests use it.",
+  "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/a59b634656384ee836defa8aab5fe3f0ff3718d5/src/schemas/json/github-workflow.json",
+  "commit": "a59b634656384ee836defa8aab5fe3f0ff3718d5",
+  "sha256": "dc7058e3ec7d8bd25530d63120544f2b0b8331c0ca34db0ec0850fe8e8aa5560",
+  "licence": "Apache-2.0, in LICENSE",
+  "pinned_by": "design_next_phase section 7.1, D-r"
+}

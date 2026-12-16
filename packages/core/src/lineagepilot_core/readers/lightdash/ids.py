@@ -3,26 +3,26 @@
 The kind comes first: a table is ``lightdash:table.<model>``, one of its fields
 ``lightdash:table.<model>#<field>``, a chart ``lightdash:chart.<slug>`` and a dashboard
 ``lightdash:dashboard.<slug>``. Names are written as Lightdash writes them, with ``%``, ``#`` and
-``/`` percent-encoded (``bi_name``).
+``/`` percent-encoded (``id_name``).
 """
 
 from __future__ import annotations
 
-from lineagepilot_core.graph.ids import bi_name
+from lineagepilot_core.graph.ids import id_name
 from lineagepilot_core.graph.model import LIGHTDASH
 
 
 def table_id(model: str) -> str:
-    return f"{LIGHTDASH}:table.{bi_name(model)}"
+    return f"{LIGHTDASH}:table.{id_name(model)}"
 
 
 def field_id(model: str, field: str) -> str:
-    return f"{table_id(model)}#{bi_name(field)}"
+    return f"{table_id(model)}#{id_name(field)}"
 
 
 def chart_id(slug: str) -> str:
-    return f"{LIGHTDASH}:chart.{bi_name(slug)}"
+    return f"{LIGHTDASH}:chart.{id_name(slug)}"
 
 
 def dashboard_id(slug: str) -> str:
-    return f"{LIGHTDASH}:dashboard.{bi_name(slug)}"
+    return f"{LIGHTDASH}:dashboard.{id_name(slug)}"

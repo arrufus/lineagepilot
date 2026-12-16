@@ -8,7 +8,6 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import { pickSubcommand, refreshArtifacts, type RefreshOutcome, type Subcommand, SUBCOMMANDS } from './dbt';
-import { forgetOldCounts } from './legacy';
 import { ServerManager } from './manager';
 import { inWorkspace, LineagePanel, openLocation } from './panel';
 import { PROJECT_GLOB } from './projects';
@@ -18,6 +17,7 @@ import { applySampleChange, type ApplyOutcome, copySample, isSample } from './sa
 import type { ProjectServer } from './server';
 import { restartsServers } from './settings';
 import { readerDetail, readersKey, statusBar } from './status';
+import { fileNodes } from './views/common';
 import { ConsumersTree } from './views/consumersTree';
 import { LineageTree, NodeItem } from './views/lineageTree';
 import { PipelinesTree } from './views/pipelinesTree';
@@ -59,13 +59,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
   const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 10);
   statusItem.name = 'LineagePilot';
   statusItem.command = 'lineagePilot.showStatus';
-  const lineageTree = new LineageTree((file) => manager.serverFor(file));
+  const lineageTree = new LineageTree((file) => manager.serversFor(file));
   const lineageView = vscode.window.createTreeView('lineagePilot.lineage', {
     treeDataProvider: lineageTree, showCollapseAll: true,
   });
-  const pipelinesTree = new PipelinesTree((file) => manager.serverFor(file), () => manager.list());
+  const pipelinesTree = new PipelinesTree((file) => manager.serversFor(file), () => manager.list());
   const pipelinesView = vscode.window.createTreeView('lineagePilot.pipelines', { treeDataProvider: pipelinesTree });
-  const consumersTree = new ConsumersTree((file) => manager.serverFor(file));
+  const consumersTree = new ConsumersTree((file) => manager.serversFor(file));
   const consumersView = vscode.window.createTreeView('lineagePilot.consumers', { treeDataProvider: consumersTree });
   const showFile = (uri: vscode.Uri | undefined) => {
     void lineageTree.showFile(uri);
@@ -106,9 +106,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
 
   const activeServer = async (): Promise<ProjectServer | undefined> => {
     const file = vscode.window.activeTextEditor?.document.uri;
-    const fromEditor = file?.scheme === 'file' ? manager.serverFor(file.fsPath) : undefined;
-    if (fromEditor) {
-      return fromEditor;
+    // A file beside two projects is either's: which one is asked
+    const fromEditor = file?.scheme === 'file' ? manager.serversFor(file.fsPath) : [];
+    if (fromEditor.length === 1) {
+      return fromEditor[0];
     }
     const servers = manager.list();
     if (servers.length <= 1) {
@@ -120,20 +121,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
     return picked?.server;
   };
 
-  // The first node the active editor's file defines, and its project's server
+  // The first node the active editor's file defines, and the server of the project that read it
   const editorNode = async (): Promise<{ server: ProjectServer; node: GraphNode } | undefined> => {
     const uri = vscode.window.activeTextEditor?.document.uri;
-    const server = uri?.scheme === 'file' ? manager.serverFor(uri.fsPath) : undefined;
-    if (!uri || !server) {
+    const servers = uri?.scheme === 'file' ? manager.serversFor(uri.fsPath) : [];
+    if (!uri || servers.length === 0) {
       void vscode.window.showInformationMessage('Open a model or properties file of a dbt project first.');
       return undefined;
     }
-    const { nodes } = await server.request('lineage/nodesForFile', { uri: uri.toString() });
-    if (!nodes[0]) {
+    const found = await fileNodes(servers, uri);
+    if (!found?.nodes[0]) {
       void vscode.window.showInformationMessage('This file defines no node in the lineage graph.');
       return undefined;
     }
-    return { server, node: nodes[0] };
+    return { server: found.server, node: found.nodes[0] };
   };
 
   const showImpact = async (nodeId?: string, projectRoot?: string): Promise<NodeItem | undefined> => {
@@ -365,7 +366,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
 
   updateStatus();
   updateSampleContext();
-  void forgetOldCounts(context.globalState);  // the usage counts 0.1.x kept, if any
   await manager.start(true);
   updateStatus();
   showFile(vscode.window.activeTextEditor?.document.uri);

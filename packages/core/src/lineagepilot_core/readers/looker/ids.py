@@ -3,31 +3,31 @@
 The kind comes first, so no name can make two IDs the same: a view is ``looker:view.<view>``, its
 field ``looker:view.<view>#<field>``, an explore ``looker:explore.<model>.<explore>``, the model
 being the name of its model file, and a LookML dashboard ``looker:dashboard.<dashboard>``. Names
-are written as LookML writes them, with ``%``, ``#`` and ``/`` percent-encoded (``bi_name``).
+are written as LookML writes them, with ``%``, ``#`` and ``/`` percent-encoded (``id_name``).
 """
 
 from __future__ import annotations
 
-from lineagepilot_core.graph.ids import bi_name
+from lineagepilot_core.graph.ids import id_name
 from lineagepilot_core.graph.model import LOOKER
 
 MODEL_SUFFIX = ".model.lkml"
 
 
 def view_id(view: str) -> str:
-    return f"{LOOKER}:view.{bi_name(view)}"
+    return f"{LOOKER}:view.{id_name(view)}"
 
 
 def field_id(view: str, field: str) -> str:
-    return f"{view_id(view)}#{bi_name(field)}"
+    return f"{view_id(view)}#{id_name(field)}"
 
 
 def explore_id(model: str, explore: str) -> str:
-    return f"{LOOKER}:explore.{bi_name(model)}.{bi_name(explore)}"
+    return f"{LOOKER}:explore.{id_name(model)}.{id_name(explore)}"
 
 
 def dashboard_id(dashboard: str) -> str:
-    return f"{LOOKER}:dashboard.{bi_name(dashboard)}"
+    return f"{LOOKER}:dashboard.{id_name(dashboard)}"
 
 
 def model_name(path: str) -> str | None:

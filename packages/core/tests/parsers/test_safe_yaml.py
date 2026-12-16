@@ -41,6 +41,80 @@ def test_ordinary_yaml_loads_as_safe_load_does():
     assert safe_yaml.compose("a: 1").value[0][1].value == "1"
 
 
+WORKFLOW = """\
+on:
+  schedule:
+    - cron: '0 6 * * *'
+yes: no
+off: On
+"""
+
+
+def test_yaml_1_2_reads_a_workflows_on_key_as_a_key():
+    """LP-96p: YAML 1.1 reads ``on`` as ``True``, so a workflow's triggers were lost, and here
+    ``yes: no`` overwrote them."""
+    assert safe_yaml.load(WORKFLOW) == {True: False, False: True}
+    assert safe_yaml.load(WORKFLOW, core=True) == {
+        "on": {"schedule": [{"cron": "0 6 * * *"}]},
+        "yes": "no",
+        "off": "On",
+    }
+    assert safe_yaml.load_documents("on: push\n---\nb: off\n", core=True) == [
+        ({"on": "push"}, 1),
+        ({"b": "off"}, 3),
+    ]
+    assert safe_yaml.compose("on: x", core=True).value[0][0].tag == "tag:yaml.org,2002:str"
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("true", True),
+        ("FALSE", False),
+        ("True", True),
+        ("~", None),
+        ("", None),
+        ("Null", None),
+        ("0777", 777),  # YAML 1.1: 511
+        ("-12", -12),
+        ("0o17", 15),
+        ("0x1F", 31),
+        ("1_000", "1_000"),  # YAML 1.1: 1000
+        ("1.5e3", 1500.0),  # YAML 1.1: a string
+        (".5", 0.5),
+        ("-.inf", float("-inf")),
+        ("+.INF", float("inf")),
+        ("1:30", "1:30"),  # YAML 1.1: 90
+        ("2026-12-14", "2026-12-14"),  # YAML 1.1: a date
+        ("y", "y"),
+        ("'true'", "true"),
+        ("!!str 12", "12"),
+    ],
+)
+def test_yaml_1_2s_core_schema(text, value):
+    assert safe_yaml.load(f"v: {text}\n", core=True) == {"v": value}
+
+
+def test_yaml_1_2_keeps_merge_keys_and_the_budgets():
+    """The Databricks CLI merges ``<<``, as YAML 1.1 does; a bomb is refused either way."""
+    text = "base: &b {x: 1}\nm:\n  <<: *b\n  y: 2\n"
+    assert safe_yaml.load(text, core=True)["m"] == {"x": 1, "y": 2}
+    assert safe_yaml.load(".nan", core=True) != safe_yaml.load(".nan", core=True)  # NaN
+    with pytest.raises(safe_yaml.YAMLTooLarge):
+        safe_yaml.load(BOMB, core=True)
+    with pytest.raises(safe_yaml.YAMLTooDeep):
+        safe_yaml.load(DEEP, core=True)
+    with pytest.raises(yaml.YAMLError, match="not an integer"):
+        safe_yaml.load("v: !!int twelve", core=True)
+    with pytest.raises(yaml.YAMLError, match="not a number"):
+        safe_yaml.load("v: !!float twelve", core=True)
+    # YAML 1.1's readers are as they were
+    assert (
+        yaml.SafeLoader.yaml_implicit_resolvers is not safe_yaml.CoreLoader.yaml_implicit_resolvers
+    )
+    assert safe_yaml.load("on: 0777") == {True: 511}
+
+
 def test_shown_is_short_whatever_the_value():
     assert len(safe_yaml.shown({"k" * 500: list(range(10_000))})) <= safe_yaml.MAX_SHOWN
     assert safe_yaml.shown("models") == "'models'"

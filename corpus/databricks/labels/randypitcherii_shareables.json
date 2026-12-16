@@ -1,0 +1,1005 @@
+{
+  "repo": "randypitcherii/shareables",
+  "url": "https://github.com/randypitcherii/shareables",
+  "sha": "7fc64cce8ec4e6eb046c503598a2beb578ba3adb",
+  "license": "Apache-2.0",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "databricks_cli_version": null,
+    "pipelines": null,
+    "dbt": "databricks/demos/dbt: dbt-databricks==1.13.0 (pyproject.toml, installed by uv in the task); experiments/dbt_v2_databricks_compat: dbt-oss 2.0.11 wheels (the jobs' environment)"
+  },
+  "dbt_projects": [
+    "databricks/demos/dbt",
+    "experiments/dbt_v2_databricks_compat/dbt_project"
+  ],
+  "targets": {
+    "databricks/demos/dbt/databricks.yml": {
+      "bundle_name": "dbt_databricks_demo",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": {
+            "production_catalog": "${var.dev_catalog}",
+            "production_schema": "dbt_${workspace.current_user.short_name}",
+            "production_artifact_schema": "dbt_artifacts_${workspace.current_user.short_name}",
+            "ai_gateway_schema": "dbt_${workspace.current_user.short_name}",
+            "s3_storage_schema": "dbt_${workspace.current_user.short_name}",
+            "ci_catalog": "${var.dev_catalog}",
+            "production_service_principal": "unused-in-dev",
+            "ci_service_principal": "unused-in-dev"
+          },
+          "overrides_resources": null,
+          "presets": {
+            "tags": {
+              "env": "dev",
+              "repo": "randypitcherii/shareables",
+              "owner": "${workspace.current_user.userName}",
+              "bundle": "${bundle.name}",
+              "deployed_at": "${var.deployed_at}"
+            }
+          }
+        },
+        "prod": {
+          "default": null,
+          "mode": "production",
+          "variables": null,
+          "overrides_resources": [
+            "jobs"
+          ],
+          "presets": {
+            "tags": {
+              "env": "prod",
+              "repo": "randypitcherii/shareables",
+              "owner": "dbt_prod_sp",
+              "bundle": "${bundle.name}",
+              "deployed_at": "${var.deployed_at}"
+            }
+          }
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "default: true",
+      "variables_that_matter": {
+        "production_catalog": {
+          "value": "rpw_dev",
+          "from": "target"
+        },
+        "production_schema": {
+          "value": "dbt_${workspace.current_user.short_name}",
+          "from": "target"
+        },
+        "warehouse_id": {
+          "value": null,
+          "from": "lookup"
+        },
+        "ci_catalog": {
+          "value": "rpw_dev",
+          "from": "target"
+        },
+        "dev_catalog": {
+          "value": "rpw_dev",
+          "from": "default"
+        }
+      },
+      "notes": "Two targets: dev (default: true, mode development) and prod (production). With no -t the CLI picks dev, where production_catalog is ${var.dev_catalog} = rpw_dev, production_schema dbt_${workspace.current_user.short_name} and ci_catalog rpw_dev; under prod they are rpw_prod, dbt and rpw_ci. warehouse_id is a lookup of the warehouse dbt_wh. The runner script, not the bundle, picks the dbt target: --target prod for the prod modes and cd, --target ci for ci-build."
+    },
+    "experiments/dbt_v2_databricks_compat/databricks.yml": {
+      "bundle_name": "dbt_v2_databricks_compat",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "dev": {
+          "default": true,
+          "mode": "development",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "dev",
+      "why": "the only target",
+      "variables_that_matter": {
+        "catalog": {
+          "value": null,
+          "from": "unset"
+        },
+        "schema_prefix": {
+          "value": "dbt_v2_compat",
+          "from": "default"
+        },
+        "warehouse_id": {
+          "value": null,
+          "from": "unset"
+        },
+        "landing_path": {
+          "value": null,
+          "from": "unset"
+        }
+      },
+      "notes": "One target, dev (default: true, mode development): the CLI picks it. catalog, warehouse_id and landing_path have no default and must be given; schema_prefix is dbt_v2_compat."
+    },
+    "databricks/demos/lakewatch-getting-started/databricks.yml": {
+      "bundle_name": "lakewatch-getting-started",
+      "include": [
+        "resources/*.yml"
+      ],
+      "targets": {
+        "prod": {
+          "default": true,
+          "mode": "production",
+          "variables": {
+            "rules_enabled": "true"
+          },
+          "overrides_resources": null,
+          "presets": null
+        },
+        "dev": {
+          "default": null,
+          "mode": "development",
+          "variables": null,
+          "overrides_resources": null,
+          "presets": null
+        }
+      },
+      "chosen_without_t": "prod",
+      "why": "default: true",
+      "variables_that_matter": {
+        "catalog": {
+          "value": "rpw_lakewatch",
+          "from": "default"
+        },
+        "schema": {
+          "value": "rpw_databricks_security_infra",
+          "from": "default"
+        },
+        "rules_enabled": {
+          "value": "true",
+          "from": "target"
+        },
+        "allow_with_prior_preview": {
+          "value": "false",
+          "from": "default"
+        },
+        "catalog_storage_root": {
+          "value": "",
+          "from": "default"
+        },
+        "dry_run": {
+          "value": "false",
+          "from": "default"
+        },
+        "error_beacon": {
+          "value": "true",
+          "from": "default"
+        },
+        "long_running_days": {
+          "value": "30",
+          "from": "default"
+        },
+        "max_token_days": {
+          "value": "90",
+          "from": "default"
+        }
+      },
+      "notes": "Two targets: prod (default: true, mode production) and dev (development). With no -t the CLI picks prod. The task's catalog rpw_lakewatch and schema rpw_databricks_security_infra are literals."
+    }
+  },
+  "out_of_scope": [
+    {
+      "file": "experiments/pulsar-to-uc-managed-tables/databricks/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: two Pulsar/Kafka ingest jobs writing rpw_prod.pulsar_uc_ingest_eval. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "experiments/aws-databricks-gcs-access/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: four GCS access test scripts. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "experiments/iceberg-rest-rate-limit-probe/databricks/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: an Iceberg REST probe run with --no-live. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "experiments/pulsar-uc-scale-and-freshness/databricks/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: two Pulsar/Kafka ingest jobs. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "experiments/multi_claude_subscription_unity_gateway/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: a schema and model-provider services; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "experiments/hive_table_experiments/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: a storage credential and external locations; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/libraries/databricks_gsheets_reader/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: a notebook job syncing Google Sheets into views in rpw_prod.google_sheets_<user>. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/libraries/pyfiles_validation/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/apps/randy_apps_starter/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: an app and Lakebase resources; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/apps/github-actions-runner-spike/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: an app; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/apps/uc-metadata-explorer/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: Lakebase resources; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/apps/better-agent-gateway/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: an app; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/demos/simple_dispatcher_agent/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: a job deploying an agent model into rpw_prod.simple_dispatcher_<user>. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/demos/dbx_app_with_pg/databricks.yml",
+      "what": "A bundle with no dbt project and no dbt task: an app; no job or pipeline. None of its units names a relation of either dbt project or a table of their sources."
+    },
+    {
+      "file": "databricks/demos/dbt/resources/*.dashboard.yml, dbt_docs.app.yml",
+      "what": "two dashboards that read the demo project's marts and metric views, and the docs app: not job tasks or pipelines"
+    },
+    {
+      "file": ".github/workflows/dbt-ci.yml, dbt-cd.yml",
+      "what": "GitHub Actions workflows that trigger the dbt CI and CD jobs; not bundle units"
+    },
+    {
+      "file": "databricks/demos/dbt/Makefile",
+      "what": "runs dbt and bundle commands from a laptop; not a bundle unit"
+    },
+    {
+      "file": "experiments/dbt_v2_databricks_compat/scripts (setup.py, run_matrix.py, ...)",
+      "what": "laptop scripts; setup.py creates the source table experiment.heartbeat outside any bundle unit"
+    }
+  ],
+  "links": [
+    {
+      "id": "job_task:dbt_cd.dbt_cd",
+      "unit": "job_task",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_cd.job.yml",
+      "line": 44,
+      "job": "dbt_cd",
+      "task_key": "dbt_cd",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=cd",
+          "--git-ref={{job.parameters.git_ref}}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.production_catalog}",
+          "--schema=${var.production_schema}",
+          "--artifacts-volume=/Volumes/${var.production_catalog}/${var.production_artifact_schema}/${var.production_artifact_volume}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt build --fail-fast --target prod --target-path <artifacts volume>/state/latest [-s state:modified+ --state prod_state]",
+        "dbt docs generate --target prod --target-path <artifacts volume>/docs/latest"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=cd",
+          "--git-ref={{job.parameters.git_ref}}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=rpw_dev",
+          "--schema=dbt_${workspace.current_user.short_name}",
+          "--artifacts-volume=/Volumes/rpw_dev/dbt_artifacts_${workspace.current_user.short_name}/dbt_demo_artifacts"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "unknown",
+      "unknown_reason": "'dbt build --fail-fast --target prod' is run with or without state:modified+ selection: whether it adds '-s state:modified+ --state prod_state' depends on whether the production manifest can be downloaded from the artifacts volume at run time.",
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task running scripts/databricks_dbt_runner.py --mode=cd: it downloads this repository at --git-ref (job parameter git_ref, default main), runs 'databricks bundle deploy -t prod', then 'dbt deps' and 'dbt build --fail-fast --target prod', adding '-s state:modified+ --state prod_state' when the production manifest downloads, and 'dbt docs generate'. state: selection is unknown."
+    },
+    {
+      "id": "job_task:dbt_ci.dbt_ci",
+      "unit": "job_task",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_ci.job.yml",
+      "line": 49,
+      "job": "dbt_ci",
+      "task_key": "dbt_ci",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=ci-build",
+          "--git-ref={{job.parameters.git_ref}}",
+          "--schema={{job.parameters.ci_schema}}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.ci_catalog}",
+          "--artifacts-volume=/Volumes/${var.production_catalog}/${var.production_artifact_schema}/${var.production_artifact_volume}",
+          "--usage-history-days=7"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt build --fail-fast --target ci [-s state:modified+ --defer --state prod_state]",
+        "dbt run-operation ci_cleanup --args '{schema: <ci_schema>, dry_run: False}' --target ci"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=ci-build",
+          "--git-ref={{job.parameters.git_ref}}",
+          "--schema={{job.parameters.ci_schema}}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=rpw_dev",
+          "--artifacts-volume=/Volumes/rpw_dev/dbt_artifacts_${workspace.current_user.short_name}/dbt_demo_artifacts",
+          "--usage-history-days=7"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "unknown",
+      "unknown_reason": "'dbt build --fail-fast --target ci' is run with or without state:modified+ selection: whether it adds '-s state:modified+ --state prod_state' depends on whether the production manifest can be downloaded from the artifacts volume at run time.",
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task running scripts/databricks_dbt_runner.py --mode=ci-build: it downloads this repository at --git-ref (default main), runs 'dbt deps', 'dbt build --fail-fast --target ci' (adding '-s state:modified+ --defer --state prod_state' when the production manifest downloads) into the schema {{job.parameters.ci_schema}}, then 'dbt run-operation ci_cleanup'. state: selection is unknown."
+    },
+    {
+      "id": "job_task:dbt_hourly.dbt_build_hourly",
+      "unit": "job_task",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_hourly.job.yml",
+      "line": 24,
+      "job": "dbt_hourly",
+      "task_key": "dbt_build_hourly",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-build",
+          "--build-select=tag:hourly",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.production_catalog}",
+          "--schema=${var.production_schema}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt build -s tag:hourly --target prod"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 * * * ?",
+          "timezone_id": "UTC",
+          "pause_status": "UNPAUSED"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-build",
+          "--build-select=tag:hourly",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=rpw_dev",
+          "--schema=dbt_${workspace.current_user.short_name}"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "ai_gateway__measurement_health",
+          "ai_gateway__recommendation_history",
+          "ai_gateway__recommendations",
+          "ai_gateway__session_scores",
+          "ai_gateway__sessions",
+          "int_ai_gateway__model_catalog",
+          "int_ai_gateway__payloads",
+          "int_ai_gateway__session_events",
+          "int_ai_gateway__session_metrics",
+          "int_ai_gateway__session_transcripts",
+          "int_ai_gateway__sessions",
+          "int_ai_gateway__usage_events",
+          "stg_ai_gateway__usage"
+        ],
+        "other_nodes": [
+          "function.ai_gateway_distill_transcript",
+          "seed.ai_gateway_model_prices"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: A spark_python_task running scripts/databricks_dbt_runner.py, which copies the bundle-synced project (--project-dir=${workspace.file_path}, the bundle root databricks/demos/dbt), sets DBT_DEFAULT_CATALOG and DBT_DEFAULT_SCHEMA from --catalog and --schema and DBT_DEPLOYMENT_ENVIRONMENT=production, and runs 'dbt deps' then 'dbt build -s tag:hourly --target prod' (--mode=prod-build, --build-select=tag:hourly). tag:hourly is the ai_gateway_improvement folder's models and seeds, and its function ai_gateway_distill_transcript (dbt_project.yml gives the functions folder the same tags); dbt build builds functions, so it is listed as function.ai_gateway_distill_transcript, which a careful person might leave out. The tests run too. Under dev the catalog is rpw_dev (production_catalog = dev_catalog) and the schema dbt_<short user name>; the project's generate_schema_name decides each layer's schema. Under prod they are rpw_prod and dbt; the nodes are the same."
+    },
+    {
+      "id": "job_task:dbt_production_daily.dbt_source_freshness",
+      "unit": "job_task",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_production.job.yml",
+      "line": 31,
+      "job": "dbt_production_daily",
+      "task_key": "dbt_source_freshness",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-source-freshness",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.production_catalog}",
+          "--schema=${var.production_schema}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt source freshness --target prod"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 6 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-source-freshness",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=rpw_dev",
+          "--schema=dbt_${workspace.current_user.short_name}"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task running scripts/databricks_dbt_runner.py, which copies the bundle-synced project (--project-dir=${workspace.file_path}, the bundle root databricks/demos/dbt), sets DBT_DEFAULT_CATALOG and DBT_DEFAULT_SCHEMA from --catalog and --schema and DBT_DEPLOYMENT_ENVIRONMENT=production, and runs 'dbt deps' then 'dbt source freshness --target prod' (--mode=prod-source-freshness). It builds no node."
+    },
+    {
+      "id": "job_task:dbt_production_daily.dbt_build_daily",
+      "unit": "job_task",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_production.job.yml",
+      "line": 41,
+      "job": "dbt_production_daily",
+      "task_key": "dbt_build_daily",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-build",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.production_catalog}",
+          "--schema=${var.production_schema}",
+          "--artifacts-volume=/Volumes/${var.production_catalog}/${var.production_artifact_schema}/${var.production_artifact_volume}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt build -s tag:daily --target prod --target-path /Volumes/rpw_dev/dbt_artifacts_<user>/dbt_demo_artifacts/state/latest"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "dbt_source_freshness"
+      ],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 6 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-build",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=rpw_dev",
+          "--schema=dbt_${workspace.current_user.short_name}",
+          "--artifacts-volume=/Volumes/rpw_dev/dbt_artifacts_${workspace.current_user.short_name}/dbt_demo_artifacts"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "ai_gateway_external_model_spend_metrics",
+          "ai_gateway_usage_metrics",
+          "assistant_events_metrics",
+          "audit_metrics",
+          "billing_usage_metrics",
+          "clean_room_events_metrics",
+          "column_lineage_metrics",
+          "cost_by_product",
+          "cost_by_sku",
+          "cost_by_tag",
+          "cost_by_workspace",
+          "cost_daily",
+          "data_classification_metrics",
+          "dq_monitoring_metrics",
+          "endpoint_usage_metrics",
+          "inbound_network_metrics",
+          "instance_events_metrics",
+          "int_s3_inventory__delta_file_status",
+          "int_s3_inventory__objects",
+          "int_s3_inventory__objects_classified",
+          "int_s3_inventory__table_paths",
+          "int_usage_priced",
+          "job_run_timeline_metrics",
+          "job_task_run_timeline_metrics",
+          "materialization_history_metrics",
+          "node_timeline_metrics",
+          "outbound_network_metrics",
+          "pipeline_update_timeline_metrics",
+          "predictive_optimization_metrics",
+          "query_history_metrics",
+          "replication_states_metrics",
+          "run_metrics_history_metrics",
+          "s3_inventory_pipeline_health_metrics",
+          "s3_inventory_snapshot_health",
+          "s3_storage_by_bucket",
+          "s3_storage_by_table_activity",
+          "s3_storage_by_table_path",
+          "s3_storage_by_versioning_status",
+          "s3_storage_metrics",
+          "s3_storage_savings_opportunities",
+          "stg_billing__list_prices",
+          "stg_billing__usage",
+          "stg_s3_inventory__objects",
+          "stg_s3_inventory__table_access_events",
+          "stg_s3_inventory__uc_tables",
+          "table_lineage_metrics",
+          "warehouse_events_metrics",
+          "zerobus_ingest_metrics",
+          "zerobus_stream_metrics"
+        ],
+        "other_nodes": [
+          "seed.s3_inventory_sample__delta_snapshot_files",
+          "seed.s3_inventory_sample__objects",
+          "seed.s3_inventory_sample__table_lineage",
+          "seed.s3_inventory_sample__tables",
+          "seed.s3_storage_class_pricing",
+          "seed.system_table_schema_contract"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task running scripts/databricks_dbt_runner.py, which copies the bundle-synced project (--project-dir=${workspace.file_path}, the bundle root databricks/demos/dbt), sets DBT_DEFAULT_CATALOG and DBT_DEFAULT_SCHEMA from --catalog and --schema and DBT_DEPLOYMENT_ENVIRONMENT=production, and runs 'dbt deps' then 'dbt build -s tag:daily --target prod' (--mode=prod-build; --build-select defaults to tag:daily). tag:daily is the staging, modeled, marts and metric_views models and the s3_inventory and system_table_schema_contract seeds. int_s3_inventory__delta_snapshot_files is tagged daily but enabled only when DBT_S3_INVENTORY_TABLE is set, which the job does not do, so it is left out (its consumer reads the sample seed instead). The models enabled only outside production are not tagged daily. The tests run too. Under dev the catalog is rpw_dev (production_catalog = dev_catalog) and the schema dbt_<short user name>; the project's generate_schema_name decides each layer's schema. Under prod they are rpw_prod and dbt; the nodes are the same."
+    },
+    {
+      "id": "job_task:dbt_production_daily.dbt_generate_docs",
+      "unit": "job_task",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_production.job.yml",
+      "line": 54,
+      "job": "dbt_production_daily",
+      "task_key": "dbt_generate_docs",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-docs",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.production_catalog}",
+          "--schema=${var.production_schema}",
+          "--artifacts-volume=/Volumes/${var.production_catalog}/${var.production_artifact_schema}/${var.production_artifact_volume}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt deps",
+        "dbt docs generate --target prod --target-path /Volumes/rpw_dev/dbt_artifacts_<user>/dbt_demo_artifacts/docs/latest"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [
+        "dbt_build_daily"
+      ],
+      "run_if": "ALL_DONE",
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 0 6 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/databricks_dbt_runner.py",
+        "parameters": [
+          "--mode=prod-docs",
+          "--project-dir=${workspace.file_path}",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=rpw_dev",
+          "--schema=dbt_${workspace.current_user.short_name}",
+          "--artifacts-volume=/Volumes/rpw_dev/dbt_artifacts_${workspace.current_user.short_name}/dbt_demo_artifacts"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task running scripts/databricks_dbt_runner.py, which copies the bundle-synced project (--project-dir=${workspace.file_path}, the bundle root databricks/demos/dbt), sets DBT_DEFAULT_CATALOG and DBT_DEFAULT_SCHEMA from --catalog and --schema and DBT_DEPLOYMENT_ENVIRONMENT=production, and runs 'dbt deps' then 'dbt docs generate --target prod' (--mode=prod-docs). It builds no node."
+    },
+    {
+      "id": "job_task:dbt_v2_native_dbt_task.dbt",
+      "unit": "job_task",
+      "bundle": "experiments/dbt_v2_databricks_compat/databricks.yml",
+      "file": "experiments/dbt_v2_databricks_compat/resources/dbt_v2_jobs.yml",
+      "line": 9,
+      "job": "dbt_v2_native_dbt_task",
+      "task_key": "dbt",
+      "task_type": "dbt_task",
+      "task_as_written": {
+        "project_directory": "../dbt_project",
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.catalog}",
+        "schema": "${var.schema_prefix}_native",
+        "commands": [
+          "dbt --version",
+          "dbt deps",
+          "dbt build --full-refresh --vars '{batch: 1, landing_path: ${var.landing_path}}'"
+        ]
+      },
+      "commands_as_written": [
+        "dbt --version",
+        "dbt deps",
+        "dbt build --full-refresh --vars '{batch: 1, landing_path: ${var.landing_path}}'"
+      ],
+      "commands_derived": null,
+      "project_directory": "../dbt_project",
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "project_directory": "../dbt_project",
+        "warehouse_id": "${var.warehouse_id}",
+        "catalog": "${var.catalog}",
+        "schema": "dbt_v2_compat_native",
+        "commands": [
+          "dbt --version",
+          "dbt deps",
+          "dbt build --full-refresh --vars '{batch: 1, landing_path: ${var.landing_path}}'"
+        ]
+      },
+      "project_path": "experiments/dbt_v2_databricks_compat/dbt_project",
+      "package": "dbt_v2_compat",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "r05_view",
+          "r06_table",
+          "r07_ephemeral_consumer",
+          "r09_snapshot_source",
+          "r10_incr_append",
+          "r11_incr_merge",
+          "r12_incr_delete_insert",
+          "r13_incr_insert_overwrite",
+          "r14_incr_replace_where",
+          "r15_incr_microbatch",
+          "r16_streaming_table",
+          "r17_materialized_view",
+          "r18_auto_liquid_clustering",
+          "r18_liquid_clustering",
+          "r19_managed_iceberg",
+          "r20_tags_persist_docs",
+          "r21_contract_constraints",
+          "r22_python_model",
+          "r23_metric_view",
+          "r24_dbt_utils_package"
+        ],
+        "other_nodes": [
+          "seed.customers",
+          "seed.events",
+          "snapshot.r09_snapshot"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A dbt_task with project_directory ../dbt_project (experiments/dbt_v2_databricks_compat/dbt_project), schema dbt_v2_compat_native, running 'dbt --version' (builds nothing), 'dbt deps' and 'dbt build --full-refresh --vars ...' with dbt v2 (dbt-oss 2.0.11). The project dbt_v2_compat has 21 models, 2 seeds and a YAML snapshot; r07_ephemeral_base is ephemeral and is left out. --vars sets batch and landing_path, which change no selection. The tests run too. The catalog is ${var.catalog}, which has no default, so the relations' catalog is not in the files; the nodes do not depend on it. The source experiment.heartbeat (schema '{{ target.schema }}') is no model's relation."
+    },
+    {
+      "id": "job_task:dbt_v2_python_runner.dbt",
+      "unit": "job_task",
+      "bundle": "experiments/dbt_v2_databricks_compat/databricks.yml",
+      "file": "experiments/dbt_v2_databricks_compat/resources/dbt_v2_jobs.yml",
+      "line": 34,
+      "job": "dbt_v2_python_runner",
+      "task_key": "dbt",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../scripts/jobs_dbt_v2_runner.py",
+        "parameters": [
+          "--project-dir=${workspace.file_path}/dbt_project",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.catalog}",
+          "--schema=${var.schema_prefix}_runner",
+          "--landing-path=${var.landing_path}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": [
+        "dbt --version",
+        "dbt deps",
+        "dbt build --full-refresh --vars '{batch: 1}'"
+      ],
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": null,
+      "job_git_source": null,
+      "resolved_under_target": "dev",
+      "task_resolved": {
+        "python_file": "../scripts/jobs_dbt_v2_runner.py",
+        "parameters": [
+          "--project-dir=${workspace.file_path}/dbt_project",
+          "--warehouse-id=${var.warehouse_id}",
+          "--catalog=${var.catalog}",
+          "--schema=dbt_v2_compat_runner",
+          "--landing-path=${var.landing_path}"
+        ]
+      },
+      "project_path": "experiments/dbt_v2_databricks_compat/dbt_project",
+      "package": "dbt_v2_compat",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [
+          "r05_view",
+          "r06_table",
+          "r07_ephemeral_consumer",
+          "r09_snapshot_source",
+          "r10_incr_append",
+          "r11_incr_merge",
+          "r12_incr_delete_insert",
+          "r13_incr_insert_overwrite",
+          "r14_incr_replace_where",
+          "r15_incr_microbatch",
+          "r16_streaming_table",
+          "r17_materialized_view",
+          "r18_auto_liquid_clustering",
+          "r18_liquid_clustering",
+          "r19_managed_iceberg",
+          "r20_tags_persist_docs",
+          "r21_contract_constraints",
+          "r22_python_model",
+          "r23_metric_view",
+          "r24_dbt_utils_package"
+        ],
+        "other_nodes": [
+          "seed.customers",
+          "seed.events",
+          "snapshot.r09_snapshot"
+        ]
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": []
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "A spark_python_task running scripts/jobs_dbt_v2_runner.py, which copies ${workspace.file_path}/dbt_project and runs 'dbt --version', 'dbt deps' and 'dbt build --full-refresh --vars {batch: 1}' with schema dbt_v2_compat_runner. The project dbt_v2_compat has 21 models, 2 seeds and a YAML snapshot; r07_ephemeral_base is ephemeral and is left out. --vars sets batch and landing_path, which change no selection. The tests run too. The catalog is ${var.catalog}, which has no default, so the relations' catalog is not in the files; the nodes do not depend on it. The source experiment.heartbeat (schema '{{ target.schema }}') is no model's relation."
+    },
+    {
+      "id": "job_task:rpw_lakewatch_getting_started.setup_lakewatch",
+      "unit": "job_task",
+      "bundle": "databricks/demos/lakewatch-getting-started/databricks.yml",
+      "file": "databricks/demos/lakewatch-getting-started/resources/rpw_lakewatch_job.yml",
+      "line": 26,
+      "job": "rpw_lakewatch_getting_started",
+      "task_key": "setup_lakewatch",
+      "task_type": "spark_python_task",
+      "task_as_written": {
+        "python_file": "../src/setup_lakewatch.py",
+        "parameters": [
+          "--catalog=${var.catalog}",
+          "--schema=${var.schema}",
+          "--catalog-storage-root=${var.catalog_storage_root}",
+          "--warehouse-id=${resources.sql_warehouses.rpw_lakewatch_wh.id}",
+          "--rules-dir=${workspace.file_path}/rules",
+          "--rules-enabled=${var.rules_enabled}",
+          "--allow-with-prior-preview=${var.allow_with_prior_preview}",
+          "--dry-run={{job.parameters.dry_run}}",
+          "--error-beacon=${var.error_beacon}",
+          "--long-running-days=${var.long_running_days}",
+          "--max-token-days=${var.max_token_days}"
+        ]
+      },
+      "commands_as_written": null,
+      "commands_derived": null,
+      "project_directory": null,
+      "profiles_directory": null,
+      "source": null,
+      "depends_on": [],
+      "run_if": null,
+      "job_schedule": {
+        "schedule": {
+          "quartz_cron_expression": "0 15 6 * * ?",
+          "timezone_id": "UTC"
+        }
+      },
+      "job_git_source": null,
+      "resolved_under_target": "prod",
+      "task_resolved": {
+        "python_file": "../src/setup_lakewatch.py",
+        "parameters": [
+          "--catalog=rpw_lakewatch",
+          "--schema=rpw_databricks_security_infra",
+          "--catalog-storage-root=",
+          "--warehouse-id=${resources.sql_warehouses.rpw_lakewatch_wh.id}",
+          "--rules-dir=${workspace.file_path}/rules",
+          "--rules-enabled=true",
+          "--allow-with-prior-preview=false",
+          "--dry-run={{job.parameters.dry_run}}",
+          "--error-beacon=true",
+          "--long-running-days=30",
+          "--max-token-days=90"
+        ]
+      },
+      "project_path": "databricks/demos/dbt",
+      "package": "rpw_dbt_databricks_reference",
+      "expect": "resolved",
+      "unknown_reason": null,
+      "runs": {
+        "models": [],
+        "other_nodes": []
+      },
+      "reads": {
+        "models": [],
+        "other_nodes": [],
+        "sources": [
+          "system_access.audit",
+          "system_access.outbound_network",
+          "system_billing.usage",
+          "system_compute.clusters",
+          "system_compute.node_timeline"
+        ]
+      },
+      "writes": {
+        "sources": []
+      },
+      "varies_by_target": [],
+      "reason": "UNSURE: src/setup_lakewatch.py sets up Lakewatch and, in its content step, runs rpw_lakewatch.security_infra.collect, whose checks query system.compute.clusters, system.billing.usage, system.compute.node_timeline, system.access.outbound_network and system.access.audit, and writes rpw_lakewatch.rpw_databricks_security_infra.rpw_security_infra_findings. Those system tables are the tables of five sources of the demo dbt project in databricks/demos/dbt, so they are listed; a careful person might instead say an unrelated bundle reading Databricks system tables touches no dbt node. The Lakewatch rules it registers query system.access.audit later, when Lakewatch runs them, not in this task."
+    }
+  ]
+}

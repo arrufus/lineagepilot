@@ -1,0 +1,812 @@
+{
+ "repo": "everpeace/dbt-models-metadata",
+ "url": "https://github.com/everpeace/dbt-models-metadata",
+ "sha": "c6e9521b5ba69ea05c186f4ff770b0772ea02a8a",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": ".github/workflows/ci.yml",
+   "requirement": "mwhitaker/dbt-action@master",
+   "installed_by": "every dbt step; the action's own Dockerfile (in its repository, not this one) builds on ghcr.io/mwhitaker/dbt_all:v1.7.3, so the dbt version is not set in this repository"
+  }
+ ],
+ "dbt_projects": [
+  ".",
+  "integration_tests/insert-and-update/assert",
+  "integration_tests/insert-and-update/test",
+  "integration_tests/update-additional-columns/assert",
+  "integration_tests/update-additional-columns/test"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/ci.yml",
+   "name": "Integration Tests",
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "integration_tests/Makefile",
+   "what": "make test runs integration_tests/run_test.sh (dbt clean, deps and build in each test project); no workflow runs it"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/ci.yml:insert-and-update:1",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 35,
+   "name": "[SETUP]: dbt deps (integration_tests/insert-and-update/test)",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "insert-and-update",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/test",
+   "package": "models_metadata_integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:insert-and-update:2",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 43,
+   "name": "[SETUP]: dbt deps (integration_tests/insert-and-update/assert)",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/assert"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "insert-and-update",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/assert"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/assert",
+   "package": "models_metadata_integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:insert-and-update:3",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 51,
+   "name": "[TEST]: generate models' metadata table and insert rows",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt build",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "insert-and-update",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    },
+    "GIT_COMMIT_HASH": {
+     "step": "${{ env.GITHUB_SHA }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/test",
+   "package": "models_metadata_integration_tests",
+   "models": [
+    "model_a",
+    "model_b"
+   ],
+   "other_nodes": [
+    "seed.seed_a"
+   ],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt build with no selection builds every model and seed and runs their tests. The project's package, dbt_models_metadata (local: ../../../, the repository's root), holds only macros; its on-run-end hook writes the metadata table."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:insert-and-update:4",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 60,
+   "name": "[TEST]: update metadata table's rows",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt build",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "insert-and-update",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    },
+    "GIT_COMMIT_HASH": {
+     "step": "${{ env.GITHUB_SHA }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/test",
+   "package": "models_metadata_integration_tests",
+   "models": [
+    "model_a",
+    "model_b"
+   ],
+   "other_nodes": [
+    "seed.seed_a"
+   ],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt build with no selection builds every model and seed and runs their tests. The project's package, dbt_models_metadata (local: ../../../, the repository's root), holds only macros; its on-run-end hook writes the metadata table. The same command as step 3, run a second time to update the rows."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:insert-and-update:5",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 69,
+   "name": "[ASSERT]: metadata table's structure and rows",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt build",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/assert"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "insert-and-update",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/assert"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt build"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/assert",
+   "package": "models_metadata_integration_tests",
+   "models": [
+    "verify"
+   ],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt build with no selection builds every model and seed and runs their tests. verify reads the source test_schema.dbt_models_metadata, which the test project's hook wrote; its tests come from hub packages (dbt_utils, dbt_expectations)."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:update-additional-columns:1",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 97,
+   "name": "[SETUP]: dbt deps (integration_tests/insert-and-update/test)",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "update-additional-columns",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/test",
+   "package": "models_metadata_integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:update-additional-columns:2",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 105,
+   "name": "[SETUP]: dbt deps (integration_tests/update-additional-columns/test)",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps",
+    "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "update-additional-columns",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests/update-additional-columns/test",
+   "package": "models_metadata_integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:update-additional-columns:3",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 113,
+   "name": "[SETUP]: dbt deps (integration_tests/update-additional-columns/assert)",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps",
+    "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/assert"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "update-additional-columns",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/assert"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests/update-additional-columns/assert",
+   "package": "models_metadata_integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:update-additional-columns:4",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 121,
+   "name": "[SETUP]: generate metadata table and insert rows",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt deps",
+    "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "update-additional-columns",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/insert-and-update/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "integration_tests/insert-and-update/test",
+   "package": "models_metadata_integration_tests",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. Named 'generate metadata table and insert rows', but its dbt_command is dbt deps, which builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:update-additional-columns:5",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 129,
+   "name": "[TEST]: update metadata's additional columns and its rows",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt build",
+    "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/test"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "update-additional-columns",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/test"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    },
+    "GIT_COMMIT_HASH": {
+     "step": "${{ env.GITHUB_SHA }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "integration_tests/update-additional-columns/test",
+   "package": "models_metadata_integration_tests",
+   "models": [
+    "model_a",
+    "model_b"
+   ],
+   "other_nodes": [
+    "seed.seed_a"
+   ],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt build with no selection builds every model and seed and runs their tests. This project's model-paths and seed-paths point at ../../insert-and-update/test/models and seeds, so it builds the same model_a, model_b and seed_a. The project's package, dbt_models_metadata (local: ../../../, the repository's root), holds only macros; its on-run-end hook writes the metadata table."
+  },
+  {
+   "id": "step:.github/workflows/ci.yml:update-additional-columns:6",
+   "unit": "step",
+   "file": ".github/workflows/ci.yml",
+   "line": 138,
+   "name": "[ASSERT]: metadata table's structure and rows",
+   "step_id": null,
+   "uses": "mwhitaker/dbt-action@master",
+   "with": {
+    "dbt_command": "dbt build",
+    "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/assert"
+   },
+   "if": null,
+   "command": null,
+   "triggers": {
+    "events": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     },
+     "pull_request": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "update-additional-columns",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": null,
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null,
+    "action_inputs": {
+     "dbt_project_folder": "/github/workspace/integration_tests/update-additional-columns/assert"
+    }
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "step": "/github/workspace/integration_tests/.profiles"
+    }
+   },
+   "dbt_commands": [
+    "dbt build"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "integration_tests/update-additional-columns/assert",
+   "package": "models_metadata_integration_tests",
+   "models": [
+    "verify"
+   ],
+   "other_nodes": [],
+   "reason": "The step uses mwhitaker/dbt-action@master, a Docker action whose entrypoint changes into dbt_project_folder and runs dbt_command (read in that action's repository); /github/workspace is the repository's root in the container. dbt build with no selection builds every model and seed and runs their tests. verify reads the source test_schema.dbt_models_metadata."
+  }
+ ],
+ "notes": [
+  "The root dbt_project.yml is the package itself (macros only); the four projects under integration_tests are what the workflow runs."
+ ]
+}

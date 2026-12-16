@@ -62,7 +62,7 @@ def test_shell_jinja_makes_fields_unknown():
     )
     (inv,) = invs
     assert inv.cwd is None and "select" in inv.unknown_fields and "target" in inv.unknown_fields
-    inv = parse_dbt_argv(["{{ cmd }}"], jinja=[])
+    inv = parse_dbt_argv(["{{ cmd }}"])
     assert inv.command == "unknown"
 
 

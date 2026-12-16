@@ -1,120 +1,154 @@
-"""Protocol 1, for a client that negotiated it (task 7.5, design section 9).
+"""Protocol 2, for a client that negotiated it (LP-jsw, design section 9).
 
-The server builds every answer in protocol 2. For a protocol 1 client, ``answer`` takes out what
-protocol 1 does not have, so a client built against ``protocol/v1/`` never meets a key or a
-value its validators would refuse:
+The server builds every answer in protocol 3. For a protocol 2 client, ``answer`` makes it what
+protocol 2 said as 0.5.1 shipped it, frozen in ``protocol/v2/``, so a client built against that
+never meets a key or a value its validators would refuse:
 
-- a node's ``tool`` and ``subkind``, and a review row's ``pipeline``, ``exports`` and ``sameAs``;
-- an Airflow DAG's and task's kind, which protocol 1 wrote ``airflow_dag`` and ``airflow_task``;
-- a pipeline, task or consumer of any other tool, and an edge of a kind protocol 1 did not have
-  (``loads``, ``consumes`` and ``part_of``), which it cannot represent, so they are left out;
-- the review's ``pipelines`` and ``consumers``.
+- **What protocol 3 dropped is added.** These are protocol 2's ``airflow`` fields, which protocol 1
+  had: the review's summary of the Airflow reader, and each Airflow row's detail. The status adds
+  its own where it is made (``server.status``), and ``lineage/airflow`` is protocol 2's only.
+- **What protocol 3 renamed is named as before:** the review's ``outsideWorkspace`` is protocol 2's
+  ``outsideProject``. The files beside the project it no longer counts are reviewed, in protocol 2
+  too, wherever its definitions can say them.
+- **What protocol 3 added is taken out**, by fitting the answer to protocol 2's definitions
+  (``fit``), which the generator carries as ``protocol.FROZEN_DEFS``:
+  - a key protocol 2 does not have goes;
+  - a value of a closed list it does not have, such as a new origin, goes from a list of them;
+  - an item that needs such a value goes from its list.
 
-The status is built for the client's version where it is made (``nodeKinds``, ``readers``), and
-``lineage/airflow`` is protocol 1's shape in every version. Protocol 1 goes when protocol 3 comes.
+  So whatever protocol 3 adds before it is frozen is taken out without a change here.
+
+A count is not made again for an item taken out. None is until a reader writes one of protocol
+3's values. Protocol 2 goes when protocol 4 comes.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any
 
-from lineagepilot_core.graph.model import legacy_kind
+from lineagepilot_core.graph.model import AIRFLOW, MetadataGraph
+from lineagepilot_core.readers.airflow.view import summary_json
 
-V1_NODE_KINDS = frozenset(
-    {
-        "model",
-        "seed",
-        "snapshot",
-        "source",
-        "exposure",
-        "relation",
-        "airflow_dag",
-        "airflow_task",
-        "column",
-    }
-)
-V1_EDGE_KINDS = frozenset(
-    {"depends_on", "derives", "materialises", "orchestrates", "task_depends_on"}
-)
-# Keys protocol 2 added to a node or a review row
-_NEW_KEYS = ("tool", "subkind", "pipeline", "exports", "sameAs")
+from lineagepilot_lsp import protocol
+
+VERSION = 2
 
 
 class Unrepresentable(LookupError):
-    """What was asked for is a node protocol 1 has no kind for."""
+    """An answer protocol 2 has no shape for."""
 
-    def __init__(self, ref: str) -> None:
-        super().__init__(ref)
-        self.ref = ref
+    def __init__(self, method: str) -> None:
+        super().__init__(method)
+        self.method = method
 
 
-def node(value: dict[str, Any]) -> dict[str, Any] | None:
-    """A node or a review row as protocol 1 wrote it, or None if protocol 1 had no such node."""
-    kind = legacy_kind(value["kind"], value.get("tool"))
-    if kind not in V1_NODE_KINDS:
+class _Unfit(ValueError):
+    """A value the definitions have no place for."""
+
+
+def fit(defs: dict[str, Any], type_name: str, value: Any) -> Any:
+    """``value``, of the definition ``type_name``, as ``defs`` can say it: keys they do not have
+    left out, and list items they cannot represent dropped. ``_Unfit`` if nothing is left that
+    they can say."""
+    return _fit(defs, defs[type_name], value)
+
+
+def _fit(defs: dict[str, Any], node: dict[str, Any], value: Any) -> Any:
+    if "$ref" in node:
+        return _fit(defs, defs[node["$ref"].rsplit("/", 1)[1]], value)
+    if "anyOf" in node:
+        for branch in node["anyOf"]:
+            try:
+                return _fit(defs, branch, value)
+            except _Unfit:
+                continue
+        raise _Unfit
+    if "enum" in node:
+        if value not in node["enum"]:
+            raise _Unfit
+        return value
+    kind = node.get("type")
+    if kind == "null":
+        if value is not None:
+            raise _Unfit
+        return value
+    if kind == "object":
+        if not isinstance(value, dict):
+            raise _Unfit
+        props = node.get("properties")
+        if props is None:  # a map: each entry by itself
+            extra = node["additionalProperties"]
+            entries = {}
+            for key, entry in value.items():
+                try:
+                    entries[key] = _fit(defs, extra, entry)
+                except _Unfit:
+                    continue
+            return entries
+        required = node.get("required", ())
+        kept = {}
+        for key, entry in value.items():
+            if key not in props:
+                continue
+            try:
+                kept[key] = _fit(defs, props[key], entry)
+            except _Unfit:
+                if key in required:
+                    raise
+        if any(key not in kept for key in required):
+            raise _Unfit
+        return kept
+    if kind == "array":
+        if not isinstance(value, list):
+            raise _Unfit
+        items = []
+        for item in value:
+            try:
+                items.append(_fit(defs, node["items"], item))
+            except _Unfit:
+                continue
+        if len(items) < node.get("minItems", 0):
+            raise _Unfit
+        return items
+    return value
+
+
+def _airflow_detail(row: dict[str, Any]) -> dict[str, Any] | None:
+    """Protocol 2's detail for an Airflow task or DAG, which protocol 1 had: its pipeline detail,
+    with the DAG as ``dag``."""
+    pipeline = row.get("pipeline")
+    if row.get("tool") != AIRFLOW or pipeline is None:
         return None
-    return {**{k: v for k, v in value.items() if k not in _NEW_KEYS}, "kind": kind}
+    detail = {key: value for key, value in pipeline.items() if key not in ("tool", "pipeline")}
+    return {"dag": pipeline["pipeline"], **detail}
 
 
-def _nodes(values: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [n for n in (node(v) for v in values) if n is not None]
+def _review(result: dict[str, Any], graph: MetadataGraph | None) -> dict[str, Any]:
+    airflow = summary_json(graph.airflow if graph is not None else None)
+    impacted = [{**row, "airflow": _airflow_detail(row)} for row in result["impacted"]]
+    # Protocol 3 counts what is outside the workspace, since a file beside the project is reviewed
+    outside = result["outsideWorkspace"]
+    return {**result, "airflow": airflow, "impacted": impacted, "outsideProject": outside}
 
 
-def _counts(nodes: list[dict[str, Any]]) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for n in nodes:
-        counts[n["kind"]] = counts.get(n["kind"], 0) + 1
-    return dict(sorted(counts.items()))
+def answer(
+    method: str, result: dict[str, Any], graph: MetadataGraph | None = None
+) -> dict[str, Any]:
+    """``result``, a protocol 3 answer to ``method``, as protocol 2 gives it. ``graph`` is the
+    loaded graph, for the review's Airflow summary. ``Unrepresentable`` if protocol 2 has no
+    shape for it at all."""
+    if method == "lineage/reviewChanges":
+        result = _review(result, graph)
+    type_name = protocol.REQUESTS[method][1]
+    try:
+        return fit(protocol.FROZEN_DEFS[VERSION], type_name, result)
+    except _Unfit:
+        raise Unrepresentable(method) from None
 
 
-def _graph(result: dict[str, Any]) -> dict[str, Any]:
-    nodes = _nodes(result["nodes"])
-    kept = {n["id"] for n in nodes}
-    if result["root"] not in kept:
-        raise Unrepresentable(result["root"])
-    edges = [
-        e
-        for e in result["edges"]
-        if e["kind"] in V1_EDGE_KINDS and e["upstream"] in kept and e["downstream"] in kept
-    ]
-    return {**result, "nodes": nodes, "edges": edges}
-
-
-def _impact(result: dict[str, Any]) -> dict[str, Any]:
-    nodes = _nodes(result["nodes"])
-    return {**result, "nodes": nodes, "counts": _counts(nodes)}
-
-
-def _nodes_for_file(result: dict[str, Any]) -> dict[str, Any]:
-    return {**result, "nodes": _nodes(result["nodes"])}
-
-
-def _node(result: dict[str, Any]) -> dict[str, Any]:
-    found = node(result["node"])
-    if found is None:
-        raise Unrepresentable(result["node"]["id"])
-    return {**result, "node": found}
-
-
-def _review(result: dict[str, Any]) -> dict[str, Any]:
-    impacted = _nodes(result["impacted"])
-    summary = {**result["summary"], "impacted": _counts(impacted)}
-    kept = {k: v for k, v in result.items() if k not in ("pipelines", "consumers")}
-    return {**kept, "impacted": impacted, "summary": summary}
-
-
-_ANSWERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    "lineage/graph": _graph,
-    "lineage/impact": _impact,
-    "lineage/nodesForFile": _nodes_for_file,
-    "lineage/node": _node,
-    "lineage/reviewChanges": _review,
-}
-
-
-def answer(method: str, result: dict[str, Any]) -> dict[str, Any]:
-    """``result``, a protocol 2 answer to ``method``, as protocol 1 gave it. ``Unrepresentable``
-    if the node asked about has no protocol 1 kind."""
-    convert = _ANSWERS.get(method)
-    return convert(result) if convert is not None else result
+def status(value: dict[str, Any]) -> dict[str, Any]:
+    """A status, built for protocol 2 with its ``airflow``, as protocol 2 gives it."""
+    try:
+        return fit(protocol.FROZEN_DEFS[VERSION], "Status", value)
+    except _Unfit:
+        raise Unrepresentable("lineage/status") from None

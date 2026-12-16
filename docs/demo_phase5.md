@@ -348,7 +348,7 @@ This is the moment the product exists for.
 
    > **Say:** That's the mistake a rename leaves behind: a DAG still selecting a model that's gone. dbt would run nothing and call it a success.
 
-   Change it back and save. The file stays under **Other changed files**: a changed DAG file is listed, not followed yet (LP-o59).
+   While the file differs from the base, its DAG and tasks are under **Changed**, each with what it runs (LP-o59). Change it back and save.
 
 ### Part 5: a DAG file that would do harm if it ran
 
@@ -479,7 +479,7 @@ That covers the workspaces, the profile and extensions, the build and the test f
 - **What does a `dbt test` task link to?** The selected models that have at least one test.
 - **How sure are the Cosmos task names?** They are derived from the manifest, by a mapping read from Cosmos's source and checked against its tests, for Cosmos 1.11 and later. They were not checked against a running Airflow.
 - **Doesn't `marts` also run `order_counts`?** Yes, and the row should say so. A known bug: when a task is reached both through a changed column and at model level, its row lists only what the column traversal found (LP-60p). The task itself is listed correctly.
-- **What if I change a DAG file?** It is read again within seconds, and the review shows the new links. The file itself is only listed under **Other changed files**: mapping it to its tasks is LP-o59.
+- **What if I change a DAG file?** It is read again within seconds, and the review shows the new links. Its DAG and tasks are listed under **Changed**, each with what it runs, the tasks it follows and what it loads, and what is below them is listed too (LP-o59). That works for DAG files beside the dbt project, at the root of the repository, as well.
 - **How big can it go?** At 5,000 models with 2,000 tasks, a warm start has its scan linked in about 2 to 3 seconds, and a review of 100 changed models takes about 100 ms. Peak server memory on Linux is 379 MB, within the 500 MB budget. On macOS it reads 511 to 608 MB, over budget (LP-dtt).
 - **Has this been tested on Windows?** As of 6 November 2026, partly. The core passed on Linux, macOS and Windows at the frozen commit, and the acceptance scenario's Airflow checks passed on all three on an earlier commit. On the final code it passes in a Linux container, on Python 3.10 and 3.13. The rest waits for CI to start again (LP-kf5).
 - **Can I install it?** Yes, from 0.2.0: search for LineagePilot in the VS Code Marketplace or Open VSX, or install the VSIX attached to each GitHub release ([release.md](release.md)). It is a Preview. The VSIX from step 1 installs with `code --install-extension`.

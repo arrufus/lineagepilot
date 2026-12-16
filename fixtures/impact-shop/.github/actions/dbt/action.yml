@@ -1,0 +1,7 @@
+name: Build the marts
+description: Runs the marts that the finance team reads
+runs:
+  using: composite
+  steps:
+    - run: dbt build --select revenue_tiers
+      shell: bash

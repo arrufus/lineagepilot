@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from lineagepilot_core.graph.model import (
@@ -87,3 +89,28 @@ def lightdash_graph() -> MetadataGraph:
     graph.add_edge(EdgeKind.DEPENDS_ON, STG, ORDERS, DECLARED)
     graph.add_edge(EdgeKind.DERIVES, f"{STG}#amount", f"{ORDERS}#amount", INFERRED)
     return graph
+
+
+def write_manifest(root: Path, graph: MetadataGraph) -> Path:
+    """The manifest ``graph`` stands for, at the project's ``target/manifest.json``, as far as the
+    reader's child process reads one: its adapter, and the SQL in its models' ``meta`` (LP-1l6)."""
+    nodes = {
+        node.id: {
+            "resource_type": node.kind.value,
+            "name": node.name,
+            "config": {"meta": dict(node.meta)},
+            "columns": {
+                c.name: {"name": c.name, "meta": dict(c.meta)} for c in graph.columns_of(node.id)
+            },
+        }
+        for node in graph.nodes.values()
+        if node.kind in (NodeKind.MODEL, NodeKind.SEED)
+    }
+    metadata = {
+        "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json",
+        "adapter_type": graph.adapter_type,
+    }
+    path = root / "target" / "manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"metadata": metadata, "nodes": nodes}), encoding="utf-8")
+    return path

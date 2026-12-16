@@ -1,0 +1,11 @@
+# Runs on pull requests only, so it checks a change: the review counts it, and does not list it
+name: Checks
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: dbt build --target ci

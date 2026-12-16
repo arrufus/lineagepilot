@@ -22,17 +22,18 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from lineagepilot_core.readers.common.folders import (
-    SKIP_SCAN_DIRS,
+    MAX_CHECKED,
     WORKSPACE,
-    clean_folder,
+    clean_paths,
+    files_under,
     resolve_folders,
 )
 from lineagepilot_core.readers.common.safe_io import (
+    Budget,
     is_regular_file,
     read_capped,
     resolve_inside,
     to_posix,
-    walk_inside,
 )
 
 DEFAULT_PATHS = (WORKSPACE,)
@@ -43,8 +44,6 @@ WORKSPACE_FILES = ("workspace.yaml", "dagster_cloud.yaml")
 FILE_SIZE_CAP = 2 * 1024 * 1024
 # Files of any of the kinds above, in one workspace: enough for any real repository
 MAX_FILES = 5_000
-# Folders in the setting, as the extension's manifest bounds it too
-MAX_PATHS = 50
 # A Python file is one of Dagster's when a line imports dagster, or a package such as dagster_dbt,
 # by its whole name: dagsterlike is not one
 _DAGSTER_MODULE = rb"dagster(?:_\w+)?\b"
@@ -83,20 +82,16 @@ class Found:
         }
 
 
-def clean_paths(paths: Iterable[Any]) -> list[str]:
-    """The setting's folders that are safe to use, each once, in order, and no more than
-    ``MAX_PATHS``: a workspace's own settings choose them, and each is walked."""
-    return list(dict.fromkeys(f for f in (clean_folder(p) for p in paths) if f))[:MAX_PATHS]
-
-
 def discover(workspace: str, paths: Iterable[Any]) -> Found:
     """The Dagster files under ``paths`` in ``workspace``."""
     space = os.path.realpath(workspace)
     found = Found(paths=clean_paths(paths))
     seen: set[str] = set()
     over_cap = 0
+    # Each Python file and pyproject.toml is read to see whether it is Dagster's (LP-3h5)
+    checking = Budget(MAX_CHECKED)
     for folder in resolve_folders(space, found.paths):
-        for full in _files_under(folder, space):
+        for full in files_under(folder, space):
             if full in seen:
                 continue
             seen.add(full)
@@ -105,7 +100,7 @@ def discover(workspace: str, paths: Iterable[Any]) -> Found:
                     f"more than {MAX_FILES} Dagster files; the rest were not read"
                 )
                 return found
-            kind = _kind_of(full, space)
+            kind = _kind_of(full, space, checking)
             if kind == "over_cap":
                 over_cap += 1
             elif kind is not None:
@@ -115,26 +110,18 @@ def discover(workspace: str, paths: Iterable[Any]) -> Found:
             f"{over_cap} file{'s' if over_cap > 1 else ''} over {FILE_SIZE_CAP // 2**20} MB were "
             "not checked for Dagster definitions"
         )
+    if checking.left_out:
+        found.problems.append(
+            f"{checking.left_out} file{'s were' if checking.left_out > 1 else ' was'} not checked "
+            f"for Dagster definitions: over {checking.megabytes} MB was read first"
+        )
     return found
 
 
-def _files_under(folder: str, space: str) -> Iterable[str]:
-    """Every file below ``folder`` (or ``folder`` itself, if it is a file), in a stable order,
-    leaving out tools' own state, environments and hidden folders."""
-    if not os.path.isdir(folder):
-        yield folder
-        return
-    for dirpath, dirnames, filenames in walk_inside(folder, space):
-        dirnames[:] = sorted(
-            d for d in dirnames if d not in SKIP_SCAN_DIRS and not d.startswith(".")
-        )
-        for name in sorted(filenames):
-            yield os.path.join(dirpath, name)
-
-
-def _kind_of(full: str, space: str) -> str | None:
+def _kind_of(full: str, space: str, checking: Budget) -> str | None:
     """Which list a file belongs in, ``over_cap`` when it is too large to check, or None. A file
-    that is not a regular file inside the workspace, such as a link out of it, is none of them."""
+    that is not a regular file inside the workspace, such as a link out of it, is none of them.
+    One that must be read to tell is read from ``checking``: past it, none (it is counted)."""
     name = os.path.basename(full)
     wanted = name in (COMPONENT_FILE, PROJECT_FILE, *WORKSPACE_FILES) or name.endswith(".py")
     if not wanted:
@@ -148,9 +135,12 @@ def _kind_of(full: str, space: str) -> str | None:
         return "workspaces"
     if os.path.getsize(real) > FILE_SIZE_CAP:
         return "over_cap"
+    if not checking.allows():
+        return None
     text = read_capped(real, FILE_SIZE_CAP, space)
     if text is None:  # replaced or grown since: not read
         return None
+    checking.spend(len(text))
     if name == PROJECT_FILE:
         return "projects" if _NAMES_TOOL.search(text) else None
     return "python" if _IMPORTS_DAGSTER.search(text) else None

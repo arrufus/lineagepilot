@@ -23,15 +23,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from lineagepilot_core.readers.common.folders import (
-    SKIP_SCAN_DIRS,
     WORKSPACE,
-    clean_folder,
+    clean_paths,
+    files_under,
     resolve_folders,
 )
 from lineagepilot_core.readers.common.safe_io import (
     regular_file_inside,
     to_posix,
-    walk_inside,
 )
 
 DEFAULT_PATHS = (WORKSPACE,)
@@ -43,8 +42,6 @@ MANIFEST_LOCK = "manifest_lock.lkml"
 FILE_SIZE_CAP = 2 * 1024 * 1024
 # LookML files in one workspace: enough for any real project
 MAX_FILES = 5_000
-# Folders in the setting, as the extension's manifest bounds it too
-MAX_PATHS = 50
 
 
 @dataclass
@@ -73,12 +70,6 @@ class Found:
         }
 
 
-def clean_paths(paths: Iterable[Any]) -> list[str]:
-    """The setting's folders that are safe to use, each once, in order, and no more than
-    ``MAX_PATHS``: a workspace's own settings choose them, and each is walked."""
-    return list(dict.fromkeys(f for f in (clean_folder(p) for p in paths) if f))[:MAX_PATHS]
-
-
 def is_looker_file(relative: str) -> bool:
     """Whether a file, by its name alone, is one of these: the editor's file events give names."""
     name = relative.rsplit("/", 1)[-1]
@@ -93,7 +84,7 @@ def discover(workspace: str, paths: Iterable[Any]) -> Found:
     found = Found(paths=clean_paths(paths))
     seen: set[str] = set()
     for folder in resolve_folders(space, found.paths):
-        for full in _files_under(folder, space):
+        for full in files_under(folder, space):
             if full in seen or not is_looker_file(to_posix(full)):
                 continue
             seen.add(full)
@@ -113,20 +104,6 @@ def discover(workspace: str, paths: Iterable[Any]) -> Found:
             else:
                 found.lookml.append(relative)
     return _with_projects(found, space)
-
-
-def _files_under(folder: str, space: str) -> Iterable[str]:
-    """Every file below ``folder`` (or ``folder`` itself, if it is a file), in a stable order,
-    leaving out tools' own state, environments and hidden folders."""
-    if not os.path.isdir(folder):
-        yield folder
-        return
-    for dirpath, dirnames, filenames in walk_inside(folder, space):
-        dirnames[:] = sorted(
-            d for d in dirnames if d not in SKIP_SCAN_DIRS and not d.startswith(".")
-        )
-        for name in sorted(filenames):
-            yield os.path.join(dirpath, name)
 
 
 def _with_projects(found: Found, space: str) -> Found:

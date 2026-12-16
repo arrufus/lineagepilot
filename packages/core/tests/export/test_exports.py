@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from xml.etree import ElementTree as ET
 
 import pydot
@@ -151,6 +152,25 @@ def test_json_export_shape(pilot):
         "owner",
         "file_path",
     }
+
+
+def test_json_export_is_what_it_was_with_every_mapping_made_first(pilot):
+    """LP-8as: each node and edge is made a mapping only as it is written, and the text is the
+    same, byte for byte."""
+    view = graph_view(pilot, columns=True)
+    whole = {
+        "format": "lineagepilot-graph",
+        "version": 1,
+        "nodes": [asdict(n) for n in view.nodes],
+        "edges": [asdict(e) for e in view.edges],
+    }
+    expected = json.dumps(whole, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    assert export_graph(view, ExportFormat.JSON) == expected
+    view.nodes.append(ExportNode(id="x", kind="model", name="naïve ✓"))
+    assert '"name": "naïve ✓"' in export_graph(view, ExportFormat.JSON)
+    view.nodes.append(object())
+    with pytest.raises(TypeError, match="object is not exported"):
+        export_graph(view, ExportFormat.JSON)
 
 
 def test_cypher_skips_unknown_kinds():
