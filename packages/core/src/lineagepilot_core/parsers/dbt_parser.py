@@ -37,10 +37,9 @@ from lineagepilot_core.parsers.base import (
     ParseErrorSeverity,
     ParseResult,
     RawColumn,
-    RawDomain,
     RawEdge,
+    RawMacro,
     RawNode,
-    RawTag,
     RawUnresolved,
     SchemaSupport,
     source_sha256,
@@ -294,12 +293,16 @@ class DbtParser(MetadataParser):
 
         tests = index_tests(manifest["nodes"])
         self._process_nodes(manifest, _dict(catalog.get("nodes")), parser_config, tests, result)
+        self._process_macros(manifest, result)
         self._process_sources(manifest, _dict(catalog.get("sources")), parser_config, tests, result)
         self._process_exposures(manifest, parser_config, result)
         self._process_semantic_layer(manifest, result)
+        semantic = len(result.semantic_models) + len(result.metrics) + len(result.saved_queries)
+        if dbt_semantic.without_semantic_layer(result.dbt_version, semantic):
+            result.add_error(
+                dbt_semantic.FUSION_NOTE, ParseErrorSeverity.WARNING, location=str(manifest_path)
+            )
         self._build_lineage(result)
-        self._extract_domains(result)
-        self._extract_tags(result)
 
         logger.info("Parse complete: %s", result.summary())
         return result
@@ -369,6 +372,26 @@ class DbtParser(MetadataParser):
                 continue
             result.nodes.append(raw)
             result.columns.extend(columns)
+
+    def _process_macros(self, manifest: dict[str, Any], result: ParseResult) -> None:
+        """Each macro's package and file and the macros it calls, and the macros each model,
+        seed and snapshot calls: the review follows a changed macro to them (LP-a04)."""
+        for macro_id, macro in _dict(manifest.get("macros")).items():
+            if not isinstance(macro_id, str) or not isinstance(macro, dict):
+                continue
+            result.macros.append(
+                RawMacro(
+                    unique_id=macro_id,
+                    name=_str(macro.get("name")) or macro_id.rsplit(".", 1)[-1],
+                    package_name=_str(macro.get("package_name")),
+                    original_file_path=_str(macro.get("original_file_path")),
+                    calls=_macro_deps(macro),
+                )
+            )
+        for raw in result.nodes:
+            calls = _macro_deps(manifest["nodes"].get(raw.unique_id))
+            if calls:
+                result.node_macros[raw.unique_id] = calls
 
     def _process_sources(
         self,
@@ -747,25 +770,6 @@ class DbtParser(MetadataParser):
             "Built %d lineage edges, %d unresolved", len(result.edges), len(result.unresolved)
         )
 
-    def _extract_domains(self, result: ParseResult) -> None:
-        names = {node.domain_name for node in result.nodes if node.domain_name}
-        result.domains.extend(RawDomain(name=name) for name in sorted(names))
-
-    def _extract_tags(self, result: ParseResult) -> None:
-        names: set[str] = set()
-        for node in result.nodes:
-            names.update(node.tags)
-        for column in result.columns:
-            names.update(column.tags)
-
-        for name in sorted(names):
-            category = None
-            if name.startswith("pii"):
-                category = "sensitivity"
-            elif name.startswith("domain:"):
-                category = "domain"
-            result.tags.append(RawTag(name=name, category=category))
-
 
 def _transformation(dep_id: str) -> str:
     if dep_id.startswith("source."):
@@ -812,6 +816,11 @@ def _require_str(node: dict[str, Any], key: str) -> str:
 def _deps(node: Any) -> list[str]:
     """depends_on.nodes, in order, without duplicates."""
     return list(dict.fromkeys(_str_list(_dict(_dict(node).get("depends_on")).get("nodes"))))
+
+
+def _macro_deps(entry: Any) -> tuple[str, ...]:
+    """depends_on.macros, in order, without duplicates."""
+    return tuple(dict.fromkeys(_str_list(_dict(_dict(entry).get("depends_on")).get("macros"))))
 
 
 def _meta(node: dict[str, Any]) -> dict[str, Any]:

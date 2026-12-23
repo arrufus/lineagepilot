@@ -7,7 +7,7 @@ import asyncio
 import inspect
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import Executor
 from json.encoder import encode_basestring_ascii
 from typing import Any, BinaryIO
@@ -77,12 +77,39 @@ class MessageReader:
         return taken
 
 
-def message_pieces(message: dict[str, Any], default: Callable[[Any], Any]) -> list[str]:
+class Escaped:
+    """A string of a reply's result, longer than ``PIECE``, escaped as ``json.dumps`` escapes it,
+    a piece at a time as it is written. Its length is measured first, escaping it once and keeping
+    no piece. Escaped all at once, a whole graph's export, 21 MB at 5,000 models with every reader
+    on, took 28 MB more, beside the text, until the message was written (LP-1uhu)."""
+
+    __slots__ = ("length", "value")
+
+    def __init__(self, value: str) -> None:
+        self.value = value
+        self.length = sum(map(len, self.pieces()))
+
+    def pieces(self) -> Iterator[str]:
+        """Each piece, escaped a character at a time, so it escapes as it would within the
+        whole."""
+        value = self.value
+        for at in range(0, len(value), PIECE):
+            yield encode_basestring_ascii(value[at : at + PIECE])[1:-1]
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __str__(self) -> str:
+        return "".join(self.pieces())
+
+
+def message_pieces(message: dict[str, Any], default: Callable[[Any], Any]) -> list[str | Escaped]:
     """``message`` as ``json.dumps`` writes it, in pieces.
 
-    A string of a reply's result longer than ``PIECE``, a whole graph's export say, is escaped a
-    piece at a time and its pieces are never joined. Escaped whole, then joined to the rest of
-    the message, an export of 19 MB took 47 MB more at once, at 5,000 models (LP-8as).
+    A string of a reply's result longer than ``PIECE``, a whole graph's export say, is ``Escaped``,
+    a piece at a time as it is written, and its pieces are never joined. Escaped whole, then joined
+    to the rest of the message, an export of 19 MB took 47 MB more at once, at 5,000 models
+    (LP-8as).
     """
     result = message.get("result")
     big = []
@@ -96,22 +123,17 @@ def message_pieces(message: dict[str, Any], default: Callable[[Any], Any]) -> li
     escaped = [json.dumps(mark) for mark in marks.values()]
     if any(rest.count(mark) != 1 for mark in escaped):  # a string the same as a mark
         return [json.dumps(message, default=default)]
-    pieces = []
+    pieces: list[str | Escaped] = []
     for key, mark in zip(big, escaped, strict=True):
         before, _, rest = rest.partition(mark)
-        value = result[key]
-        pieces += [before, '"']
-        # Escaped a character at a time, so a piece escapes as it would within the whole
-        pieces += (
-            encode_basestring_ascii(value[at : at + PIECE])[1:-1]
-            for at in range(0, len(value), PIECE)
-        )
-        pieces.append('"')
+        pieces += [before, '"', Escaped(result[key]), '"']
     pieces.append(rest)
     return pieces
 
 
-def write_message(write: Callable[[bytes], Any], pieces: list[str], content_type: str) -> None:
+def write_message(
+    write: Callable[[bytes], Any], pieces: list[str | Escaped], content_type: str
+) -> None:
     """Write a message, its header and then its body, a piece at a time.
 
     pygls joins the header to the body and then encodes the whole: two more copies of a body
@@ -121,12 +143,13 @@ def write_message(write: Callable[[bytes], Any], pieces: list[str], content_type
     length = sum(map(len, pieces))
     header = f"Content-Length: {length}\r\nContent-Type: {content_type}\r\n\r\n"
     if length <= PIECE:  # most messages: one write, as pygls does
-        _write(write, header + "".join(pieces))
+        _write(write, header + "".join(map(str, pieces)))
         return
     _write(write, header)
     for piece in pieces:
-        for at in range(0, len(piece), PIECE):
-            _write(write, piece[at : at + PIECE])
+        for part in piece.pieces() if isinstance(piece, Escaped) else (piece,):
+            for at in range(0, len(part), PIECE):
+                _write(write, part[at : at + PIECE])
 
 
 def _write(write: Callable[[bytes], Any], text: str) -> None:

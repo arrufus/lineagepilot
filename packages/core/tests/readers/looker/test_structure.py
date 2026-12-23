@@ -20,6 +20,7 @@ from lineagepilot_core.readers.looker.structure import (
     Many,
     Obj,
     Seq,
+    _filtered,
     build,
     merge,
 )
@@ -89,6 +90,14 @@ class TestMerging:
         assert isinstance(m, Obj)
         filters = m.get("filters")
         assert isinstance(filters, Seq) and [p.key for p, _ in filters.items] == ["s", "t"]
+
+    def test_a_block_of_filters_is_kept_with_the_list(self):
+        """The older form, filters: { field: … value: … }, is additive too (LP-ngp)."""
+        base = block('view: a { measure: m { filters: [s: "x"] } }')
+        over = block('view: a { measure: m { filters: { field: t value: "y" } } }')
+        m = merge(base, over).get("measure", "m")
+        assert isinstance(m, Obj)
+        assert _filtered(m.get("filters")) == ["s", "t"]
 
     def test_extended_star_puts_the_earlier_list_in_its_place(self):
         base = block("view: a { set: s { fields: [x, y] } }")

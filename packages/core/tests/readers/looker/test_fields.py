@@ -103,6 +103,94 @@ class TestEveryValue:
         )
         assert found["n"] == {"fields": [[None, "ok"]]}
 
+    @pytest.mark.parametrize(
+        ("filters", "fields"),
+        [
+            ('filters: { field: metric  value: "Total" }', [[None, "metric"]]),
+            (
+                'filters: { field: metric value: "Total" }\n'
+                '    filters: { field: region value: "-EU" }',
+                [[None, "metric"], [None, "region"]],
+            ),
+            (
+                'filters: [status: "done"]\n    filters: { field: region value: "-EU" }',
+                [[None, "status"], [None, "region"]],
+            ),
+            ('filters: { value: "no field" }', None),
+        ],
+    )
+    def test_a_measure_s_filters_in_the_block_form(self, tmp_path, filters, fields):
+        """The older form of filters: [metric: "Total"] (LP-ngp)."""
+        found, _ = read_view(tmp_path, f"  measure: n {{\n    type: count\n    {filters}\n  }}\n")
+        assert found["n"] == ({"fields": fields} if fields else {})
+
+
+class TestCaseDimensions:
+    """A ``case:`` dimension reads what each of its ``when:`` conditions reads, and no column
+    named like itself (LP-qezc)."""
+
+    BAND = (
+        "  dimension: band {\n    case: {\n"
+        '      when: {\n        sql: ${years} < 1 ;;\n        label: "Under 1"\n      }\n'
+        "      when: {\n        sql: ${TABLE}.tier = 'gold' ;;\n        label: \"Gold\"\n      }\n"
+        '      when: {\n        sql: ${orders.total} > 5 ;;\n        label: "Big"\n      }\n'
+        '      else: "Other"\n    }\n  }\n'
+    )
+
+    def test_each_when_is_read(self, tmp_path):
+        found, scan = read_view(tmp_path, self.BAND)
+        assert found["band"] == {
+            "columns": ["tier"],
+            "fields": [[None, "years"], ["orders", "total"]],
+        }
+        assert scan["unknowns"] == []
+
+    @pytest.mark.parametrize(
+        "case",
+        ['case: { else: "Other" }', 'case: { when: { label: "No SQL" } }', "case: {}"],
+    )
+    def test_without_a_condition_it_reads_nothing(self, tmp_path, case):
+        found, _ = read_view(tmp_path, f"  dimension: band {{\n    {case}\n  }}\n")
+        assert found["band"] == {}
+
+    def test_a_condition_that_cannot_be_parsed(self, tmp_path):
+        body = (
+            "  dimension: band {\n    case: {\n"
+            '      when: {\n        sql: ${years} < ((( ;;\n        label: "Bad"\n      }\n'
+            '      when: {\n        sql: ${TABLE}.tier = 1 ;;\n        label: "Gold"\n      }\n'
+            "    }\n  }\n"
+        )
+        found, scan = read_view(tmp_path, body)
+        assert found["band"] == {"columns": ["tier"], "unknown": True}
+        [(category, line, subject, reason)] = unknowns(scan)
+        assert (category, line, subject) == ("sql", 6, "looker:view.v#band")
+        assert reason.startswith("when: the SQL cannot be parsed")
+
+    def test_liquid_in_a_condition_is_an_unknown_already(self, tmp_path):
+        body = (
+            "  dimension: band {\n    case: {\n"
+            '      when: {\n        sql: {% if x %}1{% endif %} = 1 ;;\n        label: "A"\n'
+            "      }\n    }\n  }\n"
+        )
+        found, scan = read_view(tmp_path, body)
+        assert found["band"] == {"unknown": True}
+        assert [u[0] for u in unknowns(scan)] == ["liquid"]
+
+    def test_a_refinement_s_conditions_take_the_place_of_the_base_s(self, tmp_path):
+        write(tmp_path, "m.model.lkml", 'include: "*.view"\n')
+        write(
+            tmp_path,
+            "r.view.lkml",
+            "view: +v {\n  dimension: band {\n    case: {\n"
+            '      when: {\n        sql: ${TABLE}.score > 9 ;;\n        label: "Top"\n      }\n'
+            "    }\n  }\n}\n",
+        )
+        read_view(tmp_path, self.BAND)
+        scan = scan_looker(tmp_path, tmp_path, ["."])
+        [view] = [v for v in scan["views"] if v["name"] == "v" and v["models"] == ["m"]]
+        [band] = [f for f in view["fields"] if f["name"] == "band"]
+        assert band["reads"] == {"columns": ["score"]}
+
 
 class TestThroughSqlglot:
     def test_columns_and_fields_in_an_expression(self, tmp_path):

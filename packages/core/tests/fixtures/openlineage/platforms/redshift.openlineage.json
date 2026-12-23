@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "e50d7db3-ec36-588e-98cc-127c54668c35"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_redshift"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "redshift://shop-cluster.eu-west-1:5439",
+      "name": "impact_shop.main_raw.raw_orders"
+    }
+  ]
+}

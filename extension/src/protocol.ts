@@ -278,7 +278,7 @@ export const ColumnTypeChange = z.strictObject({
 });
 export type ColumnTypeChange = z.infer<typeof ColumnTypeChange>;
 
-/** A changed node's columns against a baseline, by name and declared type. known with nothing added or removed does not rule out a change in how a column is computed. */
+/** A changed node's columns against a baseline, by name and declared type. known with nothing added or removed does not by itself rule out a change in how a column is computed: when the compiled SQL of a baseline manifest was compared with the node's, reason says what that found. */
 export const ColumnDiff = z.strictObject({
   state: ColumnDiffState,
   baseline: BaselineKind,

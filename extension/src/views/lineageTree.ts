@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import { kindLabel } from '../kinds';
 import type { GraphEdge, GraphNode } from '../protocol';
 import type { ProjectServer } from '../server';
-import { fileNodes, type ServersFor } from './common';
+import { escapeMarkdown, fileNodes, messageOf, type ServersFor } from './common';
 
 type Direction = 'upstream' | 'downstream';
 
@@ -45,10 +45,6 @@ const ICONS: Record<string, string> = {
   consumer: 'dashboard',
   column: 'symbol-field',
 };
-
-function escapeMarkdown(text: string): string {
-  return text.replace(/([\\`*_{}[\]()#+\-.!|<>~&])/g, '\\$1');
-}
 
 export class LineageTree implements vscode.TreeDataProvider<LineageItem> {
   private roots: LineageItem[] = [];
@@ -206,7 +202,3 @@ function pathOf(item: LineageItem): string {
   return `${item.parent ? `${pathOf(item.parent)}/` : ''}message`;
 }
 
-function messageOf(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
-  return text.length > 200 ? `${text.slice(0, 197)}...` : text;
-}

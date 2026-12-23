@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -224,6 +225,22 @@ def test_downstream_counts_are_cached(model_graph):
         ("saved_query", None): 1,
     }
     assert ctx.downstream_counts(f"{J}.stg_orders") is first
+
+
+def test_downstream_counts_do_not_list_the_unknowns(model_graph, monkeypatch):
+    """A lens shows none, and every unknown from a reader of pipelines would be listed for each
+    node of the file (LP-y3w)."""
+    graph, project = model_graph
+
+    def listed(*args):
+        raise AssertionError("the unknowns were listed")
+
+    # The module, which the package's function of the same name hides
+    monkeypatch.setattr(sys.modules[impact.__module__], "_unknowns", listed)
+    counts = GraphContext(graph, project).downstream_counts(f"{J}.stg_orders")
+    assert counts[("model", None)] == 3
+    with pytest.raises(AssertionError, match="listed"):
+        GraphContext(graph, project).impact([f"{J}.stg_orders"])
 
 
 def test_package_files(model_graph, workspace):
@@ -546,3 +563,32 @@ def test_yaml_entries_survive_hostile_yaml():
     )
     assert yaml_entries(lol).spans == {}
     assert yaml_entries("models: " + "[" * 5000 + "]" * 5000).spans == {}
+
+
+def test_downstream_counts_count_an_exposure_and_its_dashboard_once(model_graph):
+    """As the review lists them in one row (task 9.8, LP-4fe): one dashboard, not
+    '1 Looker consumer · 1 exposure'. An exposure whose dashboard is not downstream counts."""
+    from lineagepilot_core.graph.model import Confidence, EdgeKind, Evidence, Origin
+
+    graph, project = model_graph
+    evidence = Evidence(Origin.MANIFEST, Confidence.DECLARED)
+    url = "https://shop.looker.com/dashboards/shop::sales_overview"
+    exposure, dashboard = "exposure.pilot_shop.sales", "looker:dashboard.sales_overview"
+    graph.add_node(Node(exposure, NodeKind.EXPOSURE, "sales", properties={"url": url}))
+    graph.add_node(
+        Node(dashboard, NodeKind.CONSUMER, "sales_overview", tool="looker", subkind="dashboard")
+    )
+    for model in ("locations", "customers"):
+        graph.add_edge(EdgeKind.DEPENDS_ON, f"{J}.{model}", exposure, evidence)
+    graph.add_edge(EdgeKind.CONSUMES, dashboard, f"{J}.customers", evidence)
+    ctx = GraphContext(graph, project)
+    counts = ctx.downstream_counts(f"{J}.stg_orders")
+    assert counts[("consumer", "looker")] == 1 and ("exposure", None) not in counts
+    # The dashboard is not downstream of stg_locations: the exposure is counted there
+    counts = ctx.downstream_counts(f"{J}.stg_locations")
+    assert counts[("exposure", None)] == 1 and ("consumer", "looker") not in counts
+    # A reader's new scan may change what an exposure names, and the counts follow
+    graph.nodes[exposure].properties["url"] = "https://shop.looker.com/dashboards/42"
+    ctx.forget_derived()
+    counts = ctx.downstream_counts(f"{J}.stg_orders")
+    assert counts[("consumer", "looker")] == 1 and counts[("exposure", None)] == 1

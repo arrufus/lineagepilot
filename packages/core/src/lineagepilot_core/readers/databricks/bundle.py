@@ -69,6 +69,8 @@ INCLUDE_EXTENSIONS = (".yml", ".yaml", ".json")
 _GLOB_CHARACTERS = frozenset("*?[]^")
 # A target's sections merged over the top level's as they are
 _MERGED = ("bundle", "workspace", "artifacts", "resources", "sync", "permissions", "presets")
+# What says where a bundle's files are when it is deployed (``deployed``)
+FILES_SETTINGS = (("workspace", "file_path"), ("workspace", "sync_mode"), ("sync", "paths"))
 # The keys of a variable in a target written in full; any other value is its default
 _FULL_VARIABLE = (
     {"default", "type", "description"},
@@ -83,6 +85,9 @@ _FULL_VARIABLE = (
 _INTO_BUNDLE = (("mode", "mode"), ("compute_id", "cluster_id"), ("cluster_id", "cluster_id"))
 # What turns on resources and mutators defined in Python (``config/experimental.go``)
 _PYTHON = ("resources", "mutators", "venv_path")
+# The resources a file can define for one job or pipeline alone: any other, such as a schema or a
+# cluster, any job or pipeline of the bundle can use (LP-07ti)
+_OWN_RESOURCES = frozenset({"jobs", "pipelines"})
 REFUSED = "the Databricks CLI refuses to load the bundle"
 
 
@@ -93,6 +98,8 @@ class Bundle:
     folder: str  # relative to the workspace; "." is the workspace itself
     file: str  # its root file, relative to the workspace
     files: list[str] = field(default_factory=list)  # the root file, then what it includes
+    # What it includes that sets what any of its jobs and pipelines can use (``shares_settings``)
+    settings: list[str] = field(default_factory=list)
     name: str | None = None  # ``bundle.name``, when it is written as it is
     # What starts its resources' IDs (D-t): its name, or its folder, and why it is its folder
     id_name: str = ""
@@ -103,6 +110,8 @@ class Bundle:
     # When no target was read: each value only targets set, as ``var.x`` or
     # ``resources.jobs.x``, with the targets that set it
     only_in_targets: dict[str, list[str]] = field(default_factory=dict)
+    # And each of ``FILES_SETTINGS`` a target sets, as ``sync.paths``, with those targets
+    set_by_targets: dict[str, list[str]] = field(default_factory=dict)
     config: Value | None = None  # the files merged, with the target merged over them
     refused: list[str] = field(default_factory=list)  # why the CLI refuses it, if it does
     unknowns: list[dict[str, Any]] = field(default_factory=list)
@@ -120,6 +129,7 @@ class Bundle:
             "folder": self.folder,
             "file": self.file,
             "files": self.files,
+            "settings": self.settings,
             "name": self.name,
             "id_name": self.id_name,
             "named_by_folder": self.named_by_folder,
@@ -180,6 +190,8 @@ class _Loader:
                     f"{file}:{ignored.line}: an include: in an included file is not followed, "
                     "as the Databricks CLI does not follow it"
                 )
+            if shares_settings(included):
+                bundle.settings.append(file)
             self._unique_resources(config, included)
             try:
                 config = merge(config, included)
@@ -407,6 +419,10 @@ class _Loader:
             else f"more than one of its targets is marked default: true ({', '.join(marked)})"
         )
         bundle.only_in_targets = _only_in_targets(config, chosen)
+        for setting in FILES_SETTINGS:
+            setters = [name for name, target in chosen.items() if target.get(*setting) is not None]
+            if setters:
+                bundle.set_by_targets[".".join(setting)] = setters
         self._resources_only_in_targets(config, chosen)
         return config
 
@@ -536,3 +552,16 @@ def _only_in_targets(config: Value, targets: dict[str, Value]) -> dict[str, list
                 if resources is None or resources.get(kind, key) is None:
                     out.setdefault(f"resources.{kind}.{key}", []).append(name)
     return out
+
+
+def shares_settings(included: Value) -> bool:
+    """Whether an included file sets what any of the bundle's jobs and pipelines can use: a
+    top-level key other than ``resources``, such as ``variables`` or ``targets``, or a resource
+    other than a job or pipeline (LP-07ti). Such a file is the bundle's settings as well as the
+    file of the jobs and pipelines it defines."""
+    for key, value in included.mapping.items():
+        if key != "resources":
+            return True
+        if any(kind not in _OWN_RESOURCES for kind in value.mapping):
+            return True
+    return False

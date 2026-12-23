@@ -98,6 +98,111 @@ Of the 13, ten are now unknown: the eight tasks that run dbt through a Python ru
 
 [results/after-silent-fixes.json](results/after-silent-fixes.json) has this run, on the reader `710bc70d…ae42` at `73aff6e`. **It is not a new out-of-sample result:** the fix was made after reading this corpus. The result to quote is the frozen one.
 
+### The bundle's own files (LP-t8tc, LP-pvr6)
+
+After 0.6.0 the reader learnt that a path where the bundle is deployed, such as `${workspace.file_path}/`, is the bundle's own folder in the repository.
+
+| | Frozen | After |
+|---|---|---|
+| Correct | 42 | 44 |
+| Rightly unknown, of 3 | 1 | 3 |
+| Misses | 33 (43.4%) | 29 (38.2%) |
+| Links to dbt found, of 41 | 14 | 16 |
+| False positives | 0 | 0 |
+
+Both links are right now, the main dbt task of each repository: `project_directory` is `${workspace.file_path}/` in one and `${workspace.root_path}/files/` in the other.
+
+A third link is as right as before, for another reason. `dbt_retry` in `kamalendubiswas-db/dbt-dss-demo` was unknown for its folder. With the folder known it became silent, as `dbt retry` was read as a command that runs nothing. It is now an unknown of its own: what it runs again is known only when it runs.
+
+Every other link's outcome and reason is as before, and so is every link of the GitHub Actions corpus, whose reader shares the code for dbt commands. No DAG of the two Airflow corpora runs `dbt retry`. [results/after-own-files.json](results/after-own-files.json) has this run, on the reader `e7d4def4…b4b3` at `825abaf`. Like the run above, **it is not a new out-of-sample result.**
+
+### A job's Git source that is its own repository (LP-oous)
+
+Then the reader learnt that a job whose `git_source` is the repository the bundle is in checks out files that are here. Its tasks' paths are read from the repository's root, `inferred` and with a note that names the branch the job checks out.
+
+| | Frozen | After LP-t8tc | After |
+|---|---|---|---|
+| Correct | 42 | 44 | 50 |
+| Rightly unknown, of 3 | 1 | 3 | 3 |
+| Misses | 33 (43.4%) | 29 (38.2%) | 23 (30.3%) |
+| Links to dbt found, of 41 | 14 | 16 | 22 |
+| False positives | 0 | 0 | 0 |
+
+Of the 12 tasks that check their code out from Git, 8 are in the two repositories whose `git_url` is the repository itself: the four dbt tasks of `AnselmoBorges/pocdabdbt` and four of `SteveRobbinson/next-station`.
+
+- **Six are right now.**
+- **Two run the right model but miss a table.** Next-station's `railway_stations_bronze` and `population_grid_bronze` were unknown and are now a wrong node set. Their labels also expect the source their model's table is. The task's `catalog: main` and `schema: bronze` build `main.bronze.stg_railway_stations`, which the project declares as the source `bronze.stg_railway_stations`. The reader did not read a `dbt_task`'s `catalog` and `schema` (LP-uf2r, [fixed since](#a-dbt-tasks-catalog-and-schema-lp-uf2r)).
+- **The other four are still unknown.** They are in `kiranskmr/workflows_automation`, whose `git_url` is `${var.git_url}`, which nothing sets.
+
+All 12 labels are marked `UNSURE:`, so the miss rate without them is unchanged, 20.7%. Every other link's outcome and reason is as before. [results/after-git-source.json](results/after-git-source.json) has this run, on the reader `c393d4d3…35d5` at `cffbc9f`. Like the runs above, **it is not a new out-of-sample result.**
+
+### A dbt task's catalog and schema (LP-uf2r)
+
+With a `warehouse_id`, Databricks makes a `dbt_task`'s dbt profile from the task's `catalog` and `schema`, so the models it runs build there. The manifest in the graph was built with the project's own target. The reader now works out the table each model, seed and snapshot builds under the task's profile, as dbt's own macros name it: its custom database or the catalog; the schema, or `<schema>_<custom schema>`; and its alias. A source that reads that table is loaded by the task, `heuristic`, with a note naming the catalog and schema. A source is matched by its full name, or else by its schema and name, since one with no database of its own reads the profile's catalog. Nothing is matched where the project has its own `generate_schema_name` or `generate_database_name`.
+
+| | After LP-oous | After |
+|---|---|---|
+| Correct | 50 | 52 |
+| Misses | 23 (30.3%) | 21 (27.6%) |
+| False positives | 0 | 0 |
+
+The two are next-station's `railway_stations_bronze` and `population_grid_bronze`. Each now loads the source its model's table is, `bronze.stg_railway_stations` and `bronze.stg_population_grid`. Their labels are marked `UNSURE:`, so the miss rate without those is unchanged, 20.7%. Every other link's outcome and reason is as before. [results/after-task-profile.json](results/after-task-profile.json) has this run, on the reader `e1b4ada5…7952` at `1da738d`. **It is not a new out-of-sample result.**
+
+### The Python a job runs (LP-p38q)
+
+Then the reader learnt to read the Python of a `spark_python_task` and of a Python notebook: the tables it reads and writes through `spark.table`, `spark.read.table`, `spark.sql`, `saveAsTable`, `insertInto`, `DeltaTable.forName` and the like, with widgets taken from the task's parameters, or at their defaults as `heuristic`.
+
+| | Frozen | After LP-oous | After LP-uf2r | After |
+|---|---|---|---|---|
+| Correct | 42 | 50 | 52 | 55 |
+| Rightly unknown, of 3 | 1 | 3 | 3 | 3 |
+| Misses | 33 (43.4%) | 23 (30.3%) | 21 (27.6%) | 18 (23.7%) |
+| Links to dbt found, of 41 | 14 | 22 | 24 | 27 |
+| False positives | 0 | 0 | 0 | 0 |
+
+- **Three are right now.** `iot_pipeline.silver_wap` in `GonzalezSanchez/iot-monitoring-platform` was counted only; it reads a table that one relation's name ends with, so it is `heuristic`. `task_c_validate_output` in `databricks-dabs-playbook` and `notebook_task` in `kamalendubiswas-db/dbt-dss-demo` were unknown, as Python notebooks. Both are still unknown for another part as well: the first names dbt in what it prints, and the second has a `%sh` cell.
+- **Ten keep their outcome, with new words for why.** Eight run dbt through a Python runner: the reader now reads their Python, but not how it runs dbt, and says so. Six of them are misses, and two are rightly unknown, as their selection is known only when they run. `task_a_setup_data` in `databricks-dabs-playbook` names dbt, so it is still unknown where its label expects no link. `jev_semantic_tests` in `DataGobes/jev-demos` runs SQL in a loop whose tables are known only when it runs.
+
+Without the `UNSURE:` labels the miss rate is 15.5%, from 20.7%. [results/after-task-python.json](results/after-task-python.json) has this run, with LP-uf2r's change too, on the reader `7c0637f6…ead9` at `5643005`. Like the runs above, **it is not a new out-of-sample result.**
+
+### A task that runs a job (LP-yn14)
+
+Then each task of the job a `run_job_task` runs became part of it, and the scorer scores such a task by its parts (see [fresh/README.md](fresh/README.md#a-task-that-runs-a-job-lp-yn14-22-december-2026)). No task of this corpus is a `run_job_task`, and every link's outcome and reason is as it was at `d4bf8d1`, the reader before the change: 55 correct, 3 rightly unknown and 18 misses (23.7%), with no false positives. [results/after-run-job-tasks.json](results/after-run-job-tasks.json) has this run, on the reader `1d89a883…f962` at `99c9be2`.
+
+### A pipeline_task's datasets (LP-0zan)
+
+Then each dataset of a pipeline became part of the `pipeline_task` that refreshes it, so impact reaches the task from what the datasets read. The scorer already gave such a task what its pipeline's datasets do, so every link's outcome and reason in this corpus and the fresh one is as it was. [results/after-pipeline-parts.json](results/after-pipeline-parts.json) and [fresh/results/after-pipeline-parts.json](fresh/results/after-pipeline-parts.json) have the runs, on the reader `9b185214…7be7` at `3c9f20e`.
+
+### A Python notebook's `%sql` and `%run` cells (LP-e9bc)
+
+Then a job's Python notebook had its `%sql` cells read as a SQL notebook's, and its `%run`s followed. Each notebook that a `%run` names is read in its place, in the notebook's own context. Every link's outcome and reason in this corpus and the fresh one is as it was. In `getcommunityone/open-navigator`, `serving_sync.ingest_neon_to_uc` runs `./serving_tables`, which defines the list of tables it writes in a loop. That task was only counted, and now writes each of them, none of which is a dbt node. The `%sh` cell of `kamalendubiswas-db/dbt-dss-demo`'s setup notebook is still an unknown. [results/after-notebook-cells.json](results/after-notebook-cells.json) and [fresh/results/after-notebook-cells.json](fresh/results/after-notebook-cells.json) have the runs, on the reader `e9111d3d…4003` at `1a36cac`. **It is not a new out-of-sample result.**
+
+### A job's Jupyter notebooks (LP-ux23)
+
+Then a job's Jupyter notebook was read as its language says, and a `%run` was followed into one. Every link's outcome and reason is as it was. One task of this corpus runs a Jupyter notebook, `daily_gsheets_sync.run_sync` in `randypitcherii/shareables`. It was an unknown, a notebook that is not read. It is now read, names no table and leaves nothing unknown, so it is counted as code that may reach a table in a way that is not followed. [results/after-jupyter.json](results/after-jupyter.json) has the run, on the reader `d31a5fba…d82b` at `88fa0ab`. **It is not a new out-of-sample result.**
+
+### A pipeline's Jupyter notebooks at their lines (LP-7q3b)
+
+Then each line of a pipeline's Jupyter notebook was mapped to its line in the file. No pipeline of this corpus reads a Jupyter notebook, and every result is as it was. [results/after-pipeline-jupyter-lines.json](results/after-pipeline-jupyter-lines.json) has the run, on the reader `022fd0c6…f148` at `bcd26e8`. **It is not a new out-of-sample result.**
+
+### A for_each_task over a literal list (LP-1r8j)
+
+Then a `for_each_task` whose inputs are a literal JSON list had its task read once for each input. No job of this corpus has one, and every result is as it was. [results/after-for-each.json](results/after-for-each.json) has the run, on the reader `a5495ce8…3731` at `a02eba5`. **It is not a new out-of-sample result.**
+
+### What EXECUTE IMMEDIATE runs (LP-2yac)
+
+Then each text a SQL task's `EXECUTE IMMEDIATE` may run was read, from its session variables. No task of this corpus has one, and every result is as it was. [results/after-execute-immediate.json](results/after-execute-immediate.json) has the run, on the reader `03359e2f…d2f1` at `61faf5f`. **It is not a new out-of-sample result.**
+
+### A pipeline's SQL flows (LP-8mq)
+
+Then a pipeline's `CREATE FLOW`, `AUTO CDC`, `APPLY CHANGES` and a streaming table's own `FLOW` were read as what fills the table. No pipeline of this corpus has one, and every result is as it was. [results/after-sql-flows.json](results/after-sql-flows.json) has the run, on the reader `3fc490cc…c5f9` at `2dcfeaa`. **It is not a new out-of-sample result.**
+
+## The fresh corpus: search 2 as it was meant (LP-6vp4)
+
+`gh search code` puts quotes around a query argument that holds a space, so search 2, `pipeline_task dbt_task`, looked for that exact phrase and found nothing. It was run again on 21 December 2026, once, through the endpoint gh calls (`gh api -X GET search/code -f q='pipeline_task dbt_task language:yaml'`), and returned 95 hits: [hits/q2_planned.json](hits/q2_planned.json). The plan, replayed with those hits in place and every other hit's recorded outcome, takes 4 repositories from search 2, which displace 4 of this corpus's 12 from the round-robin. Those 4 were labelled blind into [fresh/](fresh/README.md); this corpus is kept as it was.
+
+On them the reader, unchanged since `591071d`, got 78 of 100 links right and found 17 of the 34 links to dbt: a miss rate of 21.0%, with no false positives ([fresh/results/first.json](fresh/results/first.json)). Its misses are Python that tasks run, datasets made in a loop, `CREATE FLOW`, `run_job_task`, `EXECUTE IMMEDIATE` and a `for_each_task` over a literal list, each with an issue in [fresh/README.md](fresh/README.md).
+
 ## How it was scored
 
 1. **Frozen before the scorer was written.** The reader's hash was recorded in [tool.py](tool.py) and committed (`f9b428b`) before any scoring rule was written or a label read: `ca356130…`, over the reader and its linker, the shared reading code, the parsers it reads with and the dbt parser. Both runs below have that hash.
@@ -118,7 +223,7 @@ Of the 13, ten are now unknown: the eight tasks that run dbt through a Python ru
    5. `"CREATE OR REFRESH"` in SQL files
 3. Hits were saved as returned, numbered in that order and taken in that order. None was skipped for being easy or hard. Hits in the databricks, databrickslabs, databricks-industry-solutions, databricks-demos and dbt-labs organisations, and repositories already seen, were passed over and are not counted as rejections.
 4. A repository was taken only if it is not a fork; holds a `dbt_project.yml` of its own; holds a `databricks.yml` with a top-level `bundle:`; has a bundle that, with its includes, runs dbt from a job task or defines `resources.pipelines`; holds the dbt project that bundle runs or that its pipelines sit beside; totals 200 MB or less at HEAD; and can be fetched. Unchanged copies of templates, tutorials and examples (`databricks bundle init` output, `databricks/bundle-examples`, jaffle_shop) were turned down; two such copies were compared with the template's tree, file by file, by blob SHA.
-5. Pass 1 read each search until it took two repositories; pass 2 went round the searches one repository at a time until twelve were taken. Search 1 stopped after hit 17 and search 3 after hit 19. Search 2 returned no hits; searches 4 and 5 returned 5 and 1, and none qualified. The stopping points, the hits passed over and the 7 candidates turned down, with reasons, are in `repos.json`.
+5. Pass 1 read each search until it took two repositories; pass 2 went round the searches one repository at a time until twelve were taken. Search 1 stopped after hit 17 and search 3 after hit 19. Search 2 returned no hits, because gh sent it as one quoted phrase (see [fresh/](fresh/README.md)); searches 4 and 5 returned 5 and 1, and none qualified. The stopping points, the hits passed over and the 7 candidates turned down, with reasons, are in `repos.json`.
 6. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was checked.
 7. The repositories were fetched as data: `git init`, `remote add`, a shallow fetch of the SHA without submodules, and checkout of `FETCH_HEAD`, with hooks off (`-c core.hooksPath=/dev/null`, the hooks folder removed), `protocol.file.allow=never`, and LFS smudging off (`GIT_LFS_SKIP_SMUDGE=1`, LFS filters emptied). Nothing from a repository was imported, executed, installed or built: no dbt, no Databricks CLI, no notebooks.
 

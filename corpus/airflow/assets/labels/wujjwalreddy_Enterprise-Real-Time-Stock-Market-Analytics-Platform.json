@@ -1,0 +1,609 @@
+{
+  "repo": "wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+  "url": "https://github.com/wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+  "sha": "be63d720b5b3ddba9e6f0692e25f97e59b3b199a",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "2.8.1, the version airflow/Dockerfile pins (FROM apache/airflow:2.8.1-python3.10) and airflow/requirements.txt pins (apache-airflow==2.8.1); airflow/datasets/__init__.py read at 2.8.1, where Dataset only checks its uri (not empty, ascii, no airflow scheme) and keeps it as written. The 2.10 and 2.11 fallback would add '/' to each uri here (see each dataset's uri_note); no link depends on that",
+    "cosmos": null,
+    "dbt": "dbt-core==1.8.9, dbt-spark==1.8.0 (airflow/requirements.txt); dbt_utils 1.3.0 from packages.yml (a package, not labelled)"
+  },
+  "airflow": {
+    "version_used": "2.8.1",
+    "from": "airflow/Dockerfile, airflow/requirements.txt",
+    "semantics": "Airflow 2 semantics: Dataset(uri) from airflow.datasets; in 2.10 and 2.11 the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme, and in 2.10 a normaliser's ValueError is only a warning unless strict_dataset_uri_validation is set); a DAG scheduled on a list of datasets runs when every one has been updated; in 2.8.1 a uri is not sanitised, only checked, and kept as written"
+  },
+  "dbt_projects": [
+    "dbt"
+  ],
+  "dbt_project_names": {
+    "dbt": "stock_pipeline"
+  },
+  "dbt_targets": {
+    "dbt": "profile stock_pipeline, target dev (dbt/profiles.yml): type spark, method thrift, schema stock_db. dbt-spark has no database level, so relations are schema.identifier. No generate_schema_name override (macros/ holds generate_date_dim, row_filter_for_incr and surrogate_key), so custom schemas are appended: stock_db_staging, stock_db_silver, stock_db_gold, stock_db_marts, seeds in stock_db_reference; the snapshot's target_schema snapshots is used as it is"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.stock_pipeline.gold.bollinger_bands",
+      "relation": "stock.bollinger_bands",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.daily_ohlcv",
+      "relation": "stock.daily_ohlcv",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.daily_returns",
+      "relation": "stock.daily_returns",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.daily_vwap",
+      "relation": "stock.daily_vwap",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.data_quality",
+      "relation": "stock.data_quality",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.fifty_two_week_range",
+      "relation": "stock.fifty_two_week_range",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.indicators",
+      "relation": "stock.indicators",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.intraday_range",
+      "relation": "stock.intraday_range",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.market_index_summary",
+      "relation": "stock.market_index_summary",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.most_volatile",
+      "relation": "stock.most_volatile",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.moving_averages",
+      "relation": "stock.moving_averages",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.rolling_returns",
+      "relation": "stock.rolling_returns",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.rolling_volatility",
+      "relation": "stock.rolling_volatility",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.sector_performance",
+      "relation": "stock.sector_performance",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.top_losers",
+      "relation": "stock.top_losers",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.top_movers",
+      "relation": "stock.top_movers",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.top_volume",
+      "relation": "stock.top_volume",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.trading_volume_summary",
+      "relation": "stock.trading_volume_summary",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.volume_spikes",
+      "relation": "stock.volume_spikes",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.gold.vwap_5min",
+      "relation": "stock.vwap_5min",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    },
+    {
+      "id": "source.stock_pipeline.news.market_news",
+      "relation": "stock.market_news",
+      "from": "schema: schema: stock on sources gold and news in models/sources.yml; identifier: the table name; no database"
+    }
+  ],
+  "dbt_relations": {
+    "model.stock_pipeline.base_fact_market_news": "stock_db_gold.base_fact_market_news",
+    "model.stock_pipeline.base_fact_stock_prices": "stock_db_gold.base_fact_stock_prices",
+    "model.stock_pipeline.base_fact_volume": "stock_db_gold.base_fact_volume",
+    "model.stock_pipeline.dim_company": "stock_db_marts.dim_company",
+    "model.stock_pipeline.dim_date": "stock_db_marts.dim_date",
+    "model.stock_pipeline.dim_exchange": "stock_db_marts.dim_exchange",
+    "model.stock_pipeline.dim_sector": "stock_db_marts.dim_sector",
+    "model.stock_pipeline.dim_time": "stock_db_marts.dim_time",
+    "model.stock_pipeline.fact_intraday_range": "stock_db_marts.fact_intraday_range",
+    "model.stock_pipeline.fact_market_index_summary": "stock_db_marts.fact_market_index_summary",
+    "model.stock_pipeline.fact_market_news": "stock_db_marts.fact_market_news",
+    "model.stock_pipeline.fact_most_volatile": "stock_db_marts.fact_most_volatile",
+    "model.stock_pipeline.fact_stock_prices": "stock_db_marts.fact_stock_prices",
+    "model.stock_pipeline.fact_top_losers": "stock_db_marts.fact_top_losers",
+    "model.stock_pipeline.fact_top_movers": "stock_db_marts.fact_top_movers",
+    "model.stock_pipeline.fact_top_volume": "stock_db_marts.fact_top_volume",
+    "model.stock_pipeline.fact_volume": "stock_db_marts.fact_volume",
+    "model.stock_pipeline.int_company": "stock_db_silver.int_company",
+    "model.stock_pipeline.int_exchange": "stock_db_silver.int_exchange",
+    "model.stock_pipeline.int_sector": "stock_db_silver.int_sector",
+    "model.stock_pipeline.stg_bollinger": "stock_db_staging.stg_bollinger",
+    "model.stock_pipeline.stg_daily_ohlcv": "stock_db_staging.stg_daily_ohlcv",
+    "model.stock_pipeline.stg_daily_vwap": "stock_db_staging.stg_daily_vwap",
+    "model.stock_pipeline.stg_fifty_two_week": "stock_db_staging.stg_fifty_two_week",
+    "model.stock_pipeline.stg_indicators": "stock_db_staging.stg_indicators",
+    "model.stock_pipeline.stg_intraday_range": "stock_db_staging.stg_intraday_range",
+    "model.stock_pipeline.stg_market_index_summary": "stock_db_staging.stg_market_index_summary",
+    "model.stock_pipeline.stg_market_news": "stock_db_staging.stg_market_news",
+    "model.stock_pipeline.stg_most_volatile": "stock_db_staging.stg_most_volatile",
+    "model.stock_pipeline.stg_moving_averages": "stock_db_staging.stg_moving_averages",
+    "model.stock_pipeline.stg_returns": "stock_db_staging.stg_returns",
+    "model.stock_pipeline.stg_rolling_volatility": "stock_db_staging.stg_rolling_volatility",
+    "model.stock_pipeline.stg_sector_performance": "stock_db_staging.stg_sector_performance",
+    "model.stock_pipeline.stg_top_losers": "stock_db_staging.stg_top_losers",
+    "model.stock_pipeline.stg_top_movers": "stock_db_staging.stg_top_movers",
+    "model.stock_pipeline.stg_top_volume": "stock_db_staging.stg_top_volume",
+    "model.stock_pipeline.stg_trading_volume": "stock_db_staging.stg_trading_volume",
+    "model.stock_pipeline.stg_volume_spikes": "stock_db_staging.stg_volume_spikes",
+    "model.stock_pipeline.stg_vwap_5min": "stock_db_staging.stg_vwap_5min",
+    "seed.stock_pipeline.company_reference": "stock_db_reference.company_reference",
+    "snapshot.stock_pipeline.snapshot_company": "snapshots.snapshot_company"
+  },
+  "out_of_scope": [
+    {
+      "file": "airflow/dags/streaming_dag.py",
+      "what": "tasks wait_for_producer, supervise.check_bronze_flowing, supervise.ensure_bronze_running and supervise.streaming_metadata declare no datasets: not units"
+    },
+    {
+      "file": "airflow/dags/gold_dag.py",
+      "what": "tasks gold.gate_verify, gold.run_silver (spark-submit silver_clean.py), gold.verify_gold_tables and gold.gold_metadata declare no datasets: not units"
+    },
+    {
+      "file": "airflow/dags/dbt_dag.py",
+      "what": "tasks wait_for_thrift, dbt.dbt_deps, dbt.dbt_seed, dbt.dbt_test and dbt.dbt_metadata declare no datasets: not units; what dbt_seed and dbt_test run is in asset_schedule:dbt_marts_build's runs"
+    },
+    {
+      "file": "airflow/dags/postgres_load_dag.py",
+      "what": "tasks load.verify_warehouse, load.verify_load and load.load_metadata declare no datasets: not units"
+    },
+    {
+      "file": "airflow/dags/streamlit_health_dag.py",
+      "what": "tasks verify.http_health, verify.warehouse_health and verify.bi_health_metadata declare no datasets: not units"
+    },
+    {
+      "file": "airflow/dags/producer_dag.py",
+      "what": "DAG producer_supervision, on a time schedule, with no datasets"
+    },
+    {
+      "file": "airflow/dags/cleanup_dag.py",
+      "what": "DAG delta_cleanup, on a time schedule, with no datasets"
+    },
+    {
+      "file": "airflow/dags/pipeline_health_dag.py",
+      "what": "DAG pipeline_health_checks, on a time schedule, with no datasets (check_dbt only probes the Thrift port)"
+    },
+    {
+      "file": "spark/",
+      "what": "the Spark streaming and batch jobs the DAGs submit (gold_aggregations.py writes the gold Delta tables, which register_catalog.py registers as stock.<table>, the relations the dbt sources read); not Airflow"
+    },
+    {
+      "file": "database/postgres/",
+      "what": "the loader that copies the dbt marts into PostgreSQL; not Airflow"
+    },
+    {
+      "file": "dbt/snapshots/snapshot_company.sql",
+      "what": "snapshot snapshot_company; no DAG runs dbt snapshot"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:bronze_streaming_supervision.supervise.verify_bronze_flowing",
+      "unit": "asset_task",
+      "file": "airflow/dags/streaming_dag.py",
+      "line": 129,
+      "dag_id": "bronze_streaming_supervision",
+      "task_id": "supervise.verify_bronze_flowing",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "DATASET_BRONZE",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:14",
+          "uri": "delta://bronze",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"delta://bronze\")",
+          "uri_under_fallback": "delta://bronze/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving delta://bronze/"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task checks that the bronze stream is flowing and emits delta://bronze, a logical name for the bronze layer that names no relation; it runs no dbt. The task is made inside TaskGroup supervise, so its id has the group prefix."
+    },
+    {
+      "id": "asset_task:gold_build.gold.run_gold",
+      "unit": "asset_task",
+      "file": "airflow/dags/gold_dag.py",
+      "line": 114,
+      "dag_id": "gold_build",
+      "task_id": "gold.run_gold",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "DATASET_GOLD",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:17",
+          "uri": "delta://gold",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"delta://gold\")",
+          "uri_under_fallback": "delta://gold/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving delta://gold/"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task spark-submits spark/gold_aggregations.py, which writes the gold Delta tables that spark/register_catalog.py registers as the stock.<table> relations the dbt source gold reads, but its outlet delta://gold is a logical layer name that names no relation, so writes is empty; it runs no dbt."
+    },
+    {
+      "id": "asset_task:dbt_marts_build.dbt.dbt_run",
+      "unit": "asset_task",
+      "file": "airflow/dags/dbt_dag.py",
+      "line": 116,
+      "dag_id": "dbt_marts_build",
+      "task_id": "dbt.dbt_run",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "DATASET_DBT",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:20",
+          "uri": "spark://dbt-marts",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"spark://dbt-marts\")",
+          "uri_under_fallback": "spark://dbt-marts/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving spark://dbt-marts/"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "run_dbt(\"run\", target=DBT_TARGET)",
+          "resolved": "dbt run --project-dir /opt/stock-pipeline/dbt --target dev",
+          "project_path": "dbt"
+        }
+      ],
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.stock_pipeline.base_fact_market_news",
+        "model.stock_pipeline.base_fact_stock_prices",
+        "model.stock_pipeline.base_fact_volume",
+        "model.stock_pipeline.dim_company",
+        "model.stock_pipeline.dim_date",
+        "model.stock_pipeline.dim_exchange",
+        "model.stock_pipeline.dim_sector",
+        "model.stock_pipeline.dim_time",
+        "model.stock_pipeline.fact_intraday_range",
+        "model.stock_pipeline.fact_market_index_summary",
+        "model.stock_pipeline.fact_market_news",
+        "model.stock_pipeline.fact_most_volatile",
+        "model.stock_pipeline.fact_stock_prices",
+        "model.stock_pipeline.fact_top_losers",
+        "model.stock_pipeline.fact_top_movers",
+        "model.stock_pipeline.fact_top_volume",
+        "model.stock_pipeline.fact_volume",
+        "model.stock_pipeline.int_company",
+        "model.stock_pipeline.int_exchange",
+        "model.stock_pipeline.int_sector",
+        "model.stock_pipeline.stg_bollinger",
+        "model.stock_pipeline.stg_daily_ohlcv",
+        "model.stock_pipeline.stg_daily_vwap",
+        "model.stock_pipeline.stg_fifty_two_week",
+        "model.stock_pipeline.stg_indicators",
+        "model.stock_pipeline.stg_intraday_range",
+        "model.stock_pipeline.stg_market_index_summary",
+        "model.stock_pipeline.stg_market_news",
+        "model.stock_pipeline.stg_most_volatile",
+        "model.stock_pipeline.stg_moving_averages",
+        "model.stock_pipeline.stg_returns",
+        "model.stock_pipeline.stg_rolling_volatility",
+        "model.stock_pipeline.stg_sector_performance",
+        "model.stock_pipeline.stg_top_losers",
+        "model.stock_pipeline.stg_top_movers",
+        "model.stock_pipeline.stg_top_volume",
+        "model.stock_pipeline.stg_trading_volume",
+        "model.stock_pipeline.stg_volume_spikes",
+        "model.stock_pipeline.stg_vwap_5min"
+      ],
+      "expect": "resolved",
+      "notes": "writes is empty: the outlet spark://dbt-marts is a logical name that names no relation. runs: every enabled model (dbt run with no selection). airflow/dags/utils.py:551 builds [dbt, <command>, --project-dir, DBT_PROJECT, --target, DBT_TARGET]; DBT_PROJECT is PROJECT_ROOT/dbt (utils.py:58) and docker-compose.yml mounts the repository at /opt/stock-pipeline with PROJECT_ROOT=/opt/stock-pipeline, so the project is dbt/; DBT_TARGET defaults to dev"
+    },
+    {
+      "id": "asset_task:postgres_warehouse_load.load.run_loader",
+      "unit": "asset_task",
+      "file": "airflow/dags/postgres_load_dag.py",
+      "line": 93,
+      "dag_id": "postgres_warehouse_load",
+      "task_id": "load.run_loader",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "DATASET_POSTGRES",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:23",
+          "uri": "postgres://stock_warehouse",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"postgres://stock_warehouse\")",
+          "uri_under_fallback": "postgres://stock_warehouse/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving postgres://stock_warehouse/",
+          "normaliser_note": "2.8.1 runs no normaliser; under the 2.10 and 2.11 fallback the postgres provider's normaliser, which wants postgres://host/database/schema/table, would raise ValueError on this uri, only a warning unless strict_dataset_uri_validation is set"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task runs database/postgres/loader.py, which copies the dbt marts into PostgreSQL; its outlet postgres://stock_warehouse names a database, not a dbt relation, and it declares no inlets, so it has no dbt links."
+    },
+    {
+      "id": "asset_schedule:gold_build",
+      "unit": "asset_schedule",
+      "file": "airflow/dags/gold_dag.py",
+      "line": 62,
+      "dag_id": "gold_build",
+      "schedule_as_written": "[DATASET_BRONZE]",
+      "condition": {
+        "all": [
+          "delta://bronze"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "DATASET_BRONZE",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:14",
+          "uri": "delta://bronze",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"delta://bronze\")",
+          "uri_under_fallback": "delta://bronze/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving delta://bronze/",
+          "producers": [
+            "asset_task:bronze_streaming_supervision.supervise.verify_bronze_flowing"
+          ]
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "delta://bronze names no relation, its producer runs no dbt and writes nothing an outlet names, and the DAG runs Spark jobs, not dbt."
+    },
+    {
+      "id": "asset_schedule:dbt_marts_build",
+      "unit": "asset_schedule",
+      "file": "airflow/dags/dbt_dag.py",
+      "line": 55,
+      "dag_id": "dbt_marts_build",
+      "schedule_as_written": "[DATASET_GOLD]",
+      "condition": {
+        "all": [
+          "delta://gold"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "DATASET_GOLD",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:17",
+          "uri": "delta://gold",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"delta://gold\")",
+          "uri_under_fallback": "delta://gold/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving delta://gold/",
+          "producers": [
+            "asset_task:gold_build.gold.run_gold"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.stock_pipeline.base_fact_market_news",
+        "model.stock_pipeline.base_fact_stock_prices",
+        "model.stock_pipeline.base_fact_volume",
+        "model.stock_pipeline.dim_company",
+        "model.stock_pipeline.dim_date",
+        "model.stock_pipeline.dim_exchange",
+        "model.stock_pipeline.dim_sector",
+        "model.stock_pipeline.dim_time",
+        "model.stock_pipeline.fact_intraday_range",
+        "model.stock_pipeline.fact_market_index_summary",
+        "model.stock_pipeline.fact_market_news",
+        "model.stock_pipeline.fact_most_volatile",
+        "model.stock_pipeline.fact_stock_prices",
+        "model.stock_pipeline.fact_top_losers",
+        "model.stock_pipeline.fact_top_movers",
+        "model.stock_pipeline.fact_top_volume",
+        "model.stock_pipeline.fact_volume",
+        "model.stock_pipeline.int_company",
+        "model.stock_pipeline.int_exchange",
+        "model.stock_pipeline.int_sector",
+        "model.stock_pipeline.stg_bollinger",
+        "model.stock_pipeline.stg_daily_ohlcv",
+        "model.stock_pipeline.stg_daily_vwap",
+        "model.stock_pipeline.stg_fifty_two_week",
+        "model.stock_pipeline.stg_indicators",
+        "model.stock_pipeline.stg_intraday_range",
+        "model.stock_pipeline.stg_market_index_summary",
+        "model.stock_pipeline.stg_market_news",
+        "model.stock_pipeline.stg_most_volatile",
+        "model.stock_pipeline.stg_moving_averages",
+        "model.stock_pipeline.stg_returns",
+        "model.stock_pipeline.stg_rolling_volatility",
+        "model.stock_pipeline.stg_sector_performance",
+        "model.stock_pipeline.stg_top_losers",
+        "model.stock_pipeline.stg_top_movers",
+        "model.stock_pipeline.stg_top_volume",
+        "model.stock_pipeline.stg_trading_volume",
+        "model.stock_pipeline.stg_volume_spikes",
+        "model.stock_pipeline.stg_vwap_5min",
+        "seed.stock_pipeline.company_reference"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: delta://gold names no relation, and its producer runs no dbt and its outlet names none (the Spark job it runs does write the tables the sources read, but no asset says so). runs: the DAG's dbt seed (every seed), dbt run (every model) and dbt test (the nodes its tests depend on, eager indirect selection); dbt deps builds nothing. airflow/dags/utils.py:551 builds [dbt, <command>, --project-dir, DBT_PROJECT, --target, DBT_TARGET]; DBT_PROJECT is PROJECT_ROOT/dbt (utils.py:58) and docker-compose.yml mounts the repository at /opt/stock-pipeline with PROJECT_ROOT=/opt/stock-pipeline, so the project is dbt/; DBT_TARGET defaults to dev"
+    },
+    {
+      "id": "asset_schedule:postgres_warehouse_load",
+      "unit": "asset_schedule",
+      "file": "airflow/dags/postgres_load_dag.py",
+      "line": 57,
+      "dag_id": "postgres_warehouse_load",
+      "schedule_as_written": "[DATASET_DBT]",
+      "condition": {
+        "all": [
+          "spark://dbt-marts"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "DATASET_DBT",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:20",
+          "uri": "spark://dbt-marts",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"spark://dbt-marts\")",
+          "uri_under_fallback": "spark://dbt-marts/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving spark://dbt-marts/",
+          "producers": [
+            "asset_task:dbt_marts_build.dbt.dbt_run"
+          ]
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [
+        "model.stock_pipeline.base_fact_market_news",
+        "model.stock_pipeline.base_fact_stock_prices",
+        "model.stock_pipeline.base_fact_volume",
+        "model.stock_pipeline.dim_company",
+        "model.stock_pipeline.dim_date",
+        "model.stock_pipeline.dim_exchange",
+        "model.stock_pipeline.dim_sector",
+        "model.stock_pipeline.dim_time",
+        "model.stock_pipeline.fact_intraday_range",
+        "model.stock_pipeline.fact_market_index_summary",
+        "model.stock_pipeline.fact_market_news",
+        "model.stock_pipeline.fact_most_volatile",
+        "model.stock_pipeline.fact_stock_prices",
+        "model.stock_pipeline.fact_top_losers",
+        "model.stock_pipeline.fact_top_movers",
+        "model.stock_pipeline.fact_top_volume",
+        "model.stock_pipeline.fact_volume",
+        "model.stock_pipeline.int_company",
+        "model.stock_pipeline.int_exchange",
+        "model.stock_pipeline.int_sector",
+        "model.stock_pipeline.stg_bollinger",
+        "model.stock_pipeline.stg_daily_ohlcv",
+        "model.stock_pipeline.stg_daily_vwap",
+        "model.stock_pipeline.stg_fifty_two_week",
+        "model.stock_pipeline.stg_indicators",
+        "model.stock_pipeline.stg_intraday_range",
+        "model.stock_pipeline.stg_market_index_summary",
+        "model.stock_pipeline.stg_market_news",
+        "model.stock_pipeline.stg_most_volatile",
+        "model.stock_pipeline.stg_moving_averages",
+        "model.stock_pipeline.stg_returns",
+        "model.stock_pipeline.stg_rolling_volatility",
+        "model.stock_pipeline.stg_sector_performance",
+        "model.stock_pipeline.stg_top_losers",
+        "model.stock_pipeline.stg_top_movers",
+        "model.stock_pipeline.stg_top_volume",
+        "model.stock_pipeline.stg_trading_volume",
+        "model.stock_pipeline.stg_volume_spikes",
+        "model.stock_pipeline.stg_vwap_5min"
+      ],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "reads: what the producer asset_task:dbt_marts_build.dbt.dbt_run runs (every model); spark://dbt-marts itself names no relation. The DAG runs no dbt."
+    },
+    {
+      "id": "asset_schedule:streamlit_health",
+      "unit": "asset_schedule",
+      "file": "airflow/dags/streamlit_health_dag.py",
+      "line": 67,
+      "dag_id": "streamlit_health",
+      "schedule_as_written": "[DATASET_POSTGRES]",
+      "condition": {
+        "all": [
+          "postgres://stock_warehouse"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "DATASET_POSTGRES",
+          "kind": "Dataset",
+          "defined_at": "airflow/dags/datasets.py:23",
+          "uri": "postgres://stock_warehouse",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"postgres://stock_warehouse\")",
+          "uri_under_fallback": "postgres://stock_warehouse/",
+          "uri_note": "Airflow 2.8.1, which the repository pins, keeps a dataset uri as written (airflow/datasets/__init__.py at 2.8.1 only checks it); the 2.10 and 2.11 fallback would sanitise it and make the empty path '/', giving postgres://stock_warehouse/",
+          "normaliser_note": "2.8.1 runs no normaliser; under the 2.10 and 2.11 fallback the postgres provider's normaliser, which wants postgres://host/database/schema/table, would raise ValueError on this uri, only a warning unless strict_dataset_uri_validation is set",
+          "producers": [
+            "asset_task:postgres_warehouse_load.load.run_loader"
+          ]
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "postgres://stock_warehouse names no dbt relation, its producer runs no dbt, and the DAG only probes Streamlit and PostgreSQL."
+    }
+  ]
+}

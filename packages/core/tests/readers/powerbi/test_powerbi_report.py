@@ -207,14 +207,10 @@ class TestFields:
                 {"Literal": {"Value": "'Column'"}, "Column": "not a field"},
             ]
         )
-        assert not found.fields
-        assert found.problems == [
-            ("x", "the alias 'x' is not one a From names"),
-            (
-                "Orders[Report measure]",
-                "it is a measure defined in the report, which the reader does not read",
-            ),
-        ]
+        # A measure the report defines is named with its extension's schema, for the report to
+        # find among its own (LP-hd1)
+        assert found.fields == [FieldRef("Orders", "Report measure", schema="extension")]
+        assert found.problems == [("x", "the alias 'x' is not one a From names")]
 
     def test_a_deep_document_does_not_recurse(self):
         document: Any = field("Orders", "Amount")
@@ -378,6 +374,235 @@ class TestPages:
         assert sorted(unknowns(result)) == [("limit", "page.json"), ("syntax_error", "visual.json")]
 
 
+def extension_field(table: str, name: str) -> dict[str, Any]:
+    """A measure the report defines, as PBIR names one: with the extension's schema."""
+    return {
+        "Measure": {
+            "Expression": {"SourceRef": {"Schema": "extension", "Entity": table}},
+            "Property": name,
+        }
+    }
+
+
+def write_extensions(
+    root: Any, entities: dict[str, list[dict[str, Any]]], version: str = "1.0.0"
+) -> str:
+    """A report's reportExtensions.json, with a measure's entity and name on lines of their own;
+    the file's path, from the workspace."""
+    document = {
+        "$schema": f"{SCHEMAS}/definition/reportExtension/{version}/schema.json",
+        "name": "extension",
+        "entities": [{"name": n, "measures": m} for n, m in entities.items()],
+    }
+    path = root / "definition" / "reportExtensions.json"
+    path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+    return f"pbi/{root.name}/definition/reportExtensions.json"
+
+
+def report_measure(name: str, dax: str | None, **more: Any) -> dict[str, Any]:
+    out: dict[str, Any] = {"name": name, "dataType": "Text", **more}
+    if dax is not None:
+        out["expression"] = dax
+    return out
+
+
+def line_of(path: Any, text: str) -> int:
+    return next(i for i, line in enumerate(path.read_text().splitlines(), 1) if text in line)
+
+
+class TestReportMeasures:
+    """The measures a PBIR report defines in reportExtensions.json (LP-hd1)."""
+
+    def test_a_report_measure_is_a_measure_of_its_table(self, tmp_path):
+        shop_model(tmp_path)
+        root = write_report(
+            tmp_path,
+            {
+                "p": {
+                    "page": {"name": "p"},
+                    # Named without the schema, as some files do, and with it
+                    "visuals": [
+                        visual(field("Orders", "Label", "Measure")),
+                        visual(extension_field("orders", "share")),
+                    ],
+                }
+            },
+        )
+        file = write_extensions(
+            root,
+            {
+                "orders": [
+                    report_measure("Label", '"Total: " & FORMAT([Total], "0")'),
+                    # Another of the report's measures, and a column
+                    report_measure("Share", "DIVIDE([Label], SUM(Orders[Amount]))"),
+                ]
+            },
+        )
+        result = scan_powerbi(tmp_path, tmp_path)
+        page = pages(result)["p"]
+        assert reads(page) == [("Orders", "Label"), ("Orders", "Share")]
+        assert "unknowns" not in page
+        [orders] = [t for t in result["models"][0]["tables"] if t["name"] == "Orders"]
+        added = {c["name"]: c for c in orders["columns"] if c.get("file") == file}
+        path = tmp_path / file
+        assert added == {
+            "Label": {
+                "name": "Label",
+                "kind": "measure",
+                "type": "Text",
+                "file": file,
+                "line": line_of(path, '"Label"'),
+                "refs": [["Orders", "Total"]],
+            },
+            "Share": {
+                "name": "Share",
+                "kind": "measure",
+                "type": "Text",
+                "file": file,
+                "line": line_of(path, '"Share"'),
+                "refs": [["Orders", "Amount"], ["Orders", "Label"]],
+            },
+        }
+        assert result["hashes"][file]
+        # In the graph: a measure of its table, which reads through the model's measure to the
+        # dbt column, and which the page reads
+        graph = powerbi_graph()
+        link_powerbi(graph, result)
+        table = "powerbi:table.Shop/Orders"
+        assert graph.columns[f"{table}#Label"].semantic_type == "measure"
+        assert graph.edge(EdgeKind.CONSUMES, f"{table}#Label", f"{table}#Total") is not None
+        assert graph.edge(EdgeKind.CONSUMES, f"{table}#Share", f"{table}#Label") is not None
+        page_node = "powerbi:page.Shop/p"
+        assert graph.edge(EdgeKind.CONSUMES, page_node, f"{table}#Share") is not None
+        assert graph.consumer_lineage[page_node].state is LineageState.RESOLVED
+        [evidence] = graph.edge(EdgeKind.CONSUMES, f"{table}#Label", f"{table}#Total").evidence
+        assert evidence.location.start_line == line_of(path, '"Label"') - 1  # counted from 0
+        # A change to the dbt column reaches the page through the report's measures
+        assert page_node in impact(graph, [f"{ORDERS}#AMOUNT"]).nodes
+
+    def test_what_a_report_measure_cannot_be(self, tmp_path):
+        shop_model(tmp_path)
+        root = write_report(
+            tmp_path,
+            {
+                "p": {
+                    "page": {"name": "p"},
+                    "visuals": [
+                        visual(
+                            field("Orders", "Amount"),
+                            extension_field("Orders", "Missing"),
+                            # An alias no From names, still at the page
+                            {
+                                "Column": {
+                                    "Expression": {"SourceRef": {"Source": "x"}},
+                                    "Property": "A",
+                                }
+                            },
+                        )
+                    ],
+                }
+            },
+        )
+        file = write_extensions(
+            root,
+            {
+                "Nowhere": [report_measure("Lost", "1")],
+                "Measures not a list": "x",  # type: ignore[dict-item]
+                "Orders": [
+                    report_measure("Total", "2"),  # the model's measure's name
+                    report_measure("Twice", "3"),
+                    report_measure("twice", "4"),
+                    report_measure("No DAX", None),
+                    "not a measure",  # type: ignore[list-item]
+                ],
+            },
+        )
+        path = tmp_path / file
+        document = json.loads(path.read_text())
+        document["entities"].append("not an entity")  # after the rest, whose lines stay
+        path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+        result = scan_powerbi(tmp_path, tmp_path)
+        found = [
+            (u["category"], u["line"], u["reason"]) for u in result["unknowns"] if u["file"] == file
+        ]
+        assert found == [
+            (
+                "not_literal",
+                line_of(path, '"Lost"'),
+                "the report's measure 'Lost' is on the table 'Nowhere', which its model does not "
+                "have",
+            ),
+            (
+                "not_literal",
+                line_of(path, '"Total"'),
+                "the report's measure 'Total' has the name of a field of its model, or of another "
+                "of its measures",
+            ),
+            (
+                "not_literal",
+                line_of(path, '"twice"'),
+                "the report's measure 'twice' has the name of a field of its model, or of another "
+                "of its measures",
+            ),
+            (
+                "not_literal",
+                line_of(path, '"No DAX"'),
+                "the report's measure 'No DAX' has no DAX expression",
+            ),
+        ]
+        [orders] = [t for t in result["models"][0]["tables"] if t["name"] == "Orders"]
+        assert [c["name"] for c in orders["columns"] if c.get("file") == file] == ["Twice"]
+        assert [(u["reference"], u["reason"]) for u in pages(result)["p"]["unknowns"]] == [
+            (
+                "Orders[Missing]",
+                "it is a measure defined in the report, which reportExtensions.json does not "
+                "define",
+            ),
+            ("x", "the alias 'x' is not one a From names"),
+        ]
+
+    def test_without_the_file_a_report_measure_is_not_read(self, tmp_path):
+        shop_model(tmp_path)
+        page = {"page": {"name": "p"}, "visuals": [visual(extension_field("Orders", "Label"))]}
+        write_report(tmp_path, {"p": page})
+        [unknown] = pages(scan_powerbi(tmp_path, tmp_path))["p"]["unknowns"]
+        assert unknown["reason"] == (
+            "it is a measure defined in the report, which the reader does not read"
+        )
+        # Nor is one of a major version newer than the pin, nor a file that is not an object
+        for version, document in (("2.0.0", None), ("1.0.0", [])):
+            space = tmp_path / version / str(document)
+            space.mkdir(parents=True)
+            shop_model(space)
+            root = write_report(space, {"p": page})
+            file = write_extensions(root, {"Orders": [report_measure("Label", "1")]}, version)
+            if document is not None:
+                (space / file).write_text(json.dumps(document), encoding="utf-8")
+            result = scan_powerbi(space, space)
+            [unknown] = pages(result)["p"]["unknowns"]
+            assert unknown["reason"].endswith("which the reader does not read")
+            [whole] = [u for u in result["unknowns"] if u["file"] == file]
+            assert whole["category"] == ("format_version" if document is None else "syntax_error")
+
+    def test_two_reports_that_define_one_measure_read_what_either_does(self, tmp_path):
+        shop_model(tmp_path)
+        files = []
+        for name, dax in (("A", "[Total]"), ("B", "SUM(Orders[Amount])")):
+            page = {"page": {"name": "p"}, "visuals": [visual(field("Orders", "Label", "Measure"))]}
+            root = write_report(tmp_path, {"p": page}, name=name)
+            files.append(write_extensions(root, {"Orders": [report_measure("Label", dax)]}))
+        result = scan_powerbi(tmp_path, tmp_path)
+        [orders] = [t for t in result["models"][0]["tables"] if t["name"] == "Orders"]
+        [label] = [c for c in orders["columns"] if c["name"] == "Label"]
+        assert label["file"] == files[0]
+        assert label["refs"] == [["Orders", "Total"], ["Orders", "Amount"]]
+        graph = powerbi_graph()
+        link_powerbi(graph, result)
+        for report in ("A", "B"):
+            node = f"powerbi:page.{report}/p"
+            assert graph.edge(EdgeKind.CONSUMES, node, "powerbi:table.Shop/Orders#Label")
+
+
 class TestWhichModel:
     @pytest.mark.parametrize(
         ("pointer", "category", "reason"),
@@ -492,6 +717,17 @@ class TestLegacy:
         assert (
             unknown["category"] == "syntax_error"
             and "a visual's config is not JSON" in unknown["reason"]
+        )
+
+    def test_a_visual_nested_past_the_budget_is_not_read(self, tmp_path):
+        # A string of JSON has no file's cap, so the budgets of ``safe_json`` hold for it (LP-0v2)
+        shop_model(tmp_path)
+        deep = "[" * 600 + "]" * 600
+        self.report(tmp_path, [{"name": "s1", "visualContainers": [{"config": deep}]}])
+        [page] = scan_powerbi(tmp_path, tmp_path)["reports"][0]["pages"]
+        [unknown] = page["unknowns"]
+        assert unknown["category"] == "syntax_error" and unknown["reason"] == (
+            "a visual's config is not JSON: the JSON is nested more than 512 deep"
         )
 
     def test_a_report_json_that_is_not_a_report(self, tmp_path):

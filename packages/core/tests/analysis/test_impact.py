@@ -26,6 +26,7 @@ from lineagepilot_core.readers.registry import PIPELINE_READERS, READERS
 DECLARED = Evidence(Origin.MANIFEST, Confidence.DECLARED)
 INFERRED = Evidence(Origin.COMPILED_SQL, Confidence.INFERRED)
 GUESSED = Evidence(Origin.DAG_STATIC, Confidence.HEURISTIC)
+RAN = Evidence(Origin.DAG_STATIC, Confidence.OBSERVED)  # as a record of a run would say
 RESOLVED = ColumnLineageStatus(LineageState.RESOLVED)
 PILOT = "model.pilot_shop"
 
@@ -79,6 +80,8 @@ def test_node_targets_are_model_level_and_declared(graph):
         ("model", None): 3,
         ("task", "airflow"): 1,
     }
+    # Less what is counted as something else: an exposure, as the dashboard it names (LP-4fe)
+    assert result.counts_by_tool(skip={"e"}) == {("model", None): 3, ("task", "airflow"): 1}
 
 
 def test_column_targets_follow_derives_where_lineage_is_known(graph):
@@ -139,6 +142,19 @@ def test_confidence_takes_the_strongest_path(graph):
     assert impact(graph, ["a"]).nodes["f"].confidence is Confidence.DECLARED
 
 
+def test_a_path_is_as_sure_as_its_weakest_step_with_what_a_run_shows_in_the_order(graph):
+    """Below declared and above inferred (D-11, LP-sn4): no traversal treats it as declared."""
+    for node_id in ("f", "g", "h"):
+        graph.add_node(Node(node_id, NodeKind.MODEL, node_id))
+    graph.add_edge(EdgeKind.DEPENDS_ON, "a", "f", RAN)
+    graph.add_edge(EdgeKind.DEPENDS_ON, "f", "g", DECLARED)
+    graph.add_edge(EdgeKind.DEPENDS_ON, "g", "h", GUESSED)
+    graph.add_edge(EdgeKind.DEPENDS_ON, "d", "h", INFERRED)  # a, d, h: inferred
+    nodes = impact(graph, ["a"]).nodes
+    assert nodes["f"].confidence is nodes["g"].confidence is Confidence.OBSERVED
+    assert nodes["h"].confidence is Confidence.INFERRED  # stronger than through f and g
+
+
 def test_a_stronger_path_found_later_still_wins_and_is_passed_on(graph):
     """The first path to reach x is weak and short; the strong one is longer, so x has its
     confidence before c, which the strong path comes through, has its own. What x reaches, and
@@ -189,6 +205,19 @@ def test_a_reader_of_pipelines_unknowns_are_listed_wherever_they_are(graph, tool
         graph.add_unresolved(found)
     listed = {u.evidence.origin for u in impact(graph, ["a"]).unknowns}
     assert listed == (origins if tool in PIPELINE_READERS else set())
+
+
+def test_without_its_unknowns_an_impact_reaches_the_same(graph):
+    """A CodeLens counts what an impact reaches, for each node of a file: listing every unknown
+    from a reader of pipelines for each was most of its time (LP-y3w)."""
+    dagster = Evidence(Origin.DAGSTER_DEFS, GUESSED.confidence)
+    for k in range(3):
+        graph.add_unresolved(Unresolved(f"dagster:job.{k}", "select", "too long", dagster))
+    graph.add_unresolved(Unresolved("b", "ref", "reason", INFERRED))
+    whole, bare = impact(graph, ["a#x"]), impact(graph, ["a#x"], unknowns=False)
+    assert len(whole.unknowns) == 4 and bare.unknowns == []
+    assert bare.nodes == whole.nodes and bare.counts_by_tool() == whole.counts_by_tool()
+    assert (bare.targets, bare.truncated) == (whole.targets, whole.truncated)
 
 
 def test_a_reader_can_widen_where_an_unknown_is_listed(graph):

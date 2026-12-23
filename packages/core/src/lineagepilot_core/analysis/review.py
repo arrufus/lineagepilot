@@ -11,11 +11,17 @@ section 8, tasks 4.2 and 4.3).
    current text: otherwise the comparison would miss the very change under review.
 3. Traverse downstream on the current graph. Changed columns follow column lineage. Everything
    else below a changed node is listed too, at model level and marked ``inferred``, because
-   comparing names cannot rule out a change in how an unchanged column is computed.
+   comparing names cannot rule out a change in how an unchanged column is computed. A baseline
+   manifest can (LP-85e): when its compiled SQL and the node's settings are there, the same
+   columns come out, and the SQL dbt compiled now can be read, the two are compared
+   (``analysis.sql_compare``). The same query is no change to follow; one whose selects only
+   output some columns differently is followed from those columns alone. Anything else is
+   followed at model level, as before.
 4. Group the result, with its evidence and owners, and list every unknown met on the way.
 5. List what loads each changed source: the tasks with a ``loads`` edge into it or into its table
    (design_next_phase section 7.5, item 5). The path upstream ends at a loader (LP-5d3), so what
-   a loader waits for, and what that runs, is not listed.
+   a loader waits for, and what that runs, is not listed. A changed ingestion file's own loaders
+   are listed too, each with what it loads (section 6.7, LP-256.7): the change is upstream of dbt.
 
 Airflow tasks come through the ``orchestrates`` edges a DAG scan adds (task 5.3), grouped by DAG.
 A changed task says what it runs, follows and loads, and what is below it is followed as below a
@@ -37,20 +43,20 @@ review`` agree and reviews can be compared across pull requests.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from lineagepilot_core.analysis.baseline import ManifestBaseline
+from lineagepilot_core.analysis.baseline import BaselineNode, ManifestBaseline
 from lineagepilot_core.analysis.impact import (
     Checks,
     Impact,
     ImpactedNode,
     impact,
-    strongest,
-    weakest,
 )
+from lineagepilot_core.analysis.sql_compare import SqlComparison, compare_sql, relation_names
 from lineagepilot_core.analysis.traversal import (
     Direction,
     Granularity,
@@ -72,12 +78,19 @@ from lineagepilot_core.graph.model import (
     NodeKind,
     ReaderSummary,
     Unresolved,
+    strongest,
+    weakest,
 )
 from lineagepilot_core.parsers.base import source_sha256
-from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_TOOL
+from lineagepilot_core.parsers.dbt_semantic import (
+    FUSION_NOTE,
+    SEMANTIC_TOOL,
+    without_semantic_layer,
+)
+from lineagepilot_core.parsers.sql_lineage import sqlglot_dialect
 from lineagepilot_core.project import PROJECT_FILE, DbtProject, relative_to
 from lineagepilot_core.readers.common.summary import bundles_json
-from lineagepilot_core.readers.exposures import match_exposures
+from lineagepilot_core.readers.exposures import MAX_SAME_AS, match_exposures
 from lineagepilot_core.readers.tools import tool_label
 from lineagepilot_core.readers.views import pipeline_of, reader_summaries
 
@@ -125,6 +138,13 @@ COLUMNS_OFF_NOTE = "Column lineage is turned off, so impact is at model level th
 # dbt_project.yml's problems shown as notes: one is usually the cause of the rest
 MAX_PROJECT_NOTES = 5
 STALE = "its file changed after the manifest was written; run dbt compile to compare its columns"
+# How a changed node's SQL compares with its baseline's, in its column diff until it is followed
+_COMPARED = "_compared"
+# The macros dbt calls itself for each node it builds, which no node's depends_on.macros lists,
+# and their implementations for an adapter, such as default__generate_schema_name (LP-a04)
+IMPLICIT_MACROS = ("generate_schema_name", "generate_alias_name", "generate_database_name")
+# A materialization is the macro materialization_<name>_<adapter>, or _default for any adapter
+_MATERIALIZATION = re.compile(r"materialization_(.+)_([^_]+)")
 
 
 class FileStatus(str, Enum):
@@ -220,6 +240,13 @@ def review_changes(
             for node_id in gone:
                 baseline_only.setdefault(node_id, _Touched()).add(file, "definition")
             continue
+        macro = _macro_change(graph, file, project)
+        if macro is not None:
+            users, reasons = macro
+            for node_id, called in sorted(users.items()):
+                touched.setdefault(node_id, _Touched()).add(file, "definition", macro=called)
+            unknowns += [_unknown(file.path, "changed file", reason) for reason in reasons]
+            continue
         unknown = _unmapped(file, project)
         if unknown is None:
             other_files.append({"path": clip(file.path), "status": file.status.value})
@@ -240,9 +267,14 @@ def review_changes(
         baselines_used.add(diff["baseline"])
         if diff["state"] == "unknown":
             unknowns.append(_unknown(node_id, "column changes", diff["reason"]))
-        if entry.definition is not None:
+        narrowed = _narrowed(graph, node_id, diff)
+        if entry.definition is not None and narrowed is not None:
+            column_targets += narrowed  # how its columns are computed is known (LP-85e)
+        elif entry.definition is not None:
             node_targets.append(node_id)
             column_targets += _changed_column_ids(graph, node_id, diff)
+        elif entry.macro is not None:
+            node_targets.append(node_id)  # what it compiles to changed: at model level
         else:
             unknowns.append(
                 _unknown(
@@ -265,7 +297,9 @@ def review_changes(
     also_owned: list[tuple[str, str]] = []
     impacted = _one_row(graph, impacted, also_owned)
     upstream = _upstream(
-        graph, [n for n in sorted(touched) if graph.nodes[n].kind is NodeKind.SOURCE]
+        graph,
+        [n for n in sorted(touched) if graph.nodes[n].kind is NodeKind.SOURCE],
+        [n for n in sorted(touched) if graph.nodes[n].kind in PIPELINE_KINDS],
     )
     unknowns += [
         _unknown(u.subject, u.reference, u.reason) for u in _all_unknowns(by_column, by_node)
@@ -292,7 +326,7 @@ def review_changes(
         "unknowns": _deduplicated(unknowns),
         "otherFiles": other_files,
         "outsideWorkspace": outside_workspace,
-        "notes": _notes(baselines_used, column_stage, project),
+        "notes": _notes(baselines_used, column_stage, project, graph),
     }
     result["summary"]["unknowns"] = len(result["unknowns"])
     result["markdown"] = render_markdown(result)
@@ -308,15 +342,22 @@ class _Touched:
     def __init__(self) -> None:
         self.files: list[dict[str, str | None]] = []
         self.definition: ChangedFile | None = None
+        # A macro it calls that changed, by name, with the file that holds it (LP-a04)
+        self.macro: tuple[str, ChangedFile] | None = None
 
-    def add(self, file: ChangedFile, role: str) -> None:
+    def add(self, file: ChangedFile, role: str, macro: str | None = None) -> None:
         self.files.append({"path": clip(file.path), "status": file.status.value, "role": role})
-        if role == "definition":
+        if macro is not None:
+            self.macro = self.macro or (macro, file)
+        elif role == "definition":
             self.definition = file
 
     @property
     def status(self) -> str:
-        return self.definition.status.value if self.definition else "properties"
+        if self.definition:
+            return self.definition.status.value
+        # What it compiles to changed, though its own file did not
+        return FileStatus.MODIFIED.value if self.macro else "properties"
 
 
 def _mapped(graph: MetadataGraph, file: ChangedFile, project: DbtProject) -> list[Node]:
@@ -371,6 +412,84 @@ def _baseline_files(baseline: ManifestBaseline | None, file: ChangedFile) -> lis
     return baseline.files.get(file.path, [])
 
 
+def _macro_change(
+    graph: MetadataGraph, file: ChangedFile, project: DbtProject
+) -> tuple[dict[str, str], list[str]] | None:
+    """The nodes a changed file's macros reach, each with the macro it calls that they reach
+    through, and why more may be reached; None if the manifest has no macro in the file.
+
+    A node calls a macro if its depends_on.macros lists it, or one that calls it, however far
+    down; a model calls the materialization it is materialized with. dbt calls some macros
+    itself, which no depends_on lists, and a test, a hook or an operation may call one (LP-a04).
+    """
+    found: list[str] = []
+    for path in (file.path, file.previous_path):
+        if path and not found:
+            found = _macros_at(graph, path, project)
+    if not found:
+        if graph.macros and project.is_under(file.path, "macro-paths"):
+            return {}, [
+                "a macro the manifest has no record of: run dbt parse or dbt compile, and the "
+                "models that call it are followed"
+            ]
+        return None
+    callers: dict[str, list[str]] = {}
+    for macro_id, macro in graph.macros.items():
+        for called in macro.calls:
+            callers.setdefault(called, []).append(macro_id)
+    reached = set(found)
+    frontier = list(found)
+    while frontier:
+        for caller in callers.get(frontier.pop(), ()):
+            if caller not in reached:
+                reached.add(caller)
+                frontier.append(caller)
+
+    def name(macro_id: str) -> str:
+        return graph.macros[macro_id].name
+
+    users: dict[str, str] = {}
+    for node_id, calls in graph.node_macros.items():
+        hit = sorted(name(c) for c in calls if c in reached)
+        if hit:
+            users[node_id] = hit[0]
+    materialized: dict[str, str] = {}
+    for macro_id in sorted(reached):
+        match = _MATERIALIZATION.fullmatch(name(macro_id))
+        if match and match.group(2) in ("default", graph.adapter_type or match.group(2)):
+            materialized.setdefault(match.group(1), name(macro_id))
+    for node in graph.nodes.values():
+        if node.id not in users and _in_manifest(node) and node.materialization in materialized:
+            users[node.id] = materialized[node.materialization]
+    reasons: list[str] = []
+    implicit = sorted({name(m) for m in reached if name(m).rpartition("__")[2] in IMPLICIT_MACROS})
+    if implicit:
+        reasons.append(
+            f"dbt calls {', '.join(implicit)} itself, for every node it builds: which ones it "
+            "changes is not known"
+        )
+    elif not users:
+        reasons.append(
+            "a macro that no model, seed or snapshot calls, as the manifest records it: a test, "
+            "a hook or dbt run-operation may call it"
+        )
+    return users, reasons
+
+
+def _macros_at(graph: MetadataGraph, path: str, project: DbtProject) -> list[str]:
+    """The manifest's macros in a file of the project, or of one of its packages."""
+    package: str | None = graph.project_name or project.name
+    inner = path
+    packages = project.packages_path.rstrip("/") + "/"
+    if path.startswith(packages):
+        package, _, inner = path[len(packages) :].partition("/")
+    return sorted(
+        macro_id
+        for macro_id, macro in graph.macros.items()
+        if macro.path == inner and macro.package == package
+    )
+
+
 def _unmapped(file: ChangedFile, project: DbtProject) -> str | None:
     """Why a file no node maps to matters, or None if it does not."""
     path = file.path
@@ -400,6 +519,12 @@ def _compare_columns(
     baseline: ManifestBaseline | None,
     status_of: Callable[[str], ColumnLineageStatus | None],
 ) -> dict[str, Any]:
+    if entry.definition is None and entry.macro is not None:
+        called, file = entry.macro
+        return _not_compared(
+            f"it calls {called}, and {file.path} changed, which holds it or a macro it calls: "
+            "its columns are not compared, and what is below it is listed at model level"
+        )
     if entry.definition is None:
         return _not_compared("only its properties file changed")
     if node.tool == SEMANTIC_TOOL:
@@ -426,9 +551,10 @@ def _compare_columns(
         if before is None:
             return _diff(graph, current, (), {}, "baseline_manifest", "not in the baseline", node)
         if before.columns is not None:
-            return _diff(
+            diff = _diff(
                 graph, current, before.columns, before.types, "baseline_manifest", None, node
             )
+            return _with_sql(graph, node, project, before, current, diff)
         note = f"The baseline manifest cannot say: {before.reason}."
     if node.in_catalog:
         columns = [c.name for c in _by_position(graph, node.id) if c.in_catalog]
@@ -437,6 +563,90 @@ def _compare_columns(
         return _diff(graph, current, (), {}, "none", "a new file", node)
     advice = "No baseline has it: set lineagePilot.baseline.manifestPath, or run dbt docs generate."
     return _unknown_columns(f"{note} {advice}" if note else advice)
+
+
+def _with_sql(
+    graph: MetadataGraph,
+    node: Node,
+    project: DbtProject,
+    before: BaselineNode,
+    current: list[str],
+    diff: dict[str, Any],
+) -> dict[str, Any]:
+    """``diff``, with how its compiled SQL computes each column against the baseline's, when
+    that can be said (LP-85e): its columns and settings are the same, and both sides' SQL can be
+    read. A column added could be read by a ``*`` below, so then it is followed as before."""
+    if diff["added"] or diff["removed"] or before.sql is None:
+        return diff
+    if before.settings != node.settings_sha256:
+        return diff
+    sql = _compiled_sql(node, project)
+    if sql is None:
+        return diff
+    found = compare_sql(
+        before.sql,
+        sql,
+        sqlglot_dialect(graph.adapter_type),
+        list(current),
+        before.relations,
+        relation_names(graph, node.id),
+    )
+    return {**diff, _COMPARED: found}
+
+
+def _compiled_sql(node: Node, project: DbtProject) -> str | None:
+    """The SQL dbt compiled for a node, from its compiled file in the project, or None. Only
+    the file the manifest describes: one a later compile of other nodes left behind is not."""
+    if not node.compiled_path or node.compiled_sha256 is None:
+        return None
+    # The manifest is untrusted: placed in the project through any link without the system
+    # resolving it (LP-j5h), and read where it leads
+    relative = relative_to(project.root / node.compiled_path, project.root)
+    if relative is None:
+        return None
+    path = project.root / relative
+    try:
+        if not path.is_file() or path.stat().st_size > MAX_SOURCE_BYTES:
+            return None
+        text = path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return text if source_sha256(text) == node.compiled_sha256 else None
+
+
+def _narrowed(graph: MetadataGraph, node_id: str, diff: dict[str, Any]) -> list[str] | None:
+    """The columns to follow from a node whose SQL was compared with its baseline's, and says
+    so in ``diff``'s reason; None to follow the node as a whole. A column computed differently
+    that the graph does not have cannot be followed, so then neither can the others."""
+    found: SqlComparison | None = diff.pop(_COMPARED, None)
+    if found is None:
+        return None
+    if found.modified is None:
+        diff["reason"] = clip(f"Each of its columns may be computed differently: {found.reason}.")
+        return None
+    types = [t["name"] for t in diff["typeChanged"]]
+    ids = [column_id(node_id, name, graph.adapter_type) for name in (*found.modified, *types)]
+    if any(cid not in graph.columns for cid in ids):
+        return None
+    if found.same:
+        reason = (
+            "Its compiled SQL and settings are the baseline's, but for the names an environment "
+            "gives its relations: nothing below it is listed for its SQL."
+        )
+    elif found.modified:
+        reason = (
+            f"Its compiled SQL computes {', '.join(found.modified)} differently from the "
+            "baseline's, and its other columns as before: only what reads those is listed."
+        )
+    else:
+        reason = (
+            "Its compiled SQL computes each of its columns as the baseline's does: nothing below "
+            "it is listed for its SQL."
+        )
+    if types:
+        reason += " What reads a column whose type changed is listed too."
+    diff["reason"] = clip(reason)
+    return ids
 
 
 def _manifest_has_seen(node: Node, project: DbtProject, file: ChangedFile) -> str | None:
@@ -604,10 +814,15 @@ def _merge_impact(
 ) -> list[dict[str, Any]]:
     """One entry per node: what column lineage says if it reached it, else the model-level
     fallback. A node that changed itself is listed as changed, not again as impacted. ``loads``
-    is what each task loads that the change reaches through it (``_loads_reached``)."""
+    is what each task loads that the change reaches through it (``_loads_reached``).
+
+    A task reached both ways has what it does from both (LP-60p): column lineage may reach it
+    through some of the models it runs, and the model-level fallback through the others, so
+    each alone would leave some of them out of its row."""
     loads = loads or {}
     merged: dict[str, dict[str, Any]] = {}
-    for hit in by_node.nodes.values() if by_node else ():
+    model_level = by_node.nodes if by_node else {}
+    for hit in model_level.values():
         if hit.id not in changed:
             merged[hit.id] = _impacted_json(graph, hit, columns_known, False, loads)
     for hit in by_column.nodes.values() if by_column else ():
@@ -615,6 +830,10 @@ def _merge_impact(
             entry = _impacted_json(graph, hit, columns_known, True, loads)
             if hit.id in merged:
                 entry["depth"] = min(entry["depth"], merged[hit.id]["depth"])
+                node = graph.nodes[hit.id]
+                if entry["pipeline"] is not None:
+                    via = [*hit.via, *model_level[hit.id].via]
+                    entry["pipeline"] = _pipeline_detail(graph, node, via, loads.get(hit.id, set()))
             merged[hit.id] = entry
     return sorted(
         merged.values(),
@@ -634,20 +853,36 @@ def _loads_reached(graph: MetadataGraph, *impacts: Impact | None) -> dict[str, s
     return found
 
 
-def _upstream(graph: MetadataGraph, sources: list[str]) -> list[dict[str, Any]]:
+def _upstream(
+    graph: MetadataGraph, sources: list[str], changed: Iterable[str] = ()
+) -> list[dict[str, Any]]:
     """What loads the changed sources: each task with a ``loads`` edge into one, or into its
     table (design_next_phase section 7.5, item 5). Upstream from a source, a task is reached
     only through what it loads, and the path ends there (``traversal.closes``, LP-5d3), so the
     tasks it waits for are not listed.
 
+    And each of the ``changed`` tasks that loads a dbt node, with what it loads: the change of an
+    ingestion file, such as a dlt pipeline or a ``meltano.yml``, is upstream of dbt (section 6.7,
+    LP-256.7). Its row is the one a changed source would give it.
+
     A loader is listed for what it is known to do, not as impacted: its confidence is its
     ``loads`` evidence's, never capped at ``inferred`` as a model-level fallback is."""
+    loaders = set(changed)
+    loaded = {
+        step.ref
+        for task in sorted(loaders)
+        for step in steps(graph, task, Direction.DOWNSTREAM, Granularity.MODEL)
+        if loads_step(step)
+    }
     via: dict[str, list[tuple[str, Step]]] = {}
-    for source in sources:
-        for step in steps(graph, source, Direction.UPSTREAM, Granularity.MODEL):
+    for target in sorted({*sources, *loaded}):
+        every = target in sources
+        for step in steps(graph, target, Direction.UPSTREAM, Granularity.MODEL):
             node = graph.nodes.get(step.ref)
-            if node is not None and node.kind in PIPELINE_KINDS:
-                via.setdefault(step.ref, []).append((source, step))
+            if node is None or node.kind not in PIPELINE_KINDS:
+                continue
+            if every or (step.ref in loaders and loads_step(step)):
+                via.setdefault(step.ref, []).append((target, step))
     rows = []
     for task, reached in via.items():
         node = graph.nodes[task]
@@ -728,7 +963,6 @@ def _impacted_json(
 
 
 # The exposures one row lists, as the protocol bounds it
-MAX_SAME_AS = 50
 
 
 def _one_row(
@@ -961,9 +1195,16 @@ def _baseline_json(baseline: ManifestBaseline | None) -> dict[str, Any] | None:
 
 
 def _notes(
-    baselines_used: set[str], column_stage: str, project: DbtProject | None = None
+    baselines_used: set[str],
+    column_stage: str,
+    project: DbtProject | None = None,
+    graph: MetadataGraph | None = None,
 ) -> list[str]:
     notes = []
+    if graph is not None and graph.manifest is not None:
+        semantic = any(node.tool == SEMANTIC_TOOL for node in graph.nodes.values())
+        if without_semantic_layer(graph.manifest.dbt_version, int(semantic)):
+            notes.append(FUSION_NOTE)
     if "catalog" in baselines_used:
         notes.append(CATALOG_NOTE)
     if column_stage == "computing":

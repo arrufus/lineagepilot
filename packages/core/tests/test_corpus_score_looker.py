@@ -244,8 +244,15 @@ def test_the_frozen_hash_is_the_one_tool_py_records(looker):
     needs a new freeze and a new run, not an edit of the old one's result."""
     recorded = re.search(r"reader_sha256 ([0-9a-f]{64})", looker.__doc__ or "")
     assert recorded is not None
-    for result in (CORPUS / "looker" / "results").glob("*.json"):
-        assert json.loads(result.read_text(encoding="utf-8"))["reader_sha256"] == recorded.group(1)
+    of = {
+        result.name: json.loads(result.read_text(encoding="utf-8"))["reader_sha256"]
+        for result in (CORPUS / "looker" / "results").glob("*.json")
+    }
+    # Those named for what came after the freeze are a changed reader's, on seen repositories
+    frozen = {name: sha for name, sha in of.items() if not name.startswith("after-")}
+    assert {"first.json", "rescored.json"} <= set(frozen)
+    assert set(frozen.values()) == {recorded.group(1)}
+    assert recorded.group(1) not in {sha for name, sha in of.items() if name not in frozen}
 
 
 def test_a_view_s_nodes_are_its_table_s_not_those_its_fields_or_explore_name(looker, work):
@@ -271,12 +278,13 @@ view: big_spenders {
 
 view: summary_counts {
   derived_table: {
-    sql: SELECT order_total, ROW_NUMBER() OVER (ORDER BY order_total DESC) AS rank
+    sql: SELECT order_total, missing, ROW_NUMBER() OVER (ORDER BY order_total DESC) AS rank
       FROM ${order_summary.SQL_TABLE_NAME} ;;
   }
   dimension: order_total {
     type: number
   }
+  dimension: missing {}
 }
 
 view: order_rollup {
@@ -295,8 +303,9 @@ view: order_rollup {
         link("view:order_summary", file=more, nodes=[], expect="none"),
         link("view:big_spenders", file=more, nodes=["customer_revenue"]),
         link("view:order_rollup", file=more, nodes=["orders"]),
-        # Its table reads a native derived table's, so no dbt relation. Its field's column cannot
-        # be traced, an unknown about that field, which does not make the view unknown
+        # Its table reads a native derived table's, so no dbt relation. order_total is traced
+        # through that table's column (LP-vyq), but missing, which it does not have, cannot be:
+        # an unknown about that field, which does not make the view unknown
         link("view:summary_counts", file=more, nodes=[], expect="none"),
     )
     rows = rows_of(score.evaluate(looker, "looker", [label(*links)], work))

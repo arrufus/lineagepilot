@@ -2,7 +2,7 @@
 
 Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manifest written `2026-11-17T19:15:15.206996Z` by dbt `1.12.6`.
 
-**1 changed node · 2 changed columns · 38 impacted (4 models, 1 exposure, 1 semantic model, 4 metrics, 1 saved query, 17 tasks (Databricks 6, Airflow 4, Dagster 4, GitHub Actions 3), 2 Dagster pipelines, 8 consumers (Power BI 4, Lightdash 2, Looker 2)) · 9 unknowns**
+**1 changed node · 2 changed columns · 38 impacted (4 models, 1 exposure, 1 semantic model, 4 metrics, 1 saved query, 17 tasks (Databricks 6, Airflow 4, Dagster 4, GitHub Actions 3), 2 Dagster pipelines, 8 consumers (Power BI 4, Lightdash 2, Looker 2)) · 8 unknowns**
 
 > catalog.json lists what the warehouse held when dbt docs generate last ran. If a changed model was built before that, a rename no longer shows as a change: set a baseline manifest to compare with what is deployed.
 
@@ -47,9 +47,9 @@ Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manif
 
 | DAG | Task | What it has to do with this | Confidence | Evidence | Owner |
 |---|---|---|---|---|---|
-| `daily_marts` | `marts`. Tasks Cosmos should render: `marts.customer_revenue_run`, `marts.orders.run`, `marts.orders.test`, `marts.revenue_tiers_run` | dbt, through Cosmos: `customer_revenue`, `orders`, `revenue_tiers` | inferred | DAG file `dags/daily_marts.py`: LoadMode.AUTOMATIC without manifest\_path: Cosmos runs dbt ls at parse time; resolved over the project's manifest instead | `data-platform` |
+| `daily_marts` | `marts`. Tasks Cosmos should render: `marts.customer_revenue_run`, `marts.order_counts_run`, `marts.orders.run`, `marts.orders.test`, `marts.revenue_tiers_run` | dbt, through Cosmos: `customer_revenue`, `order_counts`, `orders`, `revenue_tiers` | inferred | DAG file `dags/daily_marts.py`: LoadMode.AUTOMATIC without manifest\_path: Cosmos runs dbt ls at parse time; resolved over the project's manifest instead | `data-platform` |
 | `daily_marts` | `notify_finance` | runs after `marts` | inferred | DAG file `dags/daily_marts.py` | `data-platform` |
-| `operations` | `export_orders` | reads: `orders` | heuristic | DAG file `dags/operations.py` | `operations-eng` |
+| `operations` | `export_orders` | reads: `orders`; runs after `refresh_counts` | heuristic | DAG file `dags/operations.py` | `operations-eng` |
 | `operations` | `refresh_counts` | dbt run: `order_counts` | heuristic | DAG file `dags/operations.py`: no project\_dir: dbt uses its working directory; assumed the only dbt project in the workspace | `operations-eng` |
 
 Problems:
@@ -75,8 +75,8 @@ Problems:
 
 | Job or pipeline | Task or dataset | What it has to do with this | Confidence | Evidence | Owner |
 |---|---|---|---|---|---|
-| `impact_shop/job/nightly` | `build` | dbt, through Databricks: `broken_report`, `customer_revenue`, `orders`, `revenue_tiers`; cron `0 30 2 * * ?` | inferred | Databricks bundle `resources/nightly.job.yml`: project taken from the working directory . | No owner |
-| `impact_shop/job/nightly` | `customer_scores` | runs after `build`; cron `0 30 2 * * ?` | inferred | Databricks bundle `resources/nightly.job.yml` | No owner |
+| `impact_shop/job/nightly` | `build` | dbt, through Databricks: `broken_report`, `customer_revenue`, `order_counts`, `orders`, `revenue_tiers`; cron `0 30 2 * * ?` | inferred | Databricks bundle `resources/nightly.job.yml`: project taken from the working directory . | No owner |
+| `impact_shop/job/nightly` | `customer_scores` | reads, in Databricks Python: `customer_revenue`; runs after `build`; cron `0 30 2 * * ?` | inferred | Databricks bundle `resources/nightly.job.yml` | No owner |
 | `impact_shop/job/nightly` | `revenue_report` | reads, in Databricks SQL: `customer_revenue`; runs after `build`; cron `0 30 2 * * ?` | inferred | Databricks bundle `resources/nightly.job.yml` | No owner |
 | `impact_shop/pipeline/landing` | materialized view `best_customers` | reads, in Databricks SQL: `customer_revenue` | inferred | Databricks bundle `src/landing/support.sql` | No owner |
 | `impact_shop/pipeline/landing` | view `open_orders` | reads, in Databricks Python: `orders` | inferred | Databricks bundle `src/landing/orders_desk.py` | No owner |
@@ -146,7 +146,7 @@ Reports in the Power BI service, and models published from .pbix files, are not 
 | `operations-eng` | `operations.export_orders`, `operations.refresh_counts` |
 | No owner | `operations.operations_dbt`, `operations.order_counts_export`, `operations.revenue_forecast`, `operations/job/hourly_counts`, `operations/schedule/hourly_counts_schedule`, `shop-analytics.marts`, `impact_shop/job/nightly.build`, `impact_shop/job/nightly.customer_scores`, `impact_shop/job/nightly.revenue_report`, `impact_shop/pipeline/landing.best_customers` and 18 more |
 
-### Unknowns (9)
+### Unknowns (8)
 
 #### dbt (3)
 
@@ -161,10 +161,6 @@ Reports in the Power BI service, and models published from .pbix files, are not 
 #### Dagster (1)
 
 - `dagster:operations.snapshots`, `dbt from Python`: dagster/operations/definitions.py:42: snapshots() runs dbt from Python (subprocess.run); what it runs is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml.
-
-#### Databricks (1)
-
-- `databricks:impact_shop/job/nightly.customer_scores`, `shell script`: resources/nightly.job.yml:29: the notebook src/customer\_scores.py is not a SQL notebook, and only SQL notebooks are read. The task runs a script, and scripts are not analysed. Declare what it runs in .lineagepilot/lineage.yml.
 
 #### GitHub Actions (1)
 

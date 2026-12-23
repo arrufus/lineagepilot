@@ -30,7 +30,14 @@ from lineagepilot_core.export.graph import (
     to_json,
     to_mermaid,
 )
-from lineagepilot_core.graph.model import Column, Confidence, MetadataGraph, Node, NodeKind
+from lineagepilot_core.graph.model import (
+    Column,
+    Confidence,
+    MetadataGraph,
+    Node,
+    NodeKind,
+    Origin,
+)
 
 PAYLOADS = [
     'x"}) RETURN 1; MATCH (n) DETACH DELETE n; MATCH (a {urn: "y',  # LP-auw
@@ -88,6 +95,8 @@ def views(draw) -> GraphView:
             domain=draw(st.none() | text),
             owner=draw(st.none() | text),
             file_path=draw(st.none() | text),
+            tool=draw(st.none() | text),
+            subkind=draw(st.none() | text),
         )
         for node_id in ids
     ]
@@ -98,6 +107,7 @@ def views(draw) -> GraphView:
             downstream=draw(st.sampled_from(ids)),
             confidence=draw(st.sampled_from(["declared", "inferred", "heuristic"])),
             transformation=draw(st.none() | text),
+            origins=tuple(sorted(draw(st.sets(st.sampled_from([o.value for o in Origin]))))),
         )
         for _ in range(draw(st.integers(0, 10)))
     ]
@@ -128,6 +138,12 @@ def test_graphml_parses_and_keeps_every_value(view):
     for element, node in zip(nodes, view.nodes, strict=True):
         name = element.find("g:data[@key='n_name']", ns).text or ""
         assert name == xml_text(node.name)
+        for key in ("tool", "subkind"):
+            found = element.find(f"g:data[@key='n_{key}']", ns)
+            value = getattr(node, key)
+            assert (found.text or "" if found is not None else None) == (
+                xml_text(value) if value is not None else None
+            )
     edges = root.findall("g:graph/g:edge", ns)
     assert [(e.get("source"), e.get("target")) for e in edges] == [
         (xml_text(e.upstream), xml_text(e.downstream)) for e in view.edges
@@ -240,12 +256,13 @@ def test_cypher_statements_follow_the_template_and_literals_decode(view):
     expected_values = {n.id for n in view.nodes} | {
         v
         for n in view.nodes
-        for v in (n.name, n.layer, n.domain, n.owner, n.file_path)
+        for v in (n.name, n.layer, n.domain, n.owner, n.file_path, n.tool, n.subkind)
         if v is not None
     }
     expected_values |= {e.confidence for e in view.edges} | {
         e.transformation for e in view.edges if e.transformation is not None
     }
+    expected_values |= {",".join(e.origins) for e in view.edges if e.origins}
     assert set(literals) <= expected_values
     known_kinds = set(KINDS) - {"weird"}
     assert len([line for line in lines if line.startswith("MERGE (n:")]) == len(

@@ -12,7 +12,12 @@ dagster-dbt 0.29.29's calls mean:
   longer exports but older projects call (D-c): dbt asset definitions too, named by ``op_name``,
   or else by the name they are assigned to;
 - ``Definitions(assets=…)``, with ``load_assets_from_modules`` and its kin, which say which code
-  location loads each definition (``locations``).
+  location loads each definition (``locations``);
+- a decorator of the workspace's own whose call returns ``multi_asset(specs=…)`` of dagster-dbt's
+  ``build_dbt_specs(manifest=…, select=…, exclude=…, selector=…, translator=…, project=…)``: a
+  dbt asset definition with that selection, as ``@dbt_assets`` would make, named by the
+  multi_asset's ``name`` (LP-9kf). The decorator's call is followed with its arguments, so
+  ``select=select`` takes the value the decorated function is given.
 
 The dbt project is the one ``project`` or the manifest path names: a manifest is at
 ``<project>/<target>/manifest.json``. The selection runs over that project's manifest through the
@@ -47,7 +52,7 @@ from lineagepilot_core.readers.common.evaluator import (
 )
 from lineagepilot_core.readers.common.projects import ProjectIndex
 from lineagepilot_core.readers.common.safe_io import Budget
-from lineagepilot_core.readers.common.shell import mentions_dbt
+from lineagepilot_core.readers.common.shell import mentions_dbt, quotes_dbt
 from lineagepilot_core.readers.common.values import (
     CallV,
     Const,
@@ -66,6 +71,7 @@ from lineagepilot_core.readers.common.values import (
 )
 from lineagepilot_core.readers.dagster import asset_selection as selections
 from lineagepilot_core.readers.dagster import deps as dependencies
+from lineagepilot_core.readers.dagster.discovery import file_unknown
 from lineagepilot_core.readers.dagster.keys import DEFAULT, LEGACY_GROUPS, KeyRule, prefix_of
 from lineagepilot_core.readers.dagster.projects import MAX_NAME
 from lineagepilot_core.readers.dagster.selection import (
@@ -128,6 +134,19 @@ MULTI_ASSET = "multi_asset"
 REPOSITORY = "repository"
 DEFAULT_TARGET = "target"
 MANIFEST = "manifest.json"
+BUILD_DBT_SPECS = "build_dbt_specs"
+# What build_dbt_specs is given that a dbt asset definition reads (LP-9kf)
+_SPECS_PARAMS = ("manifest", "project", "select", "exclude", "selector")
+# dagster-dbt's checks of a value, which return it
+_PASSED_THROUGH = ("validate_manifest", "validate_translator")
+# dagster-dbt 0.29.29's defaults for a selection, in dagster_dbt.asset_utils
+_DBT_DEFAULTS = {
+    "DBT_DEFAULT_SELECT": "fqn:*",
+    "DBT_DEFAULT_EXCLUDE": "",
+    "DBT_DEFAULT_SELECTOR": "",
+}
+# What the reader found but could not read: an unknown at the file, not a problem (LP-26n).
+_UNREAD = frozenset({UnknownCategory.SYNTAX_ERROR.value, UnknownCategory.LIMIT.value})
 _ENV_READS = ("os.getenv", "os.environ.get", "getenv", "environ.get")
 
 
@@ -148,6 +167,10 @@ class DagsterScanner(Evaluator):
     no_import = LIBRARIES
     library_prefixes = ("dagster.", "dagster_dbt.", "os.", "pathlib.", "json.", "typing.")
     self_running = (DBT_ASSETS, SCHEDULE, ASSET, MULTI_ASSET, REPOSITORY, "dagster")
+    not_parsed = UnknownCategory.SYNTAX_ERROR
+    # A for-loop over a literal list is run pass by pass, each pass's definitions its own (LP-nle4)
+    unrolls_loops = True
+    index: ProjectIndex  # a definition's dbt projects are found in it
 
     def __init__(
         self,
@@ -181,13 +204,16 @@ class DagsterScanner(Evaluator):
         called it, and loaded with that file, so it is that file's too (LP-9zx)."""
         return self.rel
 
-    def _key(self, line: int) -> str:
-        """What identifies a definition: the file and line it is written at, and the calls that
-        made it, so that each call of one factory is a definition of its own (LP-9zx)."""
+    def _key(self, line: int, ctx: Ctx) -> str:
+        """What identifies a definition: the file and line it is written at, the calls that
+        made it, so that each call of one factory is a definition of its own (LP-9zx), and the
+        pass of each for-loop it is made in, run pass by pass, so each pass's is too (LP-nle4)."""
         here = f"{self.index.relative(self.path)}:{line}"
-        if not self._calls:
-            return here
-        return here + "@" + ",".join(f"{rel}:{at}" for rel, at in self._calls)
+        if self._calls:
+            here += "@" + ",".join(f"{rel}:{at}" for rel, at in self._calls)
+        if ctx.passes:
+            here += "#" + ",".join(f"{loop}.{done}" for loop, done in ctx.passes)
+        return here
 
     def _exec_function(
         self,
@@ -231,7 +257,26 @@ class DagsterScanner(Evaluator):
         for var, value in list(scope.vars.items()):
             if before.get(var) is not value:
                 scope.vars[var] = clone(value).with_meta("heuristic", (note,))
-        self._skipped_definitions(skipped, name, scope, ctx)
+        self._skipped_definitions(
+            skipped,
+            f"made only if the environment variable {name!r} is set; it was taken to be unset, "
+            "so this branch was not read",
+            scope,
+            ctx,
+        )
+
+    def _skipped(self, body: list[ast.stmt], test: ast.expr, scope: Scope, ctx: Ctx) -> None:
+        """A branch an environment variable's default skips, as in ``if os.getenv("DBT_ON",
+        "false") == "true":``: each dbt definition in it is an unknown at its line, never left
+        out in silence (LP-km8q). It is not read: a definition is the code location's, and would
+        change what every job there selects."""
+        self._skipped_definitions(
+            body,
+            f"made only if the test at line {test.lineno} goes the other way; an environment "
+            "variable's default decided it, so this branch was not read",
+            scope,
+            ctx,
+        )
 
     def _e_IfExp(self, node: ast.IfExp, scope: Scope, ctx: Ctx) -> Val:
         env = _env_test(node.test, self, scope)
@@ -248,12 +293,10 @@ class DagsterScanner(Evaluator):
             return not env[1]
         return super()._truth(test, scope, ctx)
 
-    def _skipped_definitions(self, body: list[ast.stmt], name: str, scope: Scope, ctx: Ctx) -> None:
-        """A dbt asset definition made only if the variable is set: an unknown at its line."""
-        reason = (
-            f"made only if the environment variable {name!r} is set; it was taken to be unset, "
-            "so this branch was not read"
-        )
+    def _skipped_definitions(
+        self, body: list[ast.stmt], reason: str, scope: Scope, ctx: Ctx
+    ) -> None:
+        """A dbt asset definition in a branch not read: an unknown at its line."""
         for stmt in body:
             for sub in ast.walk(stmt):
                 if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -318,7 +361,7 @@ class DagsterScanner(Evaluator):
             self._dbt_from_python(fv, ctx)
         if fv.kind in (ASSET, MULTI_ASSET):
             st = fv.node
-            key = self._key(st.lineno)
+            key = self._key(st.lineno, ctx)
             scope.vars[st.name] = AssetsV(f"dagster.{fv.kind}", [], {}, line=st.lineno, key=key)
             if fv.kind == ASSET:
                 self._asset(fv, ctx, key)
@@ -329,13 +372,13 @@ class DagsterScanner(Evaluator):
             st = fv.node
             name = as_str(fv.decorator_kwargs.get("name")) or st.name
             scope.vars[st.name] = self._schedule(
-                "@schedule", name, st, fv.decorator_kwargs, ctx, self._key(st.lineno)
+                "@schedule", name, st, fv.decorator_kwargs, ctx, self._key(st.lineno, ctx)
             )
             return
         if fv.kind != DBT_ASSETS:
             return
         st = fv.node
-        key = self._key(st.lineno)
+        key = self._key(st.lineno, ctx)
         scope.vars[st.name] = AssetsV(
             "dagster_dbt.dbt_assets",
             [],
@@ -352,11 +395,61 @@ class DagsterScanner(Evaluator):
             notes.append("its name= is not known here, so it is named after its function")
         self._definition(API, name, st, fv.decorator_kwargs, ctx, key, notes)
 
+    def _e_ListComp(self, node: ast.ListComp, scope: Scope, ctx: Ctx) -> Val:
+        """``[spec.merge_attributes(deps=…) for spec in specs]`` over ``build_dbt_specs``'s specs:
+        the same specs, when what it changes leaves their dbt nodes, keys and groups alone."""
+        if len(node.generators) == 1 and not node.generators[0].ifs:
+            loop = node.generators[0]
+            source = self.eval(loop.iter, scope, self.ctx_type(emit=False))
+            if (
+                isinstance(source, CallV)
+                and source.func.rsplit(".", 1)[-1] == BUILD_DBT_SPECS
+                and isinstance(loop.target, ast.Name)
+                and _keeps_specs(node.elt, loop.target.id)
+            ):
+                return source
+        return super()._e_ListComp(node, scope, ctx)
+
+    def _dbt_specs(self, fv: FuncV, scope: Scope, ctx: Ctx) -> bool:
+        """A function that runs dbt under a decorator of the workspace's own whose call returns
+        ``multi_asset(specs=…)`` of ``build_dbt_specs(…)``: a dbt asset definition, with the
+        selection ``build_dbt_specs`` is given (LP-9kf). Only such a function's decorator is
+        followed, as ``_wrapped`` finds them."""
+        st = fv.node
+        if len(st.decorator_list) != 1 or not isinstance(st.decorator_list[0], ast.Call):
+            return False
+        made = self.eval(st.decorator_list[0], scope, self.ctx_type(emit=False))
+        if not (isinstance(made, CallV) and made.func.rsplit(".", 1)[-1] == MULTI_ASSET):
+            return False
+        specs = made.kwargs.get("specs")
+        if not (isinstance(specs, CallV) and specs.func.rsplit(".", 1)[-1] == BUILD_DBT_SPECS):
+            return False
+        params = {k: v for k, v in specs.kwargs.items() if k in _SPECS_PARAMS}
+        if "translator" in specs.kwargs:
+            params["dagster_dbt_translator"] = specs.kwargs["translator"]
+        if specs.has_star or made.has_star:
+            params["**"] = Unknown("arguments from a * or ** value")
+        name_v = made.kwargs.get("name")
+        name = as_str(name_v) if name_v is not None else st.name
+        notes = []
+        if name is None:
+            name = st.name
+            notes.append("its name= is not known here, so it is named after its function")
+        key = self._key(st.lineno, ctx)
+        scope.vars[st.name] = AssetsV(
+            "dagster_dbt.dbt_assets", [], params, line=st.lineno, col=st.col_offset, key=key
+        )
+        target = st.decorator_list[0].func  # type: ignore[union-attr]
+        wrapper = (self._dotted_name(target, scope) or ast.unparse(target))[:MAX_NAME]
+        self._definition(wrapper, name, st, params, ctx, key, notes)
+        return True
+
     def _wrapped(self, fv: FuncV, scope: Scope, ctx: Ctx) -> bool:
         """A function under a decorator of the workspace's own, or a library's the reader does not
         know, whose body runs dbt through a dbt resource's ``cli``: the decorator makes dbt assets
         of it, as ``@dbt_assets`` would, but which ones is not read (LP-ios). It is a dbt asset
         definition that cannot be read, so jobs and assets built on it are unknowns, not left out.
+        A decorator whose call returns ``multi_asset`` of ``build_dbt_specs`` is read (LP-9kf).
         """
         st = fv.node
         if not st.decorator_list:
@@ -373,6 +466,8 @@ class DagsterScanner(Evaluator):
         )
         if how is None:
             return False
+        if self._dbt_specs(fv, scope, ctx):
+            return True
         decorator = st.decorator_list[0]
         target = decorator.func if isinstance(decorator, ast.Call) else decorator
         wrapper = self._dotted_name(target, scope) or ast.unparse(target)
@@ -380,7 +475,7 @@ class DagsterScanner(Evaluator):
         for kw in decorator.keywords if isinstance(decorator, ast.Call) else []:
             if kw.arg == "name":
                 name = as_str(self.eval(kw.value, scope, self.ctx_type(emit=False))) or name
-        key = self._key(st.lineno)
+        key = self._key(st.lineno, ctx)
         scope.vars[st.name] = AssetsV(
             f"wrapper.{wrapper}", [], {}, line=st.lineno, col=st.col_offset, key=key
         )
@@ -437,7 +532,7 @@ class DagsterScanner(Evaluator):
             of = ASSET
         else:
             name, of = st.name, "location"
-        key = self._key(st.lineno)
+        key = self._key(st.lineno, ctx)
         record = self._record("python", name, st, ctx, key, f"python_dbt:{name}")
         if record is None:
             return
@@ -448,7 +543,7 @@ class DagsterScanner(Evaluator):
     def _runs_dbt(self, node: ast.Call) -> str | None:
         """How a call runs dbt, or None if it does not."""
         segment = self._segment(node)
-        named = '"dbt"' in segment or "'dbt'" in segment or mentions_dbt(segment)
+        named = quotes_dbt(segment) or mentions_dbt(segment)
         dotted = self._dotted_name(node.func, self.scope) or ""
         attr = node.func.attr if isinstance(node.func, ast.Attribute) else ""
         receiver = ast.unparse(node.func.value) if isinstance(node.func, ast.Attribute) else ""
@@ -515,7 +610,7 @@ class DagsterScanner(Evaluator):
         if last == "define_asset_job":
             return self._job(node, args, kwargs, has_star, ctx)
         if last == "AssetSpec":
-            return self._spec(node, args, kwargs)
+            return self._spec(node, args, kwargs, ctx)
         if last == "ScheduleDefinition":
             return self._schedule_definition(node, kwargs, ctx)
         if last == "build_schedule_from_dbt_selection":
@@ -526,6 +621,12 @@ class DagsterScanner(Evaluator):
         if last in FROM_MODULES:
             return ListV([self._from_modules(last, node, scope)])
         if last == "with_resources" and args:
+            return args[0]
+        if last == BUILD_DBT_SPECS:
+            # (asset specs, check specs): the first holds the dbt selection (LP-9kf)
+            specs = CallV(fname, args, dict(kwargs), line=node.lineno, has_star=has_star)
+            return ListV([specs, Unknown("the check specs of build_dbt_specs()", line=node.lineno)])
+        if last in _PASSED_THROUGH and len(args) == 1 and not kwargs:
             return args[0]
         return None
 
@@ -547,7 +648,7 @@ class DagsterScanner(Evaluator):
         name = as_str(kwargs.get("op_name"))
         if name is None and self._target is not None and id(node) in self._target[1]:
             name = self._target[0]
-        key = self._key(node.lineno)
+        key = self._key(node.lineno, ctx)
         self._definition(api, name or f"{api}_{node.lineno}", node, params, ctx, key, [])
         # They return a list of asset definitions
         return ListV([AssetsV(f"dagster_dbt.{api}", args, kwargs, line=node.lineno, key=key)])
@@ -652,7 +753,7 @@ class DagsterScanner(Evaluator):
         for size in range(len(parts), 0, -1):
             if self.loader.find(".".join(parts[:size]), self.path) is not None:
                 return  # in the workspace: read as it is
-        key = self._key(getattr(node, "lineno", 0))
+        key = self._key(getattr(node, "lineno", 0), ctx)
         record = self._record("Definitions", dotted, node, ctx, key, f"outside:{dotted}")
         if record is None:
             return
@@ -729,7 +830,9 @@ class DagsterScanner(Evaluator):
         if items is None or not all(isinstance(item, SpecV) for item in items):
             if specs is None:
                 return  # outs, not specs: what they name is their own
-            record = self._record("@multi_asset", st.name, st, ctx, self._key(st.lineno), ASSET)
+            record = self._record(
+                "@multi_asset", st.name, st, ctx, self._key(st.lineno, ctx), ASSET
+            )
             if record is not None:
                 record["kind"] = ASSET
                 reason = specs.reason if isinstance(specs, Unknown) else "they are worked out"
@@ -742,12 +845,12 @@ class DagsterScanner(Evaluator):
                 )
             return
         # Each is loaded where the function is: by its key, which a Definitions call lists
-        key = self._key(st.lineno)
+        key = self._key(st.lineno, ctx)
         for item in items:
             spec = replace(item, deps=[*item.deps, *shared], deps_unknown=item.deps_unknown or why)
             self._spec_record("@multi_asset", spec, st, ctx, key)
 
-    def _spec(self, node: ast.Call, args: list[Val], kwargs: dict[str, Val]) -> Val:
+    def _spec(self, node: ast.Call, args: list[Val], kwargs: dict[str, Val], ctx: Ctx) -> Val:
         given = args[0] if args else kwargs.get("key")
         asset = dependencies.asset_key(given) if given is not None else None
         deps, why = dependencies.dependencies(kwargs.get("deps"))
@@ -756,7 +859,7 @@ class DagsterScanner(Evaluator):
             args,
             kwargs,
             line=node.lineno,
-            key=self._key(node.lineno),
+            key=self._key(node.lineno, ctx),
             asset_key=asset or [],
             deps=deps,
             deps_unknown=why if asset is not None else "the asset's key is not known here",
@@ -810,7 +913,7 @@ class DagsterScanner(Evaluator):
         name = as_str(name_v)
         given = args[1] if len(args) > 1 else kwargs.get("selection")
         chosen = selections.selection_of(given, node.lineno)
-        key = self._key(node.lineno)
+        key = self._key(node.lineno, ctx)
         record = self._record(
             "define_asset_job", name or f"job_{node.lineno}", node, ctx, key, "job"
         )
@@ -831,6 +934,10 @@ class DagsterScanner(Evaluator):
             unknown(record, UnknownCategory.LIMIT, "the job's name is too long to show")
         elif isinstance(chosen, SelectionV):
             record["selection"] = chosen.tree
+            # What the selection is made from, a guess or not, goes with the job (LP-aw2c)
+            record["selection_conf"] = chosen.conf
+            record["selection_notes"] = list(chosen.notes)
+            record["notes"].extend(n for n in chosen.notes if n not in record["notes"])
         else:
             reason = chosen.reason if isinstance(chosen, Unknown) else "it is not a selection"
             unknown(record, UnknownCategory.NOT_LITERAL, f"the job's selection: {reason}")
@@ -868,7 +975,7 @@ class DagsterScanner(Evaluator):
 
     def _schedule_definition(self, node: ast.Call, kwargs: dict[str, Val], ctx: Ctx) -> Val:
         name = as_str(kwargs.get("name"))
-        key = self._key(node.lineno)
+        key = self._key(node.lineno, ctx)
         return self._schedule("ScheduleDefinition", name, node, kwargs, ctx, key)
 
     def _dbt_schedule(
@@ -884,7 +991,7 @@ class DagsterScanner(Evaluator):
             node.lineno,
         )
         job_name = as_str(params.get("job_name"))
-        job_key = f"{self._key(node.lineno)}:job"
+        job_key = f"{self._key(node.lineno, ctx)}:job"
         api = "build_schedule_from_dbt_selection"
         record = self._record(api, job_name or f"job_{node.lineno}", node, ctx, job_key, "job")
         if record is not None:
@@ -893,7 +1000,9 @@ class DagsterScanner(Evaluator):
             "dagster.define_asset_job", [], {}, line=node.lineno, key=job_key, name=job_name or ""
         )
         name = as_str(params.get("schedule_name"))
-        return self._schedule(api, name, node, {**params, "job": job}, ctx, self._key(node.lineno))
+        return self._schedule(
+            api, name, node, {**params, "job": job}, ctx, self._key(node.lineno, ctx)
+        )
 
     # --- records ------------------------------------------------------------------------------
     def _record(
@@ -904,7 +1013,7 @@ class DagsterScanner(Evaluator):
         if not (self.emit and ctx.emit) or self.root is None:
             return None
         where = self._loc(node.lineno, node.col_offset)  # type: ignore[attr-defined]
-        seen = (kind, where["line"], where["col"], ctx.call_sites)
+        seen = (kind, where["line"], where["col"], ctx.call_sites, ctx.passes)
         if seen in self._seen:
             return None
         self._seen.add(seen)
@@ -921,7 +1030,7 @@ class DagsterScanner(Evaluator):
     def _unknown_at(
         self, api: str, name: str, node: ast.AST, ctx: Ctx, category: UnknownCategory, reason: str
     ) -> None:
-        key = self._key(node.lineno)  # type: ignore[attr-defined]
+        key = self._key(node.lineno, ctx)  # type: ignore[attr-defined]
         record = self._record(api, name, node, ctx, key)
         if record is not None:
             self.records.append(unknown(record, category, reason))
@@ -1078,10 +1187,30 @@ def _literal(node: ast.expr) -> str | None:
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
 
 
+def _keeps_specs(elt: ast.expr, name: str) -> bool:
+    """Whether a comprehension's element is its loop variable, an AssetSpec, with only attributes
+    changed that leave the asset's key and group alone."""
+    if isinstance(elt, ast.Name):
+        return elt.id == name
+    return (
+        isinstance(elt, ast.Call)
+        and isinstance(elt.func, ast.Attribute)
+        and isinstance(elt.func.value, ast.Name)
+        and elt.func.value.id == name
+        and elt.func.attr in ("merge_attributes", "replace_attributes")
+        and not elt.args
+        and all(kw.arg in _KEEPS_KEYS for kw in elt.keywords)
+    )
+
+
+# AssetSpec attributes that a dbt asset definition's nodes, keys and groups do not depend on
+_KEEPS_KEYS = frozenset({"deps", "tags", "metadata", "owners", "kinds", "description"})
+
+
 def _project_path(api: str, params: dict[str, Val]) -> tuple[str | None, Val | None, str]:
     """The dbt project a definition is for, as a path to match: (the path, the value it was read
-    from, why there is none)."""
-    project = params.get("project") if api == API else params.get("project_dir")
+    from, why there is none). A legacy loader names it ``project_dir``; the others ``project``."""
+    project = params.get("project_dir") if api in LEGACY else params.get("project")
     if project is not None and not (isinstance(project, Const) and project.value is None):
         if isinstance(project, CallV) and project.func.rsplit(".", 1)[-1] == "DbtProject":
             project = project.arg("project_dir", 0)
@@ -1113,9 +1242,14 @@ def _why(value: Val | None) -> str:
 
 def _selection(value: Val | None, default: str) -> tuple[str | None, str]:
     """A selection argument as one string: dbt reads a list's items as a union, as it does the
-    words of a string. (None, why) when it is not literal."""
+    words of a string. (None, why) when it is not literal. dagster-dbt's own defaults, such as
+    ``DBT_DEFAULT_EXCLUDE``, are their values."""
     if value is None or (isinstance(value, Const) and value.value is None):
         return default, ""
+    if isinstance(value, Sym) and value.name.startswith("dagster_dbt."):
+        found = _DBT_DEFAULTS.get(value.name.rsplit(".", 1)[-1])
+        if found is not None:
+            return found, ""
     if isinstance(value, ListV):
         items = [as_str(item) for item in value.items]
         if any(item is None for item in items):
@@ -1141,6 +1275,9 @@ class PythonRead:
     located: list[dict[str, Any]] = field(default_factory=list)  # unknowns of 8.8
     loads: list[dict[str, Any]] = field(default_factory=list)  # the Definitions calls
     hashes: dict[str, str] = field(default_factory=dict)  # each file's SHA-256
+    # The workspace modules that reading each file read, where there are any (LP-7po5)
+    modules: dict[str, list[str]] = field(default_factory=dict)
+    unread: list[dict[str, Any]] = field(default_factory=list)  # files not read, or not all
     problems: list[str] = field(default_factory=list)
 
 
@@ -1177,13 +1314,27 @@ def read_python(
             continue
         if scanner.sha256:
             read.hashes[scanner.rel] = scanner.sha256
+        modules = scanner.modules_reached()
+        if modules:
+            read.modules[scanner.rel] = modules
         read.definitions += scanner.records
         read.jobs += scanner.jobs
         read.schedules += scanner.schedules
         read.assets += scanner.assets
         read.located += scanner.located
         read.loads += scanner.loads
-        read.problems += [f"{u['file']}:{u['line']}: {u['reason']}" for u in scanner.unresolved]
+        for found in scanner.unresolved:
+            if found["category"] in _UNREAD:  # a syntax error or a limit, at the file (LP-26n)
+                read.unread.append(
+                    file_unknown(
+                        UnknownCategory(found["category"]),
+                        found["reason"],
+                        found["file"],
+                        found["line"],
+                    )
+                )
+            else:
+                read.problems.append(f"{found['file']}:{found['line']}: {found['reason']}")
     read.definitions = _called(read.definitions)
     read.jobs = _called(read.jobs)
     read.schedules = _called(read.schedules)

@@ -1,0 +1,511 @@
+{
+  "repo": "simcetin/DWH",
+  "url": "https://github.com/simcetin/DWH",
+  "sha": "2fc43c8c2eb97b9b6b44c52cf11ff750dd85a18c",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.4.0, the version uv.lock locks (apache-airflow 3.4.0, task-sdk 1.4.0; pyproject.toml asks only apache-airflow>=3.4.0). The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.4.0; the 3.1 fallback (read at 3.1.8) gives the same uris here. No provider registers a normaliser for the scheme dwh",
+    "cosmos": "astronomer-cosmos 1.16.0, the version uv.lock locks. cosmos/dataset.py and cosmos/operators/local.py read at astronomer-cosmos-v1.16.0: on Airflow 3 a dbt task's assets are added at run time to an AssetAlias named from the DAG, task group and task id; no file names those aliases",
+    "dbt": "dbt-core 1.12.6, dbt-duckdb 1.11.1 (uv.lock); package elementary 0.26.1 from packages.yml (a package, not labelled)"
+  },
+  "airflow": {
+    "version_used": "3.4.0",
+    "from": "uv.lock",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "."
+  ],
+  "dbt_project_names": {
+    ".": "dwh"
+  },
+  "dbt_targets": {
+    ".": "profile dwh, target prod (dags/dbt_dags.py ProfileConfig, profiles.yml at the root): type duckdb, path env DBT_DUCKDB_PATH, which ProjectConfig sets to <repository>/dwh.duckdb, so the database is dwh and the default schema main. macros/generate_schema_name.sql uses a custom schema as it is for seeds and for target prod (and <target schema>_<custom> for models in other targets), so under Airflow models build in staging, intermediate, core, mart_product and mart_finance, seeds in raw_core_banking and raw_ecb, snapshots in snapshots"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.dwh.core_banking.accounts",
+      "relation": "dwh.raw_core_banking.accounts",
+      "from": "database: the target's database dwh (the sources set none); schema: schema: raw_core_banking in models/staging/core_banking/_core_banking__sources.yml and raw_ecb in models/staging/ecb/_ecb__sources.yml (the seeds' schemas); identifier: the table name"
+    },
+    {
+      "id": "source.dwh.core_banking.transactions",
+      "relation": "dwh.raw_core_banking.transactions",
+      "from": "database: the target's database dwh (the sources set none); schema: schema: raw_core_banking in models/staging/core_banking/_core_banking__sources.yml and raw_ecb in models/staging/ecb/_ecb__sources.yml (the seeds' schemas); identifier: the table name"
+    },
+    {
+      "id": "source.dwh.core_banking.virtual_cards",
+      "relation": "dwh.raw_core_banking.virtual_cards",
+      "from": "database: the target's database dwh (the sources set none); schema: schema: raw_core_banking in models/staging/core_banking/_core_banking__sources.yml and raw_ecb in models/staging/ecb/_ecb__sources.yml (the seeds' schemas); identifier: the table name"
+    },
+    {
+      "id": "source.dwh.ecb.fx_rate",
+      "relation": "dwh.raw_ecb.fx_rate",
+      "from": "database: the target's database dwh (the sources set none); schema: schema: raw_core_banking in models/staging/core_banking/_core_banking__sources.yml and raw_ecb in models/staging/ecb/_ecb__sources.yml (the seeds' schemas); identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.dwh.dim_accounts": "dwh.core.dim_accounts",
+    "model.dwh.dim_accounts_history": "dwh.core.dim_accounts_history",
+    "model.dwh.dim_date": "dwh.core.dim_date",
+    "model.dwh.dim_virtual_cards": "dwh.core.dim_virtual_cards",
+    "model.dwh.dim_virtual_cards_history": "dwh.core.dim_virtual_cards_history",
+    "model.dwh.fct_accounts_cards": "dwh.core.fct_accounts_cards",
+    "model.dwh.fct_card_transactions": "dwh.core.fct_card_transactions",
+    "model.dwh.fct_card_usage_daily": "dwh.core.fct_card_usage_daily",
+    "model.dwh.int_transactions_converted_to_eur": "dwh.intermediate.int_transactions_converted_to_eur",
+    "model.dwh.mart_card_activation_monthly": "dwh.mart_product.mart_card_activation_monthly",
+    "model.dwh.mart_cards_daily": "dwh.mart_product.mart_cards_daily",
+    "model.dwh.mart_spending_patterns_daily": "dwh.mart_finance.mart_spending_patterns_daily",
+    "model.dwh.stg_core_banking__accounts": "dwh.staging.stg_core_banking__accounts",
+    "model.dwh.stg_core_banking__transactions": "dwh.staging.stg_core_banking__transactions",
+    "model.dwh.stg_core_banking__virtual_cards": "dwh.staging.stg_core_banking__virtual_cards",
+    "model.dwh.stg_ecb__fx_rate": "dwh.staging.stg_ecb__fx_rate",
+    "seed.dwh.accounts": "dwh.raw_core_banking.accounts",
+    "seed.dwh.fx_rate": "dwh.raw_ecb.fx_rate",
+    "seed.dwh.transactions": "dwh.raw_core_banking.transactions",
+    "seed.dwh.virtual_cards": "dwh.raw_core_banking.virtual_cards",
+    "snapshot.dwh.snp_core_banking__accounts": "dwh.snapshots.snp_core_banking__accounts",
+    "snapshot.dwh.snp_core_banking__virtual_cards": "dwh.snapshots.snp_core_banking__virtual_cards"
+  },
+  "out_of_scope": [
+    {
+      "file": "dags/dbt_dags.py",
+      "what": "the Cosmos DbtTaskGroup 'dbt' tasks of each DAG (a run task, or a task group with run and test, per model; seed and snapshot tasks) get AssetAliases at run time that no file names: not units; what they run is in each asset_schedule's runs"
+    },
+    {
+      "file": "dags/dbt_dags.py",
+      "what": "DAG dwh_seeds has schedule=None (started by hand): not an asset_schedule; its layer_done is asset_task:dwh_seeds.layer_done"
+    },
+    {
+      "file": "dags/dbt_dags.py",
+      "what": "DAGs dwh_finance and dwh_product have no outlet, so they have no layer_done task"
+    },
+    {
+      "file": "airflow.sh",
+      "what": "runs dbt parse to refresh target/manifest.json, then the airflow command; not a DAG"
+    },
+    {
+      "file": ".claude/",
+      "what": "an editor skill file; not Airflow"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:dwh_seeds.layer_done",
+      "unit": "asset_task",
+      "file": "dags/dbt_dags.py",
+      "line": 91,
+      "dag_id": "dwh_seeds",
+      "task_id": "layer_done",
+      "lines": [
+        97
+      ],
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "outlets": [
+        {
+          "as_written": "SEEDS_LOADED",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:40",
+          "name": "dwh://seeds_loaded",
+          "uri": "dwh://seeds_loaded/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://seeds_loaded\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "An EmptyOperator that runs after the DAG's Cosmos task group (which builds every seed) and emits dwh://seeds_loaded, a logical name for the layer that names no relation; it runs no dbt itself."
+    },
+    {
+      "id": "asset_task:dwh_staging.layer_done",
+      "unit": "asset_task",
+      "file": "dags/dbt_dags.py",
+      "line": 91,
+      "dag_id": "dwh_staging",
+      "task_id": "layer_done",
+      "lines": [
+        100
+      ],
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "outlets": [
+        {
+          "as_written": "STAGING_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:41",
+          "name": "dwh://staging_built",
+          "uri": "dwh://staging_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://staging_built\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "An EmptyOperator that runs after the DAG's Cosmos task group (which builds the staging models) and emits dwh://staging_built, a logical name for the layer that names no relation; it runs no dbt itself."
+    },
+    {
+      "id": "asset_task:dwh_snapshots.layer_done",
+      "unit": "asset_task",
+      "file": "dags/dbt_dags.py",
+      "line": 91,
+      "dag_id": "dwh_snapshots",
+      "task_id": "layer_done",
+      "lines": [
+        103
+      ],
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "outlets": [
+        {
+          "as_written": "SNAPSHOTS_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:42",
+          "name": "dwh://snapshots_built",
+          "uri": "dwh://snapshots_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://snapshots_built\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "An EmptyOperator that runs after the DAG's Cosmos task group (which builds the two snapshots) and emits dwh://snapshots_built, a logical name for the layer that names no relation; it runs no dbt itself."
+    },
+    {
+      "id": "asset_task:dwh_intermediate.layer_done",
+      "unit": "asset_task",
+      "file": "dags/dbt_dags.py",
+      "line": 91,
+      "dag_id": "dwh_intermediate",
+      "task_id": "layer_done",
+      "lines": [
+        104
+      ],
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "outlets": [
+        {
+          "as_written": "INTERMEDIATE_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:43",
+          "name": "dwh://intermediate_built",
+          "uri": "dwh://intermediate_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://intermediate_built\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "An EmptyOperator that runs after the DAG's Cosmos task group (which builds the intermediate model) and emits dwh://intermediate_built, a logical name for the layer that names no relation; it runs no dbt itself."
+    },
+    {
+      "id": "asset_task:dwh_core.layer_done",
+      "unit": "asset_task",
+      "file": "dags/dbt_dags.py",
+      "line": 91,
+      "dag_id": "dwh_core",
+      "task_id": "layer_done",
+      "lines": [
+        108
+      ],
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "outlets": [
+        {
+          "as_written": "CORE_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:44",
+          "name": "dwh://core_built",
+          "uri": "dwh://core_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://core_built\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "An EmptyOperator that runs after the DAG's Cosmos task group (which builds the core models) and emits dwh://core_built, a logical name for the layer that names no relation; it runs no dbt itself."
+    },
+    {
+      "id": "asset_schedule:dwh_staging",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_dags.py",
+      "line": 100,
+      "dag_id": "dwh_staging",
+      "lines": [
+        74
+      ],
+      "schedule_as_written": "[SEEDS_LOADED]",
+      "condition": {
+        "all": [
+          "dwh://seeds_loaded/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "SEEDS_LOADED",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:40",
+          "name": "dwh://seeds_loaded",
+          "uri": "dwh://seeds_loaded/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://seeds_loaded\")",
+          "producers": [
+            "asset_task:dwh_seeds.layer_done"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.dwh.stg_core_banking__accounts",
+        "model.dwh.stg_core_banking__transactions",
+        "model.dwh.stg_core_banking__virtual_cards",
+        "model.dwh.stg_ecb__fx_rate"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: the asset names no relation, and the producer is layer_done, which runs no dbt and writes nothing an outlet names. UNSURE: layer_done runs only after dwh_seeds's (every seed) Cosmos tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: the models, seeds and snapshots RenderConfig select=['path:models/staging'] gives (Cosmos runs each model with its tests after it). Each DAG is made by the helper dbt_layer_dag() (line 72): a Cosmos DbtTaskGroup 'dbt' (LoadMode.DBT_MANIFEST over target/manifest.json, which airflow.sh makes with dbt parse; ProjectConfig dbt_project_path is the repository root; profile dwh, target prod) whose RenderConfig select is the list given, then, when an outlet is given, EmptyOperator layer_done with that outlet"
+    },
+    {
+      "id": "asset_schedule:dwh_snapshots",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_dags.py",
+      "line": 103,
+      "dag_id": "dwh_snapshots",
+      "lines": [
+        74
+      ],
+      "schedule_as_written": "[STAGING_BUILT]",
+      "condition": {
+        "all": [
+          "dwh://staging_built/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "STAGING_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:41",
+          "name": "dwh://staging_built",
+          "uri": "dwh://staging_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://staging_built\")",
+          "producers": [
+            "asset_task:dwh_staging.layer_done"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "snapshot.dwh.snp_core_banking__accounts",
+        "snapshot.dwh.snp_core_banking__virtual_cards"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: the asset names no relation, and the producer is layer_done, which runs no dbt and writes nothing an outlet names. UNSURE: layer_done runs only after dwh_staging's (the staging models) Cosmos tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: the models, seeds and snapshots RenderConfig select=['resource_type:snapshot'] gives (Cosmos runs each model with its tests after it). Each DAG is made by the helper dbt_layer_dag() (line 72): a Cosmos DbtTaskGroup 'dbt' (LoadMode.DBT_MANIFEST over target/manifest.json, which airflow.sh makes with dbt parse; ProjectConfig dbt_project_path is the repository root; profile dwh, target prod) whose RenderConfig select is the list given, then, when an outlet is given, EmptyOperator layer_done with that outlet"
+    },
+    {
+      "id": "asset_schedule:dwh_intermediate",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_dags.py",
+      "line": 104,
+      "dag_id": "dwh_intermediate",
+      "lines": [
+        74
+      ],
+      "schedule_as_written": "[STAGING_BUILT]",
+      "condition": {
+        "all": [
+          "dwh://staging_built/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "STAGING_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:41",
+          "name": "dwh://staging_built",
+          "uri": "dwh://staging_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://staging_built\")",
+          "producers": [
+            "asset_task:dwh_staging.layer_done"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.dwh.int_transactions_converted_to_eur"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: the asset names no relation, and the producer is layer_done, which runs no dbt and writes nothing an outlet names. UNSURE: layer_done runs only after dwh_staging's (the staging models) Cosmos tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: the models, seeds and snapshots RenderConfig select=['path:models/intermediate'] gives (Cosmos runs each model with its tests after it). Each DAG is made by the helper dbt_layer_dag() (line 72): a Cosmos DbtTaskGroup 'dbt' (LoadMode.DBT_MANIFEST over target/manifest.json, which airflow.sh makes with dbt parse; ProjectConfig dbt_project_path is the repository root; profile dwh, target prod) whose RenderConfig select is the list given, then, when an outlet is given, EmptyOperator layer_done with that outlet"
+    },
+    {
+      "id": "asset_schedule:dwh_core",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_dags.py",
+      "line": 111,
+      "dag_id": "dwh_core",
+      "lines": [
+        74
+      ],
+      "schedule_as_written": "[SNAPSHOTS_BUILT, INTERMEDIATE_BUILT]",
+      "condition": {
+        "all": [
+          "dwh://snapshots_built/",
+          "dwh://intermediate_built/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "SNAPSHOTS_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:42",
+          "name": "dwh://snapshots_built",
+          "uri": "dwh://snapshots_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://snapshots_built\")",
+          "producers": [
+            "asset_task:dwh_snapshots.layer_done"
+          ]
+        },
+        {
+          "as_written": "INTERMEDIATE_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:43",
+          "name": "dwh://intermediate_built",
+          "uri": "dwh://intermediate_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://intermediate_built\")",
+          "producers": [
+            "asset_task:dwh_intermediate.layer_done"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.dwh.dim_accounts",
+        "model.dwh.dim_accounts_history",
+        "model.dwh.dim_date",
+        "model.dwh.dim_virtual_cards",
+        "model.dwh.dim_virtual_cards_history",
+        "model.dwh.fct_accounts_cards",
+        "model.dwh.fct_card_transactions",
+        "model.dwh.fct_card_usage_daily"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: the assets name no relation, and the producers are layer_done, which runs no dbt and writes nothing an outlet names. UNSURE: layer_done runs only after dwh_snapshots's (the two snapshots) and dwh_intermediate's (the intermediate model) Cosmos tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: the models, seeds and snapshots RenderConfig select=['path:models/marts/core', 'path:tests/marts'] gives (Cosmos runs each model with its tests after it). Each DAG is made by the helper dbt_layer_dag() (line 72): a Cosmos DbtTaskGroup 'dbt' (LoadMode.DBT_MANIFEST over target/manifest.json, which airflow.sh makes with dbt parse; ProjectConfig dbt_project_path is the repository root; profile dwh, target prod) whose RenderConfig select is the list given, then, when an outlet is given, EmptyOperator layer_done with that outlet"
+    },
+    {
+      "id": "asset_schedule:dwh_finance",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_dags.py",
+      "line": 117,
+      "dag_id": "dwh_finance",
+      "lines": [
+        74
+      ],
+      "schedule_as_written": "[CORE_BUILT]",
+      "condition": {
+        "all": [
+          "dwh://core_built/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "CORE_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:44",
+          "name": "dwh://core_built",
+          "uri": "dwh://core_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://core_built\")",
+          "producers": [
+            "asset_task:dwh_core.layer_done"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.dwh.mart_spending_patterns_daily"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: the asset names no relation, and the producer is layer_done, which runs no dbt and writes nothing an outlet names. UNSURE: layer_done runs only after dwh_core's (the core models) Cosmos tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: the models, seeds and snapshots RenderConfig select=['path:models/marts/finance'] gives (Cosmos runs each model with its tests after it). Each DAG is made by the helper dbt_layer_dag() (line 72): a Cosmos DbtTaskGroup 'dbt' (LoadMode.DBT_MANIFEST over target/manifest.json, which airflow.sh makes with dbt parse; ProjectConfig dbt_project_path is the repository root; profile dwh, target prod) whose RenderConfig select is the list given, then, when an outlet is given, EmptyOperator layer_done with that outlet"
+    },
+    {
+      "id": "asset_schedule:dwh_product",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_dags.py",
+      "line": 118,
+      "dag_id": "dwh_product",
+      "lines": [
+        74
+      ],
+      "schedule_as_written": "[CORE_BUILT]",
+      "condition": {
+        "all": [
+          "dwh://core_built/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "CORE_BUILT",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_dags.py:44",
+          "name": "dwh://core_built",
+          "uri": "dwh://core_built/",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"dwh://core_built\")",
+          "producers": [
+            "asset_task:dwh_core.layer_done"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.dwh.mart_card_activation_monthly",
+        "model.dwh.mart_cards_daily"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: the asset names no relation, and the producer is layer_done, which runs no dbt and writes nothing an outlet names. UNSURE: layer_done runs only after dwh_core's (the core models) Cosmos tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: the models, seeds and snapshots RenderConfig select=['path:models/marts/product'] gives (Cosmos runs each model with its tests after it). Each DAG is made by the helper dbt_layer_dag() (line 72): a Cosmos DbtTaskGroup 'dbt' (LoadMode.DBT_MANIFEST over target/manifest.json, which airflow.sh makes with dbt parse; ProjectConfig dbt_project_path is the repository root; profile dwh, target prod) whose RenderConfig select is the list given, then, when an outlet is given, EmptyOperator layer_done with that outlet"
+    }
+  ]
+}

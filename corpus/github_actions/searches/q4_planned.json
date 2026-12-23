@@ -1,0 +1,1206 @@
+{
+  "total_count": 207,
+  "incomplete_results": false,
+  "items": [
+    {
+      "repository": {
+        "full_name": "datacoves/datacoves_training",
+        "html_url": "https://github.com/datacoves/datacoves_training",
+        "fork": false,
+        "private": false
+      },
+      "name": "pull_request_build.yml",
+      "path": ".github/workflows/pull_request_build.yml",
+      "sha": "97865f87f86b70ba0f50204a7e9f0bfd69ece3df",
+      "html_url": "https://github.com/datacoves/datacoves_training/blob/29752f05d7ba1c2333f72534c317020c82feebf1/.github/workflows/pull_request_build.yml"
+    },
+    {
+      "repository": {
+        "full_name": "sumanoj/hoteliq-analytics",
+        "html_url": "https://github.com/sumanoj/hoteliq-analytics",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci_pull_request.yml",
+      "path": ".github/workflows/ci_pull_request.yml",
+      "sha": "2e3ee0792091bad40ee23a48982d3dd7f97d56de",
+      "html_url": "https://github.com/sumanoj/hoteliq-analytics/blob/aad52fb1ac06b1b2ea24aa8cbe0214283166bba6/.github/workflows/ci_pull_request.yml"
+    },
+    {
+      "repository": {
+        "full_name": "zoltanctoth/complete-dbt-bootcamp-zero-to-hero",
+        "html_url": "https://github.com/zoltanctoth/complete-dbt-bootcamp-zero-to-hero",
+        "fork": false,
+        "private": false
+      },
+      "name": "pr-slim-ci.yml",
+      "path": ".github/workflows/pr-slim-ci.yml",
+      "sha": "46ce2edbaab68432cf8a690a39bd52632ade33f9",
+      "html_url": "https://github.com/zoltanctoth/complete-dbt-bootcamp-zero-to-hero/blob/bb0ce0632258a92dd9359132d5067d361cb55f4d/.github/workflows/pr-slim-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "pwangjing/ds-main",
+        "html_url": "https://github.com/pwangjing/ds-main",
+        "fork": false,
+        "private": false
+      },
+      "name": "on_pull_request.yml",
+      "path": ".github/workflows/on_pull_request.yml",
+      "sha": "4a658dceb9ef91f18bd5f438aba2dd4b32086845",
+      "html_url": "https://github.com/pwangjing/ds-main/blob/96a6ad0b80020187cc5317b0a1f3a4137b9e6c53/.github/workflows/on_pull_request.yml"
+    },
+    {
+      "repository": {
+        "full_name": "mitodl/ol-data-platform",
+        "html_url": "https://github.com/mitodl/ol-data-platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_pr_ci.yaml",
+      "path": ".github/workflows/dbt_pr_ci.yaml",
+      "sha": "d1523fc8d90006738b4c11aed0f88c817b52cb92",
+      "html_url": "https://github.com/mitodl/ol-data-platform/blob/09f50f631db974868c11164427f83493e70f0c84/.github/workflows/dbt_pr_ci.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "bruno-szdl/dbt-ci-cd",
+        "html_url": "https://github.com/bruno-szdl/dbt-ci-cd",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "9011256c006794798473f0c99882dc931533920e",
+      "html_url": "https://github.com/bruno-szdl/dbt-ci-cd/blob/792b59cad6e5eece5e100bd9f0015ce874d48aeb/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "TylerHillery/pypacktrends",
+        "html_url": "https://github.com/TylerHillery/pypacktrends",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "aa05c1278b329b16d675458da239672652921cb8",
+      "html_url": "https://github.com/TylerHillery/pypacktrends/blob/bd49dfb8f869f2de61581d10bfe686f0f2afaa47/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "StarlightInsights/StarlightDataWarehouseTemplate",
+        "html_url": "https://github.com/StarlightInsights/StarlightDataWarehouseTemplate",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-on-pr.yml",
+      "path": ".github/workflows/dbt-on-pr.yml",
+      "sha": "3b85bb810d9c7894e5ae5da2bd70cc8a5f96a6e1",
+      "html_url": "https://github.com/StarlightInsights/StarlightDataWarehouseTemplate/blob/6366144c68560c6f8d171e4ea5e11576e590e618/.github/workflows/dbt-on-pr.yml"
+    },
+    {
+      "repository": {
+        "full_name": "dbt-labs/jaffle-sl-template",
+        "html_url": "https://github.com/dbt-labs/jaffle-sl-template",
+        "fork": false,
+        "private": false
+      },
+      "name": "metrics_ci.yml",
+      "path": ".github/workflows/metrics_ci.yml",
+      "sha": "9483c459d6429166fa18fff1b9f339baafd02df1",
+      "html_url": "https://github.com/dbt-labs/jaffle-sl-template/blob/c54c8fb8bea86c0c4d3d5c588d55f8de9de57ade/.github/workflows/metrics_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "C00ldudeNoonan/simple-dbt-runner",
+        "html_url": "https://github.com/C00ldudeNoonan/simple-dbt-runner",
+        "fork": false,
+        "private": false
+      },
+      "name": "run_dbt_on_pr.yml",
+      "path": ".github/workflows/run_dbt_on_pr.yml",
+      "sha": "f3c8a4e84d326d759de57b703e6c270cc6310a83",
+      "html_url": "https://github.com/C00ldudeNoonan/simple-dbt-runner/blob/d836935cf0ab96a83c0d00b99e8dca04ae701b30/.github/workflows/run_dbt_on_pr.yml"
+    },
+    {
+      "repository": {
+        "full_name": "jeremyyeo/dbt-sandcastles",
+        "html_url": "https://github.com/jeremyyeo/dbt-sandcastles",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-cloud-actions.yml.disabled",
+      "path": ".github/workflows/dbt-cloud-actions.yml.disabled",
+      "sha": "683058d213b6050e826d7d953974f5e84ebeabdd",
+      "html_url": "https://github.com/jeremyyeo/dbt-sandcastles/blob/ca390f0891ceffa314948d757ea91a7f9575a1d9/.github/workflows/dbt-cloud-actions.yml.disabled"
+    },
+    {
+      "repository": {
+        "full_name": "datacoves/balboa",
+        "html_url": "https://github.com/datacoves/balboa",
+        "fork": false,
+        "private": false
+      },
+      "name": "10_feature_dbt_checks.yml",
+      "path": ".github/workflows/10_feature_dbt_checks.yml",
+      "sha": "1f2d6a1b063c51df42668331408a2fbca3d08a47",
+      "html_url": "https://github.com/datacoves/balboa/blob/d798d661397872e58d56bd5f824866493afd9f2a/.github/workflows/10_feature_dbt_checks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "chienazazaz/jax-dbt",
+        "html_url": "https://github.com/chienazazaz/jax-dbt",
+        "fork": false,
+        "private": false
+      },
+      "name": "VALIDATE_PR",
+      "path": ".github/workflows/VALIDATE_PR",
+      "sha": "920546495420ae042c317c4eadcd67935f3d0850",
+      "html_url": "https://github.com/chienazazaz/jax-dbt/blob/7088fbeabc52381e66cf603ee4dcdcff04ff388b/.github/workflows/VALIDATE_PR"
+    },
+    {
+      "repository": {
+        "full_name": "Ajay263/nexabrands-supply-chain",
+        "html_url": "https://github.com/Ajay263/nexabrands-supply-chain",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "8897588ca817fe9bfab59cda139948a9cdfcb376",
+      "html_url": "https://github.com/Ajay263/nexabrands-supply-chain/blob/3a48aa003f7a47f9d789e897cb94dc1e85f1c109/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "jeremyyeo/dbt-sandcastles",
+        "html_url": "https://github.com/jeremyyeo/dbt-sandcastles",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-cloud-actions-fal.yml.disabled",
+      "path": ".github/workflows/dbt-cloud-actions-fal.yml.disabled",
+      "sha": "77e7936678059a85ae38d344c0b8c29c9eef1b0b",
+      "html_url": "https://github.com/jeremyyeo/dbt-sandcastles/blob/ca390f0891ceffa314948d757ea91a7f9575a1d9/.github/workflows/dbt-cloud-actions-fal.yml.disabled"
+    },
+    {
+      "repository": {
+        "full_name": "JonathanEnright/aoe_project",
+        "html_url": "https://github.com/JonathanEnright/aoe_project",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yaml",
+      "path": ".github/workflows/ci.yaml",
+      "sha": "b0591ad2270294ecdb4b2d02d72b3b7818b1b3f5",
+      "html_url": "https://github.com/JonathanEnright/aoe_project/blob/73873e5acb791571506518b18b76a6d5f54bd13a/.github/workflows/ci.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "pennacchi/airflow_dbt",
+        "html_url": "https://github.com/pennacchi/airflow_dbt",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "4bbf699b625460326a4e7781a6f18f2a24baafc4",
+      "html_url": "https://github.com/pennacchi/airflow_dbt/blob/f3131e422c5680ae6ad44d9a0e12bad0e3326b9b/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "StarlightInsights/StarlightDataWarehouseTemplate",
+        "html_url": "https://github.com/StarlightInsights/StarlightDataWarehouseTemplate",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt.yml",
+      "path": ".github/workflows/dbt.yml",
+      "sha": "83861a64c6d3e335985a8083ae1124b6130c7a76",
+      "html_url": "https://github.com/StarlightInsights/StarlightDataWarehouseTemplate/blob/6366144c68560c6f8d171e4ea5e11576e590e618/.github/workflows/dbt.yml"
+    },
+    {
+      "repository": {
+        "full_name": "sipemu/dbt-lineage-viewer",
+        "html_url": "https://github.com/sipemu/dbt-lineage-viewer",
+        "fork": false,
+        "private": false
+      },
+      "name": "accuracy.yml",
+      "path": ".github/workflows/accuracy.yml",
+      "sha": "b6b534891435edb3edee5e9df785628168e29b14",
+      "html_url": "https://github.com/sipemu/dbt-lineage-viewer/blob/6df8efbe9e48b6ae4dca7f1b0b0203874647eee4/.github/workflows/accuracy.yml"
+    },
+    {
+      "repository": {
+        "full_name": "prefeitura-rio/queries-rj-iplanrio",
+        "html_url": "https://github.com/prefeitura-rio/queries-rj-iplanrio",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "cbc88327923c3408f5227da5524f2ee6e743c2d1",
+      "html_url": "https://github.com/prefeitura-rio/queries-rj-iplanrio/blob/779641916b236954693a204726e5ea5b7335fa2f/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "slimane-lakehal/bq-enterprise-blueprint",
+        "html_url": "https://github.com/slimane-lakehal/bq-enterprise-blueprint",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "0195021dfcd1a29aaad1059d9e05b9b82cc133c8",
+      "html_url": "https://github.com/slimane-lakehal/bq-enterprise-blueprint/blob/b3507f111e78957a6d0de9d5cc71f5a4594bc0cb/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "edmondop/dbt-full-example",
+        "html_url": "https://github.com/edmondop/dbt-full-example",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "f0f53375d45f6007f06511b55a816f54c21126a0",
+      "html_url": "https://github.com/edmondop/dbt-full-example/blob/05335403c5616582631db3b40028972f791f1422/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "cbratkovics/fantasy-football-ai",
+        "html_url": "https://github.com/cbratkovics/fantasy-football-ai",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "ea8baa6eb3252c8ff563f82d14f73e833dfe327d",
+      "html_url": "https://github.com/cbratkovics/fantasy-football-ai/blob/3c474f9a995cef6520c8663172f369ca66936eac/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "oulrich-ops/enterprise-analytics-engineering-challenge",
+        "html_url": "https://github.com/oulrich-ops/enterprise-analytics-engineering-challenge",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "ba63df897886d1b0e3708615711428a79966fb61",
+      "html_url": "https://github.com/oulrich-ops/enterprise-analytics-engineering-challenge/blob/30c99b9b5479e6fea14e982567794b17e09eaa44/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "morsapaes/dbt-ci-templates",
+        "html_url": "https://github.com/morsapaes/dbt-ci-templates",
+        "fork": false,
+        "private": false
+      },
+      "name": "slim-cd.yml",
+      "path": ".github/workflows/slim-cd.yml",
+      "sha": "74a333c202b1e562dff6a0a3108274f4784f9385",
+      "html_url": "https://github.com/morsapaes/dbt-ci-templates/blob/a212e502355753fe65957f48297390b81460da84/.github/workflows/slim-cd.yml"
+    },
+    {
+      "repository": {
+        "full_name": "prefeitura-rio-smas/pipelines",
+        "html_url": "https://github.com/prefeitura-rio-smas/pipelines",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci-recce.yaml",
+      "path": ".github/workflows/ci-recce.yaml",
+      "sha": "910688df66ea3aacb834fd61a326e34e047c8157",
+      "html_url": "https://github.com/prefeitura-rio-smas/pipelines/blob/1551cfcc5bc95ea528395273234c30461907a4e9/.github/workflows/ci-recce.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "Reguram/snowflake-dbt-starter-kit",
+        "html_url": "https://github.com/Reguram/snowflake-dbt-starter-kit",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "e2e617c0080e1247e5f7d0f34cca075dcd19cbc0",
+      "html_url": "https://github.com/Reguram/snowflake-dbt-starter-kit/blob/549a5edc67c7d995a2dcf2ec11ad2f00546c64a5/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "jmyers911mm/ns11mm-data-platform",
+        "html_url": "https://github.com/jmyers911mm/ns11mm-data-platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "af1ee71d06391691843da895f7d1f9207c16b0b5",
+      "html_url": "https://github.com/jmyers911mm/ns11mm-data-platform/blob/3fac0b53fd3118181ee140f044219e0ff83dce9a/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "duneanalytics/dune-dbt-template",
+        "html_url": "https://github.com/duneanalytics/dune-dbt-template",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "01f4d035815b8efe86bd7ac6eb5d8c54478d130a",
+      "html_url": "https://github.com/duneanalytics/dune-dbt-template/blob/f02dfd16fb08db520ccf1c608c02ecedd0636a51/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "datacoves/balboa",
+        "html_url": "https://github.com/datacoves/balboa",
+        "fork": false,
+        "private": false
+      },
+      "name": "20_release_dbt_checks.yml",
+      "path": ".github/workflows/20_release_dbt_checks.yml",
+      "sha": "0aaca9754410fc368bb1b29cde2db518ec81aad5",
+      "html_url": "https://github.com/datacoves/balboa/blob/d798d661397872e58d56bd5f824866493afd9f2a/.github/workflows/20_release_dbt_checks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "PratikhyaManas/DBT-Snowflake-Airflow-ETL",
+        "html_url": "https://github.com/PratikhyaManas/DBT-Snowflake-Airflow-ETL",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "8c5f7d054463afe9df6542b806934a40ae193406",
+      "html_url": "https://github.com/PratikhyaManas/DBT-Snowflake-Airflow-ETL/blob/116f967e88ebf6270418cc4921df02c8ad60e879/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Daniel-hub-es/dbt_learn_copy",
+        "html_url": "https://github.com/Daniel-hub-es/dbt_learn_copy",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "5e120fd37c21eb83c5f091b5b997ef653c7cee39",
+      "html_url": "https://github.com/Daniel-hub-es/dbt_learn_copy/blob/50081d4f187fc3e1766326e43d37a5dc9d6424bb/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ajpotts01/eventsim_streaming",
+        "html_url": "https://github.com/ajpotts01/eventsim_streaming",
+        "fork": false,
+        "private": false
+      },
+      "name": "integration-snowflake.yml",
+      "path": ".github/workflows/integration-snowflake.yml",
+      "sha": "8e135d18618c882490623b709e2a2ea07297a679",
+      "html_url": "https://github.com/ajpotts01/eventsim_streaming/blob/21a8d11af0c9d239f6b8f7e3b395cc9f94f9ac22/.github/workflows/integration-snowflake.yml"
+    },
+    {
+      "repository": {
+        "full_name": "DataRecce/TodoFEC-dbt",
+        "html_url": "https://github.com/DataRecce/TodoFEC-dbt",
+        "fork": false,
+        "private": false
+      },
+      "name": "recce_ci.yml",
+      "path": ".github/workflows/recce_ci.yml",
+      "sha": "febd0c8c88445f63750841a1cdb51306ca80f84c",
+      "html_url": "https://github.com/DataRecce/TodoFEC-dbt/blob/fbaa4ec6d5e08a14346785e49940310f9c5f916e/.github/workflows/recce_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "diegoahenao/financial-data-platform-claude-code",
+        "html_url": "https://github.com/diegoahenao/financial-data-platform-claude-code",
+        "fork": false,
+        "private": false
+      },
+      "name": "pr-checks.yml",
+      "path": ".github/workflows/pr-checks.yml",
+      "sha": "cb1f29f6bffd8bcda3190f5c6c37001e270b84e0",
+      "html_url": "https://github.com/diegoahenao/financial-data-platform-claude-code/blob/79483c74c4190727f1ab7bc2ac9ed8cf3a263973/.github/workflows/pr-checks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ajpotts01/eventsim_streaming",
+        "html_url": "https://github.com/ajpotts01/eventsim_streaming",
+        "fork": false,
+        "private": false
+      },
+      "name": "integration-clickhouse.yml",
+      "path": ".github/workflows/integration-clickhouse.yml",
+      "sha": "9813bb9d502b4aeb398ddfe28573eed9cd67a737",
+      "html_url": "https://github.com/ajpotts01/eventsim_streaming/blob/21a8d11af0c9d239f6b8f7e3b395cc9f94f9ac22/.github/workflows/integration-clickhouse.yml"
+    },
+    {
+      "repository": {
+        "full_name": "TechPopsicles/dbt-mesh-platform",
+        "html_url": "https://github.com/TechPopsicles/dbt-mesh-platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_platform_ci.yml",
+      "path": ".github/workflows/dbt_platform_ci.yml",
+      "sha": "fb28125034835598af6d2ff7c369f499caa1356e",
+      "html_url": "https://github.com/TechPopsicles/dbt-mesh-platform/blob/4e8224175437f6e5e54c413555c54196388f425a/.github/workflows/dbt_platform_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "samhmariam/caritas-cda-service",
+        "html_url": "https://github.com/samhmariam/caritas-cda-service",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "d1239182bd7b594cffbcbc0ff04ed11794187de5",
+      "html_url": "https://github.com/samhmariam/caritas-cda-service/blob/d7fbd5ad04b80ceb9752ebb2874ff70691a56926/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ramialfahham/football-data-pipeline",
+        "html_url": "https://github.com/ramialfahham/football-data-pipeline",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci-data-build.yml",
+      "path": ".github/workflows/ci-data-build.yml",
+      "sha": "a0f146f69dc3a11c0893f1ba337ff7f943400863",
+      "html_url": "https://github.com/ramialfahham/football-data-pipeline/blob/89070fd25bf1c6cb0f34ad728ca382c8faa4980f/.github/workflows/ci-data-build.yml"
+    },
+    {
+      "repository": {
+        "full_name": "alexandrelimaxs/dbt_cicd",
+        "html_url": "https://github.com/alexandrelimaxs/dbt_cicd",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "9bc8a41de5b743dd0a74be598ea087db606d5472",
+      "html_url": "https://github.com/alexandrelimaxs/dbt_cicd/blob/9c8164f5cadb23a47989d9772944dc35f36da5f0/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "DSKrux/Portfolio",
+        "html_url": "https://github.com/DSKrux/Portfolio",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "0987c40514e78472da0cb14edab71616c9de60f0",
+      "html_url": "https://github.com/DSKrux/Portfolio/blob/39d8cd8f07bc91d8ef3bf4066e1823ed45460148/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Anusha-O/dbt-starter-template",
+        "html_url": "https://github.com/Anusha-O/dbt-starter-template",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "60a357f5cdaad68e3af1c54e1081fb289af29946",
+      "html_url": "https://github.com/Anusha-O/dbt-starter-template/blob/a6a0f8ee7b632bcf85c86cb75b49e8943a501438/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "charliehahn/data-dojo",
+        "html_url": "https://github.com/charliehahn/data-dojo",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "9e9de88b987fcb8dc8dfd1ae8650bb7c69afe5fa",
+      "html_url": "https://github.com/charliehahn/data-dojo/blob/5e59f2b67394617e15b94ac018ba9c5f312d4c4a/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "glqstrauss/anex-2026-demo",
+        "html_url": "https://github.com/glqstrauss/anex-2026-demo",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "249154aaa7b468744646da59d3fa45164c80daf2",
+      "html_url": "https://github.com/glqstrauss/anex-2026-demo/blob/794170f70679620beeaf852acf5010907c1fe1c1/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "farrux05-ai/b2b-saas-revops-intelligence",
+        "html_url": "https://github.com/farrux05-ai/b2b-saas-revops-intelligence",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_slim_ci.yml",
+      "path": ".github/workflows/dbt_slim_ci.yml",
+      "sha": "e100af7875f3260e123cc08f0c43955def879698",
+      "html_url": "https://github.com/farrux05-ai/b2b-saas-revops-intelligence/blob/9358cf3d8049ba7f811c9e7fe7d30b942f5636a5/.github/workflows/dbt_slim_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "VIVEK-JADHAV/dbt-ecommerce-warehouse",
+        "html_url": "https://github.com/VIVEK-JADHAV/dbt-ecommerce-warehouse",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "f5752dca37ff8b9985fd1b4c3f87ab122eb30c7c",
+      "html_url": "https://github.com/VIVEK-JADHAV/dbt-ecommerce-warehouse/blob/0b26ce070868868b9872a634bf7ec7031044e2c5/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "milzod/DataEng-SDD-Framework",
+        "html_url": "https://github.com/milzod/DataEng-SDD-Framework",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "97a9edbe794c9b6c942d92b51429262a8fca97be",
+      "html_url": "https://github.com/milzod/DataEng-SDD-Framework/blob/58a80868cf16c4f68ad5e2ecd848874966f3f009/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "morsapaes/dbt-ci-templates",
+        "html_url": "https://github.com/morsapaes/dbt-ci-templates",
+        "fork": false,
+        "private": false
+      },
+      "name": "slim-ci.yml",
+      "path": ".github/workflows/slim-ci.yml",
+      "sha": "8e34cec6af10011cc72c52c9e2c292ba0f54106c",
+      "html_url": "https://github.com/morsapaes/dbt-ci-templates/blob/a212e502355753fe65957f48297390b81460da84/.github/workflows/slim-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "HCRenzo/dbt-jaffle-shop",
+        "html_url": "https://github.com/HCRenzo/dbt-jaffle-shop",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "96c7670e439862239812e8b7b56ddc6f54632263",
+      "html_url": "https://github.com/HCRenzo/dbt-jaffle-shop/blob/a114ee5717fc618711ade064bac64034ae596f4e/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "yassine-fetoui/Banking-Data-Engineering-Platform",
+        "html_url": "https://github.com/yassine-fetoui/Banking-Data-Engineering-Platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt.yml",
+      "path": ".github/workflows/dbt.yml",
+      "sha": "7b2beb2c4733b2f5dc217d41ff46a9a0c3cb0050",
+      "html_url": "https://github.com/yassine-fetoui/Banking-Data-Engineering-Platform/blob/3e2789e3eaf874d0cc154e48d1ee76fdfc06ef1e/.github/workflows/dbt.yml"
+    },
+    {
+      "repository": {
+        "full_name": "RodrigoInfante48/ETL",
+        "html_url": "https://github.com/RodrigoInfante48/ETL",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "2c26d8b2376481b6cb8dc36926d1ac8f0e7ee817",
+      "html_url": "https://github.com/RodrigoInfante48/ETL/blob/12da456455b1ef94edd1cbe15da6c397026f2220/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "chienazazaz/sado_analytics_services",
+        "html_url": "https://github.com/chienazazaz/sado_analytics_services",
+        "fork": false,
+        "private": false
+      },
+      "name": "VALIDATE_PR.yaml",
+      "path": ".github/workflows/VALIDATE_PR.yaml",
+      "sha": "920546495420ae042c317c4eadcd67935f3d0850",
+      "html_url": "https://github.com/chienazazaz/sado_analytics_services/blob/2c754e571a0e755850358fc1a918b9a962b117f3/.github/workflows/VALIDATE_PR.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "elliotgunn/datafold-dbt-ci-advanced",
+        "html_url": "https://github.com/elliotgunn/datafold-dbt-ci-advanced",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-pr-ci-job-staging.yml",
+      "path": ".github/workflows/dbt-pr-ci-job-staging.yml",
+      "sha": "9875de7d03c455935050a49058c626ae21da592b",
+      "html_url": "https://github.com/elliotgunn/datafold-dbt-ci-advanced/blob/a37c21bc844729a3baa429e160f1e9a2cdaa3f2b/.github/workflows/dbt-pr-ci-job-staging.yml"
+    },
+    {
+      "repository": {
+        "full_name": "jreakerian/The-E-commerce-Medallion-Lakehouse",
+        "html_url": "https://github.com/jreakerian/The-E-commerce-Medallion-Lakehouse",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-dev-ci.yml",
+      "path": ".github/workflows/dbt-dev-ci.yml",
+      "sha": "40cff9c605d136d9ba89da6d6173ee7374f63af7",
+      "html_url": "https://github.com/jreakerian/The-E-commerce-Medallion-Lakehouse/blob/44b9d0774f34c113858fe6ea15f35a8577b9ba12/.github/workflows/dbt-dev-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "mpoirault/dbt-core-test-lab-bq",
+        "html_url": "https://github.com/mpoirault/dbt-core-test-lab-bq",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci_dbt.yml",
+      "path": ".github/workflows/ci_dbt.yml",
+      "sha": "c975aba997c0530f224d1bc297f63fa5607834fe",
+      "html_url": "https://github.com/mpoirault/dbt-core-test-lab-bq/blob/a8a49742545cb085581927fd9911ee5caf2ca078/.github/workflows/ci_dbt.yml"
+    },
+    {
+      "repository": {
+        "full_name": "wnl-icb-analytics/dbt-analytics",
+        "html_url": "https://github.com/wnl-icb-analytics/dbt-analytics",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-pr-validation.yml",
+      "path": ".github/workflows/dbt-pr-validation.yml",
+      "sha": "5ca652ffa61141e6e363d8da59d4d1f0e7dcaf79",
+      "html_url": "https://github.com/wnl-icb-analytics/dbt-analytics/blob/4331953ea8e2466a6697b9274218c19634d8bf7a/.github/workflows/dbt-pr-validation.yml"
+    },
+    {
+      "repository": {
+        "full_name": "jaehyeon-kim/dbt-cicd-demo",
+        "html_url": "https://github.com/jaehyeon-kim/dbt-cicd-demo",
+        "fork": false,
+        "private": false
+      },
+      "name": "slim-ci.yml",
+      "path": ".github/workflows/slim-ci.yml",
+      "sha": "5137636c6007eea57da7a87e09de1e781e3397c7",
+      "html_url": "https://github.com/jaehyeon-kim/dbt-cicd-demo/blob/b0ea40e920aa22cf4959c7cd80e14ec1b451a4c3/.github/workflows/slim-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "VincentFaust/willowsspoon",
+        "html_url": "https://github.com/VincentFaust/willowsspoon",
+        "fork": false,
+        "private": false
+      },
+      "name": "integration.yml",
+      "path": ".github/workflows/integration.yml",
+      "sha": "fd4dc3d0c21e52ec397e45c5b788cb0e79595d51",
+      "html_url": "https://github.com/VincentFaust/willowsspoon/blob/3f9c1558539a204e791557556a50789d81e42d11/.github/workflows/integration.yml"
+    },
+    {
+      "repository": {
+        "full_name": "seongilp/dbt-playground",
+        "html_url": "https://github.com/seongilp/dbt-playground",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "80983628446e1370efccc98fbcce58765574f1a2",
+      "html_url": "https://github.com/seongilp/dbt-playground/blob/b4a829591e6b547b14e9f828f7304e962122ff1f/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "vbalalian/estore-analytics",
+        "html_url": "https://github.com/vbalalian/estore-analytics",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci-dbt.yml",
+      "path": ".github/workflows/ci-dbt.yml",
+      "sha": "22f3b751e2131fbcf6d880a2147970b17466802c",
+      "html_url": "https://github.com/vbalalian/estore-analytics/blob/b7423d0711dfcb3ce226aeede191179c9266d297/.github/workflows/ci-dbt.yml"
+    },
+    {
+      "repository": {
+        "full_name": "PacktPublishing/Advanced-Snowflake-Data-Engineering",
+        "html_url": "https://github.com/PacktPublishing/Advanced-Snowflake-Data-Engineering",
+        "fork": false,
+        "private": false
+      },
+      "name": "chapter6-ci.yml",
+      "path": ".github/workflows/chapter6-ci.yml",
+      "sha": "07ace5a202ad451dd9273b59a02745cf075b5221",
+      "html_url": "https://github.com/PacktPublishing/Advanced-Snowflake-Data-Engineering/blob/5298103df4ec332db1a188b0c39619c7b9fb4ea2/.github/workflows/chapter6-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "GusAlmeida93/sandbox-dbt",
+        "html_url": "https://github.com/GusAlmeida93/sandbox-dbt",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "74ef3c3bf1ac67e14f91d00d868f4b7c63341e44",
+      "html_url": "https://github.com/GusAlmeida93/sandbox-dbt/blob/8fb5c19c5d15ba27378b2860c655deca7b19ea3b/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "askreddy79/gmb_settled_cash",
+        "html_url": "https://github.com/askreddy79/gmb_settled_cash",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "f095677b359a05f52b948d57fa281e82824e71df",
+      "html_url": "https://github.com/askreddy79/gmb_settled_cash/blob/06f3d2a76b5917a996bb5d7068649115f4648d27/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "aulonmorina-am/european-services-analytics-pipeline",
+        "html_url": "https://github.com/aulonmorina-am/european-services-analytics-pipeline",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-pr.yml",
+      "path": ".github/workflows/dbt-pr.yml",
+      "sha": "ec02fc70986019b037938da68118a5aeb6380851",
+      "html_url": "https://github.com/aulonmorina-am/european-services-analytics-pipeline/blob/c4d59f8b50dab1b975eb4e910b5a339782c38b8e/.github/workflows/dbt-pr.yml"
+    },
+    {
+      "repository": {
+        "full_name": "MoussaInc/databird-analytics-engineer",
+        "html_url": "https://github.com/MoussaInc/databird-analytics-engineer",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "015d2979b48f45fe4638023d11a6a6a206eef74f",
+      "html_url": "https://github.com/MoussaInc/databird-analytics-engineer/blob/02b25e4d3efe7915660681777f8c2af2817e03f1/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "GeenccMustafa/bundestag-lakehouse",
+        "html_url": "https://github.com/GeenccMustafa/bundestag-lakehouse",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "c7d80a21a692cd44a562f05694f604efd45ab083",
+      "html_url": "https://github.com/GeenccMustafa/bundestag-lakehouse/blob/be98bc1b98815c27e6dcfaeee957d813e75f3f33/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Cam0505/4DStack",
+        "html_url": "https://github.com/Cam0505/4DStack",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "a7368c2e174f1f99c5f48212ffd3602e4c4c5342",
+      "html_url": "https://github.com/Cam0505/4DStack/blob/d893c2bd1d1f81c2d52ff0ec3630d45f170bbe27/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "acepeda2019/dbt-databricks-pipeline",
+        "html_url": "https://github.com/acepeda2019/dbt-databricks-pipeline",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-slim-ci.yml",
+      "path": ".github/workflows/dbt-slim-ci.yml",
+      "sha": "a47ce6992ad3e2324b7a925717ed335af0bc9adc",
+      "html_url": "https://github.com/acepeda2019/dbt-databricks-pipeline/blob/f1a1025bf25fe4bfbdf4985e6069ccb046bef4f5/.github/workflows/dbt-slim-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "jtnOranen/energy-data-platform",
+        "html_url": "https://github.com/jtnOranen/energy-data-platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt.yml",
+      "path": ".github/workflows/dbt.yml",
+      "sha": "081190fde1ab21b1ded29e3cf62e19cc1a79f223",
+      "html_url": "https://github.com/jtnOranen/energy-data-platform/blob/407757463183b3776eb4e9398d45e92076f1546a/.github/workflows/dbt.yml"
+    },
+    {
+      "repository": {
+        "full_name": "datnguye/dbt-resto",
+        "html_url": "https://github.com/datnguye/dbt-resto",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-slim-ci.yml",
+      "path": ".github/workflows/dbt-slim-ci.yml",
+      "sha": "e094cfd2a874f73e9ab14c1da299108290f1a4c4",
+      "html_url": "https://github.com/datnguye/dbt-resto/blob/7aec8d5ed34256113056a29bc48c97a9197c5105/.github/workflows/dbt-slim-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "GuenadeSilva/Stocks-Data-Model",
+        "html_url": "https://github.com/GuenadeSilva/Stocks-Data-Model",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "c395da64a98423fe8438e6e95f28385a7dfe3a67",
+      "html_url": "https://github.com/GuenadeSilva/Stocks-Data-Model/blob/14adfeb57aac04bb4d9f0aa8d3709e121ee8fff1/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "TimiOlayinka/bigquery-dbt-ecommerce-warehouse",
+        "html_url": "https://github.com/TimiOlayinka/bigquery-dbt-ecommerce-warehouse",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_bigquery_slim_ci.yml",
+      "path": ".github/workflows/dbt_bigquery_slim_ci.yml",
+      "sha": "3dfef711c46882fb3d47d6564b9c67f174abe289",
+      "html_url": "https://github.com/TimiOlayinka/bigquery-dbt-ecommerce-warehouse/blob/a8ae2b56ac0ba655187e390dbb71b4316e6b555a/.github/workflows/dbt_bigquery_slim_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Maxencejules/retail-analytics-lakehouse",
+        "html_url": "https://github.com/Maxencejules/retail-analytics-lakehouse",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "6521e1fee194f9601e64b6036713f8eb68652783",
+      "html_url": "https://github.com/Maxencejules/retail-analytics-lakehouse/blob/4fe988bb8823ebd57b5e4b9b4cb5fc6864e7495f/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Tahafurkhan/fingurad_fraudetection_streaming_project",
+        "html_url": "https://github.com/Tahafurkhan/fingurad_fraudetection_streaming_project",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "2ca0a296a1a8b4a49a3476721aaebb954cad22c0",
+      "html_url": "https://github.com/Tahafurkhan/fingurad_fraudetection_streaming_project/blob/d888e93db5a0dc56a6dc0e264ff64ed85871eb23/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "MukeshSaren18/azure-lakehouse-dbt-terraform",
+        "html_url": "https://github.com/MukeshSaren18/azure-lakehouse-dbt-terraform",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "3cf9125911fd329499fbd51ab23ae31e0d6306c0",
+      "html_url": "https://github.com/MukeshSaren18/azure-lakehouse-dbt-terraform/blob/9c75d9aa1608b76f2c48984a6268aba0e72cc07e/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "bjornvandijkman1993/dbt-slim-ci",
+        "html_url": "https://github.com/bjornvandijkman1993/dbt-slim-ci",
+        "fork": false,
+        "private": false
+      },
+      "name": "pr-dbt.yml",
+      "path": ".github/workflows/pr-dbt.yml",
+      "sha": "bc27c6c35ebb7060d4f056c61a7804306c96441b",
+      "html_url": "https://github.com/bjornvandijkman1993/dbt-slim-ci/blob/71f8cb0431116f5438b29c55846884e0b38e7c00/.github/workflows/pr-dbt.yml"
+    },
+    {
+      "repository": {
+        "full_name": "theo-lyd/vocational-resilience-auditor",
+        "html_url": "https://github.com/theo-lyd/vocational-resilience-auditor",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "4317dd07ed7b6d7694d533426a6bb406bc7ab15e",
+      "html_url": "https://github.com/theo-lyd/vocational-resilience-auditor/blob/2cfbdd2c01d7ae74f15d4d91d7351f2114268f96/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "aglivin/vault-lakehouse-migration",
+        "html_url": "https://github.com/aglivin/vault-lakehouse-migration",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "b87bbe3532fa4b52a7a50b341da55b9b6d8e041b",
+      "html_url": "https://github.com/aglivin/vault-lakehouse-migration/blob/0223934ec4f73ab4681729e6b3bd23a08836e958/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "DhanushNagesh/DataTrace",
+        "html_url": "https://github.com/DhanushNagesh/DataTrace",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "c7e0bbc134e1efb63bb4b00736436a1edc7319c2",
+      "html_url": "https://github.com/DhanushNagesh/DataTrace/blob/d2d5f82e4ebfe876f8de4389e4977c498fc707c4/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "oluwaseun-Adesina/marketing-data-platform",
+        "html_url": "https://github.com/oluwaseun-Adesina/marketing-data-platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "5ba0560887913640178e2586c09a825c111519a2",
+      "html_url": "https://github.com/oluwaseun-Adesina/marketing-data-platform/blob/f3f288a1a11c46786c1e026af67be86803b4ec86/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "lucasrbarbosa-bos/snowflake-dbt-warehouse-demo",
+        "html_url": "https://github.com/lucasrbarbosa-bos/snowflake-dbt-warehouse-demo",
+        "fork": false,
+        "private": false
+      },
+      "name": "deploy_snowflake_cicd.yml",
+      "path": ".github/workflows/deploy_snowflake_cicd.yml",
+      "sha": "9e4b1b10d45463509a41bd2018b24ce43539d46e",
+      "html_url": "https://github.com/lucasrbarbosa-bos/snowflake-dbt-warehouse-demo/blob/f4491a4c05786981c5fb7caf22a02ad0d7d1e2db/.github/workflows/deploy_snowflake_cicd.yml"
+    },
+    {
+      "repository": {
+        "full_name": "rajjoseph48/dbt_ci_test",
+        "html_url": "https://github.com/rajjoseph48/dbt_ci_test",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "27c36308d38015831bbd49116851f71a419d4f5d",
+      "html_url": "https://github.com/rajjoseph48/dbt_ci_test/blob/7bde0629bfcc4befc010d30ed01f9310e2d1e7ab/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "MarkPhamm/skytrax_reviews_transformation",
+        "html_url": "https://github.com/MarkPhamm/skytrax_reviews_transformation",
+        "fork": false,
+        "private": false
+      },
+      "name": "pr_checks.yml",
+      "path": ".github/workflows/pr_checks.yml",
+      "sha": "d0e3327261a9d95850f4ae8f87d893d3594bf03d",
+      "html_url": "https://github.com/MarkPhamm/skytrax_reviews_transformation/blob/32a36a1c9fa6848dbbb6986f4e8a4512f1beb3a5/.github/workflows/pr_checks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "TimiOlayinka/redshift-dbt-dimensional-warehouse",
+        "html_url": "https://github.com/TimiOlayinka/redshift-dbt-dimensional-warehouse",
+        "fork": false,
+        "private": false
+      },
+      "name": "airflow_demo.yml",
+      "path": ".github/workflows/airflow_demo.yml",
+      "sha": "14d597f5ac95ffed6d814d4bb2e263688b2a4017",
+      "html_url": "https://github.com/TimiOlayinka/redshift-dbt-dimensional-warehouse/blob/4041ae5db101b2daba85c33eca2913273359d0e6/.github/workflows/airflow_demo.yml"
+    },
+    {
+      "repository": {
+        "full_name": "KiriHakai/FinTrack-perf-scale",
+        "html_url": "https://github.com/KiriHakai/FinTrack-perf-scale",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "483b425186995061a98e84a6d69bc27366f8dfdf",
+      "html_url": "https://github.com/KiriHakai/FinTrack-perf-scale/blob/adab3eee297001f5a6c59a170431e352c6aed201/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "MyNguyen-Data/credit-risk-monitoring",
+        "html_url": "https://github.com/MyNguyen-Data/credit-risk-monitoring",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "8f410894590084dd90f37ec0a19ab4b6aa213236",
+      "html_url": "https://github.com/MyNguyen-Data/credit-risk-monitoring/blob/f047579910a80ba1a98aa3e6ef471d6449fc1132/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "GuuhRodrigues/DW_CI-CD_com_dbt_CI-CD_e_github_actions",
+        "html_url": "https://github.com/GuuhRodrigues/DW_CI-CD_com_dbt_CI-CD_e_github_actions",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "7f9504e576cc106005bda856229a48a56c5df9e6",
+      "html_url": "https://github.com/GuuhRodrigues/DW_CI-CD_com_dbt_CI-CD_e_github_actions/blob/073988405559ea4f79a5d17325a10a95e5283c1f/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ebunt/jaffle-shop-template",
+        "html_url": "https://github.com/ebunt/jaffle-shop-template",
+        "fork": false,
+        "private": false
+      },
+      "name": "pr.yml",
+      "path": ".github/workflows/pr.yml",
+      "sha": "2da8f7d4dd1a62902125b15bb277f091ca32df3c",
+      "html_url": "https://github.com/ebunt/jaffle-shop-template/blob/dab8666c24663a9b8993231a7adb1fd09c9983ec/.github/workflows/pr.yml"
+    },
+    {
+      "repository": {
+        "full_name": "EdnaldoM/sales-analytics-platform",
+        "html_url": "https://github.com/EdnaldoM/sales-analytics-platform",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "856e44b398929397db51f33d51af1ca84c8b6d00",
+      "html_url": "https://github.com/EdnaldoM/sales-analytics-platform/blob/64453b0618bb1480a8e75872c03c868bfc5f5507/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Cam0505/CamOnPrefect",
+        "html_url": "https://github.com/Cam0505/CamOnPrefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "1ae50323893f264e5257a5c803a1e60ebb45bbdd",
+      "html_url": "https://github.com/Cam0505/CamOnPrefect/blob/73da920119c341d45a44fac79b4c7158093ea0f6/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ihamidkev3/fin_trade",
+        "html_url": "https://github.com/ihamidkev3/fin_trade",
+        "fork": false,
+        "private": false
+      },
+      "name": "deploy.yml",
+      "path": ".github/workflows/deploy.yml",
+      "sha": "22cbd5573729e2fda780002ffaeff090944ebe02",
+      "html_url": "https://github.com/ihamidkev3/fin_trade/blob/f2d96ce0b1e6bf88b69814895bf5766061623993/.github/workflows/deploy.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Nandan-k-s-27/snowflake-dbt-airflow-revenue-stack",
+        "html_url": "https://github.com/Nandan-k-s-27/snowflake-dbt-airflow-revenue-stack",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "1535e26eb36ed730a24ba4ef7b4c6bd0cbab13ee4101778df0393b4a4828dc99",
+      "html_url": "https://github.com/Nandan-k-s-27/snowflake-dbt-airflow-revenue-stack/blob/e2418a335df5679c922a117657617aff670218e0d1eab6dff4b82cd6d55af14f/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "nbajpai-code/dbdops",
+        "html_url": "https://github.com/nbajpai-code/dbdops",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt-ci.yml",
+      "path": ".github/workflows/dbt-ci.yml",
+      "sha": "9a74c8aa7ef1867c9c8d090bb59621de0f8e2cb8",
+      "html_url": "https://github.com/nbajpai-code/dbdops/blob/cec1fe23e9b96ae66223d95c79ec3dd3539bddaa/.github/workflows/dbt-ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "prebengeier/dbt-workshop",
+        "html_url": "https://github.com/prebengeier/dbt-workshop",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "20721bfabccbc928f64944f1de5fe51dff1c3025",
+      "html_url": "https://github.com/prebengeier/dbt-workshop/blob/babdf9e8003bb854196acc8e226104a2797597a5/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ricksan37/france_data_market",
+        "html_url": "https://github.com/ricksan37/france_data_market",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "2fdda8b9b06c56b459efe4676afc03ef868f5770",
+      "html_url": "https://github.com/ricksan37/france_data_market/blob/9cd25ab91d88de2a7bc27060f297b3ac8f658d9a/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "atharvasathaye/podcast-ad-analytics",
+        "html_url": "https://github.com/atharvasathaye/podcast-ad-analytics",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "d48bc0018f83cd3385a315358edbf3f9bc3e6ff4",
+      "html_url": "https://github.com/atharvasathaye/podcast-ad-analytics/blob/64d6939311f71b6217cf9b5fc371a77b8aa26e8c/.github/workflows/dbt_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "popcornylu/dbtlist",
+        "html_url": "https://github.com/popcornylu/dbtlist",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "98baae06d4361183c6e2d87f539a4a0eeef9f380",
+      "html_url": "https://github.com/popcornylu/dbtlist/blob/0b13eda8b0e2c709219b0b38065b0b348fdc7b63/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "PyGus/data-launchpad",
+        "html_url": "https://github.com/PyGus/data-launchpad",
+        "fork": false,
+        "private": false
+      },
+      "name": "ci.yml",
+      "path": ".github/workflows/ci.yml",
+      "sha": "eaf3eeb563e87d875a19e76b49a1c5fb7c46b98f",
+      "html_url": "https://github.com/PyGus/data-launchpad/blob/cb90912e175d021596ebf728e3d48c19117e95a1/.github/workflows/ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "SMJ-205/data-infra-template",
+        "html_url": "https://github.com/SMJ-205/data-infra-template",
+        "fork": false,
+        "private": false
+      },
+      "name": "pr_ci.yml",
+      "path": ".github/workflows/pr_ci.yml",
+      "sha": "28265624bfb0b70382479c969f643d956022bdb4",
+      "html_url": "https://github.com/SMJ-205/data-infra-template/blob/ac8ce2568a122dcb4239dd2b54e4196834e2b2ca/.github/workflows/pr_ci.yml"
+    },
+    {
+      "repository": {
+        "full_name": "kahramanmurat/dataflow-ecommerce",
+        "html_url": "https://github.com/kahramanmurat/dataflow-ecommerce",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_ci.yml",
+      "path": ".github/workflows/dbt_ci.yml",
+      "sha": "0f97531ccd65303bfb692b17ed3161c44c5c61f3",
+      "html_url": "https://github.com/kahramanmurat/dataflow-ecommerce/blob/0db943e344be61a5d51718e338958908c2602338/.github/workflows/dbt_ci.yml"
+    }
+  ]
+}

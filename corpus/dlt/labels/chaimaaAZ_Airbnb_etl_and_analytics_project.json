@@ -1,0 +1,186 @@
+{
+  "repo": "chaimaaAZ/Airbnb_etl_and_analytics_project",
+  "url": "https://github.com/chaimaaAZ/Airbnb_etl_and_analytics_project",
+  "sha": "74239455b3e519552e56246b6fa0186712aec27c",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "dlt[snowflake]>=0.5.1 (requirements.txt)",
+    "dlt_labelled_against": "1.33.0",
+    "dlt_why": "the repository pins none: requirements.txt asks for dlt[snowflake]>=0.5.1, an open range (and .dlt/.sources records the same constraint), so the corpus default 1.33.0 is used. A virtualenv committed beside the code (arbnb-venv/) holds dlt 1.2.0; it is not a pin, and under 1.2.0 every name in this label is the same",
+    "dbt": "none in requirements.txt; the committed virtualenv holds dbt-core 1.8.7"
+  },
+  "dbt_projects": [
+    "dbt/airbnb_pipeline_dbt"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.airbnb_pipeline_dbt.airbnb_pipeline.neighborhood",
+      "relation": "AIRBNB_DB.AIRBNB.NEIGHBORHOOD",
+      "from": "source database: airbnb_db, schema: airbnb, identifier = table name, all unquoted, so AIRBNB_DB.AIRBNB.<TABLE> in Snowflake; the dbt profile is not committed"
+    },
+    {
+      "id": "source.airbnb_pipeline_dbt.airbnb_pipeline.listings",
+      "relation": "AIRBNB_DB.AIRBNB.LISTINGS",
+      "from": "source database: airbnb_db, schema: airbnb, identifier = table name, all unquoted, so AIRBNB_DB.AIRBNB.<TABLE> in Snowflake; the dbt profile is not committed"
+    },
+    {
+      "id": "source.airbnb_pipeline_dbt.airbnb_pipeline.reviews",
+      "relation": "AIRBNB_DB.AIRBNB.REVIEWS",
+      "from": "source database: airbnb_db, schema: airbnb, identifier = table name, all unquoted, so AIRBNB_DB.AIRBNB.<TABLE> in Snowflake; the dbt profile is not committed"
+    },
+    {
+      "id": "source.airbnb_pipeline_dbt.airbnb_pipeline.calendar",
+      "relation": "AIRBNB_DB.AIRBNB.CALENDAR",
+      "from": "source database: airbnb_db, schema: airbnb, identifier = table name, all unquoted, so AIRBNB_DB.AIRBNB.<TABLE> in Snowflake; the dbt profile is not committed"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "Airbnb_pipeline.py",
+      "what": "transform_to_warehouse(): Prefect's DbtCoreOperation runs dbt; not dlt's runner"
+    },
+    {
+      "file": "mongodb/__init__.py",
+      "what": "mongodb_collection(), the verified source's single-collection resource, which no pipeline runs"
+    },
+    {
+      "file": "arbnb-venv/",
+      "what": "a committed Windows virtualenv (site-packages of dlt, dbt, Prefect and others); read only for the installed versions"
+    },
+    {
+      "file": "diagram/project_diagram.py",
+      "what": "draws the architecture diagram; no data"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_table:local_mongo_to_snowflake.Airbnb.neighborhood",
+      "unit": "dlt_table",
+      "dlt_version": "1.33.0",
+      "file": "mongodb/__init__.py",
+      "line": 63,
+      "resource": "neighborhood",
+      "resource_kind": "dlt.resource() call in a loop (verified source mongodb)",
+      "table_name_as_written": "name=collection.name",
+      "table_name": "neighborhood",
+      "pipeline_name": "local_mongo_to_snowflake",
+      "pipeline_name_from": "pipeline_name='local_mongo_to_snowflake' in dlt.pipeline(...)",
+      "dataset_name": "Airbnb",
+      "dataset_name_from": "dataset_name='Airbnb' in dlt.pipeline(...); dlt normalises it to airbnb and Snowflake upper-cases identifiers, so the schema is AIRBNB",
+      "destination": "snowflake",
+      "destination_from": "destination='snowflake'; credentials, the database among them, from dlt config or secrets that are not committed (.dlt/config.toml holds only runtime settings)",
+      "relation": "<credentials database>.AIRBNB.NEIGHBORHOOD",
+      "write_disposition": "merge",
+      "write_disposition_from": "pipeline.run(dlt_source, write_disposition='merge') overrides the source's config value; primary_key '_id'",
+      "pipeline_file": "Airbnb_pipeline.py",
+      "pipeline_line": 17,
+      "run_file": "Airbnb_pipeline.py",
+      "run_line": 22,
+      "other_runs": [],
+      "writes": [
+        "source.airbnb_pipeline_dbt.airbnb_pipeline.neighborhood"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the dlt Snowflake database comes from credentials that are not committed; the schema (AIRBNB) and the table match the dbt source, whose database is airbnb_db, and the label assumes the credentials name that database. mongodb(database='Airbnb_db') makes one resource per collection the database lists at run time, and .with_resources('neighborhood', 'listings', 'reviews', 'calendar') selects these four by name (a run fails if one is missing), so each is a unit at the source's dlt.resource( line. The source is passed to run() inside a one-item tuple (dlt_source=airbnb, on line 16), which dlt unpacks as a list of sources. Nested documents make child tables (<table>__<field>), which no dbt source names."
+    },
+    {
+      "id": "dlt_table:local_mongo_to_snowflake.Airbnb.listings",
+      "unit": "dlt_table",
+      "dlt_version": "1.33.0",
+      "file": "mongodb/__init__.py",
+      "line": 63,
+      "resource": "listings",
+      "resource_kind": "dlt.resource() call in a loop (verified source mongodb)",
+      "table_name_as_written": "name=collection.name",
+      "table_name": "listings",
+      "pipeline_name": "local_mongo_to_snowflake",
+      "pipeline_name_from": "pipeline_name='local_mongo_to_snowflake' in dlt.pipeline(...)",
+      "dataset_name": "Airbnb",
+      "dataset_name_from": "dataset_name='Airbnb' in dlt.pipeline(...); dlt normalises it to airbnb and Snowflake upper-cases identifiers, so the schema is AIRBNB",
+      "destination": "snowflake",
+      "destination_from": "destination='snowflake'; credentials, the database among them, from dlt config or secrets that are not committed (.dlt/config.toml holds only runtime settings)",
+      "relation": "<credentials database>.AIRBNB.LISTINGS",
+      "write_disposition": "merge",
+      "write_disposition_from": "pipeline.run(dlt_source, write_disposition='merge') overrides the source's config value; primary_key '_id'",
+      "pipeline_file": "Airbnb_pipeline.py",
+      "pipeline_line": 17,
+      "run_file": "Airbnb_pipeline.py",
+      "run_line": 22,
+      "other_runs": [],
+      "writes": [
+        "source.airbnb_pipeline_dbt.airbnb_pipeline.listings"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the dlt Snowflake database comes from credentials that are not committed; the schema (AIRBNB) and the table match the dbt source, whose database is airbnb_db, and the label assumes the credentials name that database. mongodb(database='Airbnb_db') makes one resource per collection the database lists at run time, and .with_resources('neighborhood', 'listings', 'reviews', 'calendar') selects these four by name (a run fails if one is missing), so each is a unit at the source's dlt.resource( line. The source is passed to run() inside a one-item tuple (dlt_source=airbnb, on line 16), which dlt unpacks as a list of sources. Nested documents make child tables (<table>__<field>), which no dbt source names."
+    },
+    {
+      "id": "dlt_table:local_mongo_to_snowflake.Airbnb.reviews",
+      "unit": "dlt_table",
+      "dlt_version": "1.33.0",
+      "file": "mongodb/__init__.py",
+      "line": 63,
+      "resource": "reviews",
+      "resource_kind": "dlt.resource() call in a loop (verified source mongodb)",
+      "table_name_as_written": "name=collection.name",
+      "table_name": "reviews",
+      "pipeline_name": "local_mongo_to_snowflake",
+      "pipeline_name_from": "pipeline_name='local_mongo_to_snowflake' in dlt.pipeline(...)",
+      "dataset_name": "Airbnb",
+      "dataset_name_from": "dataset_name='Airbnb' in dlt.pipeline(...); dlt normalises it to airbnb and Snowflake upper-cases identifiers, so the schema is AIRBNB",
+      "destination": "snowflake",
+      "destination_from": "destination='snowflake'; credentials, the database among them, from dlt config or secrets that are not committed (.dlt/config.toml holds only runtime settings)",
+      "relation": "<credentials database>.AIRBNB.REVIEWS",
+      "write_disposition": "merge",
+      "write_disposition_from": "pipeline.run(dlt_source, write_disposition='merge') overrides the source's config value; primary_key '_id'",
+      "pipeline_file": "Airbnb_pipeline.py",
+      "pipeline_line": 17,
+      "run_file": "Airbnb_pipeline.py",
+      "run_line": 22,
+      "other_runs": [],
+      "writes": [
+        "source.airbnb_pipeline_dbt.airbnb_pipeline.reviews"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the dlt Snowflake database comes from credentials that are not committed; the schema (AIRBNB) and the table match the dbt source, whose database is airbnb_db, and the label assumes the credentials name that database. mongodb(database='Airbnb_db') makes one resource per collection the database lists at run time, and .with_resources('neighborhood', 'listings', 'reviews', 'calendar') selects these four by name (a run fails if one is missing), so each is a unit at the source's dlt.resource( line. The source is passed to run() inside a one-item tuple (dlt_source=airbnb, on line 16), which dlt unpacks as a list of sources. Nested documents make child tables (<table>__<field>), which no dbt source names."
+    },
+    {
+      "id": "dlt_table:local_mongo_to_snowflake.Airbnb.calendar",
+      "unit": "dlt_table",
+      "dlt_version": "1.33.0",
+      "file": "mongodb/__init__.py",
+      "line": 63,
+      "resource": "calendar",
+      "resource_kind": "dlt.resource() call in a loop (verified source mongodb)",
+      "table_name_as_written": "name=collection.name",
+      "table_name": "calendar",
+      "pipeline_name": "local_mongo_to_snowflake",
+      "pipeline_name_from": "pipeline_name='local_mongo_to_snowflake' in dlt.pipeline(...)",
+      "dataset_name": "Airbnb",
+      "dataset_name_from": "dataset_name='Airbnb' in dlt.pipeline(...); dlt normalises it to airbnb and Snowflake upper-cases identifiers, so the schema is AIRBNB",
+      "destination": "snowflake",
+      "destination_from": "destination='snowflake'; credentials, the database among them, from dlt config or secrets that are not committed (.dlt/config.toml holds only runtime settings)",
+      "relation": "<credentials database>.AIRBNB.CALENDAR",
+      "write_disposition": "merge",
+      "write_disposition_from": "pipeline.run(dlt_source, write_disposition='merge') overrides the source's config value; primary_key '_id'",
+      "pipeline_file": "Airbnb_pipeline.py",
+      "pipeline_line": 17,
+      "run_file": "Airbnb_pipeline.py",
+      "run_line": 22,
+      "other_runs": [],
+      "writes": [
+        "source.airbnb_pipeline_dbt.airbnb_pipeline.calendar"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the dlt Snowflake database comes from credentials that are not committed; the schema (AIRBNB) and the table match the dbt source, whose database is airbnb_db, and the label assumes the credentials name that database. mongodb(database='Airbnb_db') makes one resource per collection the database lists at run time, and .with_resources('neighborhood', 'listings', 'reviews', 'calendar') selects these four by name (a run fails if one is missing), so each is a unit at the source's dlt.resource( line. The source is passed to run() inside a one-item tuple (dlt_source=airbnb, on line 16), which dlt unpacks as a list of sources. Nested documents make child tables (<table>__<field>), which no dbt source names."
+    }
+  ]
+}

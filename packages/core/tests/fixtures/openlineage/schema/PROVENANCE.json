@@ -1,0 +1,25 @@
+{
+  "what": "OpenLineage's JSON Schema of an event, and of the three facets the reader reads, which the reader's fixture files are validated against (tests/readers/openlineage/test_openlineage_schema.py). Only the tests use them. Their $refs are resolved to these files, never fetched.",
+  "source": "The OpenLineage repository at its release 1.55.0: spec/OpenLineage.json and spec/facets/<name>.json. LICENSE is the Apache License 2.0, as the openlineage-python 1.55.0 release on PyPI carries it.",
+  "version": "1.55.0",
+  "files": {
+    "OpenLineage.json": {
+      "id": "https://openlineage.io/spec/2-0-2/OpenLineage.json",
+      "sha256": "69f68bee00b9beac88a87059c0102410e7bb05f3f43c46d02a0409831eceb0d2"
+    },
+    "ParentRunFacet.json": {
+      "id": "https://openlineage.io/spec/facets/1-2-0/ParentRunFacet.json",
+      "sha256": "efdd06ef87537849f1ec7984cc2e36cbdcea40083635c20fd9af1934ba601d57"
+    },
+    "SymlinksDatasetFacet.json": {
+      "id": "https://openlineage.io/spec/facets/1-0-1/SymlinksDatasetFacet.json",
+      "sha256": "228a565040d359e72dff295373ea2b628684a395075c0bc55b93a2a08acfde34"
+    },
+    "JobTypeJobFacet.json": {
+      "id": "https://openlineage.io/spec/facets/2-0-4/JobTypeJobFacet.json",
+      "sha256": "11c12cab95a411ca31066c80d2bb4aefd37bbcadbda5e4d343d2069853b907d5"
+    }
+  },
+  "licence": "Apache-2.0, in LICENSE",
+  "pinned_by": "design_next_phase section 7.1, the mapping note's Versions (Phase 11)"
+}

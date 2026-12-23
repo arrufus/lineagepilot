@@ -391,12 +391,7 @@ def test_every_origin_has_words():
 
     core = {o.value for o in Origin}
     assert core <= set(review_markdown._ORIGINS)
-    assert set(review_markdown._ORIGINS) - core == {
-        "dlt_static",
-        "meltano",
-        "openlineage",
-        "export",
-    }
+    assert set(review_markdown._ORIGINS) - core == {"export"}
 
 
 def test_a_reader_that_found_none_of_its_files_says_nothing():

@@ -24,10 +24,9 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from lineagepilot_core.analysis.impact import weakest
 from lineagepilot_core.analysis.traversal import Direction, Granularity, Step, steps
 from lineagepilot_core.graph.ids import split_column_id
-from lineagepilot_core.graph.model import TOOL_KINDS, Edge, LineageState, Node, NodeKind
+from lineagepilot_core.graph.model import TOOL_KINDS, Edge, LineageState, Node, NodeKind, weakest
 from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_TOOL
 from lineagepilot_core.readers.tools import counted
 from lineagepilot_core.rules import Category, Evaluation, Result, RulePack, Severity

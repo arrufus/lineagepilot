@@ -1,0 +1,189 @@
+{
+ "selected_on": "2026-12-21",
+ "written": "search_plan, search_rules, acceptance_criteria, excluded and stopping_rule are the original corpus's (corpus/github_actions/repos.json), copied unchanged; they were written there before any search, on 2026-12-13. Only query 4's hits are new: the plan's query 4 returned no hits because of how gh sent it (see selection_notes), and this corpus takes what that query, run as the plan meant it, would have taken.",
+ "search_plan": [
+  {
+   "number": 1,
+   "kind": "a workflow step that runs dbt build directly",
+   "search": "\"dbt build\" path:.github/workflows",
+   "command": "gh search code '\"dbt build\" path:.github/workflows' --limit 100 --json repository,path,url",
+   "limit": 100,
+   "deepest_hit": 100,
+   "quota": 3
+  },
+  {
+   "number": 2,
+   "kind": "a workflow on a schedule that runs dbt run",
+   "search": "\"dbt run\" cron path:.github/workflows",
+   "command": "gh search code '\"dbt run\" cron path:.github/workflows' --limit 100 --json repository,path,url",
+   "limit": 100,
+   "deepest_hit": 100,
+   "quota": 3
+  },
+  {
+   "number": 3,
+   "kind": "a third-party action that runs dbt, under uses:",
+   "search": "\"mwhitaker/dbt-action\" path:.github/workflows",
+   "command": "gh search code '\"mwhitaker/dbt-action\" path:.github/workflows' --limit 100 --json repository,path,url",
+   "limit": 100,
+   "deepest_hit": 100,
+   "quota": 2
+  },
+  {
+   "number": 4,
+   "kind": "a workflow on pull requests that runs dbt with a state selector (slim CI)",
+   "search": "\"state:modified\" pull_request path:.github/workflows",
+   "command": "gh search code '\"state:modified\" pull_request path:.github/workflows' --limit 100 --json repository,path,url",
+   "limit": 100,
+   "deepest_hit": 100,
+   "quota": 2
+  },
+  {
+   "number": 5,
+   "kind": "dbt run from a shell script, which a workflow may call",
+   "search": "\"dbt run\" extension:sh",
+   "command": "gh search code '\"dbt run\" extension:sh' --limit 100 --json repository,path,url",
+   "limit": 100,
+   "deepest_hit": 100,
+   "quota": 2
+  }
+ ],
+ "search_rules": [
+  "The five searches are run once each, in the order 1 to 5, with the exact command given, and their hits are saved as returned (searches/q<N>.json).",
+  "Hits are taken in the order returned, by hit number (1-based). None is skipped for being easy or hard.",
+  "A repository is judged at its first hit. A later hit in the same repository, in the same search or a later one, is passed over, with a note saying where the repository was judged.",
+  "Hits in repositories of the dbt-labs, github and actions organisations are passed over, not counted as rejections.",
+  "Each other candidate is checked with gh api (fork flag, size, default branch, license, template_repository) and by listing its tree at the default branch's HEAD; its workflows are read as text before it is taken or rejected, with a reason.",
+  "If GitHub refuses a query with an error, the error is recorded and the query is not rewritten.",
+  "No search is added and no search goes past its deepest planned hit. If the plan gives fewer than 10 repositories, the shortfall is recorded with counts per query, and the owner decides whether to amend the plan."
+ ],
+ "acceptance_criteria": [
+  "The repository holds a dbt project of its own: a dbt_project.yml in its tree at HEAD, not inside dbt_packages/, a virtualenv, node_modules or a vendored copy of another project.",
+  "At least one workflow, a file directly under .github/workflows/ ending in .yml or .yaml, has a step that runs dbt: a run: script that calls dbt (directly, through a wrapper such as uv run, poetry run or docker run, or through a script file or Makefile in the repository), or an action (third-party, or local under ./.github/actions) that runs dbt. Files in subfolders of .github/workflows/, or .github/workflows/ folders below the repository's root, are not workflows GitHub runs and do not count.",
+  "The dbt project such a step runs is in the same repository.",
+  "None of the exclusions applies."
+ ],
+ "excluded": [
+  "Forks (GitHub's fork flag), rejected.",
+  "Repositories in the dbt-labs, github and actions organisations, passed over rather than counted as rejections.",
+  "Unchanged copies of a tutorial, template or example, including copies that change only names or cosmetics: a repository whose dbt project and workflows are a tutorial's, template's or example's (jaffle_shop, the dbt init starter project, a course's project, a template repository's files, as GitHub's template_repository field, the README or the files show) with nothing of the owner's own. A repository whose dbt project is a tutorial's but whose workflow that runs dbt is its owner's own is not a copy, and its entry says so.",
+  "Repositories whose dbt project is not in the same repository (for example a workflow that checks out another repository and runs dbt there), or that hold no dbt_project.yml of their own.",
+  "Repositories in which no top-level workflow has a step that runs dbt (for example a hit in a comment, in a file outside .github/workflows/, or in a template folder).",
+  "Repositories whose files at the default branch's HEAD total over 200 MB, by the sum of blob sizes in GitHub's tree listing. If the listing is truncated and what it lists already passes 200 MB, the repository is over the limit; if it is truncated below that, the repository is measured after a shallow fetch.",
+  "Repositories that cannot be fetched at the pinned commit as score.py fetch does."
+ ],
+ "stopping_rule": "Each search stops at its quota of repositories taken (3, 3, 2, 2 and 2, which sum to 12) or after its deepest planned hit, hit 100, whichever comes first; hits after the stopping point are not evaluated. A search that reaches hit 100 below its quota is not topped up from another search or from more hits. Selection ends when all five searches have stopped; at most 12 repositories are taken. Each repository taken is pinned to the 40-character SHA of its default branch's HEAD when it is checked.",
+ "queries": [
+  {
+   "number": 4,
+   "search": "\"state:modified\" pull_request path:.github/workflows",
+   "command": "gh search code '\"state:modified\" pull_request path:.github/workflows' --limit 100 --json repository,path,url",
+   "query_sent": "gh api -X GET search/code -f q='\"state:modified\" pull_request path:.github/workflows' -F per_page=100",
+   "q": "\"state:modified\" pull_request path:.github/workflows",
+   "run_on": "2026-12-21, once, by the coordinator",
+   "hits_file": "searches/q4_planned.json (in corpus/github_actions/)",
+   "quota": 2,
+   "total_count": 207,
+   "hits_returned": 100,
+   "hits_examined": 2,
+   "taken": {
+    "1": "datacoves/datacoves_training",
+    "2": "sumanoj/hoteliq-analytics"
+   },
+   "passed_over": {},
+   "rejected_hits": {},
+   "stopped_after": "hit 2 (sumanoj/hoteliq-analytics), the second repository taken, which is query 4's quota; hits 3-100 were not evaluated"
+  }
+ ],
+ "repos": [
+  {
+   "repo": "datacoves/datacoves_training",
+   "url": "https://github.com/datacoves/datacoves_training",
+   "sha": "29752f05d7ba1c2333f72534c317020c82feebf1",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head": 43,
+   "size_mb_at_head": 0.1,
+   "query": 4,
+   "hit": 1,
+   "taken_in": "the rerun of query 4 as the plan meant it (searches/q4_planned.json), checked on 2026-12-21",
+   "exercises": "container jobs whose working directory is a path under /__w; a script that runs run-operation; steps gated by a step output; slim CI and deploy steps with state:modified+, --defer and --empty; dbt-coves, a third-party command-line tool that runs dbt",
+   "links": 19,
+   "by_unit": {
+    "step": 19
+   },
+   "resolved": 3,
+   "none": 13,
+   "unknown": 3,
+   "unsure": 1,
+   "note": "Datacoves' own starter project for dbt and Airflow, with one staging model of its own and its own CI workflows. GitHub's template_repository field is empty and its files are no copy of another owner's tutorial or template, so exclusion 3 does not apply."
+  },
+  {
+   "repo": "sumanoj/hoteliq-analytics",
+   "url": "https://github.com/sumanoj/hoteliq-analytics",
+   "sha": "aad52fb1ac06b1b2ea24aa8cbe0214283166bba6",
+   "license": "none found (read as data only)",
+   "default_branch": "main",
+   "files_at_head": 37,
+   "size_mb_at_head": 0.1,
+   "query": 4,
+   "hit": 2,
+   "taken_in": "the rerun of query 4 as the plan meant it (searches/q4_planned.json), checked on 2026-12-21",
+   "exercises": "step working-directory; a pull-request job with a shell branch on a downloaded artifact; push deploys running run, test, snapshot, source freshness and docs generate; ephemeral models; hub packages",
+   "links": 16,
+   "by_unit": {
+    "step": 16
+   },
+   "resolved": 8,
+   "none": 8,
+   "unknown": 0,
+   "unsure": 2,
+   "note": "Its own project on a Kaggle dataset (hotel booking demand), with Terraform and Snowflake setup beside it."
+  }
+ ],
+ "totals": {
+  "repositories": 2,
+  "links": 35,
+  "by_unit": {
+   "step": 35
+  },
+  "resolved": 11,
+  "none": 21,
+  "unknown": 3,
+  "unsure": 3,
+  "links_with_called_from": 0,
+  "links_with_projects_list": 0,
+  "links_with_two_or_more_projects": 0
+ },
+ "rejected": [],
+ "shortfalls": "None: query 4 took its quota of 2, at hits 1 and 2. No candidate was rejected and none was passed over. The original corpus's shortfall (10 repositories against 12, query 4 having taken none) is left as it is there; this corpus is scored on its own. It is small: 2 repositories and 35 links, all steps, 21 of them expecting none.",
+ "selection_notes": "Cause: the plan's command for query 4, gh search code '\"state:modified\" pull_request path:.github/workflows' --limit 100, holds a space, and gh sends such a query argument to the API wrapped in quotes, so GitHub searched the whole string as one exact phrase and found nothing (the original's two runs on 2026-12-13). The coordinator saw this with GH_DEBUG=api; the labeller saw the same quoting with GH_DEBUG=api on a documentation lookup (not a selection search), where gh sent q=%22<query>%22. Rerun: the coordinator ran the query once, as the plan meant it, through the endpoint gh calls (gh api -X GET search/code -f q='\"state:modified\" pull_request path:.github/workflows' -F per_page=100) on 2026-12-21; GitHub reported 207 hits and returned the first 100, as deep as the plan reads, saved cut to each hit's repository, name, path, sha and html_url in the order returned (searches/q4_planned.json). The labeller did not run that search or any other selection search. Hits were read from hit 1 in the saved order. Neither repository judged was one the original corpus took, rejected or passed over, nor in the dbt-labs, github or actions organisations. Each candidate was checked with gh api (fork flag, archived, size, default branch, license, template_repository, is_template) and by listing its tree at the default branch's HEAD (neither listing was truncated; sizes are sums of blob sizes in the listing, in MB of 10^6 bytes, and files_at_head counts its blobs), and its workflows and README were read as text through the contents API before it was taken. Neither is a fork, archived or made from a template. Each was pinned to its default branch's HEAD when checked, which is the commit the search hit names, and fetched into a folder of its own outside the worktree: git init, remote add, a shallow fetch of the SHA and a checkout of FETCH_HEAD, with hooks off, no submodules, no file protocol and LFS smudging off; both checkouts' HEAD is the pinned SHA, with the same number of files as the tree listing. Nothing in them was imported, executed, installed or built.",
+ "conventions": [
+  "The unit is a workflow step that runs dbt. Its id is step:<workflow path>:<job id>:<n>, n the step's 0-based index in the job. A step of a local composite action (./.github/actions/<name>/action.yml) is labelled once, where it is written, with the id step:<action.yml path>:runs:<n>, and a called_from list of the workflow steps that use it. A step of a reusable workflow is labelled once in that workflow, with called_from naming the calling jobs and their with: inputs as written.",
+  "line is the 1-based line of the step's '-' item in its file.",
+  "A step runs dbt when its run: script calls dbt directly or through a wrapper (uv run, poetry run, docker run, docker compose run), a script file in the repository (followed and listed in scripts_followed), a task-runner config (an Nx project.json target), Python or pytest files that call dbt through subprocess, or an action (third-party or local) that runs dbt. A docker compose up whose services run dbt in their entrypoints is followed too, and labelled unknown when whether the containers run dbt in the job cannot be told from the files.",
+  "dbt --version counts as a dbt command (expect none), also inside a step that installs dbt.",
+  "Not links: steps that only install, upload, download or cache; sqlfluff (with the dbt templater), pre-commit hooks and other tools that render dbt themselves with no dbt command; Python that imports dbt's library without running a command; steps that only mention dbt in text. They, and workflows that run no dbt, are listed in out_of_scope.",
+  "One link per step; when a step runs several dbt commands, its nodes are the union over them, and dbt_commands lists them as written, with repository literals filled in. expect is resolved when at least one command builds or tests a node and every command can be told; none when no command builds or tests anything; unknown when any command's nodes cannot be told from the repository (node lists empty; the reason gives the parts that can be told).",
+  "expect none for dbt deps, debug, parse, clean, compile, docs generate, docs serve, ls/list, show, source freshness, run-operation, init and --version.",
+  "Node sets by command: run lists models; seed lists seeds; snapshot lists snapshots; build lists models, seeds and snapshots selected, plus the models, seeds and snapshots its selected tests depend on; test lists the models, seeds and snapshots its selected tests depend on (eager indirect selection), a unit test counting for the model it tests; clone lists the selected models, seeds and snapshots; retry is unknown.",
+  "Tests, unit tests and sources are never listed. Models are listed by name; seeds and snapshots in other_nodes as seed.<name> and snapshot.<name>. Ephemeral models are listed when selected, and the reason says so.",
+  "Only repository nodes are listed: those of the project the command runs and of its local packages (local: in packages.yml or dependencies.yml). Hub and git packages are not listed; the reason says when the command also builds them. Files that a step or a test writes at run time (for example seeds CSVs downloaded or generated before dbt seed) are not repository nodes; such links are marked UNSURE.",
+  "When a link's nodes come from more than one package (a second project, or a local package beside the project), projects lists one entry per package, {project_path, package, models, other_nodes}, with project_path the folder of that package's dbt_project.yml; the top-level project_path, package, models and other_nodes are then null or empty. Otherwise the top-level fields hold the project's folder, its name and its nodes.",
+  "dbt's selection rules apply: a value with '/' is a path, a value ending .sql/.py/.csv a file, else fqn (with or without the package name, so a bare package name selects the whole package); +, n+ and @ graph operators; space is union and comma intersection within one value; repeated --select or --exclude flags add up; --exclude applies after the union, removing the tests of excluded nodes too; a selectors.yml default applies when there is no --select. Methods read: tag, path, file, package, resource_type, source, config.<key>, test_type, test_name. state:, result: and source_status: selectors are unknown.",
+  "Configs come from dbt_project.yml trees (the root project's over a package's own), YAML properties and config() blocks; tags add up, enabled and materialized override. Jinja in configs is evaluated with dbt's var scoping (root globals, the package's own defaults, the root's package-scoped vars, then --vars), env_var with the values the step sets literally (workflow, job or step env, or assignments before the command) and their defaults otherwise, and the repository's own macros where an enabled config calls one (read in the macro file; the label's reason names it). A ref() made inside a repository macro that a model calls is that model's ref, as dbt records it.",
+  "A committed target/manifest.json would be used if present, and the reason would say so; no repository in this corpus commits one.",
+  "${{ }} expressions: repository literals (env values, with: inputs as written, matrix values) are resolved. inputs, secrets, vars and the github context are unknown where the nodes depend on them; where they only name a schema, a target's credentials or a profiles folder they do not change the nodes. A step or job output that a repository script computes from literals (tuva-core's selector) is resolved and the link is marked UNSURE.",
+  "if: conditions of the step and job are recorded as facts and do not change the nodes; a step that runs only for one matrix value says so in its reason. A shell branch that depends on an artefact from outside the repository (a manifest from S3, gh-pages or an earlier run's artifact) makes the link unknown, unless an earlier step fails the job when the artefact is missing, in which case only the branch with the artefact is followed.",
+  "A literal matrix gives one link with the union of its node sets; a matrix from a job output is recorded as written.",
+  "Working directory: the step's working-directory, else the job's defaults.run, else the workflow's defaults.run, else the repository's root; then any cd in the script; dbt's project is --project-dir if given, else DBT_PROJECT_DIR, else the working directory. Third-party actions are read from their documented inputs (the action's own repository, read as text): mwhitaker/dbt-action changes into dbt_project_folder (default the repository's root) and runs dbt_command.",
+  "A job that checks out another ref of the same repository is labelled from the pinned commit's files and marked UNSURE. A reusable workflow that runs a different dbt engine (dbt Fusion) is labelled by dbt Core's rules, and marked UNSURE where its nodes depend on Jinja-enabled configs.",
+  "facts on each link: name, step_id, uses, with, if, command (the run: text as written), triggers (events, crons and filters of the workflow), job, job_if, needs, matrix, container, working_directory (step, job_defaults, workflow_defaults, project_dir_flag, DBT_PROJECT_DIR, cd_in_script, action_inputs), env (the workflow, job and step env keys that the command uses, that start with DBT_, or that the project's files read through env_var(), by level), env_from_earlier_steps (values earlier steps write to $GITHUB_ENV that the command uses), scripts_followed, and, where scripts are followed, commands_in_scripts.",
+  "pins lists the dbt requirements as {file, requirement, installed_by}. dbt_projects lists the repository's folders holding a dbt_project.yml, including projects no step runs; dbt_project.yml files inside dbt_packages or a virtualenv are not listed.",
+  "Labels were drafted with the labeller's own scripts (a YAML reader that keeps line numbers and a model of dbt's parsing and selection, neither of them a reader of the kind being scored) and then checked by eye: every link in each repository.",
+  "Added in the fresh corpus: a third-party command-line tool that runs dbt as a subprocess (dbt-coves) counts like a third-party action. Its steps are links, read from the tool's public source as text at the version the job most likely holds, recorded in pins; dbt_commands and commands_in_scripts list the dbt commands it runs, and scripts_followed names the tool's command and source file. A resolved link that depends on the tool's unpinned version is marked UNSURE.",
+  "Added in the fresh corpus: in a job with a container, GitHub puts the checkout at /__w/<repository name>/<repository name>, so a working-directory or env value under /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }} is read as the repository-relative path after it; the github context there names only the checkout, not the nodes.",
+  "Added in the fresh corpus: actions/download-artifact with no github-token or run-id looks only in the current workflow run (its documented inputs). An artifact that no earlier step of the run uploads is never there, so a shell branch on its presence is read as taking the branch without it; such links are marked UNSURE, as the workflow's author meant the other branch.",
+  "Added in the fresh corpus: an artifact store or stage the repository's own macros download from (a Snowflake stage through run-operation) is outside the repository, like S3 or gh-pages, for state: selectors."
+ ]
+}

@@ -4,7 +4,7 @@ summary, and a read from its child process that it cannot trust."""
 from __future__ import annotations
 
 import pytest
-from databricks_support import JOB, JOBS, READER, S, linked, nightly, read, unknowns
+from databricks_support import JOB, JOBS, RAW_ORDERS, READER, S, linked, nightly, read, unknowns
 
 from lineagepilot_core.analysis.review import ChangedFile, FileStatus, review_changes
 from lineagepilot_core.graph.model import (
@@ -232,6 +232,26 @@ class TestBundles:
         assert [b.name for b in graph.readers[DATABRICKS].bundles] == ["shop"]
 
     @pytest.mark.parametrize(
+        ("reference", "confidence"),
+        [
+            ("model.impact_shop.orders", Confidence.DECLARED),
+            ("impact_shop.main.orders", Confidence.DECLARED),
+            ("main.orders", Confidence.HEURISTIC),  # part of the table's name (LP-btt)
+        ],
+    )
+    def test_a_table_the_annotation_file_names_by_part_of_its_name(
+        self, repo, reference, confidence
+    ):
+        graph, _ = linked(
+            repo,
+            {JOBS: nightly(BUILD)},
+            "pipelines:\n  - pipeline_id: other/job/x\n    tool: databricks\n    tasks:\n"
+            f"      - {{task_id: load, consumes: [{reference}]}}\n",
+        )
+        [edge] = graph.out_edges("databricks:other/job/x.load", (EdgeKind.CONSUMES,))
+        assert edge.downstream == "model.impact_shop.orders" and edge.confidence is confidence
+
+    @pytest.mark.parametrize(
         ("model", "named"),
         [
             ("staging/stg_customers", ["till"]),  # the one whose job runs it
@@ -382,6 +402,32 @@ class TestAMalformedRead:
             (f"{S}.stg_orders", Confidence.HEURISTIC),
         }
         assert unknowns(graph) == []
+
+    def test_what_a_run_builds_that_is_not_what_the_reader_writes(self, graph):
+        """Only a table of three names, built by a node, with the profile, is matched (LP-uf2r)."""
+        good = {"node": f"{S}.orders", "table": ["impact_shop", "main_raw", "raw_orders"]}
+        bad = [
+            {"node": f"{S}.orders", "table": "impact_shop.main_raw.raw_orders"},
+            {"node": f"{S}.orders", "table": ["main_raw", "raw_orders"]},
+            {"node": f"{S}.orders", "table": ["impact_shop", "", "raw_orders"]},
+            {"node": f"{S}.orders", "table": ["impact_shop", 3, "raw_orders"]},
+            {"node": 3, "table": ["impact_shop", "main_raw", "raw_orders"]},
+            "not a build",
+        ]
+        run = dbt_task()["runs"][0]
+        profile = {"catalog": "impact_shop", "schema": "main_raw"}
+        runs = [
+            {**run, "builds": bad, "profile": profile},
+            {**run, "line": 9, "builds": [good], "profile": "not a profile"},
+            {**run, "line": 10, "builds": {"not": "a list"}, "profile": profile},
+        ]
+        self.linked(graph, job(tasks=[dbt_task(runs=runs)]))
+        assert not graph.out_edges(f"{JOB}.build", (EdgeKind.LOADS,))
+        self.linked(
+            graph, job(tasks=[dbt_task(runs=[{**run, "builds": [good], "profile": profile}])])
+        )
+        [edge] = graph.out_edges(f"{JOB}.build", (EdgeKind.LOADS,))
+        assert (edge.downstream, edge.confidence) == (RAW_ORDERS, Confidence.HEURISTIC)
 
     @pytest.mark.parametrize("code", [3, "", ["src/load.sql"], None])
     def test_a_file_it_runs_that_is_not_a_path(self, graph, code):

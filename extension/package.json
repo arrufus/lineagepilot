@@ -1,8 +1,8 @@
 {
   "name": "lineagepilot",
   "displayName": "LineagePilot",
-  "description": "Lineage and change impact for your project's models, exposures and Airflow tasks, from the artifacts already in your workspace. No server, no account.",
-  "version": "0.6.0",
+  "description": "See what a dbt change reaches before you merge: column-level lineage across models, pipelines and dashboards.",
+  "version": "0.7.0",
   "publisher": "lineagepilot",
   "private": true,
   "preview": false,
@@ -21,14 +21,27 @@
   },
   "categories": [
     "Data Science",
-    "Other"
+    "Visualization"
   ],
   "keywords": [
+    "dbt",
     "lineage",
+    "column lineage",
     "impact analysis",
     "data engineering",
+    "sql",
     "airflow",
-    "sql"
+    "dagster",
+    "databricks",
+    "looker",
+    "lightdash",
+    "power bi",
+    "dlt",
+    "meltano",
+    "openlineage",
+    "github actions",
+    "change impact",
+    "data lineage"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -93,7 +106,7 @@
             "**/dags"
           ],
           "scope": "resource",
-          "markdownDescription": "Folders, relative to the workspace folder, that hold Airflow DAG files. `**/dags` finds any folder called `dags`, up to six levels down. DAG files are only ever parsed, never imported or run."
+          "markdownDescription": "Folders, relative to the workspace folder, that hold Airflow DAG files. `**/dags` finds any folder called `dags`, up to six levels down. If none of them holds a DAG file, the default reads the whole workspace folder, as a repository synced into Airflow's DAG folder is, and only the files that make a DAG. DAG files are only ever parsed, never imported or run."
         },
         "lineagePilot.dagster.paths": {
           "type": "array",
@@ -121,6 +134,19 @@
           "scope": "resource",
           "markdownDescription": "Folders, relative to the workspace folder, that hold Databricks Asset Bundles. `.` is the whole workspace, where LineagePilot looks for each bundle's `databricks.yml` (or `databricks.yaml`, `bundle.yml`, `bundle.yaml`) and reads its jobs (their dbt tasks, SQL files and SQL notebooks) and the SQL and Python of its Spark Declarative Pipelines. Bundles are only ever parsed, never deployed, and their code is never imported or run."
         },
+        "lineagePilot.dlt.paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "default": [
+            "."
+          ],
+          "scope": "resource",
+          "markdownDescription": "Folders, relative to the workspace folder, that hold dlt pipelines. `.` is the whole workspace, where LineagePilot reads each Python file that imports `dlt` and uses dlthub's names on it (the sources of a Databricks bundle's pipelines are Databricks'), and the `.dlt/config.toml` of each script's folder or the nearest folder above it. It reads what each pipeline loads, and the dbt commands of dlt's dbt runner. Pipelines are only ever parsed, never imported or run, and `.dlt/secrets.toml`, `.env` and environment variables are never read."
+        },
         "lineagePilot.githubActions.paths": {
           "type": "array",
           "items": {
@@ -133,6 +159,32 @@
           ],
           "scope": "resource",
           "markdownDescription": "Folders, relative to the workspace folder, that hold a `.github/workflows` folder with GitHub Actions workflows. `.` is the workspace folder itself, where GitHub reads them; add a folder for a repository inside the workspace. LineagePilot reads the dbt commands in each workflow's steps, and in the composite actions and reusable workflows of the same repository that it uses. Workflows are only ever parsed, never run."
+        },
+        "lineagePilot.meltano.paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "default": [
+            "."
+          ],
+          "scope": "resource",
+          "markdownDescription": "Folders, relative to the workspace folder, that hold Meltano projects. `.` is the whole workspace, where LineagePilot reads each `meltano.yml`, the files its `include_paths` name and the lock files in its `plugins/` folder, in the project's `default_environment`. It reads which streams each extractor selects, the tables each loader writes them to, and the dbt commands of each job's dbt utility. Projects are only ever parsed, never run, and `.env`, `.meltano/` and environment variables are never read."
+        },
+        "lineagePilot.openlineage.paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "default": [
+            "."
+          ],
+          "scope": "resource",
+          "markdownDescription": "Folders, relative to the workspace folder, that hold OpenLineage event files. `.` is the whole workspace, where LineagePilot reads each JSON or JSON Lines file whose name, or a folder's it is in, has `openlineage` in it, such as `run.openlineage.jsonl`, `openlineage_events.json` or `openlineage/events.jsonl`, when its first event has an OpenLineage `schemaURL`. It reads which datasets each job reads and writes, from its run events and its job events, and the `parent`, `symlinks` and `jobType` facets. Events are only ever read as data: nothing in them is run, and no URL in them is fetched."
         },
         "lineagePilot.looker.paths": {
           "type": "array",
@@ -158,7 +210,7 @@
             "."
           ],
           "scope": "resource",
-          "markdownDescription": "Folders, relative to the workspace folder, that hold Lightdash charts and dashboards as `lightdash download` writes them. `.` is the whole workspace, where LineagePilot reads the `.yml` files in a `charts/` or `dashboards/` folder. Lightdash's tables, dimensions and metrics are read from the dbt manifest's `meta`. The files are only ever parsed as text."
+          "markdownDescription": "Folders, relative to the workspace folder, that hold Lightdash charts and dashboards as `lightdash download` writes them. `.` is the whole workspace, where LineagePilot reads the `.yml` files in a `charts/` or `dashboards/` folder, and in a subfolder of one by their `contentType`. Lightdash's tables, dimensions and metrics are read from the dbt manifest's `meta`. The files are only ever parsed as text."
         },
         "lineagePilot.powerbi.paths": {
           "type": "array",
@@ -379,7 +431,7 @@
       },
       {
         "view": "lineagePilot.pipelines",
-        "contents": "The pipelines and tasks that run the open model appear here, by tool, such as Airflow's DAGs. Open a workspace with a dbt project and DAG files. DAG files are only ever parsed, never imported or run."
+        "contents": "The pipelines and tasks that run the open model appear here, by tool: Airflow's DAGs, Dagster's jobs and assets, Databricks' jobs and pipelines, and GitHub Actions' workflows. Open a workspace with a dbt project and the files that define them. They are only ever parsed, never imported or run."
       },
       {
         "view": "lineagePilot.consumers",
@@ -480,6 +532,7 @@
     "build-sample": "python3 scripts/build_sample.py",
     "notices": "python3 scripts/third_party_notices.py",
     "typecheck": "tsc -p . --noEmit && tsc -p webview",
+    "lint": "eslint --max-warnings 0 .",
     "compile": "npm run typecheck && node esbuild.mjs && python3 scripts/build_sample.py",
     "compile-tests": "tsc -p .",
     "prepackage": "python3 scripts/bundle_libs.py --clean-only && npm run typecheck && node esbuild.mjs --production && python3 scripts/build_sample.py && python3 scripts/third_party_notices.py",
@@ -487,9 +540,9 @@
     "check-vsix": "python3 scripts/check_vsix.py dist/lineagepilot.vsix",
     "test:unit": "npm run compile-tests && mocha --ui tdd \"out/test/unit/**/*.test.js\"",
     "test:webview": "node scripts/build_webview_tests.mjs && mocha --ui tdd --timeout 20000 --require out/webview-test/webview/test/setup.js --require out/webview-test/webview/test/cleanup.js \"out/webview-test/webview/test/*.test.js\"",
-    "test:webview-coverage": "node scripts/build_webview_tests.mjs && c8 --all --src out/webview-test --include \"out/webview-test/webview/src/**\" --include out/webview-test/src/kinds.js --include out/webview-test/src/webviewMessages.js --include out/webview-test/src/reviewMessages.js --exclude out/webview-test/webview/src/main.js --exclude out/webview-test/webview/src/review/main.js --reporter text-summary --reporter json-summary --reporter html --report-dir coverage-webview mocha --ui tdd --timeout 20000 --require out/webview-test/webview/test/setup.js --require out/webview-test/webview/test/cleanup.js \"out/webview-test/webview/test/*.test.js\" && node scripts/check_coverage.mjs coverage-webview/coverage-summary.json 75",
+    "test:webview-coverage": "node scripts/build_webview_tests.mjs && c8 --all --src out/webview-test --include \"out/webview-test/webview/src/**\" --include out/webview-test/src/kinds.js --include out/webview-test/src/webviewMessages.js --include out/webview-test/src/reviewMessages.js --exclude out/webview-test/webview/src/main.js --exclude out/webview-test/webview/src/review/main.js --reporter text-summary --reporter json-summary --reporter html --report-dir coverage-webview mocha --ui tdd --timeout 20000 --require out/webview-test/webview/test/setup.js --require out/webview-test/webview/test/cleanup.js \"out/webview-test/webview/test/*.test.js\" && node scripts/check_coverage.mjs coverage-webview/coverage-summary.json 75 40",
     "test:integration": "npm run compile-tests && npm run compile && vscode-test",
-    "test:coverage": "npm run compile-tests && node esbuild.mjs && python3 scripts/build_sample.py && node scripts/coverage_shim.mjs && vscode-test --label coverage --coverage --coverage-output coverage && node scripts/check_coverage.mjs coverage/coverage-summary.json 75"
+    "test:coverage": "npm run compile-tests && node esbuild.mjs && python3 scripts/build_sample.py && node scripts/coverage_shim.mjs && vscode-test --label coverage --coverage --coverage-output coverage && node scripts/check_coverage.mjs coverage/coverage-summary.json 75 40"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.1",
@@ -516,10 +569,12 @@
     "@vscode/vsce": "4.1.0",
     "c8": "12.0.0",
     "esbuild": "0.28.2",
+    "eslint": "10.16.0",
     "jsdom": "30.1.3",
     "mocha": "11.8.0",
     "ovsx": "1.3.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
   },
   "overrides": {
     "vscode-languageclient": {

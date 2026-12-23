@@ -1,12 +1,17 @@
 // What screen readers announce for nodes and edges (task 3.4), and the message contract between
 // the extension and the webview (task 3.1).
 import { strict as assert } from 'assert';
+import { readFileSync } from 'fs';
+import path from 'path';
 
 import {
   groupWord, kindKey, kindLabel, pipelineWord, rowsOf, rowWords, subkindLabel, toolLabel, toolOfId, withoutTool,
 } from '../../src/kinds';
 import { DEFAULT_SETTINGS, HostMessage, ViewSettings, WebviewMessage } from '../../src/webviewMessages';
-import { edgeLabel, nodeLabel, plural, transformationLabel } from '../src/labels';
+import { Confidence } from '../../src/protocol';
+import {
+  CONFIDENCE_LINES, CONFIDENCE_ORDER, edgeLabel, edgeLinesLabel, nodeLabel, plural, transformationLabel,
+} from '../src/labels';
 import { edge, node, ordersGraph } from './fixtures';
 
 suite('labels', () => {
@@ -26,6 +31,27 @@ suite('labels', () => {
     assert.equal(edgeLabel(edge('a', 'b')), 'declared');
     assert.equal(transformationLabel(null), null);
     assert.equal(transformationLabel(''), null);
+  });
+
+  test('each confidence has a line of its own, the strongest first (LP-sn4)', () => {
+    assert.deepEqual([...CONFIDENCE_ORDER].sort(), [...Confidence.options].sort());
+    assert.deepEqual(CONFIDENCE_ORDER, ['declared', 'observed', 'inferred', 'heuristic']);
+    assert.equal(new Set(Object.values(CONFIDENCE_LINES)).size, Confidence.options.length);
+    assert.equal(edgeLinesLabel(), 'Solid edges are declared, dash-dot observed, dashed inferred, dotted heuristic.');
+  });
+
+  test('the styles draw each line but solid, the edge and the legend alike, each its own', () => {
+    // The label maps are checked when the webview compiles; the styles only here
+    const css = (file: string) => readFileSync(path.join('webview', 'src', file), 'utf8');
+    const edges = css('styles.css');
+    const legend = css('theme.css');
+    const dashes = Confidence.options.filter((c) => CONFIDENCE_LINES[c] !== 'solid').map((c) => {
+      const found = new RegExp(`\\.lp-edge-${c} \\.react-flow__edge-path \\{ stroke-dasharray: ([^;]+);`).exec(edges);
+      assert.ok(found, `styles.css draws a ${c} edge`);
+      assert.match(legend, new RegExp(`\\.lp-legend-line\\.lp-edge-${c} `), `theme.css draws a ${c} line`);
+      return found[1];
+    });
+    assert.equal(new Set(dashes).size, dashes.length, dashes.join(' | '));
   });
 
   test("a tool's node is announced with its tool", () => {
@@ -68,6 +94,12 @@ suite('kinds and tools (task 7.6)', () => {
     assert.equal(kindLabel({ kind: 'pipeline', tool: 'dagster', subkind: 'job' }), 'Dagster job');
     assert.equal(kindLabel({ kind: 'consumer', tool: 'dbt_semantic', subkind: 'metric' }), 'dbt semantic layer metric');
     assert.equal(kindLabel({ kind: 'consumer', tool: 'looker' }), 'Looker consumer');
+    // dlt's task that loads its own tables, as dlt calls them (task 11.4)
+    assert.equal(kindLabel({ kind: 'task', tool: 'dlt', subkind: 'dlt_tables' }), 'dlt system tables');
+    // A Meltano block of an extractor and its loader (task 11.5)
+    assert.equal(kindLabel({ kind: 'task', tool: 'meltano', subkind: 'extract_load' }), 'Meltano extract-load block');
+    // An OpenLineage job (task 11.6)
+    assert.equal(kindLabel({ kind: 'task', tool: 'openlineage', subkind: 'job' }), 'OpenLineage job');
     assert.equal(kindLabel({ kind: 'task', tool: null }), 'task');
   });
 

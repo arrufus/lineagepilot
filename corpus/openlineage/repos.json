@@ -1,0 +1,1220 @@
+{
+  "selected_on": "2026-12-21",
+  "search_plan": {
+    "written": "2026-12-21, before any search was run. Not changed after seeing hits.",
+    "queries": [
+      {
+        "number": 1,
+        "reaches": "Run events emitted by openlineage-dbt (dbt-ol), whose producer is .../integration/dbt, committed as JSON files",
+        "search": "\"integration/dbt\" eventType schemaURL in JSON files",
+        "command": "gh search code '\"integration/dbt\" eventType schemaURL' --language json --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 2,
+        "reaches": "Run events from any producer committed as JSON files (a schemaURL under openlineage.io naming RunEvent)",
+        "search": "openlineage.io RunEvent eventType in JSON files",
+        "command": "gh search code 'openlineage.io RunEvent eventType' --language json --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 3,
+        "reaches": "Events committed as JSON lines, one event per line (as a file transport writes them), in .jsonl files",
+        "search": "openlineage.io eventType in files with the extension jsonl",
+        "command": "gh search code 'openlineage.io eventType' --extension jsonl --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 4,
+        "reaches": "Events committed as NDJSON, in .ndjson files",
+        "search": "openlineage.io eventType in files with the extension ndjson",
+        "command": "gh search code 'openlineage.io eventType' --extension ndjson --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 5,
+        "reaches": "Static JobEvent files (a job with its inputs and outputs, no run) committed as JSON",
+        "search": "openlineage.io JobEvent in JSON files",
+        "command": "gh search code 'openlineage.io JobEvent' --language json --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      }
+    ],
+    "procedure": [
+      "Each query is run once, in the order 1 to 5, and its hits are saved as returned (hits/q<N>.json) before any is examined. On a rate-limit error the same command is retried after a wait; that is not a second run. Hits are numbered from 1 in that saved order and taken in that order; none is skipped for being easy or hard.",
+      "A hit whose repository is in an excluded organisation, or that is a repository already taken, rejected or passed over earlier (in this query or an earlier one), is passed over: it is recorded by hit number and not counted as a rejection.",
+      "Every other hit's repository is a candidate. It is checked with gh api repos/<owner>/<name> (fork flag, size, default branch, license) and its tree at the default branch's HEAD is listed with gh api repos/<owner>/<name>/git/trees/<sha>?recursive=1; if it still may qualify, it is fetched at that commit as data and its event files and dbt project are read. It is then taken or rejected with a reason."
+    ]
+  },
+  "acceptance_criteria": [
+    "Not a fork, by GitHub's record, and not in an excluded organisation.",
+    "The repository holds a dbt project of its own: a dbt_project.yml among its own files (not under dbt_packages/, dbt_modules/, node_modules/, a virtualenv or site-packages).",
+    "The repository commits OpenLineage events as files: JSON files, or NDJSON / JSON-lines files with one event per line, holding run events (eventType, eventTime, run, job, inputs and/or outputs, producer, and a schemaURL under openlineage.io), or static JobEvent files (job, inputs and/or outputs, producer, and a schemaURL under openlineage.io naming JobEvent). Test fixtures and examples count when they are the repository's own. Events written only inside code (a Python dict, a string literal in a test) are not event files. A repository whose only event files are DatasetEvents has no job, and so no unit, and does not qualify by itself.",
+    "The event files and that dbt project are in the same repository and can be linked: at least one job in the event files has an input or output dataset whose namespace and name name the relation of a node of that dbt project (a model, seed or snapshot it builds, or a table one of its sources declares), or is itself a node of that project (a job named by openlineage-dbt).",
+    "Not an unchanged copy of a template, tutorial or example (OpenLineage's or Marquez's examples, dbt Labs tutorials such as jaffle_shop): a repository is such a copy when both its event files and its dbt project are another's apart from names, comments, IDs, hosts or other cosmetics; one that adds its own models, sources, jobs or events is not. A suspected copy is checked against its original by blob SHA.",
+    "Its files at the default branch's HEAD total 200 MB or less (the sum of blob sizes in the git tree, from the GitHub API).",
+    "It can be fetched at the pinned commit."
+  ],
+  "excluded": [
+    "Forks (counted as rejections).",
+    "Repositories in the OpenLineage, MarquezProject, apache, dbt-labs and astronomer organisations: passed over, not counted as rejections.",
+    "Unchanged copies of a template, tutorial or example, including copies that change only names, comments, IDs, hosts or other cosmetics.",
+    "Repositories whose dbt project is not in the same repository as the event files, or whose events name no relation of it and no node of it.",
+    "Repositories whose files at HEAD total over 200 MB.",
+    "Repositories that cannot be fetched."
+  ],
+  "stopping_rule": [
+    "Pass 1: queries 1 to 5 in order. Each query is read down its hits until it has taken 2 repositories, or until its hits run out or reach max_hits_examined (100), whichever comes first. Its stopping point is recorded.",
+    "Pass 2, only if pass 1 took fewer than 12: round-robin over queries 1 to 5 in order, each resuming at the hit after its stopping point and reading on until it takes 1 more repository or its hits run out or reach 100. Rounds repeat until 12 repositories are taken or every query's hits have run out or reached 100.",
+    "Selection stops as soon as 12 repositories are taken. No query is added or changed after seeing hits, and no query is read past its 100th hit. If fewer than 10 are taken, the shortfall is recorded with counts per query and the plan is not widened: the owner decides whether to amend it."
+  ],
+  "queries": [
+    {
+      "number": 1,
+      "command": "gh search code '\"integration/dbt\" eventType schemaURL' --language json --limit 100 --json repository,path,url,sha",
+      "command_result": "an empty list, with no error, on 2026-12-21 (hits/q1.json): gh sent the whole query as one quoted phrase (see selection_notes)",
+      "search_sent": "gh api -X GET search/code -f q='\"integration/dbt\" eventType schemaURL language:json' -f per_page=100 -f page=1",
+      "search_result": "hits/q1_planned.json (the response, cut to each hit's repository, name, path, sha and URL); hit numbers below are its items' order",
+      "total_count": 191,
+      "hits_returned": 100,
+      "repositories_returned": 7,
+      "hits_examined": 100,
+      "taken": {
+        "2": "Kart-rc/lineage-collection-plan (pass 1)"
+      },
+      "passed_over": {
+        "6-8": "neo4j-field/openLineage_dataLineage (already rejected at hit 5)",
+        "11-100": "senthilsweb/open-lineage-proxy (already rejected at hit 3)"
+      },
+      "rejected_hits": {
+        "1": "Navinspire-ia/navin",
+        "3": "senthilsweb/open-lineage-proxy",
+        "4": "mahanteshimath/forget-me-for-real",
+        "5": "neo4j-field/openLineage_dataLineage",
+        "9": "rossturk/openlineage-validation",
+        "10": "Free-William/Derpybase"
+      },
+      "stopped_after": "pass 1 read all 100 hits returned (the limit and max_hits_examined) and took 1; hits 101-191 were not returned. Pass 2 had nothing left to read."
+    },
+    {
+      "number": 2,
+      "command": "gh search code 'openlineage.io RunEvent eventType' --language json --limit 100 --json repository,path,url,sha",
+      "command_result": "an empty list, with no error, on 2026-12-21 (hits/q2.json): gh sent the whole query as one quoted phrase (see selection_notes)",
+      "search_sent": "gh api -X GET search/code -f q='openlineage.io RunEvent eventType language:json' -f per_page=100 -f page=1",
+      "search_result": "hits/q2_planned.json (the response, cut to each hit's repository, name, path, sha and URL); hit numbers below are its items' order",
+      "total_count": 958,
+      "hits_returned": 100,
+      "repositories_returned": 36,
+      "hits_examined": 100,
+      "taken": {
+        "47": "Vdtry-06/origin-trace (pass 1)",
+        "48": "tunguyenn99/generative-analytical-insights (pass 1)"
+      },
+      "passed_over": {
+        "1-10": "OpenLineage/OpenLineage (OpenLineage organisation)",
+        "11": "MarquezProject/marquez (MarquezProject organisation)",
+        "14": "AbsaOSS/spline-spark-agent (already rejected at hit 13)",
+        "19-23": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "26": "apache/gravitino-site (apache organisation)",
+        "27-31": "OpenLineage/openlineage-site (OpenLineage organisation)",
+        "33": "OpenLineage/openlineage-site (OpenLineage organisation)",
+        "34": "microsoft/awesome-rayfin (already rejected at hit 15)",
+        "35-38": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "39-41": "OpenLineage/openlineage-site (OpenLineage organisation)",
+        "42": "fredgis/FabricAtlas (already rejected at hit 16)",
+        "43": "apache/gravitino-site (apache organisation)",
+        "49": "flidai/leapview (already rejected at query 5 hit 14)",
+        "51": "404-32/byc003 (already rejected at query 4 hit 7)",
+        "52-63": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "64": "Vdtry-06/origin-trace (already taken at hit 47)",
+        "66": "arrufus/glineage (already rejected at query 5 hit 70)",
+        "67-69": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance (already rejected at query 3 hit 8)",
+        "70": "toanlon/bigdata-lab3-group08 (already rejected at hit 45)",
+        "71": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance (already rejected at query 3 hit 8)",
+        "72": "dereksz/polars-convert (already rejected at query 3 hit 12)",
+        "73": "admininistrator/lab02 (already rejected at query 3 hit 7)",
+        "74": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "76": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "79": "arrufus/glineage (already rejected at query 5 hit 70)",
+        "80": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "82": "arrufus/glineage (already rejected at query 5 hit 70)",
+        "83": "xaxm007/watcher (already rejected at hit 75)",
+        "84": "Vdtry-06/origin-trace (already taken at hit 47)",
+        "85": "mlops-club/airflow-metaflow-lineage (already rejected at hit 81)",
+        "86": "jonathanlbt1/fluent-plugin-openlineage (already rejected at query 5 hit 78)",
+        "87": "Emad404/capstone-modern-data-engineering (already rejected at query 3 hit 15)",
+        "88": "c3bod/sdaia-capstone-modern-data-engineering (already rejected at query 3 hit 17)",
+        "90-94": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "96-99": "OpenLineage/compatibility-tests (OpenLineage organisation)",
+        "100": "jonathanlbt1/fluent-plugin-openlineage (already rejected at query 5 hit 78)"
+      },
+      "rejected_hits": {
+        "12": "sipyourdrink-ltd/bernstein",
+        "13": "AbsaOSS/spline-spark-agent",
+        "15": "microsoft/awesome-rayfin",
+        "16": "fredgis/FabricAtlas",
+        "17": "AI-Riksarkivet/rask",
+        "18": "odpi/egeria",
+        "24": "SeequentEvo/evo-schemas",
+        "25": "aws/aws-emulator-evaluation-suite",
+        "32": "AbsaOSS/spline-openlineage",
+        "44": "TVAn-yeet/Bigdatalab3",
+        "45": "toanlon/bigdata-lab3-group08",
+        "46": "mbelekar/dp-operations-agent",
+        "50": "TrivadisPF/platys-modern-data-platform",
+        "65": "FatihAmine/ShopVerse-E-Commerce-Analytics-Platform",
+        "75": "xaxm007/watcher",
+        "77": "PoojaHolkar/Atlanta_confluent_lineagebridge",
+        "78": "mdrakiburrahman/openlineage-sandbox",
+        "81": "mlops-club/airflow-metaflow-lineage",
+        "89": "gfnogueira/data-brew",
+        "95": "Glaschu/openlineage-mongodb"
+      },
+      "stopped_after": "pass 1 stopped after hit 48 (second repository taken); pass 2, round 1, resumed at hit 49 and read to hit 100 (max_hits_examined) without taking one; hits 101-958 were not returned."
+    },
+    {
+      "number": 3,
+      "command": "gh search code 'openlineage.io eventType' --extension jsonl --limit 100 --json repository,path,url,sha",
+      "command_result": "an empty list, with no error, on 2026-12-21 (hits/q3.json): gh sent the whole query as one quoted phrase (see selection_notes)",
+      "search_sent": "gh api -X GET search/code -f q='openlineage.io eventType extension:jsonl' -f per_page=100 -f page=1",
+      "search_result": "hits/q3_planned.json (the response, cut to each hit's repository, name, path, sha and URL); hit numbers below are its items' order",
+      "total_count": 82,
+      "hits_returned": 82,
+      "repositories_returned": 27,
+      "hits_examined": 82,
+      "taken": {
+        "39": "Ayycc/data-science-transformation-30 (pass 1)",
+        "48": "AlexanderNenninger/sverify (pass 1)"
+      },
+      "passed_over": {
+        "1": "TVAn-yeet/Bigdatalab3 (already rejected at query 2 hit 44)",
+        "2": "toanlon/bigdata-lab3-group08 (already rejected at query 2 hit 45)",
+        "3": "mbelekar/dp-operations-agent (already rejected at query 2 hit 46)",
+        "4-6": "Vdtry-06/origin-trace (already taken at query 2 hit 47)",
+        "9-10": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance (already rejected at hit 8)",
+        "11": "toanlon/bigdata-lab3-group08 (already rejected at query 2 hit 45)",
+        "13-14": "Vdtry-06/origin-trace (already taken at query 2 hit 47)",
+        "16": "Vdtry-06/origin-trace (already taken at query 2 hit 47)",
+        "18": "Vdtry-06/origin-trace (already taken at query 2 hit 47)",
+        "19": "admininistrator/lab02 (already rejected at hit 7)",
+        "21": "Navinspire-ia/navin (already rejected at query 1 hit 1)",
+        "23": "trantuan12/BigdataWeek1 (already rejected at hit 22)",
+        "25-26": "CsSaleh17/sdaia-product-safety-intelligence (already rejected at hit 24)",
+        "28-29": "trantuan12/BigdataWeek1 (already rejected at hit 22)",
+        "34": "toanlon/bigdata-lab2-group08 (already rejected at hit 31)",
+        "35": "Free-William/Derpybase (already rejected at query 1 hit 10)",
+        "36": "trantuan12/BigdataWeek1 (already rejected at hit 22)",
+        "41-47": "MTSWebServices/data-rentgen (already rejected at hit 40)",
+        "49": "AlexanderNenninger/sverify (already taken at hit 48)",
+        "50-71": "Vdtry-06/origin-trace (already taken at query 2 hit 47)",
+        "72": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance (already rejected at hit 8)",
+        "73": "amarnath-parthiban/DataFoundry (already rejected at hit 20)",
+        "75": "dacnghia-lx/K5-L3L4-Track2-Day20-NguyenDacTuanNghia-2A202603442-Quality-Governance-Student (already rejected at query 5 hit 79)",
+        "76": "ArsNeonci/K5-L3L4-Track2-DAY20-ChuQuangLinh-2A202603809-Quality-Governance (already rejected at query 5 hit 80)",
+        "77": "dacnghia-lx/K5-L3L4-Track2-Day20-NguyenDacTuanNghia-2A202603442-Quality-Governance-Student (already rejected at query 5 hit 79)",
+        "78": "ArsNeonci/K5-L3L4-Track2-DAY20-ChuQuangLinh-2A202603809-Quality-Governance (already rejected at query 5 hit 80)",
+        "79": "dacnghia-lx/K5-L3L4-Track2-Day20-NguyenDacTuanNghia-2A202603442-Quality-Governance-Student (already rejected at query 5 hit 79)",
+        "80": "ArsNeonci/K5-L3L4-Track2-DAY20-ChuQuangLinh-2A202603809-Quality-Governance (already rejected at query 5 hit 80)",
+        "81": "dacnghia-lx/K5-L3L4-Track2-Day20-NguyenDacTuanNghia-2A202603442-Quality-Governance-Student (already rejected at query 5 hit 79)",
+        "82": "ArsNeonci/K5-L3L4-Track2-DAY20-ChuQuangLinh-2A202603809-Quality-Governance (already rejected at query 5 hit 80)"
+      },
+      "rejected_hits": {
+        "7": "admininistrator/lab02",
+        "8": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance",
+        "12": "dereksz/polars-convert",
+        "15": "Emad404/capstone-modern-data-engineering",
+        "17": "c3bod/sdaia-capstone-modern-data-engineering",
+        "20": "amarnath-parthiban/DataFoundry",
+        "22": "trantuan12/BigdataWeek1",
+        "24": "CsSaleh17/sdaia-product-safety-intelligence",
+        "27": "tnkinobirb/TIDE-Model-Artifact",
+        "30": "edithatogo/reimbursement-atlas",
+        "31": "toanlon/bigdata-lab2-group08",
+        "32": "ssaud7/financial-market-intelligence",
+        "33": "AbdulrahmanB-25/Modern-Data-Engineering-for-AI-Systems-Project",
+        "37": "ananya-venkatSFDC/rep_infacsa_pub",
+        "38": "1Ash0/tributary",
+        "40": "MTSWebServices/data-rentgen",
+        "74": "ThanThor1/clinical-data-gov"
+      },
+      "stopped_after": "pass 1 stopped after hit 48 (second repository taken); pass 2, round 1, resumed at hit 49 and ran out at hit 82 without taking one."
+    },
+    {
+      "number": 4,
+      "command": "gh search code 'openlineage.io eventType' --extension ndjson --limit 100 --json repository,path,url,sha",
+      "command_result": "an empty list, with no error, on 2026-12-21 (hits/q4.json): gh sent the whole query as one quoted phrase (see selection_notes)",
+      "search_sent": "gh api -X GET search/code -f q='openlineage.io eventType extension:ndjson' -f per_page=100 -f page=1",
+      "search_result": "hits/q4_planned.json (the response, cut to each hit's repository, name, path, sha and URL); hit numbers below are its items' order",
+      "total_count": 20,
+      "hits_returned": 20,
+      "repositories_returned": 6,
+      "hits_examined": 20,
+      "taken": {},
+      "passed_over": {
+        "1-2": "microsoft/awesome-rayfin (already rejected at query 2 hit 15)",
+        "3": "fredgis/FabricAtlas (already rejected at query 2 hit 16)",
+        "4": "microsoft/awesome-rayfin (already rejected at query 2 hit 15)",
+        "5-6": "fredgis/FabricAtlas (already rejected at query 2 hit 16)",
+        "8-16": "ananya-venkatSFDC/rep_infacsa_pub (already rejected at query 3 hit 37)",
+        "19-20": "Query-farm/vgi-openlineage (already rejected at hit 18)"
+      },
+      "rejected_hits": {
+        "7": "404-32/byc003",
+        "17": "ictechgy/schemagraph",
+        "18": "Query-farm/vgi-openlineage"
+      },
+      "stopped_after": "pass 1 ran out at hit 20 with nothing taken."
+    },
+    {
+      "number": 5,
+      "command": "gh search code 'openlineage.io JobEvent' --language json --limit 100 --json repository,path,url,sha",
+      "command_result": "an empty list, with no error, on 2026-12-21 (hits/q5.json): gh sent the whole query as one quoted phrase (see selection_notes)",
+      "search_sent": "gh api -X GET search/code -f q='openlineage.io JobEvent language:json' -f per_page=100 -f page=1",
+      "search_result": "hits/q5_planned.json (the response, cut to each hit's repository, name, path, sha and URL); hit numbers below are its items' order",
+      "total_count": 85,
+      "hits_returned": 85,
+      "repositories_returned": 64,
+      "hits_examined": 85,
+      "taken": {
+        "65": "marmotdata/marmot (pass 1)"
+      },
+      "passed_over": {
+        "1-6": "OpenLineage/OpenLineage (OpenLineage organisation)",
+        "7": "AbsaOSS/spline-spark-agent (already rejected at query 2 hit 13)",
+        "8": "AI-Riksarkivet/rask (already rejected at query 2 hit 17)",
+        "9": "404-32/byc003 (already rejected at query 4 hit 7)",
+        "10-13": "OpenLineage/openlineage-site (OpenLineage organisation)",
+        "17": "404-32/byc003 (already rejected at query 4 hit 7)",
+        "19": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance (already rejected at query 3 hit 8)",
+        "22": "ictechgy/schemagraph (already rejected at query 4 hit 17)",
+        "24": "admininistrator/lab02 (already rejected at query 3 hit 7)",
+        "27": "neo4j-field/openLineage_dataLineage (already rejected at query 1 hit 5)",
+        "29": "hupe1980/rustlineage (already rejected at hit 28)",
+        "31": "mikewolfd/data-design-kit (already rejected at hit 15)",
+        "37-38": "trantuan12/BigdataWeek1 (already rejected at query 3 hit 22)",
+        "43-44": "datahub-project/datahub (already rejected at hit 42)",
+        "45": "OpenLineage/OpenLineage (OpenLineage organisation)",
+        "46": "MarquezProject/marquez (MarquezProject organisation)",
+        "47": "odpi/egeria (already rejected at query 2 hit 18)",
+        "49": "hupe1980/rustlineage (already rejected at hit 28)",
+        "53": "AlexanderNenninger/sverify (already taken at query 3 hit 48)",
+        "55": "YashSharmaa/kite (already rejected at hit 54)",
+        "57": "neo4j-field/openLineage_dataLineage (already rejected at query 1 hit 5)",
+        "60": "neo4j-field/openLineage_dataLineage (already rejected at query 1 hit 5)",
+        "61": "harshloomba13/gurukul (already rejected at hit 58)",
+        "66": "marmotdata/marmot (already taken at hit 65)",
+        "68": "Vdtry-06/origin-trace (already taken at query 2 hit 47)"
+      },
+      "rejected_hits": {
+        "14": "flidai/leapview",
+        "15": "mikewolfd/data-design-kit",
+        "16": "joogy06/agent-foundry",
+        "18": "9059Rohith/dataguard",
+        "20": "lukegalea/ash_open_lineage",
+        "21": "rogerio-faria/dowai",
+        "23": "Glaschu/open-lineage-template",
+        "25": "valensim/OpenLineageJSClient",
+        "26": "Seddryck/Expressif",
+        "28": "hupe1980/rustlineage",
+        "30": "edithatogo/global-family-justice-data",
+        "32": "ian-mungai/healthcare-hai-prediction",
+        "33": "Phan-Trong-Hau/data-lakehouse",
+        "34": "odpi/context-advisory-exchange",
+        "35": "Jaimenms/statera",
+        "36": "karuppusamym/AIAnalystAgentOS",
+        "39": "infinityabundance/SELVEDGE",
+        "40": "Query-farm/query-farm-astro",
+        "41": "LeoPR/Methodologies",
+        "42": "datahub-project/datahub",
+        "48": "LE0-Lin/governed-memory",
+        "50": "Borg93/lance-ns",
+        "51": "lucheeseng827/lakeleto",
+        "52": "datafusion-contrib/datafusion-openlineage",
+        "54": "YashSharmaa/kite",
+        "56": "nick-developer/relsynth",
+        "58": "harshloomba13/gurukul",
+        "59": "sqllocks/shape",
+        "62": "eribertocz/orvex",
+        "63": "fderuiter/deruiter.dev",
+        "64": "mlltx/Invaract",
+        "67": "FREEZONEX/Tier0-Edge",
+        "69": "PostOakLabs/ainumbers",
+        "70": "arrufus/glineage",
+        "71": "chaw1/datakeel",
+        "72": "KratosDataGod/KratosForge",
+        "73": "ThalesGroup/agilab",
+        "74": "Dludora/DJ-Panel",
+        "75": "kodexlabsio/konstruct",
+        "76": "vxrz/steward",
+        "77": "jonathanlbt1/Simple-App",
+        "78": "jonathanlbt1/fluent-plugin-openlineage",
+        "79": "dacnghia-lx/K5-L3L4-Track2-Day20-NguyenDacTuanNghia-2A202603442-Quality-Governance-Student",
+        "80": "ArsNeonci/K5-L3L4-Track2-DAY20-ChuQuangLinh-2A202603809-Quality-Governance",
+        "81": "karuppusamym/AutonomousAIAnalyticsPlatform",
+        "82": "scw0108/OpenLineage_Java_Test",
+        "83": "swar00pduthks/marquez",
+        "84": "davzucky/polars-lineage",
+        "85": "lucheeseng827/covenant"
+      },
+      "stopped_after": "pass 1 ran out at hit 85 with 1 repository taken (hit 65)."
+    }
+  ],
+  "repos": [
+    {
+      "repo": "Kart-rc/lineage-collection-plan",
+      "url": "https://github.com/Kart-rc/lineage-collection-plan",
+      "sha": "9e61bd8ca294dc6fc20585bab152c363eb9e5ce0",
+      "license": null,
+      "query": 1,
+      "hit": 2,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 485,
+      "size_mb_at_head": 6.28,
+      "dbt_projects": [
+        "fixtures/otel-demo-3.1.0/dbt"
+      ],
+      "event_files": 3,
+      "spec_versions": [
+        "1-0-0",
+        "1-0-2"
+      ],
+      "ol_job_links": 7,
+      "links": 7,
+      "resolved": 6,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "Vdtry-06/origin-trace",
+      "url": "https://github.com/Vdtry-06/origin-trace",
+      "sha": "fd31cf204e7da999aa191332b17366150b889b4d",
+      "license": "Apache-2.0",
+      "query": 2,
+      "hit": 47,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 558,
+      "size_mb_at_head": 4.09,
+      "dbt_projects": [
+        "e2e/dbt"
+      ],
+      "event_files": 33,
+      "spec_versions": [
+        "2-0-2"
+      ],
+      "ol_job_links": 46,
+      "links": 46,
+      "resolved": 3,
+      "none": 43,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "tunguyenn99/generative-analytical-insights",
+      "url": "https://github.com/tunguyenn99/generative-analytical-insights",
+      "sha": "dbc2f43654f1ba68e87818a58eed0f0d30f2a277",
+      "license": "MIT",
+      "query": 2,
+      "hit": 48,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 87,
+      "size_mb_at_head": 13.33,
+      "dbt_projects": [
+        "zomato_dbt"
+      ],
+      "event_files": 1,
+      "spec_versions": [
+        "1-0-5"
+      ],
+      "ol_job_links": 1,
+      "links": 1,
+      "resolved": 1,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "Ayycc/data-science-transformation-30",
+      "url": "https://github.com/Ayycc/data-science-transformation-30",
+      "sha": "9fcb119eab3f3d34ed9e40c3bed2a6df6ab186ba",
+      "license": "MIT",
+      "query": 3,
+      "hit": 39,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 1837,
+      "size_mb_at_head": 49.21,
+      "dbt_projects": [
+        "day-01-retail-medallion-lakehouse/dbt",
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/logistics",
+        "day-19-data-mesh-contracts-lineage/dbt/orders",
+        "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "event_files": 1,
+      "spec_versions": [
+        "2-0-2"
+      ],
+      "ol_job_links": 17,
+      "links": 17,
+      "resolved": 17,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "AlexanderNenninger/sverify",
+      "url": "https://github.com/AlexanderNenninger/sverify",
+      "sha": "4cfc7cb37b7f79162f736f7211926feb241d105b",
+      "license": "MPL-2.0",
+      "query": 3,
+      "hit": 48,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 4369,
+      "size_mb_at_head": 55.71,
+      "dbt_projects": [
+        "dbt/examples/shop",
+        "dbt/tests/dbt_constraints",
+        "python/tests/openlineage_events/dbt_duckdb_project"
+      ],
+      "event_files": 13,
+      "spec_versions": [
+        "2-0-2"
+      ],
+      "ol_job_links": 59,
+      "links": 59,
+      "resolved": 5,
+      "none": 54,
+      "unknown": 0,
+      "unsure": 2
+    },
+    {
+      "repo": "marmotdata/marmot",
+      "url": "https://github.com/marmotdata/marmot",
+      "sha": "dead7a698c948c827fc4548a048876554c0d642d",
+      "license": "MIT",
+      "query": 5,
+      "hit": 65,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 9946,
+      "size_mb_at_head": 117.35,
+      "dbt_projects": [
+        "test/e2e/suites/openlineage/dbt"
+      ],
+      "event_files": 82,
+      "spec_versions": [
+        "1-0-5",
+        "2-0-2"
+      ],
+      "ol_job_links": 35,
+      "links": 35,
+      "resolved": 8,
+      "none": 27,
+      "unknown": 0,
+      "unsure": 1
+    }
+  ],
+  "totals": {
+    "repositories": 6,
+    "links": 165,
+    "ol_job_links": 165,
+    "resolved": 40,
+    "none": 125,
+    "unknown": 0,
+    "unsure": 3,
+    "candidates_rejected": 95
+  },
+  "rejected": [
+    {
+      "repo": "Navinspire-ia/navin",
+      "query": 1,
+      "hit": 1,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "senthilsweb/open-lineage-proxy",
+      "query": 1,
+      "hit": 3,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "mahanteshimath/forget-me-for-real",
+      "query": 1,
+      "hit": 4,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "neo4j-field/openLineage_dataLineage",
+      "query": 1,
+      "hit": 5,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "rossturk/openlineage-validation",
+      "query": 1,
+      "hit": 9,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Free-William/Derpybase",
+      "query": 1,
+      "hit": 10,
+      "examined_in": "pass 1",
+      "reason": "its files at HEAD total 453.95 MB, over the 200 MB limit; it was not fetched. (Its tree does hold a dbt project, modules/dbt-side/twin/alder_valley, and a dbt-ol fixture, modules/dbt-side/fixtures/openlineage-dbt-ol-build.jsonl, so it is the one candidate turned down for size alone that looked as if it might otherwise qualify.)"
+    },
+    {
+      "repo": "sipyourdrink-ltd/bernstein",
+      "query": 2,
+      "hit": 12,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "AbsaOSS/spline-spark-agent",
+      "query": 2,
+      "hit": 13,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "microsoft/awesome-rayfin",
+      "query": 2,
+      "hit": 15,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "fredgis/FabricAtlas",
+      "query": 2,
+      "hit": 16,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "AI-Riksarkivet/rask",
+      "query": 2,
+      "hit": 17,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "odpi/egeria",
+      "query": 2,
+      "hit": 18,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "SeequentEvo/evo-schemas",
+      "query": 2,
+      "hit": 24,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "aws/aws-emulator-evaluation-suite",
+      "query": 2,
+      "hit": 25,
+      "examined_in": "pass 1",
+      "reason": "its files at HEAD total over 200 MB: the API truncated the tree listing at 48,219 entries whose blobs already sum to 368.19 MB; no dbt_project.yml appears among the listed entries. It was not fetched."
+    },
+    {
+      "repo": "AbsaOSS/spline-openlineage",
+      "query": 2,
+      "hit": 32,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "TVAn-yeet/Bigdatalab3",
+      "query": 2,
+      "hit": 44,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "toanlon/bigdata-lab3-group08",
+      "query": 2,
+      "hit": 45,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "mbelekar/dp-operations-agent",
+      "query": 2,
+      "hit": 46,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "admininistrator/lab02",
+      "query": 3,
+      "hit": 7,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "lunaHieu/K5-L3L4-Track2-DAY20-NguyenVanHieu-2A202603746-Quality-Governance",
+      "query": 3,
+      "hit": 8,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "dereksz/polars-convert",
+      "query": 3,
+      "hit": 12,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Emad404/capstone-modern-data-engineering",
+      "query": 3,
+      "hit": 15,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "c3bod/sdaia-capstone-modern-data-engineering",
+      "query": 3,
+      "hit": 17,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "amarnath-parthiban/DataFoundry",
+      "query": 3,
+      "hit": 20,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "trantuan12/BigdataWeek1",
+      "query": 3,
+      "hit": 22,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "CsSaleh17/sdaia-product-safety-intelligence",
+      "query": 3,
+      "hit": 24,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "tnkinobirb/TIDE-Model-Artifact",
+      "query": 3,
+      "hit": 27,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "edithatogo/reimbursement-atlas",
+      "query": 3,
+      "hit": 30,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 334.02 MB, over 200 MB; it has a submodule, which is not its own files and was not looked into)."
+    },
+    {
+      "repo": "toanlon/bigdata-lab2-group08",
+      "query": 3,
+      "hit": 31,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ssaud7/financial-market-intelligence",
+      "query": 3,
+      "hit": 32,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "AbdulrahmanB-25/Modern-Data-Engineering-for-AI-Systems-Project",
+      "query": 3,
+      "hit": 33,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ananya-venkatSFDC/rep_infacsa_pub",
+      "query": 3,
+      "hit": 37,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "1Ash0/tributary",
+      "query": 3,
+      "hit": 38,
+      "examined_in": "pass 1",
+      "reason": "its events and its dbt project cannot be linked: the one event file, docs/notebook/evidence/m0_airflow_smoke_openlineage_events.jsonl (an Airflow smoke run, 10 jobs), names only smoke tables in estate.public on postgres://tsmoke-pg:5432 (smoke_src, smoke_sql_out and the like), while its dbt project, estate/dbt, builds into the stg and mart schemas and declares sources in raw and pii; no event dataset names one of its relations and no job is one of its nodes."
+    },
+    {
+      "repo": "MTSWebServices/data-rentgen",
+      "query": 3,
+      "hit": 40,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "404-32/byc003",
+      "query": 4,
+      "hit": 7,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ictechgy/schemagraph",
+      "query": 4,
+      "hit": 17,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Query-farm/vgi-openlineage",
+      "query": 4,
+      "hit": 18,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "flidai/leapview",
+      "query": 5,
+      "hit": 14,
+      "examined_in": "pass 1",
+      "reason": "no committed OpenLineage event files: its OpenLineage JSON files are the vendored spec and facet schemas (internal/refresh/openlineage/schema/) and its own facet schemas (site/static/openlineage/facets/); its dbt projects are examples under examples/dbt-warehouse-boundary/ with no events."
+    },
+    {
+      "repo": "mikewolfd/data-design-kit",
+      "query": 5,
+      "hit": 15,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "joogy06/agent-foundry",
+      "query": 5,
+      "hit": 16,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "9059Rohith/dataguard",
+      "query": 5,
+      "hit": 18,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "lukegalea/ash_open_lineage",
+      "query": 5,
+      "hit": 20,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "rogerio-faria/dowai",
+      "query": 5,
+      "hit": 21,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Glaschu/open-lineage-template",
+      "query": 5,
+      "hit": 23,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "valensim/OpenLineageJSClient",
+      "query": 5,
+      "hit": 25,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Seddryck/Expressif",
+      "query": 5,
+      "hit": 26,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "hupe1980/rustlineage",
+      "query": 5,
+      "hit": 28,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "edithatogo/global-family-justice-data",
+      "query": 5,
+      "hit": 30,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ian-mungai/healthcare-hai-prediction",
+      "query": 5,
+      "hit": 32,
+      "examined_in": "pass 1",
+      "reason": "no committed OpenLineage event files: its OpenLineage JSON files are vendored spec and facet schemas (data_contracts/openlineage/) and the repository's own JSON schemas; events are built only in Python."
+    },
+    {
+      "repo": "Phan-Trong-Hau/data-lakehouse",
+      "query": 5,
+      "hit": 33,
+      "examined_in": "pass 1",
+      "reason": "no committed OpenLineage event files: its OpenLineage JSON files are the vendored spec and facet schemas (lineage/spec/); events are built in code (lineage/runtime.py)."
+    },
+    {
+      "repo": "odpi/context-advisory-exchange",
+      "query": 5,
+      "hit": 34,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Jaimenms/statera",
+      "query": 5,
+      "hit": 35,
+      "examined_in": "pass 1",
+      "reason": "no committed OpenLineage event files: the one OpenLineage JSON file is the vendored spec (src/statera/schemas/standards/openlineage-2-0-2.json); events are built in code (src/statera/openlineage.py)."
+    },
+    {
+      "repo": "karuppusamym/AIAnalystAgentOS",
+      "query": 5,
+      "hit": 36,
+      "examined_in": "pass 1",
+      "reason": "its events and its dbt projects cannot be linked: the event files under docs/60-delivery/evidence/ name an analystos:// query job and a job of a dbt project generated at run time (bld_c3942ce851bb.metricflow_time_spine, writing postgres://localhost:5432 analystos_test_dp_e04_analytics.aos_mart.metricflow_time_spine), which is not committed; the committed dbt projects, tests/fixtures/ossie/dbt_project_shop (DuckDB, shop.duckdb) and tests/fixtures/dbt/k06_project (Postgres, analytics.mart, parse only), build no relation the events name."
+    },
+    {
+      "repo": "infinityabundance/SELVEDGE",
+      "query": 5,
+      "hit": 39,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 781.38 MB, over 200 MB)."
+    },
+    {
+      "repo": "Query-farm/query-farm-astro",
+      "query": 5,
+      "hit": 40,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 349.94 MB, over 200 MB)."
+    },
+    {
+      "repo": "LeoPR/Methodologies",
+      "query": 5,
+      "hit": 41,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "datahub-project/datahub",
+      "query": 5,
+      "hit": 42,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 316.9 MB, over 200 MB)."
+    },
+    {
+      "repo": "LE0-Lin/governed-memory",
+      "query": 5,
+      "hit": 48,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Borg93/lance-ns",
+      "query": 5,
+      "hit": 50,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "lucheeseng827/lakeleto",
+      "query": 5,
+      "hit": 51,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "datafusion-contrib/datafusion-openlineage",
+      "query": 5,
+      "hit": 52,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "YashSharmaa/kite",
+      "query": 5,
+      "hit": 54,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "nick-developer/relsynth",
+      "query": 5,
+      "hit": 56,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "harshloomba13/gurukul",
+      "query": 5,
+      "hit": 58,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (it has a submodule, which is not its own files and was not looked into)."
+    },
+    {
+      "repo": "sqllocks/shape",
+      "query": 5,
+      "hit": 59,
+      "examined_in": "pass 1",
+      "reason": "its files at HEAD total 219.72 MB, over the 200 MB limit; it was not fetched. (Its only dbt project is examples/dbt_jaffle_shop, and the OpenLineage files the search found, under plugins/shape-integrations/tests/data/openlineage/, are spec schemas.)"
+    },
+    {
+      "repo": "eribertocz/orvex",
+      "query": 5,
+      "hit": 62,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "fderuiter/deruiter.dev",
+      "query": 5,
+      "hit": 63,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "mlltx/Invaract",
+      "query": 5,
+      "hit": 64,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "FREEZONEX/Tier0-Edge",
+      "query": 5,
+      "hit": 67,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "PostOakLabs/ainumbers",
+      "query": 5,
+      "hit": 69,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 314.58 MB, over 200 MB)."
+    },
+    {
+      "repo": "arrufus/glineage",
+      "query": 5,
+      "hit": 70,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "chaw1/datakeel",
+      "query": 5,
+      "hit": 71,
+      "examined_in": "pass 1",
+      "reason": "its events and its dbt projects cannot be linked: the one event file, tests/fixtures/metadata/openlineage.json, names an Airflow job (daily_orders.build) reading POSTGRESQL://WAREHOUSE.EXAMPLE:5432/ analytics.raw.orders and writing postgres://warehouse.example analytics.public.orders; its dbt projects (tests/fixtures/dbt/project and tests/fixtures/dbt-fleet/project) are DuckDB projects in schema main and build or declare none of these relations."
+    },
+    {
+      "repo": "KratosDataGod/KratosForge",
+      "query": 5,
+      "hit": 72,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ThalesGroup/agilab",
+      "query": 5,
+      "hit": 73,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "Dludora/DJ-Panel",
+      "query": 5,
+      "hit": 74,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "kodexlabsio/konstruct",
+      "query": 5,
+      "hit": 75,
+      "examined_in": "pass 1",
+      "reason": "no committed OpenLineage event files: its OpenLineage JSON files (tests/fixtures/openlineage/) are the vendored spec and facet schemas."
+    },
+    {
+      "repo": "vxrz/steward",
+      "query": 5,
+      "hit": 76,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 374.0 MB, over 200 MB)."
+    },
+    {
+      "repo": "jonathanlbt1/Simple-App",
+      "query": 5,
+      "hit": 77,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "jonathanlbt1/fluent-plugin-openlineage",
+      "query": 5,
+      "hit": 78,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "dacnghia-lx/K5-L3L4-Track2-Day20-NguyenDacTuanNghia-2A202603442-Quality-Governance-Student",
+      "query": 5,
+      "hit": 79,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ArsNeonci/K5-L3L4-Track2-DAY20-ChuQuangLinh-2A202603809-Quality-Governance",
+      "query": 5,
+      "hit": 80,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "karuppusamym/AutonomousAIAnalyticsPlatform",
+      "query": 5,
+      "hit": 81,
+      "examined_in": "pass 1",
+      "reason": "the same as karuppusamym/AIAnalystAgentOS (q5 hit 36): its event files under docs/60-delivery/evidence/ name an analystos:// query job and a job of a dbt project generated at run time (writing postgres://localhost:5432 analystos_test_dp_e04_analytics.aos_mart.metricflow_time_spine), which is not committed; its committed dbt fixtures build no relation the events name."
+    },
+    {
+      "repo": "scw0108/OpenLineage_Java_Test",
+      "query": 5,
+      "hit": 82,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "swar00pduthks/marquez",
+      "query": 5,
+      "hit": 83,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "davzucky/polars-lineage",
+      "query": 5,
+      "hit": 84,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "lucheeseng827/covenant",
+      "query": 5,
+      "hit": 85,
+      "examined_in": "pass 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "TrivadisPF/platys-modern-data-platform",
+      "query": 2,
+      "hit": 50,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (its files at HEAD also total 791.83 MB, over 200 MB)."
+    },
+    {
+      "repo": "FatihAmine/ShopVerse-E-Commerce-Analytics-Platform",
+      "query": 2,
+      "hit": 65,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "xaxm007/watcher",
+      "query": 2,
+      "hit": 75,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "PoojaHolkar/Atlanta_confluent_lineagebridge",
+      "query": 2,
+      "hit": 77,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "mdrakiburrahman/openlineage-sandbox",
+      "query": 2,
+      "hit": 78,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD (it has a submodule, which is not its own files and was not looked into)."
+    },
+    {
+      "repo": "mlops-club/airflow-metaflow-lineage",
+      "query": 2,
+      "hit": 81,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "gfnogueira/data-brew",
+      "query": 2,
+      "hit": 89,
+      "examined_in": "pass 2, round 1",
+      "reason": "its events and its dbt projects cannot be linked: the one event file, observability/marquez/demo-data.json, is a stand-alone Marquez demo (loaded by load-demo-data.sh) whose jobs extract-orders, transform-sales and load-warehouse use datasets in namespace default with one-part names (raw_orders, orders_clean, products_ref, sales_summary, warehouse_sales). None names a relation of its three dbt projects: raw_orders matches only the table part of a seed in quality/elementary-data/dbt_project (relation analytics.public.raw_orders on its Postgres profile), and the demo is not wired to that project."
+    },
+    {
+      "repo": "Glaschu/openlineage-mongodb",
+      "query": 2,
+      "hit": 95,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    },
+    {
+      "repo": "ThanThor1/clinical-data-gov",
+      "query": 3,
+      "hit": 74,
+      "examined_in": "pass 2, round 1",
+      "reason": "no dbt project: no dbt_project.yml among its own files in the tree at HEAD."
+    }
+  ],
+  "shortfalls": "6 repositories were taken, fewer than the 10 the stopping rule asks for, and selection stopped because every query's hits had run out or reached 100. By query: query 1 took 1 (100 hits examined, from 7 repositories), query 2 took 2 (100 hits, 36 repositories), query 3 took 2 (82 hits, 27 repositories), query 4 took 0 (20 hits, 6 repositories) and query 5 took 1 (85 hits, 64 repositories). All six were taken in pass 1; pass 2's one round took nothing. 95 candidates were turned down, most (82) for having no dbt project at all. The plan was not widened. The sample is test fixtures, examples and committed run outputs only, not production event logs: Kart-rc/lineage-collection-plan's events are hand-written fixtures; Vdtry-06/origin-trace's are fixtures captured from its own end-to-end run (dbt-ol and Airflow's OpenLineage provider) plus hand-written naming cases and examples; marmotdata/marmot's are fixtures captured from openlineage-dbt, duck_lineage and openlineage-spark plus hand-written ones and one vendored OpenLineage fixture; AlexanderNenninger/sverify's are one captured dbt-ol build, one hand-written fixture and 11 event files among 16 vendored, unchanged OpenLineage 1.55.0 test fixtures; tunguyenn99/generative-analytical-insights and Ayycc/data-science-transformation-30 each commit one run output written by their own script (not by openlineage-dbt). Only three repositories (origin-trace, marmot, sverify) hold events written by openlineage-dbt itself, and sverify's in its structured-logs mode. Four of the six dbt targets are DuckDB and two Postgres: no label covers Snowflake, BigQuery, Databricks, Redshift or Spark dbt targets with events that name them (those warehouses appear only in vendored fixtures with no dbt project behind them), no resolved link involves a snapshot; one involves a quoted identifier (Kart-rc's source table order, quoted as a reserved word, whose name reads the same either way), and none a mixed-case or special-character one (origin-trace's special-name cases write tables no dbt project builds). The links are uneven: origin-trace (46) and sverify (59) hold 105 of the 165, 97 of them none, mostly jobs from hand-written or vendored fixtures that touch no dbt node. No link expects unknown. 3 links are marked UNSURE:.",
+  "selection_notes": "The plan (search_plan, acceptance_criteria, excluded, stopping_rule) was written on 2026-12-21 before any search and was not changed. The five planned commands were run once each on 2026-12-21, in the order 1 to 5, as written; each returned an empty list with no error, saved as hits/q<N>.json. GH_DEBUG=api showed why: gh search code wraps a query argument that contains a space in double quotes, so each query reached the API as one exact phrase (query 1 as q=\"\\\"integration/dbt\\\" eventType schemaURL\" language:json), which matches nothing. To run the searches the plan describes, each planned search string (its keywords as written, with its --language or --extension flag as the language: or extension: qualifier gh adds) was sent once, unchanged, to the same GitHub code-search endpoint gh calls, with gh api -X GET search/code -f q=<string> -f per_page=100 -f page=1 (the first page of 100, matching --limit 100); the raw responses are hits/q<N>_planned.json, and every hit number in this file is the order of their items. No query, qualifier, limit or stopping point was changed, and no search request hit a rate limit. The same quoting would explain other corpora's zero-hit searches whose query has a space. Hits were taken in order and none was skipped for being easy or hard; hits in the excluded organisations, and repositories already taken or rejected, were passed over and are not counted as rejections. Each other candidate was checked with gh api repos/<owner>/<name> (fork flag, size, default branch, license) and by listing its tree at the default branch's HEAD with gh api .../git/trees/<sha>?recursive=1; none was a fork. For speed the checks were run in small batches of consecutive candidates, so the metadata of query 2's hits 49, 50, 51 and 65 and of query 3's hit 74 was fetched before pass 1 stopped; those hits were judged only when pass 2 reached them, and none was taken, so no decision depended on it. Candidates that might qualify (16) were fetched at that commit as data: git init, remote add, a shallow fetch of the SHA with --no-recurse-submodules, and checkout of FETCH_HEAD, with git run as 'git -c core.hooksPath=/dev/null', the clone's hooks folder removed, protocol.file.allow=never, the LFS filters emptied and GIT_LFS_SKIP_SMUDGE=1. Nothing from a repository was imported, executed, installed or built. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was checked. Sizes are the sum of blob sizes in the tree at HEAD, from the GitHub API; the largest taken is marmotdata/marmot at 117.35 MB. Two vendored-fixture sets were compared with their originals by blob SHA, read from the GitHub API. AlexanderNenninger/sverify's 16 files in python/tests/openlineage_events/ and marmotdata/marmot's example_full_event.json are the same blobs as OpenLineage's at tag 1.55.0. OpenLineage's own files were read with gh api, at the versions the events state (see conventions): spec/Naming.md, a stub pointing to website/docs/spec/naming.md, at tags 1.54.0 to 1.56.0 but the full conventions at tag 1.24.0, was read at 1.24.0, and website/docs/spec/naming.md at tags 1.54.0, 1.55.0 and 1.56.0 (the latest release); openlineage-dbt's job and dataset naming was read from its processor.py at tags 1.24.0 and 1.55.0 (integration/common/openlineage/common/provider/dbt/) and from structured_logs.py and processor.py at tag 1.56.0 (integration/common/src/openlineage/common/provider/dbt/). One rejected candidate, arrufus/glineage (query 5 hit 70; no dbt project), belongs to the account that ran the searches; it was judged like any other.",
+  "conventions": [
+    "A unit is an OpenLineage job (id ol_job:<namespace>/<name>, the job's namespace and name exactly as the events write them), with its inputs and outputs gathered across every event of that job in the repository's event files (run events of any eventType, and JobEvents). Every job in a taken repository's event files is a link, with expect none when it touches no dbt node. A job named only in other events' parent facet, with no event of its own, is not a unit; its name is recorded in its children's parent_jobs. A job with no name (an expected-event template) is not a unit and its file is listed in out_of_scope.",
+    "An event file is a committed .json, .jsonl or .ndjson file holding run events or JobEvents (one JSON value, an array of them, or one per line). Files with only DatasetEvents, OpenLineage spec or facet schemas, facet examples, client configs (openlineage.yml), terminal transcripts of a Marquez API reply, events built in code, and envelopes of a repository's own format that use the word eventType are out_of_scope. Each event file is recorded with its kind: hand-written fixture, fixture captured from a real producer, committed run output, example, or vendored copy (with its source).",
+    "file and line are those of the first event that names the job as its own job, taking event files in sorted repo-relative path order and events in file order; line is the line holding that event's job name. event_files lists every file with an event of the job, sorted, so its first entry is file. events counts the job's events; event_types, schema_urls and producers list the distinct values they carry, as written.",
+    "inputs and outputs list each distinct (namespace, name) pair as the events write them, case and punctuation kept, so a job whose events disagree on a host's case lists both. Datasets named only inside facets (columnLineage input fields, symlinks, a parent facet) are not counted. nodes lists, for each dataset, the dbt nodes whose relation it names.",
+    "A dataset names a node's relation when its namespace names the warehouse the dbt target connects to (postgres://{host}:{port} for Postgres, duckdb://{path} for DuckDB, as the naming conventions and openlineage-dbt 1.55.0 write them, or a host the repository's own files equate with the profile's host) and its name is the relation's database.schema.identifier; names are compared without regard to case, as Postgres and DuckDB fold unquoted names. A two-part name (schema.table) under a namespace that names one DuckDB file is read with that file's stem as the database.",
+    "Relations are worked out from the project files under the target dbt picks by default (the profile's target:), with env_var defaults or the values the repository's own run scripts set (recorded in dbt_targets): database and schema from the profile (dbt-duckdb's database is the file's stem and its default schema main), +schema and +alias from dbt_project.yml, config() and YAML properties, the project's generate_schema_name macro if it has one (else dbt's default target_custom), versioned models as <name>_v<N> with unique ID model.<project>.<name>.v<N>, and source tables from database, schema and identifier with their defaults. Disabled nodes are listed only when the events come from a run that enables them, marked UNSURE.",
+    "reads lists the nodes whose relation an input names, and writes those whose relation an output names; a source's table counts as the source (source.<project>.<source>.<table>), so a job that loads a raw table writes that source. A relation that is both a model of one project and a source of another (a mesh hand-off between projects in one warehouse) lists both nodes. An output is a write as written, even when the producer only read it to measure it (said in notes).",
+    "same_as is the unique ID of the dbt node the job is itself: a model, seed or snapshot job from openlineage-dbt (named {database}.{schema}.{package}.{name}, or the unique ID in its structured-logs mode), or a repository's own emitter's job that the events type as a dbt model (jobType integration DBT, jobType MODEL), or a hand-written fixture's job named by a unique ID. The job's inputs and outputs are still listed, and project_path and package name the project. openlineage-dbt's per-model test job ({model job}.test) has no same_as and reads the model; a structured-logs test job named by a test's unique ID has that ID as same_as, marked UNSURE because the hash suffix was not worked out from the files.",
+    "Parent jobs (openlineage-dbt's dbt-run-{project}, an Airflow DAG), per-statement SQL child jobs (<unique id>.sql.<n>), jobs whose events name no dataset, and jobs whose datasets name no relation of the repository's dbt projects are links with expect none. Seeds that openlineage-dbt leaves out of a model's inputs are not added: reads lists only what the events name.",
+    "expect is resolved when the link has a same_as, reads or writes; none when it has none of them; unknown when a dataset could name a relation only through a value the files do not give (a host or database from a secret), with unknown_reason saying why. No link in this sample needed unknown.",
+    "Vendored, unchanged copies of OpenLineage's own test fixtures are labelled as written, like any other event file, and their jobs are none links when no dbt project in the repository builds what they name; the copies were checked against OpenLineage's tree by blob SHA. A repository's other dbt projects with no events (an example project, a test-macro package) are listed in dbt_projects and in out_of_scope.",
+    "Each repository is labelled by the versions it itself pins or states, as the target the CLI picks with no -t was taken for bundles: each event is read against the OpenLineage spec version its own schemaURL names, and, where a dataset's or job's naming depends on its producer, against that producer's version (openlineage-dbt's processor, structured-logs code and naming conventions at the tag its producer URL names: 1.24.0, 1.55.0 or 1.56.0). Only an event that states no schemaURL is read against the current spec (2-0-2, at the latest release, 1.56.0), and only a producer that states no OpenLineage version against the current naming conventions (website/docs/spec/naming.md at tag 1.56.0). Each label's pins records, under openlineage and naming, the versions used and why, and under dbt the dbt and adapter versions the repository pins. In this sample the Postgres naming is the same at every tag read and no tag has a DuckDB row, so no link turns on the choice.",
+    "Notes are written for each link, in plain words, and start with UNSURE: when a careful person could label the link otherwise."
+  ]
+}

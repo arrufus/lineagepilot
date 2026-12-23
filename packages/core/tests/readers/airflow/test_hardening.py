@@ -147,6 +147,78 @@ class TestResourceLimits:
         limit = [u for u in result["unresolved"] if u["category"] == "limit"]
         assert limit and "analysis stopped after 2000 steps" in limit[0]["reason"]
 
+    def test_a_long_command_a_helper_gives_many_tasks_is_parsed_once(self, tmp_path, monkeypatch):
+        """LP-d5w: a helper that gave one command of 100,000 characters to 1,000 tasks had it
+        parsed 1,000 times, for 57 s, and the scan's child process stops at 120 s."""
+        parsed: list[int] = []
+        real = dag_static.find_dbt_in_shell
+
+        def counted(text, **more):
+            parsed.append(len(text))
+            return real(text, **more)
+
+        monkeypatch.setattr(dag_static, "find_dbt_in_shell", counted)
+        command = "dbt run --select a && " + " ".join(f"echo w{i}" for i in range(9_000))
+        calls = "\n".join(f"    t({i})" for i in range(200))
+        result = scan_one(
+            tmp_path,
+            f"""
+            CMD = {command!r}
+            def t(i):
+                return BashOperator(task_id=f"t{{i}}", bash_command=CMD)
+            with DAG("d") as d:
+{textwrap.indent(calls, " " * 12)}
+            """,
+        )
+        assert parsed == [len(command)]
+        links = [link for link in result["links"] if link["dag_id"] == "d"]
+        assert sorted(link["task_id"] for link in links) == sorted(f"t{i}" for i in range(200))
+        assert {(link["dbt_command"], tuple(link["select"])) for link in links} == {("run", ("a",))}
+
+    def test_a_pods_command_is_parsed_once_too(self, tmp_path, monkeypatch):
+        parsed: list[list[str]] = []
+        real = dag_static.find_dbt_in_argv
+
+        def counted(parts, **more):
+            parsed.append(parts)
+            return real(parts, **more)
+
+        monkeypatch.setattr(dag_static, "find_dbt_in_argv", counted)
+        calls = "\n".join(f"    t({i})" for i in range(20))
+        result = scan_one(
+            tmp_path,
+            f"""
+            from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
+            def t(i):
+                return KubernetesPodOperator(
+                    task_id=f"t{{i}}", image="acme/shop", cmds=["dbt"], arguments=["run", "-s", "a"]
+                )
+            with DAG("d") as d:
+{textwrap.indent(calls, " " * 12)}
+            """,
+        )
+        assert parsed == [["dbt", "run", "-s", "a"]]
+        assert len([link for link in result["links"] if link["dag_id"] == "d"]) == 20
+
+    def test_long_commands_that_differ_stop_at_the_step_budget(self, tmp_path, monkeypatch):
+        """Parsing a command costs the file's steps by its length (LP-d5w)."""
+        monkeypatch.setattr(dag_static, "MAX_STEPS", 20_000)
+        command = "dbt run --select a && " + "echo w " * 5_000
+        calls = "\n".join(f"    t({i})" for i in range(20))
+        result = scan_one(
+            tmp_path,
+            f"""
+            CMD = {command!r}
+            def t(i):
+                return BashOperator(task_id=f"t{{i}}", bash_command=CMD + str(i))
+            with DAG("d") as d:
+{textwrap.indent(calls, " " * 12)}
+            """,
+        )
+        limit = [u for u in result["unresolved"] if u["category"] == "limit"]
+        assert limit and "analysis stopped after 20000 steps" in limit[0]["reason"]
+        assert 0 < len([link for link in result["links"] if link["dag_id"] == "d"]) < 20
+
     def test_nesting_too_deep_for_the_parser_is_not_a_crash(self, tmp_path):
         result = scan_one(tmp_path, "x = " + "(" * 5000 + "1" + ")" * 5000 + "\n")
         assert result["stats"]["files_scanned"] == 1
@@ -654,10 +726,12 @@ class TestSilenceIsNeverTheAnswer:
         assert result["links"] == []
 
     def test_a_shell_flag_the_parser_does_not_know_leaves_a_record(self, project):
+        # -cx is read since LP-x29; an option that takes a file, before -c, is not
         found, _ = self.unknowns(
             project,
             f"{self.POD}with DAG('d') as d:\n"
-            '    KubernetesPodOperator(task_id="t", image="x", cmds=["/bin/bash", "-cx"],\n'
+            '    KubernetesPodOperator(task_id="t", image="x",\n'
+            '                          cmds=["/bin/bash", "--rcfile", "/etc/rc", "-c"],\n'
             '                          arguments=["dbt run --select a"])\n',
         )
         assert found

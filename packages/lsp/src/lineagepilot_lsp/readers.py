@@ -11,16 +11,27 @@ meanwhile, saying the files are still being read. The child is the CLI's too
 
 The readers share a limit on how many of their child processes run at once (LP-aua): each walks
 the workspace, and Airflow's and Dagster's each decode the manifest, about 750 MB at 5,000 models.
-A reader waiting for its turn is still reading, as the status says.
+A reader waiting for its turn is still reading, as the status says. Their children share a folder
+of the manifest's views, so it is decoded once for all of them (``common.manifest_views``).
+
+A scan is kept between starts when the server has a storage folder (LP-dbg): under a name made
+from what it was read from, the request, the manifest, the readers' code and the workspace's stamp
+(``common.stamp``), taken before it was read. A reader starting finds the scan kept under the name
+it would read now, and takes it, without a child. Files that change make the name another. A
+reader's files changing or **Re-index Lineage** delete it, and a scan that cannot be linked is
+deleted, or read again once if it was taken as it was kept.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
+import json
 import logging
+import os
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -28,12 +39,16 @@ from typing import Any
 from lineagepilot_core import children
 from lineagepilot_core.indexer import DEFAULT_MAX_ARTIFACT_BYTES
 from lineagepilot_core.readers import child
+from lineagepilot_core.readers.common.stamp import Stamps, code_stamp
 from lineagepilot_core.readers.contract import Reader
 
 from lineagepilot_lsp import indexing
 from lineagepilot_lsp.project import DbtProject
 
 logger = logging.getLogger(__name__)
+
+# A scan kept between starts is named after what it was read from (LP-dbg)
+KEPT = "kept-"
 
 
 class ReaderStage(str, Enum):
@@ -63,6 +78,8 @@ class ReaderRunner:
         settings: dict[str, str] | None = None,
         max_artifact_bytes: int = DEFAULT_MAX_ARTIFACT_BYTES,
         turns: asyncio.Semaphore | None = None,
+        stamp: Callable[[], Awaitable[Stamps | None]] | None = None,
+        views: Path | None = None,
     ) -> None:
         self.reader = reader
         # The reader's other settings, sent to its child process as they came (task 9.3)
@@ -78,10 +95,16 @@ class ReaderRunner:
         self.max_artifact_bytes = max_artifact_bytes
         # Shared by the readers: a child process starts only with a turn (LP-aua)
         self.turns = turns
+        # The workspace's stamps, when scans are kept between starts, and the folder where the
+        # children decode each manifest once (LP-dbg)
+        self.stamp = stamp
+        self.views = views
         self.stage = ReaderStage.PENDING
         self.message: str | None = None
         self.generation = 0
         self.scan: Path | None = None  # the scan's file
+        # Whether it was taken as it was kept from an earlier read, with no child (LP-dbg)
+        self.taken = False
         # The folders that hold the files its last scan linked read, and the folders above them
         self.folders: frozenset[str] = frozenset()
         self.manifest_key: str | None = None
@@ -98,20 +121,44 @@ class ReaderRunner:
         return self.stage is ReaderStage.SCANNING and self.manifest_key == key
 
     def release(self) -> None:
-        """Nothing more is coming that needs this scan: its file is deleted. If the graph is
-        replaced, a new scan takes a second or two."""
+        """Nothing more is coming that needs this scan: its file is deleted, unless it is kept
+        for the next start. If the graph is replaced, a new scan takes a second or two."""
+        if not _is_kept(self.scan):
+            _delete(self.scan)
+        self.scan = None
+        self.manifest_key = None
+        self.taken = False
+
+    def fail(self, message: str) -> None:
+        """The scan was read, but linking it failed: hold nothing more, keep nothing, and say
+        why. A scan taken as it was kept is read again instead, once."""
+        if self.taken:
+            key = self.manifest_key
+            logger.warning(
+                "%s: the scan kept could not be used: %s", sentence(self.reader.files), message
+            )
+            self.invalidate()
+            self.start(key)
+            return
+        self.stage, self.message = ReaderStage.FAILED, message
+        self._drop()
+
+    def invalidate(self) -> None:
+        """The reader's files may have changed: neither the scan held nor the one kept counts."""
+        self._drop()
+        self._forget_kept()
+
+    def _drop(self) -> None:
         _delete(self.scan)
         self.scan = None
         self.manifest_key = None
+        self.taken = False
 
-    def fail(self, message: str) -> None:
-        """The scan was read, but linking it failed: hold nothing more, and say why."""
-        self.stage, self.message = ReaderStage.FAILED, message
-        self.release()
-
-    def invalidate(self) -> None:
-        """The reader's files may have changed: the scan held no longer counts."""
-        self.release()
+    def _forget_kept(self, but: Path | None = None) -> None:
+        with contextlib.suppress(OSError):
+            for path in self.directory.glob(f"{KEPT}*.json"):
+                if path != but:
+                    _delete(path)
 
     def start(self, key: str | None) -> None:
         """Start a scan now, cancelling any in progress."""
@@ -135,8 +182,10 @@ class ReaderRunner:
                 pass
             except Exception:  # the scan's own failure must not keep the server from stopping
                 logger.exception("A reader failed as it was stopped")
-        _delete(self.scan)
+        if not _is_kept(self.scan):
+            _delete(self.scan)
         self.scan = None
+        self.taken = False
 
     async def wait(self) -> None:
         """Until the current scan, if any, has finished (for tests)."""
@@ -153,9 +202,52 @@ class ReaderRunner:
             output,
             self.max_artifact_bytes,
             self.settings,
+            self.views,
         )
 
+    async def kept_name(self, manifest_key: str | None) -> Path | None:
+        """Where the scan read now is kept between starts: a name made from what it is read
+        from. None if scans are not kept, or the workspace cannot be stamped."""
+        if self.stamp is None:
+            return None
+        stamps = await self.stamp()
+        if stamps is None:
+            return None
+        body = self.request_body(self.directory / "scan.json")
+        for where in ("output", "manifestViews"):  # where it is written is not what it is of
+            body.pop(where, None)
+        what = {
+            "code": await asyncio.to_thread(code_stamp),
+            "python": self.python,
+            "request": body,
+            "manifest": manifest_key,
+            "workspace": stamps.of(self.reader.tool),
+        }
+        digest = hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()
+        return self.directory / f"{KEPT}{digest}.json"
+
     async def _run(self, generation: int) -> None:
+        asked = time.perf_counter()
+        name = await self.kept_name(self.manifest_key)
+        if name is not None and await asyncio.to_thread(name.is_file):
+            if generation != self.generation:
+                return
+            if self.scan != name:
+                _delete(self.scan)
+            self.stage, self.scan, self.taken = ReaderStage.DONE, name, True
+            self.read_at = time.perf_counter()
+            logger.info(
+                "%s: read %d took the scan kept from an earlier read, in %.2f s",
+                sentence(self.reader.files),
+                generation,
+                self.read_at - asked,
+            )
+            self.on_change()
+            return
+        # The stamp is the server's to log: what is said here is the read, and its turn
+        await self._read(generation, time.perf_counter(), name)
+
+    async def _read(self, generation: int, asked: float, name: Path | None) -> None:
         output = self.directory / f"scan-{generation}.json"
         found: dict[str, Any] = {}
 
@@ -165,7 +257,6 @@ class ReaderRunner:
         problem = None
         command = child.command(self.python, self.request_body(output))
         kept = stopped = False
-        asked = time.perf_counter()
         began: float | None = None  # when its child started, once it had a turn
         try:
             try:
@@ -185,12 +276,16 @@ class ReaderRunner:
                 return
             if problem is not None:
                 logger.warning("%s could not be read: %s", sentence(self.reader.files), problem)
-                self.release()  # the last scan is out of date too
+                self._drop()  # the last scan is out of date too
                 self.stage, self.message = ReaderStage.FAILED, problem
             else:
-                if self.scan != output:
+                scan = output if name is None else _kept_as(output, name)
+                if self.scan != scan:
                     _delete(self.scan)
-                self.stage, self.scan, kept = ReaderStage.DONE, output, True
+                if scan == name:
+                    self._forget_kept(but=name)  # the files changed since those were read
+                self.stage, self.scan, kept = ReaderStage.DONE, scan, True
+                self.taken = False
                 self.read_at = time.perf_counter()
         except asyncio.CancelledError:
             stopped = True
@@ -231,6 +326,20 @@ class ReaderRunner:
 def sentence(text: str) -> str:
     """``text`` to begin a sentence. ``str.capitalize`` lowercases the rest: "The dag files"."""
     return text[:1].upper() + text[1:]
+
+
+def _is_kept(path: Path | None) -> bool:
+    return path is not None and path.name.startswith(KEPT)
+
+
+def _kept_as(output: Path, name: Path) -> Path:
+    """The scan, renamed to be kept: where it is if that fails, for this start only."""
+    try:
+        os.replace(output, name)
+    except OSError as e:
+        logger.warning("A scan could not be kept: %s", e.strerror or type(e).__name__)
+        return output
+    return name
 
 
 def _delete(path: Path | None) -> None:

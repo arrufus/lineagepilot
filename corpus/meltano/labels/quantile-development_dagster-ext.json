@@ -1,0 +1,319 @@
+{
+ "repo": "quantile-development/dagster-ext",
+ "url": "https://github.com/quantile-development/dagster-ext",
+ "sha": "c9d51b7420ff8d50000fe7aed0b2d58a66c10e05",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), the fallback, because the repository pins no Meltano version: no requirements file, lock file, container image or install command in it names a Meltano version (pyproject.toml and poetry.lock name dagster-meltano, not Meltano). Read at v4.4.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir), and docs concepts/plugins.mdx",
+  "plugin_definitions": "lock file project/plugins/transformers/dbt-postgres--dbt-labs.lock for dbt-postgres; tap-csv (meltanolabs) and target-postgres (transferwise) have no lock file, so meltano/hub at 0ca47f5 (2026-12-17), for plugin definitions the repository has no lock file for",
+  "target-postgres": "2.1.2 (2023-01-17), the fallback, its latest release: pip_url pipelinewise-target-postgres is unpinned",
+  "tap-csv": "main at c38030a (2026-10-25), the fallback, the default branch's head: pip_url git+https://github.com/MeltanoLabs/tap-csv.git is unpinned. One stream per files: entry, named by entity",
+  "dbt": "dbt-core~=1.2.0 dbt-postgres~=1.2.0 (the transformer's pip_url)"
+ },
+ "dbt_projects": [
+  "project/transform"
+ ],
+ "meltano_projects": {
+  "project/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": null,
+     "env": null
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {
+    "ingestion": [
+     "tap-csv target-postgres",
+     "tap-csv target-postgres",
+     "dbt-postgres:build",
+     "dbt-postgres:test"
+    ],
+    "tap-target": [
+     "tap-csv target-postgres"
+    ],
+    "help": [
+     "meltano --help"
+    ]
+   },
+   "schedules": {
+    "schedule-daily": {
+     "interval": "@daily",
+     "job": "tap-target"
+    },
+    "schedule-weekly": {
+     "interval": "@weekly",
+     "job": "tap-target"
+    }
+   },
+   "notes": "The three environments set nothing. The dbt-postgres transformer's env: sets DBT_POSTGRES_DBNAME postgres and DBT_POSTGRES_SCHEMA warehouse, which the profile reads; the profile's target is env_var('MELTANO_ENVIRONMENT', 'dev'), and its dev, staging and prod outputs differ only in threads. target-jsonl is declared but no job runs it."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.my_meltano_project.tap_csv.sample_one",
+   "relation": "postgres.tap_csv.sample_one",
+   "from": "database: the target's dbname, env_var('DBT_POSTGRES_DBNAME'), postgres from the transformer's env:; schema: the source's name, tap_csv (no schema: in transform/models/sources.yaml); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.sample_two",
+   "relation": "postgres.tap_csv.sample_two",
+   "from": "as sample_one"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.my_meltano_project.combine",
+   "relation": "postgres.warehouse.combine",
+   "from": "target schema env_var('DBT_POSTGRES_SCHEMA') = warehouse (transformer env:); no custom schema; view (dbt's default)"
+  },
+  {
+   "id": "model.my_meltano_project.nested",
+   "relation": "postgres.warehouse.nested",
+   "from": "as combine"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "project/meltano.yml",
+   "what": "job help, whose task is 'meltano --help': not a plugin command"
+  },
+  {
+   "file": "project/meltano.yml",
+   "what": "utility dagster (this repository's extension) and its commands; no job runs them"
+  },
+  {
+   "file": "project/orchestrate/dagster/repository.py",
+   "what": "Dagster definitions loaded from the Meltano project with dagster_meltano; Dagster, not a Meltano unit"
+  },
+  {
+   "file": "dagster_ext",
+   "what": "the extension's own Python package"
+  },
+  {
+   "file": "files_dagster_ext",
+   "what": "cookiecutter templates the extension writes into a project"
+  },
+  {
+   "file": ".github/workflows/publish.yaml",
+   "what": "CI that publishes the package"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-csv.sample_one@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "project/meltano.yml",
+   "file": "project/meltano.yml",
+   "line": 6,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "project/meltano.yml",
+   "loader_line": 19,
+   "stream": "sample_one",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "ingestion",
+     "file": "project/meltano.yml",
+     "line": 105,
+     "note": "the pair is task 0 (line 107) and again task 1 (line 108)"
+    },
+    {
+     "kind": "job",
+     "name": "tap-target",
+     "file": "project/meltano.yml",
+     "line": 111,
+     "note": "the pair is task 0 (line 113)"
+    },
+    {
+     "kind": "schedule",
+     "name": "schedule-daily",
+     "file": "project/meltano.yml",
+     "line": 119,
+     "job": "tap-target"
+    },
+    {
+     "kind": "schedule",
+     "name": "schedule-weekly",
+     "file": "project/meltano.yml",
+     "line": 123,
+     "job": "tap-target"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per entry of its files: setting, named by entity: sample_one and sample_two",
+   "load_schema": "tap_csv",
+   "load_schema_from": "the extractor's namespace, tap_csv in the Hub definition of tap-csv (meltanolabs); no lock file for it is committed",
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock file for target-postgres is committed)",
+   "resolved_under_environment": "dev",
+   "database": "postgres",
+   "database_from": "target-postgres config dbname: postgres (host postgres)",
+   "table": "postgres.tap_csv.sample_one",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "writes": [
+    "source.my_meltano_project.tap_csv.sample_one"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_csv.sample_one has no schema:, so dbt reads schema tap_csv (the source's name) in database postgres, the table the loader writes. Both entities read the same CSV file."
+  },
+  {
+   "id": "meltano_stream:tap-csv.sample_two@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "project/meltano.yml",
+   "file": "project/meltano.yml",
+   "line": 6,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "project/meltano.yml",
+   "loader_line": 19,
+   "stream": "sample_two",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "ingestion",
+     "file": "project/meltano.yml",
+     "line": 105,
+     "note": "the pair is task 0 (line 107) and again task 1 (line 108)"
+    },
+    {
+     "kind": "job",
+     "name": "tap-target",
+     "file": "project/meltano.yml",
+     "line": 111,
+     "note": "the pair is task 0 (line 113)"
+    },
+    {
+     "kind": "schedule",
+     "name": "schedule-daily",
+     "file": "project/meltano.yml",
+     "line": 119,
+     "job": "tap-target"
+    },
+    {
+     "kind": "schedule",
+     "name": "schedule-weekly",
+     "file": "project/meltano.yml",
+     "line": 123,
+     "job": "tap-target"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per entry of its files: setting, named by entity: sample_one and sample_two",
+   "load_schema": "tap_csv",
+   "load_schema_from": "the extractor's namespace, tap_csv in the Hub definition of tap-csv (meltanolabs); no lock file for it is committed",
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock file for target-postgres is committed)",
+   "resolved_under_environment": "dev",
+   "database": "postgres",
+   "database_from": "target-postgres config dbname: postgres (host postgres)",
+   "table": "postgres.tap_csv.sample_two",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "writes": [
+    "source.my_meltano_project.tap_csv.sample_two"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_csv.sample_two has no schema:, so dbt reads schema tap_csv (the source's name) in database postgres, the table the loader writes. Both entities read the same CSV file."
+  },
+  {
+   "id": "meltano_dbt:ingestion.dbt-postgres:build",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "project/meltano.yml",
+   "file": "project/meltano.yml",
+   "line": 109,
+   "job": "ingestion",
+   "task_index": 2,
+   "schedules": [],
+   "task_as_written": "dbt-postgres:build",
+   "plugin": "dbt-postgres",
+   "plugin_type": "transformers",
+   "plugin_file": "project/meltano.yml",
+   "plugin_line": 33,
+   "command": "build",
+   "command_args": "build",
+   "command_from": "the lock file's commands (build: build)",
+   "dbt_command": "dbt build",
+   "project_dir": "project/transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "project/transform/profiles/postgres",
+   "profile_target": "dev",
+   "resolved_under_environment": "dev",
+   "project_path": "project/transform",
+   "package": "my_meltano_project",
+   "runs": [
+    "model.my_meltano_project.combine",
+    "model.my_meltano_project.nested"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt build with no selection: both models; no seeds or snapshots. No schedule runs the job ingestion."
+  },
+  {
+   "id": "meltano_dbt:ingestion.dbt-postgres:test",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "project/meltano.yml",
+   "file": "project/meltano.yml",
+   "line": 110,
+   "job": "ingestion",
+   "task_index": 3,
+   "schedules": [],
+   "task_as_written": "dbt-postgres:test",
+   "plugin": "dbt-postgres",
+   "plugin_type": "transformers",
+   "plugin_file": "project/meltano.yml",
+   "plugin_line": 33,
+   "command": "test",
+   "command_args": "test",
+   "command_from": "the lock file's commands (test: test)",
+   "dbt_command": "dbt test",
+   "project_dir": "project/transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "project/transform/profiles/postgres",
+   "profile_target": "dev",
+   "resolved_under_environment": "dev",
+   "project_path": "project/transform",
+   "package": "my_meltano_project",
+   "runs": [],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt test builds no node (the project defines no tests either)."
+  }
+ ]
+}

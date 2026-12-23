@@ -68,7 +68,7 @@ class TestWhichFile:
         write(project, LINEAGE, declares("load", ORDERS))
         graph, scan = scanned(project)
         assert scan["annotations"]["file"] == LINEAGE
-        edge = graph.edge(EdgeKind.ORCHESTRATES, "airflow:loader.load", ORDERS)
+        edge = graph.edge(EdgeKind.CONSUMES, "airflow:loader.load", ORDERS)
         assert edge.evidence[0].origin is Origin.ANNOTATION
         assert edge.evidence[0].location.path == LINEAGE
         assert graph.airflow.annotation_file == LINEAGE and graph.airflow.problems == ()
@@ -77,7 +77,7 @@ class TestWhichFile:
         write(project, AIRFLOW, declares("load", ORDERS))
         graph, scan = scanned(project)
         assert scan["annotations"]["file"] == AIRFLOW
-        edge = graph.edge(EdgeKind.ORCHESTRATES, "airflow:loader.load", ORDERS)
+        edge = graph.edge(EdgeKind.CONSUMES, "airflow:loader.load", ORDERS)
         assert edge.evidence[0].location.path == AIRFLOW
         assert graph.airflow.problems == ()
 
@@ -152,7 +152,7 @@ class TestTools:
             f"""
             pipelines:
               - pipeline_id: nightly
-                tool: dlt
+                tool: imaginary
                 tasks:
                   - {{task_id: a, consumes: [{ORDERS}]}}
                   - {{task_id: b, consumes: [{ORDERS}]}}
@@ -170,8 +170,12 @@ class TestTools:
         assert [t["task"] for t in scan["annotations"]["tasks"]] == ["load"]
         assert scan["annotations"]["tasks"][0]["tool"] == "airflow"
         assert "airflow:loader.load" in graph.nodes
-        assert not any(n.startswith(("dagster:", "dlt:")) for n in graph.nodes)
-        assert "2 tasks with tool dlt: no reader for dlt yet; ignored" in graph.airflow.problems
+        # A tool with no reader: a made-up one, since every tool in the plan now has its reader
+        assert not any(n.startswith(("dagster:", "imaginary:")) for n in graph.nodes)
+        assert (
+            "2 tasks with tool imaginary: no reader for imaginary yet; ignored"
+            in graph.airflow.problems
+        )
         # Dagster has a reader, which links its own (task 8.8)
         assert not any("dagster" in problem for problem in graph.airflow.problems)
 

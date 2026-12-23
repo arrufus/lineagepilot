@@ -184,6 +184,27 @@ class TestUnknowns:
             )
         ]
 
+    def test_a_base_view_named_by_its_view_name(self, tmp_path):
+        """explore: headcount { view_name: orders } names its base view's fields orders.x, and the
+        explore's own name is taken too (LP-v8n); with from:, view_name: is the alias."""
+        hr = (
+            'include: "*.view"\n'
+            "explore: headcount {\n  view_name: orders\n}\n"
+            "explore: buyers {\n  from: customers\n  view_name: buyer\n}\n"
+        )
+        board = (
+            "- dashboard: shop\n  elements:\n  - name: e\n    model: hr\n    explore: headcount\n"
+            "    fields: [orders.id, headcount.total]\n"
+            "  - name: f\n    model: hr\n    explore: buyers\n    fields: [buyer.name]\n"
+        )
+        found = read(tmp_path, board, **{"hr.model.lkml": hr})
+        assert reads(found) == [
+            ("customers", "name", 10),
+            ("orders", "id", 6),
+            ("orders", "total", 6),
+        ]
+        assert unknowns(found) == []
+
     @pytest.mark.parametrize(
         ("text", "line", "reason"),
         [

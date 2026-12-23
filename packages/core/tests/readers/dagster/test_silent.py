@@ -50,7 +50,9 @@ def named(records: list[dict], name: str) -> dict:
 
 
 def no_limits(scan: dict) -> None:
-    assert not [p for p in scan["problems"] if "nesting too deep" in p], scan["problems"]
+    # A limit is an unknown at the file (LP-26n), as it was a problem before
+    said = scan["problems"] + [u["reason"] for u in scan["unread"]]
+    assert not [p for p in said if "nesting too deep" in p], said
 
 
 # --- LP-odu: a module that imports from its own package --------------------------------------
@@ -287,6 +289,8 @@ class TestFactoryInAnotherFile:
 
 # --- LP-ios: what is built on a dbt asset definition that cannot be read ---------------------
 
+# The decorator filters build_dbt_specs' specs, which the reader does not follow: one that passes
+# them on, or only changes their deps, is read as a dbt asset definition (LP-9kf)
 
 WRAPPED = """
 from dagster import (
@@ -303,7 +307,7 @@ from dagster_dbt import DbtCliResource, build_dbt_asset_selection, build_dbt_spe
 
 def dbt_layer(*, select, name):
     specs, checks = build_dbt_specs(select=select, manifest=MANIFEST, translator=None)
-    return multi_asset(name=name, specs=specs, check_specs=checks)
+    return multi_asset(name=name, specs=[s for s in specs if s.group_name], check_specs=checks)
 
 
 @dbt_layer(select="orders", name="marts")
@@ -363,7 +367,7 @@ class TestOverAnUnreadDefinition:
     def test_an_asset_that_reads_nothing_is_still_left_out(self, scan):
         assert not [r for r in scan["assets"] if r["name"] == "unrelated"]
 
-    def test_assets_a_loop_makes_whose_deps_cannot_be_read_are_one_unknown(self, repo):
+    def test_assets_a_comprehension_makes_whose_deps_cannot_be_read_are_each_an_unknown(self, repo):
         scan = read(
             repo,
             {
@@ -384,7 +388,12 @@ defs = Definitions(""",
             },
         )
         found = [r for r in scan["assets"] if r["line"] == 39]
-        assert [(r["status"], r["category"]) for r in found] == [("unknown", "loop_or_factory")]
+        # Each pass's asset is its own, and says what it reads (LP-nle4)
+        assert [(r["name"], r["status"], r["category"]) for r in found] == [
+            ("export_orders", "unknown", "not_literal"),
+            ("export_customers", "unknown", "not_literal"),
+        ]
+        assert "it reads silver/orders, which no asset is known to make" in found[0]["reason"]
 
     def test_a_decorated_function_that_does_not_run_dbt_is_nothing(self, repo):
         scan = read(

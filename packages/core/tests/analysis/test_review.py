@@ -373,6 +373,23 @@ class TestFilesAReaderRead:
         dag = nodes["airflow:daily_marts"]["pipeline"]
         assert (dag["runs"], dag["after"], dag["loads"]) == ([], [], [])
 
+    def test_a_task_reached_both_ways_has_what_it_runs_from_both(self, tmp_path):
+        """LP-60p: renaming orders.order_total, column lineage reaches ``marts`` through the
+        models that read that column, and the model-level fallback through order_counts, which
+        reads orders but not it. Its row has both, and the task Cosmos renders for each."""
+        root = copy_impact_shop(tmp_path / "impact_shop", bi=True)
+        apply_rename(root)
+        graph = graph_of(root)
+        link_readers(graph, root)
+        impacted = by_id(review(root, changed(ORDERS_SQL, ORDERS_YML), graph=graph)["impacted"])
+        marts = impacted["airflow:daily_marts.marts"]
+        runs = ["customer_revenue", "order_counts", "orders", "revenue_tiers"]
+        assert marts["pipeline"]["runs"] == runs
+        assert "marts.order_counts_run" in marts["pipeline"]["tasks"]
+        # A task that reads a changed column, and runs after one reached at model level
+        export = impacted["airflow:operations.export_orders"]["pipeline"]
+        assert (export["runs"], export["after"]) == (["orders"], ["refresh_counts"])
+
     def test_what_is_below_a_changed_task_is_impacted_and_the_task_is_not(self, shop):
         root, graph = shop
         result = review(root, changed(DAILY, "dags/ingest.py"), graph=graph)
@@ -462,6 +479,176 @@ class TestFilesBesideTheProject:
         result = review(project, changed(path), graph=graph)
         assert result["otherFiles"] == [{"path": path, "status": "modified"}]
         assert result["unknowns"] == [] and result["changedNodes"] == []
+
+
+@pytest.fixture
+def upstream_shop(tmp_path):
+    """impact-shop with what loads its sources: its DAG files, among them an Airflow 3 asset, its
+    dlt pipeline, its Meltano project and its OpenLineage files (task 11.7), every reader's read
+    of them linked."""
+    root = copy_impact_shop(tmp_path / "impact_shop", dlt=True, meltano=True, openlineage=True)
+    graph = graph_of(root)
+    link_readers(graph, root)
+    return root, graph
+
+
+DLT_FILE = "load/shop.py"
+MELTANO_FILE = "meltano/meltano.yml"
+SOURCE = "source.impact_shop.shop"
+SPARK = "openlineage:spark/customer_load"
+
+
+class TestFilesUpstreamOfDbt:
+    """Phase 11's exit (design_next_phase section 6.7): a changed dlt or Meltano file in the same
+    repository is reviewed through to the dbt models below it, and everything after them. Its
+    loaders are listed under Upstream, with what each loads (section 7.5, item 5; LP-256.7)."""
+
+    def test_a_changed_dlt_pipeline_reaches_the_sources_it_loads_and_the_models_below(
+        self, upstream_shop
+    ):
+        root, graph = upstream_shop
+        result = review(root, changed(DLT_FILE), graph=graph)
+        nodes = by_id(result["changedNodes"])
+        assert set(nodes) == {"dlt:shop", "dlt:shop.raw_orders", "dlt:shop.raw_customers"} | {
+            "dlt:shop.dbt:impact_shop"
+        }
+        orders = nodes["dlt:shop.raw_orders"]
+        assert (orders["kind"], orders["tool"], orders["subkind"]) == ("task", "dlt", "resource")
+        assert orders["files"] == [{"path": DLT_FILE, "status": "modified", "role": "definition"}]
+        assert orders["pipeline"]["loads"] == ["raw_orders"]
+        impacted = by_id(result["impacted"])
+        # The sources it loads, their staging models, the mart and what is after them
+        assert {f"{SOURCE}.raw_orders", f"{SOURCE}.raw_customers"} <= set(impacted)
+        assert {f"{S}.stg_orders", f"{S}.stg_customers", f"{S}.orders"} <= set(impacted)
+        assert {f"{S}.customer_revenue", "exposure.impact_shop.revenue_dashboard"} <= set(impacted)
+        assert "airflow:daily_marts.marts" in impacted
+        assert impacted[f"{SOURCE}.raw_orders"]["via"][0]["source"] == "dlt:shop.raw_orders"
+        assert impacted[f"{S}.orders"]["reach"] == "model"
+        assert result["otherFiles"] == [] and result["summary"]["changedNodes"] == 4
+        # Upstream, each of its resources with the source it loads
+        rows = by_id(result["upstream"])
+        assert {node: row["pipeline"]["loads"] for node, row in rows.items()} == {
+            "dlt:shop.raw_customers": ["raw_customers"],
+            "dlt:shop.raw_orders": ["raw_orders"],
+        }
+        row = rows["dlt:shop.raw_orders"]
+        assert (row["tool"], row["confidence"], row["origins"]) == (
+            "dlt",
+            "inferred",
+            ["dlt_static"],
+        )
+        assert row["via"] == [
+            {
+                "source": f"{SOURCE}.raw_orders",
+                "target": "dlt:shop.raw_orders",
+                "confidence": "inferred",
+                "origins": ["dlt_static"],
+            }
+        ]
+        markdown = result["markdown"]
+        assert " · 2 upstream · " in markdown
+        assert "### Upstream\n\n#### dlt (2 tasks in 1 pipeline)\n" in markdown
+        assert (
+            "| `shop` | `raw_orders` | loads `raw_orders` | inferred | dlt pipeline code "
+            "`load/shop.py` | No owner |"
+        ) in markdown
+        assert "| `stg_orders` | Model level: " in markdown
+
+    def test_a_changed_meltano_project_reaches_the_sources_it_loads_and_the_models_below(
+        self, upstream_shop
+    ):
+        root, graph = upstream_shop
+        result = review(root, changed(MELTANO_FILE), graph=graph)
+        block = "meltano:meltano/job/daily.tap-csv-to-target-duckdb"
+        nodes = by_id(result["changedNodes"])
+        assert set(nodes) == {
+            "meltano:meltano/job/daily",
+            block,
+            "meltano:meltano/job/daily.dbt-duckdb:build",
+        }
+        assert nodes[block]["files"] == [
+            {"path": MELTANO_FILE, "status": "modified", "role": "definition"}
+        ]
+        impacted = by_id(result["impacted"])
+        assert {f"{SOURCE}.raw_orders", f"{SOURCE}.raw_customers"} <= set(impacted)
+        assert {f"{S}.stg_orders", f"{S}.stg_customers", f"{S}.orders"} <= set(impacted)
+        assert {f"{S}.customer_revenue", f"{S}.revenue_tiers"} <= set(impacted)
+        assert impacted[f"{SOURCE}.raw_customers"]["via"][0]["source"] == block
+        # Its dbt utility's command changed with it, so it is listed as changed, not impacted
+        assert "meltano:meltano/job/daily.dbt-duckdb:build" not in impacted
+        [row] = result["upstream"]
+        assert (row["id"], row["tool"], row["subkind"]) == (block, "meltano", "extract_load")
+        assert row["pipeline"]["loads"] == ["raw_customers", "raw_orders"]
+        assert row["confidence"] == "inferred" and row["origins"] == ["meltano"]
+        assert row["pipeline"]["cron"] == "@daily"
+        markdown = result["markdown"]
+        assert "### Upstream\n\n#### Meltano (1 task in 1 pipeline)\n" in markdown
+        assert (
+            "| `meltano/job/daily` | `tap-csv-to-target-duckdb` | loads `raw_customers`, "
+            "`raw_orders`; cron `@daily` | inferred | Meltano project `meltano/meltano.yml`"
+        ) in markdown
+
+    def test_a_changed_lock_file_is_the_meltano_project_s_change(self, upstream_shop):
+        """What the loader's lock file says decides each stream's table (D-ag)."""
+        root, graph = upstream_shop
+        lock = "meltano/plugins/loaders/target-duckdb--meltanolabs.lock"
+        result = review(root, changed(lock), graph=graph)
+        assert [n["id"] for n in result["upstream"]] == [
+            "meltano:meltano/job/daily.tap-csv-to-target-duckdb"
+        ]
+        assert f"{S}.stg_customers" in by_id(result["impacted"])
+
+    @pytest.mark.parametrize(
+        "path, loaders, reached",
+        [
+            # An Airflow 3 asset in a task's outlets, and a task whose SQL fills a table, which an
+            # OpenLineage run of it shows too (D-ai)
+            (
+                "dags/ingest.py",
+                {
+                    "airflow:ingest.load_customers": ["raw_customers"],
+                    "airflow:ingest.load_orders": ["raw_orders"],
+                },
+                f"{S}.stg_customers",
+            ),
+            # A Spark job's run, which wrote a file whose symlink is the source's table
+            (
+                "openlineage/spark.jsonl",
+                {f"{SPARK}.execute_insert_into_hadoop_fs_relation_command": ["raw_customers"]},
+                f"{S}.stg_customers",
+            ),
+        ],
+    )
+    def test_the_same_for_every_reader_of_what_loads_dbt(
+        self, upstream_shop, path, loaders, reached
+    ):
+        root, graph = upstream_shop
+        result = review(root, changed(path), graph=graph)
+        assert {n["id"]: n["pipeline"]["loads"] for n in result["upstream"]} == loaders
+        assert reached in by_id(result["impacted"])
+        assert "### Upstream" in result["markdown"]
+
+    def test_an_airflow_assets_link_and_an_openlineage_run_are_their_evidence(self, upstream_shop):
+        root, graph = upstream_shop
+        rows = by_id(review(root, changed("dags/ingest.py"), graph=graph)["upstream"])
+        asset = rows["airflow:ingest.load_customers"]
+        assert (asset["confidence"], asset["origins"], asset["owner"]) == (
+            "inferred",
+            ["dag_static"],
+            "ingest-eng",
+        )
+        # Its SQL is a heuristic match; the run shows the data flowed (D-11)
+        run = rows["airflow:ingest.load_orders"]
+        assert (run["confidence"], run["origins"]) == ("observed", ["dag_static", "openlineage"])
+
+    def test_a_job_that_only_reads_dbt_is_not_upstream(self, upstream_shop):
+        root, graph = upstream_shop
+        result = review(root, changed("exports/orders.openlineage.json"), graph=graph)
+        assert {n["id"] for n in result["changedNodes"]} == {
+            "openlineage:finance/export_orders",
+            "openlineage:finance/export_orders.export_orders",
+        }
+        assert result["upstream"] == [] and "### Upstream" not in result["markdown"]
 
 
 class TestColumnComparison:
@@ -703,8 +890,20 @@ class TestManifestBaselineFile:
         node = baseline.nodes[f"{S}.orders"]
         assert node.columns == ("order_id", "customer_id", "order_total", "ordered_at")
         assert node.owner == "finance-data" and node.types  # catalog.json beside it
+        # What comparing how its columns are computed needs (LP-85e)
+        assert "amount_usd as order_total" in node.sql and node.settings
+        assert node.relations["impact_shop.main.stg_orders"] == f"{S}.stg_orders"
+        assert node.relations[".main.orders"] == f"{S}.orders"
         through = ManifestBaseline.from_json(json.loads(json.dumps(baseline.to_json())))
         assert through == baseline
+
+    def test_a_baseline_written_before_it_kept_sql_is_read(self):
+        baseline = load_baseline_manifest(IMPACT_SHOP / "target" / "manifest.json", [f"{S}.orders"])
+        data = baseline.to_json()
+        for key in ("sql", "settings", "relations"):
+            del data["nodes"][f"{S}.orders"][key]
+        node = ManifestBaseline.from_json(data).nodes[f"{S}.orders"]
+        assert (node.sql, node.settings, node.relations) == (None, None, {})
 
     def test_it_uses_no_catalog_when_none_is_beside_it(self, tmp_path):
         path = tmp_path / "manifest.json"
@@ -734,6 +933,121 @@ class TestManifestBaselineFile:
     def test_a_path_that_cannot_be_read_is_reported(self, tmp_path):
         baseline = load_baseline_manifest(tmp_path / ("x" * 5000), [])
         assert baseline.error
+
+
+ORDERS_COMPILED = (IMPACT_SHOP / "target" / "manifest.json", f"{S}.orders")
+
+
+def recompiled(root, compiled, raw=None, config=None, written=None):
+    """The developer edits orders.sql and runs dbt compile: the model's file, the compiled file
+    dbt writes, unless ``written`` says otherwise, and the manifest."""
+    manifest = root / "target" / "manifest.json"
+    data = json.loads(manifest.read_bytes())
+    node = data["nodes"][f"{S}.orders"]
+    raw = raw or node["raw_code"] + "\n-- reviewed\n"
+    node["raw_code"], node["compiled_code"] = raw, compiled
+    node["config"].update(config or {})
+    manifest.write_text(json.dumps(data))
+    (root / ORDERS_SQL).write_text(raw)
+    if written is not False:
+        path = root / node["compiled_path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(compiled if written is None else written)
+
+
+def original_sql():
+    path, node_id = ORDERS_COMPILED
+    return json.loads(path.read_bytes())["nodes"][node_id]["compiled_code"]
+
+
+@pytest.fixture
+def against_baseline(root, tmp_path):
+    """The review of orders.sql against the manifest of main, before the change (LP-85e)."""
+    path = tmp_path / "state" / "manifest.json"
+    path.parent.mkdir()
+    shutil.copy(IMPACT_SHOP / "target" / "manifest.json", path)
+
+    def run():
+        graph = graph_of(root)
+        files = changed(ORDERS_SQL)
+        nodes, paths = baseline_inputs(graph, files, read_project(root))
+        baseline = load_baseline_manifest(path, nodes, paths)
+        result = review(root, files, graph=graph, baseline=baseline)
+        return result, result["changedNodes"][0]["columns"], by_id(result["impacted"])
+
+    return run
+
+
+class TestHowColumnsAreComputed:
+    """A model whose columns are the baseline's: how its SQL computes each (LP-85e)."""
+
+    def test_the_same_query_is_no_change_to_follow(self, root, against_baseline):
+        recompiled(root, "-- by dbt\n" + original_sql().replace("\n    ", " "))
+        result, columns, impacted = against_baseline()
+        assert columns["state"] == "known" and columns["baseline"] == "baseline_manifest"
+        assert "nothing below it is listed for its SQL" in columns["reason"]
+        assert f"{S}.customer_revenue" not in impacted and f"{S}.order_counts" not in impacted
+        assert not [u for u in result["unknowns"] if u["reference"] == "column changes"]
+
+    def test_only_what_reads_a_column_computed_differently_is_listed(self, root, against_baseline):
+        recompiled(root, original_sql().replace("amount_usd as", "amount_usd * 100 as"))
+        _, columns, impacted = against_baseline()
+        assert "computes order_total differently" in columns["reason"]
+        hit = impacted[f"{S}.customer_revenue"]
+        assert hit["reach"] == "column"
+        # order_counts reads orders, but not order_total
+        assert f"{S}.order_counts" not in impacted
+        # Nor does revenue_tiers come at model level: lifetime_value is followed down to it
+        assert impacted[f"{S}.revenue_tiers"]["reach"] == "column"
+
+    def test_a_filter_may_change_every_column(self, root, against_baseline):
+        recompiled(root, original_sql() + "\nwhere amount_usd > 0")
+        _, columns, impacted = against_baseline()
+        assert columns["reason"] == (
+            "Each of its columns may be computed differently: what it reads, joins, filters, "
+            "groups or orders changed."
+        )
+        assert impacted[f"{S}.order_counts"]["reach"] == "model"
+
+    def test_settings_that_change_what_it_builds_are_followed_as_before(
+        self, root, against_baseline
+    ):
+        recompiled(root, original_sql(), config={"materialized": "incremental"})
+        _, columns, impacted = against_baseline()
+        assert columns["reason"] is None
+        assert impacted[f"{S}.order_counts"]["reach"] == "model"
+
+    def test_settings_that_only_document_it_are_not(self, root, against_baseline):
+        recompiled(root, original_sql(), config={"tags": ["finance"], "meta": {"x": 1}})
+        _, columns, impacted = against_baseline()
+        assert "nothing below it is listed" in columns["reason"]
+        assert f"{S}.order_counts" not in impacted
+
+    @pytest.mark.parametrize("written", [False, "select 1 as order_id"])
+    def test_without_the_compiled_file_the_manifest_has_it_is_followed_as_before(
+        self, root, against_baseline, written
+    ):
+        # Not there, or left by an earlier compile: the manifest's compiled SQL is another
+        recompiled(root, original_sql(), written=written)
+        _, columns, impacted = against_baseline()
+        assert columns["reason"] is None
+        assert impacted[f"{S}.order_counts"]["reach"] == "model"
+
+    def test_a_compiled_file_outside_the_project_is_not_read(self, root, against_baseline):
+        recompiled(root, original_sql())
+        manifest = root / "target" / "manifest.json"
+        data = json.loads(manifest.read_bytes())
+        data["nodes"][f"{S}.orders"]["compiled_path"] = "../elsewhere/orders.sql"
+        manifest.write_text(json.dumps(data))
+        _, columns, impacted = against_baseline()
+        assert columns["reason"] is None and impacted[f"{S}.order_counts"]["reach"] == "model"
+
+    def test_columns_added_are_followed_as_before(self, root, against_baseline):
+        # A column added may be read by a * below
+        apply_rename(root)
+        _, columns, impacted = against_baseline()
+        assert columns["added"] == ["total_usd"]
+        assert impacted[f"{S}.order_counts"]["reach"] == "model"
 
 
 class TestStages:
@@ -969,6 +1283,47 @@ class TestUpstream:
         result = review(root, changed(SOURCES_YML))
         assert result["upstream"] == []
         assert "### Upstream\n\nNo task read loads a changed source.\n" in result["markdown"]
+
+    def test_a_changed_loader_is_listed_with_what_it_loads(self, root):
+        """An ingestion file's change is upstream of dbt (design_next_phase section 6.7): its row
+        is the one a change to the source would give it, and it is listed as changed too."""
+        graph = graph_of(root)
+        loader(graph, file_path="../ingest/load.py")
+        result = review(root, changed("../ingest/load.py"), graph=graph)
+        assert [n["id"] for n in result["changedNodes"]] == [LOADER]
+        [row] = result["upstream"]
+        assert row["id"] == LOADER and row["pipeline"]["loads"] == ["raw_orders"]
+        assert row["confidence"] == "declared" and row["reason"] is None  # not capped
+        assert [(v["source"], v["target"]) for v in row["via"]] == [(RAW_ORDERS, LOADER)]
+        assert RAW_ORDERS in by_id(result["impacted"]) and LOADER not in by_id(result["impacted"])
+        assert " · 1 upstream · " in result["markdown"]
+
+    def test_a_changed_loader_of_the_sources_table_is_listed(self, root):
+        graph = graph_of(root)
+        table = graph.nodes[RAW_ORDERS].relation_id
+        loader(graph, target=table, confidence=Confidence.HEURISTIC, file_path="ingest.py")
+        [row] = review(root, changed("ingest.py"), graph=graph)["upstream"]
+        assert row["pipeline"]["loads"] == ["raw_orders"] and row["confidence"] == "heuristic"
+
+    def test_a_changed_loader_of_a_changed_source_is_one_row(self, root):
+        graph = graph_of(root)
+        loader(graph, file_path="ingest.py")
+        [row] = review(root, changed(SOURCES_YML, "ingest.py"), graph=graph)["upstream"]
+        assert row["id"] == LOADER and len(row["via"]) == 1
+
+    def test_a_changed_task_that_loads_nothing_of_dbt_is_not_upstream(self, root):
+        graph = graph_of(root)
+        task = graph.add_node(
+            Node("airflow:d.run", NodeKind.TASK, "run", tool="airflow", file_path="dags/d.py")
+        )
+        graph.add_edge(
+            EdgeKind.ORCHESTRATES,
+            task.id,
+            f"{S}.orders",
+            Evidence(Origin.DAG_STATIC, Confidence.INFERRED),
+        )
+        result = review(root, changed("dags/d.py"), graph=graph)
+        assert result["upstream"] == [] and "### Upstream" not in result["markdown"]
 
 
 class TestWhatATaskLoads:

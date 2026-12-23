@@ -1,0 +1,1206 @@
+{
+ "total_count": 1422,
+ "incomplete_results": false,
+ "items": [
+  {
+   "repository": {
+    "full_name": "Zenrock-Foundation/zrchain",
+    "html_url": "https://github.com/Zenrock-Foundation/zrchain",
+    "fork": false,
+    "private": false
+   },
+   "name": "asset_data_pb2.pyi",
+   "path": "proto/python/zrchain/validation/asset_data_pb2.pyi",
+   "sha": "ae387609077950fa644260373998db3aaa223da6",
+   "html_url": "https://github.com/Zenrock-Foundation/zrchain/blob/c6e94b2647a4558681efd8f16edce451ed623ffe/proto/python/zrchain/validation/asset_data_pb2.pyi"
+  },
+  {
+   "repository": {
+    "full_name": "francisnazareth/aiflix",
+    "html_url": "https://github.com/francisnazareth/aiflix",
+    "fork": false,
+    "private": false
+   },
+   "name": "main.py",
+   "path": "backend/main.py",
+   "sha": "a31921a349723476539d8fe86613ce2f67b7142a",
+   "html_url": "https://github.com/francisnazareth/aiflix/blob/295459fa3614c124a867feb9fc0105b40eb59b8d/backend/main.py"
+  },
+  {
+   "repository": {
+    "full_name": "WilliamMarci/cosmos",
+    "html_url": "https://github.com/WilliamMarci/cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "documents.py",
+   "path": "python/cosmos_tui/features/reader/documents.py",
+   "sha": "74b8b125050a3a68eec4b7c817f0c02f342675d1",
+   "html_url": "https://github.com/WilliamMarci/cosmos/blob/d81035bc7a4d7ca44e2ba4f47b475dca0d8f59f0/python/cosmos_tui/features/reader/documents.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/flashdreams",
+    "html_url": "https://github.com/NVIDIA/flashdreams",
+    "fork": false,
+    "private": false
+   },
+   "name": "prepared_scene.py",
+   "path": "integrations_v2/cosmos3_nano_sim_auto/impl/conditioning/world_scenario/prepared_scene.py",
+   "sha": "daa408fbb3dec5c6f62d4bae4470ba4f9bfc4e92",
+   "html_url": "https://github.com/NVIDIA/flashdreams/blob/056824f56ef8437028be7fd4348bfbf3b3f47228/integrations_v2/cosmos3_nano_sim_auto/impl/conditioning/world_scenario/prepared_scene.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/cosmos-ebook-companion",
+    "html_url": "https://github.com/astronomer/cosmos-ebook-companion",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_assets.py",
+   "path": "dags/advanced_examples/cosmos_assets.py",
+   "sha": "e022a56eeb136a6e3bda40b7537456e752de76b1",
+   "html_url": "https://github.com/astronomer/cosmos-ebook-companion/blob/03a54fe12e7c18d9758ff6e5f37888540cc79e83/dags/advanced_examples/cosmos_assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "cl0nazepamm/3dsmax-mcp",
+    "html_url": "https://github.com/cl0nazepamm/3dsmax-mcp",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos.py",
+   "path": "maxmcp/tools/cosmos/cosmos.py",
+   "sha": "3fa057a6a9197352508e1969ae067f48714adb57",
+   "html_url": "https://github.com/cl0nazepamm/3dsmax-mcp/blob/4cb75d75eaeb19f65adb9a0d21b28a8cc67e617e/maxmcp/tools/cosmos/cosmos.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "example_outlets.py",
+   "path": "dev/dags/example_outlets.py",
+   "sha": "34b41b5415b64bc1c921dda973a38ce5975b82f5",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/dev/dags/example_outlets.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "dataset.py",
+   "path": "cosmos/dataset.py",
+   "sha": "0e1c356f5ef38a25231823453959bd7024b9132e",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/dataset.py"
+  },
+  {
+   "repository": {
+    "full_name": "abyssnlp/artemis",
+    "html_url": "https://github.com/abyssnlp/artemis",
+    "fork": false,
+    "private": false
+   },
+   "name": "marts_asset.py",
+   "path": "artemis/dags/marts_asset.py",
+   "sha": "d62f731330777f3a0ce065a3146b44c57752986f",
+   "html_url": "https://github.com/abyssnlp/artemis/blob/5e460fbf5e8f81151864268b891094d2f1ea2f49/artemis/dags/marts_asset.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-transfer2.5",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-transfer2.5",
+    "fork": false,
+    "private": false
+   },
+   "name": "get_t5_embeddings_from_cosmos_nemo_assets.py",
+   "path": "scripts/get_t5_embeddings_from_cosmos_nemo_assets.py",
+   "sha": "03442969b0a6e8a0bd56e467e98d5c771fc3b002",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-transfer2.5/blob/2ff49d0717af02057ae79bc75c00fbff9da1b4e7/scripts/get_t5_embeddings_from_cosmos_nemo_assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-predict2.5",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-predict2.5",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_nemo_assets.py",
+   "path": "cosmos_predict2/experiments/base/cosmos_nemo_assets.py",
+   "sha": "251a01b1f240a1884e0cbb660d41cfddbc2f9ba8",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-predict2.5/blob/102f0328d5269c12a177c557b72983e28ade8569/cosmos_predict2/experiments/base/cosmos_nemo_assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-predict2.5",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-predict2.5",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_nemo_assets_lora.py",
+   "path": "cosmos_predict2/experiments/base/cosmos_nemo_assets_lora.py",
+   "sha": "13a1be64b7961b0ad039641eda75a962c0b5fd0e",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-predict2.5/blob/102f0328d5269c12a177c557b72983e28ade8569/cosmos_predict2/experiments/base/cosmos_nemo_assets_lora.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "bigquery.py",
+   "path": "cosmos/operators/_asynchronous/bigquery.py",
+   "sha": "f63404a2d04954cd27a31840ee46954bc9dc49d4",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/_asynchronous/bigquery.py"
+  },
+  {
+   "repository": {
+    "full_name": "abyssnlp/artemis",
+    "html_url": "https://github.com/abyssnlp/artemis",
+    "fork": false,
+    "private": false
+   },
+   "name": "staging_intermediate_asset.py",
+   "path": "artemis/dags/staging_intermediate_asset.py",
+   "sha": "965f1f5866c363ed562387336d59e603d3ad26a7",
+   "html_url": "https://github.com/abyssnlp/artemis/blob/5e460fbf5e8f81151864268b891094d2f1ea2f49/artemis/dags/staging_intermediate_asset.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "yam_semantics.py",
+   "path": "cosmos_framework/datasets/generator/action/yam_semantics.py",
+   "sha": "2b014bf2aa9d2519f9d46fb78b7e017c9e278f3b",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/generator/action/yam_semantics.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "behavior1k_fk.py",
+   "path": "cosmos_framework/datasets/generator/action/behavior1k_fk.py",
+   "sha": "b35f2fe6b9ec2319320c01f4832e92e9682a9522",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/generator/action/behavior1k_fk.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "airflow3.py",
+   "path": "cosmos/plugin/airflow3.py",
+   "sha": "6283d0ad1d197dfa23856a2e77c96dc66bab8d1b",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/plugin/airflow3.py"
+  },
+  {
+   "repository": {
+    "full_name": "flashrt-project/FlashRT",
+    "html_url": "https://github.com/flashrt-project/FlashRT",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos3_reasoner_thor.py",
+   "path": "benchmarks/cosmos3_reasoner_thor.py",
+   "sha": "b6dc37c591e3433e14f1a0be9f4d11d71e36ed3f",
+   "html_url": "https://github.com/flashrt-project/FlashRT/blob/87c47ff61ae7bb6ea94913b51082cf3770c4cfc0/benchmarks/cosmos3_reasoner_thor.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-reason1",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-reason1",
+    "fork": false,
+    "private": false
+   },
+   "name": "inference.py",
+   "path": "scripts/inference.py",
+   "sha": "27d31a390c4e5d446889eb463948e492bc54265c",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-reason1/blob/b84a3fae3284c375bb0cefab7b53aeb1d5059ab6/scripts/inference.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "lidar_paths.py",
+   "path": "cosmos_framework/runtime/io/tokenizer/lidar_paths.py",
+   "sha": "52f81085c72e437419279ec0d3b974e26b00f17f",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/runtime/io/tokenizer/lidar_paths.py"
+  },
+  {
+   "repository": {
+    "full_name": "Laurens-pixel/cosmos-curate",
+    "html_url": "https://github.com/Laurens-pixel/cosmos-curate",
+    "fork": false,
+    "private": false
+   },
+   "name": "asset_manager.py",
+   "path": "cosmos_curate/client/nvcf_cli/ncf/asset/asset_manager.py",
+   "sha": "15a6b5a77f810f07bb6025f4eb397bb3ed9fec49",
+   "html_url": "https://github.com/Laurens-pixel/cosmos-curate/blob/3e5abbb186fbf44c40e1e767a383338d3c0225f3/cosmos_curate/client/nvcf_cli/ncf/asset/asset_manager.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "airflow2.py",
+   "path": "cosmos/plugin/airflow2.py",
+   "sha": "d4c95fb6cf695efb054de418bb999a2705a36a0a",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/plugin/airflow2.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "embodiment_c_spec.py",
+   "path": "cosmos_framework/data/generator/action/embodiment_c_spec.py",
+   "sha": "fcdb5248cc40681511e1d9ace8f852268c48254c",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/action/embodiment_c_spec.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "base.py",
+   "path": "cosmos/operators/_watcher/base.py",
+   "sha": "01953075ace208984624efab19f099b35d93175f",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/_watcher/base.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "check_bimanual_mixed_inputs.py",
+   "path": "tools/check_bimanual_mixed_inputs.py",
+   "sha": "1f00115f1be77c39b1c0e12321c9c1cdb400dfb3",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/tools/check_bimanual_mixed_inputs.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-reason1",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-reason1",
+    "fork": false,
+    "private": false
+   },
+   "name": "add_timestamps.py",
+   "path": "scripts/add_timestamps.py",
+   "sha": "3f3825f2d735c60f2778a90aac056fec46946c62",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-reason1/blob/b84a3fae3284c375bb0cefab7b53aeb1d5059ab6/scripts/add_timestamps.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "watcher_gcp_gke.py",
+   "path": "cosmos/operators/watcher_gcp_gke.py",
+   "sha": "760e87685473619053acf9110f974f7f39c37dde",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/watcher_gcp_gke.py"
+  },
+  {
+   "repository": {
+    "full_name": "General-Instinct/InstinctFlash",
+    "html_url": "https://github.com/General-Instinct/InstinctFlash",
+    "fork": false,
+    "private": false
+   },
+   "name": "runtime_assets.py",
+   "path": "examples/cosmos3_sde1/cosmos3_sde1/runtime_assets.py",
+   "sha": "fded47b3780e88abc0b473643b1bcccad539c48b",
+   "html_url": "https://github.com/General-Instinct/InstinctFlash/blob/34e1c6089fb6317cdfdd3a4cdd93ad92fbf0ebaa/examples/cosmos3_sde1/cosmos3_sde1/runtime_assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "rizkyhaksono/mlops-airflow-tutorial",
+    "html_url": "https://github.com/rizkyhaksono/mlops-airflow-tutorial",
+    "fork": false,
+    "private": false
+   },
+   "name": "udp_asset_health_dag.py",
+   "path": "airflow/dags/udp_asset_health_dag.py",
+   "sha": "868cf69990c2b80a298abf80d2d7c5097d4703ce",
+   "html_url": "https://github.com/rizkyhaksono/mlops-airflow-tutorial/blob/20a312d37a28e47f61aa3b3cc64c96b7e8cbc002/airflow/dags/udp_asset_health_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "checkpoints.py",
+   "path": "cosmos_framework/inference/common/checkpoints.py",
+   "sha": "6dedb4dd7f6246d95758f8ad62486910fd430884",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/inference/common/checkpoints.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "radar_paths.py",
+   "path": "cosmos_framework/runtime/io/tokenizer/radar_paths.py",
+   "sha": "14a77b47cdcd166f95a55fd390e2d9fa95e4dd86",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/runtime/io/tokenizer/radar_paths.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "watcher_kubernetes.py",
+   "path": "cosmos/operators/watcher_kubernetes.py",
+   "sha": "6d5ac98e30fe2ba1ffbad485225132beb4d0c23a",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/watcher_kubernetes.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "yam_semantics.py",
+   "path": "cosmos_framework/data/generator/action/yam_semantics.py",
+   "sha": "b16e81328975366528d0de445af5934a807b0dd5",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/action/yam_semantics.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "validate_bimanual_data.py",
+   "path": "cosmos_framework/scripts/validate_bimanual_data.py",
+   "sha": "52af9fde65621fab5807314cbe020a85d8cf6776",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/scripts/validate_bimanual_data.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "local.py",
+   "path": "cosmos/operators/local.py",
+   "sha": "e0ca6cd008bae60d3df176c179ad4092253431ee",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/local.py"
+  },
+  {
+   "repository": {
+    "full_name": "Azure-Samples/visionary-lab",
+    "html_url": "https://github.com/Azure-Samples/visionary-lab",
+    "fork": false,
+    "private": false
+   },
+   "name": "gallery.py",
+   "path": "backend/api/endpoints/gallery.py",
+   "sha": "776d1b6dc0bf4becde558c2b7b4a8add47c82b79",
+   "html_url": "https://github.com/Azure-Samples/visionary-lab/blob/183b379ad236cb0e459317ef11600af7b989cbf7/backend/api/endpoints/gallery.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "dataset.py",
+   "path": "cosmos_framework/data/generator/local_simulation/dataset.py",
+   "sha": "8448867ab6241bd96953d2ef088ac3e5ba48f7b5",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/local_simulation/dataset.py"
+  },
+  {
+   "repository": {
+    "full_name": "DucCuong12/repo_IDM",
+    "html_url": "https://github.com/DucCuong12/repo_IDM",
+    "fork": false,
+    "private": false
+   },
+   "name": "asset_manager.py",
+   "path": "cosmos-curate/cosmos_curate/client/nvcf_cli/ncf/asset/asset_manager.py",
+   "sha": "c435af862470caa4fdb364b947301d24d3d01a63",
+   "html_url": "https://github.com/DucCuong12/repo_IDM/blob/13f84bc900752aea596160b584cc2121bb20fefc/cosmos-curate/cosmos_curate/client/nvcf_cli/ncf/asset/asset_manager.py"
+  },
+  {
+   "repository": {
+    "full_name": "KOSASIH/pi-nexus-autonomous-banking-network",
+    "html_url": "https://github.com/KOSASIH/pi-nexus-autonomous-banking-network",
+    "fork": false,
+    "private": false
+   },
+   "name": "agi_decentralized_finance.py",
+   "path": "nexus_banking_networks/blockchain/agi_decentralized_finance.py",
+   "sha": "cf78f5685142968314770dfb1771de2ae2a3c015",
+   "html_url": "https://github.com/KOSASIH/pi-nexus-autonomous-banking-network/blob/f99ec177cb8483662ae789c6a557e6621fa287e4/nexus_banking_networks/blockchain/agi_decentralized_finance.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "agibot_grippers.py",
+   "path": "cosmos_framework/data/generator/action/agibot_grippers.py",
+   "sha": "874436da789cf46914d878acccdb2074c9745216",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/action/agibot_grippers.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-transfer2.5",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-transfer2.5",
+    "fork": false,
+    "private": false
+   },
+   "name": "multiview_many_camera_worker.py",
+   "path": "cosmos_transfer2/gradio/multiview_many_camera_worker.py",
+   "sha": "04d55814f9b6f77229a9d6a340c07d40fe187c68",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-transfer2.5/blob/2ff49d0717af02057ae79bc75c00fbff9da1b4e7/cosmos_transfer2/gradio/multiview_many_camera_worker.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-transfer2.5",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-transfer2.5",
+    "fork": false,
+    "private": false
+   },
+   "name": "plenoptic.py",
+   "path": "examples/plenoptic.py",
+   "sha": "b47391db5796d238507c3e6ffff0d3489f4f5878",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-transfer2.5/blob/2ff49d0717af02057ae79bc75c00fbff9da1b4e7/examples/plenoptic.py"
+  },
+  {
+   "repository": {
+    "full_name": "klaudiawolinska/airflow-openaq-medallion",
+    "html_url": "https://github.com/klaudiawolinska/airflow-openaq-medallion",
+    "fork": false,
+    "private": false
+   },
+   "name": "openaq_transform.py",
+   "path": "dags/openaq_transform.py",
+   "sha": "dc40161d401caab11b67f0881a65391ef11b138b",
+   "html_url": "https://github.com/klaudiawolinska/airflow-openaq-medallion/blob/7b84c864d58c4e09804664c0da87bb8651aa5c9e/dags/openaq_transform.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "cape_pose_stats.py",
+   "path": "cosmos_framework/callbacks/cape_pose_stats.py",
+   "sha": "a5ab426f19e1f30cd61496aed9003b4cec33d134",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/callbacks/cape_pose_stats.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "vision.py",
+   "path": "cosmos_framework/inference/vision.py",
+   "sha": "f612de3f5b29a154ac3b0c0801e53381ea91ad21",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/inference/vision.py"
+  },
+  {
+   "repository": {
+    "full_name": "simcetin/DWH",
+    "html_url": "https://github.com/simcetin/DWH",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dags.py",
+   "path": "dags/dbt_dags.py",
+   "sha": "1159a5825fb6123153a816b1b13a765b01aa1d51",
+   "html_url": "https://github.com/simcetin/DWH/blob/2fc43c8c2eb97b9b6b44c52cf11ff750dd85a18c/dags/dbt_dags.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos",
+    "html_url": "https://github.com/NVIDIA/cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "minimap_utils.py",
+   "path": "skills/cosmos3-inference-simulation-auto/scripts/wsm/cosmos_auto/wm/minimap_utils.py",
+   "sha": "42826c4029c42552d43bface49020e1e3c5187da",
+   "html_url": "https://github.com/NVIDIA/cosmos/blob/99e6daff613a19cafd779a21a8508b5dbb77149e/skills/cosmos3-inference-simulation-auto/scripts/wsm/cosmos_auto/wm/minimap_utils.py"
+  },
+  {
+   "repository": {
+    "full_name": "Arindam200/awesome-ai-apps",
+    "html_url": "https://github.com/Arindam200/awesome-ai-apps",
+    "fork": false,
+    "private": false
+   },
+   "name": "app.py",
+   "path": "advance_ai_agents/cosmos_arena_debate_council/app.py",
+   "sha": "2ecbfca14c9fda89d2b96bd5fab627659e429066",
+   "html_url": "https://github.com/Arindam200/awesome-ai-apps/blob/e8b7218bba6f50efb76bce33cf8b29c45532de97/advance_ai_agents/cosmos_arena_debate_council/app.py"
+  },
+  {
+   "repository": {
+    "full_name": "faizankhan-truthics/pp-datapipelines",
+    "html_url": "https://github.com/faizankhan-truthics/pp-datapipelines",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dag.py",
+   "path": "dags/dbt/dbt_dag.py",
+   "sha": "ebce372485c2587177c5726dc8cfe98016bd7e45",
+   "html_url": "https://github.com/faizankhan-truthics/pp-datapipelines/blob/084d6450a022e7a8914e6a7a60f0dd12150dcce0/dags/dbt/dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "nv-tlabs/lyra",
+    "html_url": "https://github.com/nv-tlabs/lyra",
+    "fork": false,
+    "private": false
+   },
+   "name": "world_interpolator.py",
+   "path": "Lyra-1/cosmos_predict1/diffusion/inference/world_interpolator.py",
+   "sha": "a7fd640a52438062c85919083225254fc58a98dc",
+   "html_url": "https://github.com/nv-tlabs/lyra/blob/9fffc9adc37004091ecf26ef03abfb3abdf4d59a/Lyra-1/cosmos_predict1/diffusion/inference/world_interpolator.py"
+  },
+  {
+   "repository": {
+    "full_name": "huggingface/diffusers",
+    "html_url": "https://github.com/huggingface/diffusers",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline_cosmos2_5_predict.py",
+   "path": "src/diffusers/pipelines/cosmos/pipeline_cosmos2_5_predict.py",
+   "sha": "74c708f25444d9478c3237efa97d402c7326e4d2",
+   "html_url": "https://github.com/huggingface/diffusers/blob/64e6f041ea6a5927fe0ad9655cdbd189585af8c8/src/diffusers/pipelines/cosmos/pipeline_cosmos2_5_predict.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "sensor_map.py",
+   "path": "cosmos_framework/data/tokenizer/radar/sensor_map.py",
+   "sha": "4611a26d8846ffc099581d07e60cfbe61ab74e0e",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/tokenizer/radar/sensor_map.py"
+  },
+  {
+   "repository": {
+    "full_name": "Dashyy-art/pipeline-climat-occitanie",
+    "html_url": "https://github.com/Dashyy-art/pipeline-climat-occitanie",
+    "fork": false,
+    "private": false
+   },
+   "name": "meteo_transform.py",
+   "path": "dags/meteo_transform.py",
+   "sha": "fee8217dcd493f06f7efc608b9e0b15977880563",
+   "html_url": "https://github.com/Dashyy-art/pipeline-climat-occitanie/blob/2eee0368a76a660f6d65943b795c5d5b0c9a9d6d/dags/meteo_transform.py"
+  },
+  {
+   "repository": {
+    "full_name": "NamanSudan/weather-prediction-analytics",
+    "html_url": "https://github.com/NamanSudan/weather-prediction-analytics",
+    "fork": false,
+    "private": false
+   },
+   "name": "weather_elt_dbt.py",
+   "path": "dags/weather_elt_dbt.py",
+   "sha": "dbd26831e9a266cd2055fd53fb746507ff810543",
+   "html_url": "https://github.com/NamanSudan/weather-prediction-analytics/blob/8656ddbb34c326e123edd8717996b3309f15d4c6/dags/weather_elt_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-reason1",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-reason1",
+    "fork": false,
+    "private": false
+   },
+   "name": "video_critic.py",
+   "path": "examples/video_critic/video_critic.py",
+   "sha": "a905bfa93129c7c48f9a8a1fa7d6487e54743e34",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-reason1/blob/b84a3fae3284c375bb0cefab7b53aeb1d5059ab6/examples/video_critic/video_critic.py"
+  },
+  {
+   "repository": {
+    "full_name": "huggingface/diffusers",
+    "html_url": "https://github.com/huggingface/diffusers",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline_cosmos2_5_transfer.py",
+   "path": "src/diffusers/pipelines/cosmos/pipeline_cosmos2_5_transfer.py",
+   "sha": "d8d084946a98b6b04da8f992744414a379a1adca",
+   "html_url": "https://github.com/huggingface/diffusers/blob/64e6f041ea6a5927fe0ad9655cdbd189585af8c8/src/diffusers/pipelines/cosmos/pipeline_cosmos2_5_transfer.py"
+  },
+  {
+   "repository": {
+    "full_name": "microsoft/simplechat",
+    "html_url": "https://github.com/microsoft/simplechat",
+    "fork": false,
+    "private": false
+   },
+   "name": "functions_custom_pages.py",
+   "path": "application/single_app/functions_custom_pages.py",
+   "sha": "a26a20a2f6723fc6d02313b886a7937db2733bd6",
+   "html_url": "https://github.com/microsoft/simplechat/blob/96f2d4471a88d7be29ffc5d0528e57d01cfc1c98/application/single_app/functions_custom_pages.py"
+  },
+  {
+   "repository": {
+    "full_name": "nv-tlabs/cosmos-transfer1-diffusion-renderer",
+    "html_url": "https://github.com/nv-tlabs/cosmos-transfer1-diffusion-renderer",
+    "fork": false,
+    "private": false
+   },
+   "name": "inference_forward_renderer.py",
+   "path": "cosmos_predict1/diffusion/inference/inference_forward_renderer.py",
+   "sha": "787e656dba0734495df6be10b4ff40080ad0b8da",
+   "html_url": "https://github.com/nv-tlabs/cosmos-transfer1-diffusion-renderer/blob/0f3e2dc435032ecbad654c2fc2153df85384b138/cosmos_predict1/diffusion/inference/inference_forward_renderer.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "ranged_clip_tar.py",
+   "path": "cosmos_framework/data/tokenizer/radar/ranged_clip_tar.py",
+   "sha": "48987909d6ab8ba8ea71521d2251d2d104cc1753",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/tokenizer/radar/ranged_clip_tar.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "sft_config.py",
+   "path": "cosmos_framework/configs/toml_config/sft_config.py",
+   "sha": "1aa95aeeecaaa5861c052e0afbfa71d912a5ffa4",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/configs/toml_config/sft_config.py"
+  },
+  {
+   "repository": {
+    "full_name": "nv-tlabs/lyra",
+    "html_url": "https://github.com/nv-tlabs/lyra",
+    "fork": false,
+    "private": false
+   },
+   "name": "dataset.py",
+   "path": "Lyra-1/cosmos_predict1/autoregressive/configs/base/dataset.py",
+   "sha": "0e8e24fa535a0abc0b7fde86ad302a960bc6bf28",
+   "html_url": "https://github.com/nv-tlabs/lyra/blob/9fffc9adc37004091ecf26ef03abfb3abdf4d59a/Lyra-1/cosmos_predict1/autoregressive/configs/base/dataset.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA-Medtech/Cosmos-H-Surgical",
+    "html_url": "https://github.com/NVIDIA-Medtech/Cosmos-H-Surgical",
+    "fork": false,
+    "private": false
+   },
+   "name": "training_common.py",
+   "path": "cosmos_h_surgical/configs/training_common.py",
+   "sha": "be4876ad329cb601babcee97ffdb11e636b26781",
+   "html_url": "https://github.com/NVIDIA-Medtech/Cosmos-H-Surgical/blob/60b9b314be68038746975123f8e1464596ab9203/cosmos_h_surgical/configs/training_common.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/flashdreams",
+    "html_url": "https://github.com/NVIDIA/flashdreams",
+    "fork": false,
+    "private": false
+   },
+   "name": "inputs.py",
+   "path": "integrations_v2/cosmos3_nano_sim_auto/inputs.py",
+   "sha": "e5892565fe4a91643916ef74f36326930d03840b",
+   "html_url": "https://github.com/NVIDIA/flashdreams/blob/056824f56ef8437028be7fd4348bfbf3b3f47228/integrations_v2/cosmos3_nano_sim_auto/inputs.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "basic_cosmos_dag.py",
+   "path": "dev/dags/basic_cosmos_dag.py",
+   "sha": "a9152b0fe83d53e53d31496717e242574fc4dfa3",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/dev/dags/basic_cosmos_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "nv-tlabs/lyra",
+    "html_url": "https://github.com/nv-tlabs/lyra",
+    "fork": false,
+    "private": false
+   },
+   "name": "dataloader.py",
+   "path": "Lyra-1/cosmos_predict1/autoregressive/configs/base/dataloader.py",
+   "sha": "69458e450a7fb5d85ea25c2514e975d5540a108f",
+   "html_url": "https://github.com/nv-tlabs/lyra/blob/9fffc9adc37004091ecf26ef03abfb3abdf4d59a/Lyra-1/cosmos_predict1/autoregressive/configs/base/dataloader.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "paibench_local_bundle.py",
+   "path": ".agents/skills/cosmos3-post-train-simulation-transfer/scripts/paibench_local_bundle.py",
+   "sha": "9e26453a6391c51173d391fcdd4f6f4e97d79d32",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/.agents/skills/cosmos3-post-train-simulation-transfer/scripts/paibench_local_bundle.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-rl",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-rl",
+    "fork": false,
+    "private": false
+   },
+   "name": "env_wrapper.py",
+   "path": "cosmos_rl/simulators/b1k/env_wrapper.py",
+   "sha": "eadfc59d78f1a36c17c887588ee150354a2df8d1",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-rl/blob/cf29393f79597bdd34a52eee2d671f69a6d1a717/cosmos_rl/simulators/b1k/env_wrapper.py"
+  },
+  {
+   "repository": {
+    "full_name": "cosmosomo/WebAI2PC",
+    "html_url": "https://github.com/cosmosomo/WebAI2PC",
+    "fork": false,
+    "private": false
+   },
+   "name": "__init__.py",
+   "path": "src/cosmos_mcp/studio/__init__.py",
+   "sha": "69784a775d28dad8789fa2de8c475dc59c44abb2",
+   "html_url": "https://github.com/cosmosomo/WebAI2PC/blob/23c34cf5d4fb674ac87c4fe098941a5d54e12ca7/src/cosmos_mcp/studio/__init__.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "versions.py",
+   "path": "cosmos_framework/evaluation/tokenizer/lidar/versions.py",
+   "sha": "236c1323c101e0cef62daa1db7493d8f1df4e623",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/evaluation/tokenizer/lidar/versions.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "lidar_tokenizer_v0.py",
+   "path": "cosmos_framework/runtime/manifests/lidar_tokenizer_v0.py",
+   "sha": "66719521e6c81529d236db2c958f12a1535808c1",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/runtime/manifests/lidar_tokenizer_v0.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "config.py",
+   "path": "cosmos/config.py",
+   "sha": "730692f0e94c5c38f34beee0042867534db46224",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/config.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "heldout_validation.py",
+   "path": "cosmos_framework/callbacks/tokenizer/radar/heldout_validation.py",
+   "sha": "bacf550824fa62efa6a35315954fff94a12859ee",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/callbacks/tokenizer/radar/heldout_validation.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/conversational-analytics-reference-architecture",
+    "html_url": "https://github.com/astronomer/conversational-analytics-reference-architecture",
+    "fork": false,
+    "private": false
+   },
+   "name": "transform_warehouse.py",
+   "path": "dags/ingestion/transform_warehouse.py",
+   "sha": "5492ab7d733b23d6ae5805472026d3c0074b7e52",
+   "html_url": "https://github.com/astronomer/conversational-analytics-reference-architecture/blob/d8c2205ed00f87e9456bb92c16b8334f211f2abb/dags/ingestion/transform_warehouse.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "example_source_pruning.py",
+   "path": "dev/dags/example_source_pruning.py",
+   "sha": "c8f6f316f30069d04120f21d0ffb717efa6b3c32",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/dev/dags/example_source_pruning.py"
+  },
+  {
+   "repository": {
+    "full_name": "TRO-Wolf/vitalFoldProject",
+    "html_url": "https://github.com/TRO-Wolf/vitalFoldProject",
+    "fork": false,
+    "private": false
+   },
+   "name": "vf_gold_dbt_cosmos_dag.py",
+   "path": "airflow/dags/vital_fold/vf_gold_dbt_cosmos_dag.py",
+   "sha": "cebdb875d2bf03f67f7927f9bb467834f83d470e",
+   "html_url": "https://github.com/TRO-Wolf/vitalFoldProject/blob/92dc9b3ffa907926320ba67933cc7e8d9a8ee71c/airflow/dags/vital_fold/vf_gold_dbt_cosmos_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "auto_bundle.py",
+   "path": "cosmos_framework/datasets/generator/local_simulation/auto_bundle.py",
+   "sha": "b80f5943ca5c4760103023d9745a3795a1669332",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/generator/local_simulation/auto_bundle.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "behavior1k_fk.py",
+   "path": "cosmos_framework/data/generator/action/behavior1k_fk.py",
+   "sha": "b06b929c841e6ddce6c8de76c25877be60b58304",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/action/behavior1k_fk.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "camera_geometry_io.py",
+   "path": "cosmos_framework/datasets/generator/multiview/camera_geometry_io.py",
+   "sha": "4e2a48ce67b9b2d7d3811616d06f6dba90f581a4",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/generator/multiview/camera_geometry_io.py"
+  },
+  {
+   "repository": {
+    "full_name": "WilliamMarci/cosmos",
+    "html_url": "https://github.com/WilliamMarci/cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "inline_assets.py",
+   "path": "python/cosmos_tui/features/reader/inline_assets.py",
+   "sha": "f3379e5839a1832c383bbfb46a25885a1f47328b",
+   "html_url": "https://github.com/WilliamMarci/cosmos/blob/d81035bc7a4d7ca44e2ba4f47b475dca0d8f59f0/python/cosmos_tui/features/reader/inline_assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "settings.py",
+   "path": "cosmos/settings.py",
+   "sha": "20b0981ce0868fc63d85cb6dd5ac6bac2c8e7932",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/settings.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "export_model.py",
+   "path": "cosmos_framework/tools/export/export_model.py",
+   "sha": "622543dcf18781bc97a4d91f725a7179f0509814",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/tools/export/export_model.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "sample_camera_geometry.py",
+   "path": "cosmos_framework/datasets/generator/augmentors/sample_camera_geometry.py",
+   "sha": "12e4f829269d0092a418931267bf237730bc7492",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/generator/augmentors/sample_camera_geometry.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos",
+    "html_url": "https://github.com/NVIDIA/cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_reason_hf.py",
+   "path": "evaluation/cosmos3/reasoner/vlmevalkit/vlmeval/vlm/cosmos_reason_hf.py",
+   "sha": "616bf5dbc063819b73f056e8f512d02a6748fedd",
+   "html_url": "https://github.com/NVIDIA/cosmos/blob/99e6daff613a19cafd779a21a8508b5dbb77149e/evaluation/cosmos3/reasoner/vlmevalkit/vlmeval/vlm/cosmos_reason_hf.py"
+  },
+  {
+   "repository": {
+    "full_name": "david3xu/azure-maintie-rag",
+    "html_url": "https://github.com/david3xu/azure-maintie-rag",
+    "fork": false,
+    "private": false
+   },
+   "name": "gnn_training_client.py",
+   "path": "infrastructure/azure_ml/gnn_training_client.py",
+   "sha": "b91add910a2efc7138b5e1b5b12c34baf9f3bc21",
+   "html_url": "https://github.com/david3xu/azure-maintie-rag/blob/4a5208d09931aac35fd78c99d643b096addeb4c2/infrastructure/azure_ml/gnn_training_client.py"
+  },
+  {
+   "repository": {
+    "full_name": "RLinf/RLinf",
+    "html_url": "https://github.com/RLinf/RLinf",
+    "fork": false,
+    "private": false
+   },
+   "name": "convert_checkpoint.py",
+   "path": "toolkits/cosmos3/convert_checkpoint.py",
+   "sha": "977e9f18f80adb3d918fdea6ae1d930cbd2197fd",
+   "html_url": "https://github.com/RLinf/RLinf/blob/30dfd04063344ffae36e1fca9fe69ae3400df878/toolkits/cosmos3/convert_checkpoint.py"
+  },
+  {
+   "repository": {
+    "full_name": "nv-tlabs/cosmos-transfer1-diffusion-renderer",
+    "html_url": "https://github.com/nv-tlabs/cosmos-transfer1-diffusion-renderer",
+    "fork": false,
+    "private": false
+   },
+   "name": "world_interpolator.py",
+   "path": "cosmos_predict1/diffusion/inference/world_interpolator.py",
+   "sha": "0a91fb39531aec93cc8f4cdd8d6bb3cfa51cca4a",
+   "html_url": "https://github.com/nv-tlabs/cosmos-transfer1-diffusion-renderer/blob/0f3e2dc435032ecbad654c2fc2153df85384b138/cosmos_predict1/diffusion/inference/world_interpolator.py"
+  },
+  {
+   "repository": {
+    "full_name": "nv-tlabs/lyra",
+    "html_url": "https://github.com/nv-tlabs/lyra",
+    "fork": false,
+    "private": false
+   },
+   "name": "video_dataset.py",
+   "path": "Lyra-1/cosmos_predict1/autoregressive/datasets/video_dataset.py",
+   "sha": "e129ed4b4a0d1cbae5297a31ba4286a6ae259b8a",
+   "html_url": "https://github.com/nv-tlabs/lyra/blob/9fffc9adc37004091ecf26ef03abfb3abdf4d59a/Lyra-1/cosmos_predict1/autoregressive/datasets/video_dataset.py"
+  },
+  {
+   "repository": {
+    "full_name": "timewave-computer/auction-arbitrage-bot",
+    "html_url": "https://github.com/timewave-computer/auction-arbitrage-bot",
+    "fork": false,
+    "private": false
+   },
+   "name": "auction.py",
+   "path": "src/contracts/auction.py",
+   "sha": "0ce20c1f4531e176ace1fe1cbe0797c3708a6525",
+   "html_url": "https://github.com/timewave-computer/auction-arbitrage-bot/blob/e3bd8fa4b62b368e350e26122435f88984d30a9c/src/contracts/auction.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos",
+    "html_url": "https://github.com/NVIDIA/cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "cli.py",
+   "path": "skills/cosmos3-inference-simulation-auto/scripts/wsm/cosmos_auto/wm/cli.py",
+   "sha": "b4242fbc35f9e81ab3c48dedde0d4c50f6f9e25c",
+   "html_url": "https://github.com/NVIDIA/cosmos/blob/99e6daff613a19cafd779a21a8508b5dbb77149e/skills/cosmos3-inference-simulation-auto/scripts/wsm/cosmos_auto/wm/cli.py"
+  },
+  {
+   "repository": {
+    "full_name": "nvidia-cosmos/cosmos-rl",
+    "html_url": "https://github.com/nvidia-cosmos/cosmos-rl",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_policy.py",
+   "path": "cosmos_rl/policy/model/wfm/models/cosmos_policy.py",
+   "sha": "1018f5a778e1b8c0b78a62a3b30a7fca03f0d997",
+   "html_url": "https://github.com/nvidia-cosmos/cosmos-rl/blob/cf29393f79597bdd34a52eee2d671f69a6d1a717/cosmos_rl/policy/model/wfm/models/cosmos_policy.py"
+  },
+  {
+   "repository": {
+    "full_name": "liberomax/LIBERO-MAX",
+    "html_url": "https://github.com/liberomax/LIBERO-MAX",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_cosmos_persistent_shard.py",
+   "path": "scripts/run_cosmos_persistent_shard.py",
+   "sha": "5d98496b447268d8e4c8a4367a42421db1a390cb",
+   "html_url": "https://github.com/liberomax/LIBERO-MAX/blob/7ee5c87943b6ae8a8ad1db7545ce9119829d9132/scripts/run_cosmos_persistent_shard.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "canonical_lance_dataset.py",
+   "path": "cosmos_framework/data/generator/action/canonical_lance_dataset.py",
+   "sha": "bc4b29e7509d1f129bc916f21b31fb74c81fed62",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/action/canonical_lance_dataset.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "base.py",
+   "path": "cosmos/operators/base.py",
+   "sha": "a9b16c86d7b0a1d94ad674e95a7510533471c3f2",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/base.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-curator",
+    "html_url": "https://github.com/NVIDIA/cosmos-curator",
+    "fork": false,
+    "private": false
+   },
+   "name": "nvcf_main.py",
+   "path": "cosmos_curator/core/cf/nvcf_main.py",
+   "sha": "3270b6f827b6bcce132b068f571e6066a4483966",
+   "html_url": "https://github.com/NVIDIA/cosmos-curator/blob/f9b616dd39ea8d9c5b358efe20e4bc24c55a8769/cosmos_curator/core/cf/nvcf_main.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "agibot_semantics.py",
+   "path": "cosmos_framework/data/generator/action/agibot_semantics.py",
+   "sha": "52f68a8cd24006417a4d5dfef22eed1b61912e82",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/data/generator/action/agibot_semantics.py"
+  },
+  {
+   "repository": {
+    "full_name": "General-Instinct/InstinctFlash",
+    "html_url": "https://github.com/General-Instinct/InstinctFlash",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_quality_policy.py",
+   "path": "benchmarks/vla/cosmos_quality_policy.py",
+   "sha": "b4d0711f90dc9f41b1cd08b42254e35b5a6ce407",
+   "html_url": "https://github.com/General-Instinct/InstinctFlash/blob/34e1c6089fb6317cdfdd3a4cdd93ad92fbf0ebaa/benchmarks/vla/cosmos_quality_policy.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-curator",
+    "html_url": "https://github.com/NVIDIA/cosmos-curator",
+    "fork": false,
+    "private": false
+   },
+   "name": "super_resolution_stage.py",
+   "path": "cosmos_curator/pipelines/video/super_resolution/super_resolution_stage.py",
+   "sha": "3594c254d5980517d811d737f77c171116264ef2",
+   "html_url": "https://github.com/NVIDIA/cosmos-curator/blob/f9b616dd39ea8d9c5b358efe20e4bc24c55a8769/cosmos_curator/pipelines/video/super_resolution/super_resolution_stage.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "surround_radar.py",
+   "path": "cosmos_framework/datasets/generator/multiview/surround_radar.py",
+   "sha": "154a0ffbc3a908293412fc9f756651b298f6d3fa",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/generator/multiview/surround_radar.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA-Medtech/Cosmos-H-Surgical-Simulator",
+    "html_url": "https://github.com/NVIDIA-Medtech/Cosmos-H-Surgical-Simulator",
+    "fork": false,
+    "private": false
+   },
+   "name": "api_client.py",
+   "path": "packages/cosmos-gradio/sample/api_client.py",
+   "sha": "f3c3c86c4dd1c7ebdeaf4ff0cc525aad8bc4d829",
+   "html_url": "https://github.com/NVIDIA-Medtech/Cosmos-H-Surgical-Simulator/blob/33ddd5ef376de3cfe68ea0a27b9ada45958d6bc2/packages/cosmos-gradio/sample/api_client.py"
+  },
+  {
+   "repository": {
+    "full_name": "NVIDIA/cosmos-framework",
+    "html_url": "https://github.com/NVIDIA/cosmos-framework",
+    "fork": false,
+    "private": false
+   },
+   "name": "debug_data_qwen.py",
+   "path": "cosmos_framework/datasets/reasoner/debug_data_qwen.py",
+   "sha": "1b8084e9fb229896a1dae6a92b247f5e3920b69f",
+   "html_url": "https://github.com/NVIDIA/cosmos-framework/blob/ecad249a57e197b773071c761103f1ef8c5743f8/cosmos_framework/datasets/reasoner/debug_data_qwen.py"
+  }
+ ]
+}

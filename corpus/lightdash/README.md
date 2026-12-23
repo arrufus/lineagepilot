@@ -62,9 +62,9 @@ Every link's outcome is in [results/rescored.json](results/rescored.json). The 1
 | Links | Cause | Reported as | Follow-up |
 |---|---|---|---|
 | 91 | A model with YAML columns and no Lightdash `meta`, and no chart on it, is a table in Lightdash but not in the reader, by D-i (approved 26 November 2026). In 7 repositories | **Nothing**, by design | LP-bss, the owner's decision |
-| 24 | Charts and dashboards in a subfolder of `charts/` or `dashboards/`, `content/charts/engineering/daily-events.yml`, as `lightdash download` can write them by space, are not found (ToGiaBaoKDL/mini-lakehouse: 21 charts and 3 dashboards) | **Nothing** | LP-jx5 |
-| 37 | The SQL names something the reader cannot resolve, so the field reads its tables' models whole, joins included: a Lightdash parameter, `${ld.parameters.fct_tasks.count_grain}`, read as a column (10 links, life_admin_dbt), or an interval of a joined date column, `${due_date.date_id_day}`, whose type only the warehouse gives (9 links, both luutuankiet repositories). 18 more fields, charts and dashboards are built on such fields | Unknown, and more models than the label | LP-l76, LP-kpl |
-| 1 | A dashboard whose two tiles name charts the repository does not have (shinji03/dbt_to_lightdash), which the label expects to be unknown | **Nothing** | LP-zii |
+| 24 | Charts and dashboards in a subfolder of `charts/` or `dashboards/`, `content/charts/engineering/daily-events.yml`, as `lightdash download` can write them by space, are not found (ToGiaBaoKDL/mini-lakehouse: 21 charts and 3 dashboards) | **Nothing** | LP-jx5, fixed: [After the fixes](#after-the-fixes) |
+| 37 | The SQL names something the reader cannot resolve, so the field reads its tables' models whole, joins included: a Lightdash parameter, `${ld.parameters.fct_tasks.count_grain}`, read as a column (10 links, life_admin_dbt), or an interval of a joined date column, `${due_date.date_id_day}`, whose type only the warehouse gives (9 links, both luutuankiet repositories). 18 more fields, charts and dashboards are built on such fields | Unknown, and more models than the label | LP-l76 and LP-kpl, fixed: [After the fixes](#after-the-fixes) |
+| 1 | A dashboard whose two tiles name charts the repository does not have (shinji03/dbt_to_lightdash), which the label expects to be unknown | **Nothing** | LP-zii (fixed: [Charts not in the workspace](#charts-not-in-the-workspace-lp-zii)) |
 
 Of the 5 links that expect `unknown`, the 4 charts on intervals their column does not have are unknown at the field.
 
@@ -75,10 +75,69 @@ The labels map 1,636 fields to dbt columns: each metric's and dimension's column
 | Fields | What the reader read |
 |---|---|
 | 1,532 | The labelled dbt columns |
-| 38 | A dbt column the manifest does not document, with an unknown that says so (life_admin_dbt) |
+| 38 | A dbt column the manifest does not document, with an unknown that says so (life_admin_dbt): the parameter above, fixed by LP-l76 |
 | 31 | Nothing: the chart is one the reader did not find, above |
 | 25 | No dbt column: 22 chart fields on intervals of joined date columns (ticktick-py-dbt), and 3 in GuyMartial24/ecoshop-analytics |
 | 10 | Its tables whole, after one of the fields above (ticktick-py-dbt) |
+
+## After the fixes
+
+The fixes below were made after reading this corpus, so **the runs are not new out-of-sample results**. A reader tuned on this corpus needs a fresh one to measure it, as the Airflow reader had.
+
+### Loose files (LP-jx5, 20 December 2026)
+
+`lightdash upload` at 3.240.3 reads every other `.yml` file under the folder it is given as a chart or a dashboard, by its `contentType` (`readLooseCodeFiles`). So mini-lakehouse's content, kept by space as `content/charts/engineering/daily-events.yml`, is uploaded. The reader now reads a `.yml` file below a `charts/` or `dashboards/` folder, but not directly in one, by its `contentType` in the same way, and passes over any other file.
+
+[results/after-loose-files.json](results/after-loose-files.json) has the run, on the reader `566c147d…65e5`. Both scans give 1,589 correct where they gave 1,565, and 129 misses where they gave 153 (7.5%, from 8.9%), with no false positive and no unknown that no label expects. Only mini-lakehouse changed: its 57 links are all correct, where 24 were missed. Chart fields read the labelled columns for 1,563 of 1,636 fields, where they read them for 1,532.
+
+### Lightdash's own values (LP-l76, 20 December 2026)
+
+Lightdash puts a parameter, `${ld.parameters.fct_tasks.count_grain}`, or a user attribute, `${lightdash.attributes.region}`, in the SQL it runs as a quoted string (`replaceLightdashValues`). So the reader now reads each one as a string, which names no column. In BigQuery's dialect and the generic one it was read as a column, `count_grain` of `fct_tasks`. In Snowflake's and DuckDB's, the SQL could not be parsed.
+
+[results/after-parameters.json](results/after-parameters.json) has the run, on the reader `fd684e2c…b88c`, with the loose files above. Both scans give 1,606 correct where they gave 1,589, and 112 misses where they gave 129 (6.5%, from 7.5%), with no false positive and no unknown that no label expects. Only life_admin_dbt changed: 75 of its 110 links are correct, where 58 were. Its 38 chart fields on the parameter now read the labelled columns, so 1,601 of 1,636 fields do. What is left of the 37 links whose field read its tables whole is LP-kpl's intervals of joined date columns: 20 links.
+
+### Filters nested too deep (LP-lny)
+
+A chart's filters that nest groups more than 50 deep are now a `limit` unknown at the chart, at the first group not read. Until now the fields below were left out without a word. [results/after-filter-depth.json](results/after-filter-depth.json) has the run, on the reader `5ba02cc5…b4ea`: the same as the run before, link for link. No chart in the corpus nests its filters that deep.
+
+### Charts not in the workspace (LP-zii)
+
+A dashboard whose tiles show charts that are not among those read is now a node, with a `service_object` unknown at the first such tile, naming the charts. Such charts may be made in Lightdash and not kept in the repository. The unknown is in every review, as a SQL chart's is. Before, a dashboard with no other chart, field or filter of this project was counted as unlinked and said nothing. The reader also reads a dashboard's `sql_chart` tiles, which it passed over: they show a SQL chart by its `chartSlug`, as a `saved_chart` tile shows a chart.
+
+shinji03/dbt_to_lightdash's `test-dashboard`, whose two `sql_chart` tiles show `test-1` and `test-2`, neither in the repository, is now rightly unknown. [results/after-unseen-charts.json](results/after-unseen-charts.json) has the run, on the reader `bf97abc7…63e6` at `aee2be7`. Both scans give 1,606 correct, 111 misses where they gave 112 (6.45%, from 6.5%), and 5 rightly unknown where they gave 4, with no false positive and no unknown that no label expects. Every other link is as before. It is not out of sample.
+
+### Intervals of a column of no known type (LP-kpl, 21 December 2026)
+
+A date or timestamp dimension has interval dimensions, `<column>_<interval>`, such as `date_id_day`: by default, `raw`, `day`, `week`, `month`, `quarter` and `year` for a timestamp, and the same without `raw` for a date, or those its `time_intervals` list. Until now the reader made them only for a column whose type it knew, from the catalog or from the YAML. Where only the warehouse knows the type, as in both luutuankiet repositories, `${due_date.date_id_day}` was a name it could not resolve, and the field read its tables whole.
+
+The reader now resolves such a name in two steps. It first looks for a field of the table: a dimension, an interval of a column whose type is known, or a metric. Only if there is none does it read the name as an interval of a column of no known type, which might be a timestamp. Such a read is `heuristic`, as it rests on a type the reader cannot see. A chart's field ID is split the same way: a real field of any table in the explore wins over a guess at another.
+
+[results/after-intervals.json](results/after-intervals.json) has the run, on the reader `5c8de2ee…5c8c` at `fd34907`, with the fixes above. Both scans give 1,619 correct where they gave 1,606, and 98 misses where they gave 111 (5.69%, from 6.45%), and 5 rightly unknown as before, with no false positive and no unknown that no label expects. 13 links of ticktick-py-dbt are now correct, and chart fields read the labelled columns for 1,614 of 1,636 fields, where they read them for 1,601. Three charts of ecoshop-analytics now read all their labelled columns, and so are `heuristic` where they were `declared`. No field now reads its tables whole: the 22 fields left are those with no dbt column.
+
+The 7 links left of the 20 are life_admin_dbt's, and they have another cause: six charts and a dashboard use `dim_tags`, whose join's `sql_on` names the hidden join `fct_task_tags_bridge`, and the reader does not add a join that another join needs (LP-l40e).
+
+### The joins a query adds (LP-l40e, 22 December 2026)
+
+Lightdash 3.240.3 joins more tables to a query than those its fields are on (`getJoinsSQL` and `getJoinedTables`):
+
+- **The tables the fields name.** These include the tables named in a field's SQL by `${table.field}`, and the tables of the fields it names in turn. A dimension filter's table counts, which is how a dashboard filter reaches a tile's query.
+- **What their joins name.** For each joined table, the tables that its join's `sql_on` names, and so on.
+- **Joins marked `always: true`.**
+
+The reader added only the first. It now adds the second and third for a chart, a merged query and a dashboard filter. Each chart reads those joins' models as `inferred`, with the explore's file as evidence. It finds the `${...}` names as Lightdash does, by their pattern, so no SQL is parsed for it.
+
+[results/after-query-joins.json](results/after-query-joins.json) has the run, on the reader `879a2403…501e` at `c831abb`. The 7 links are correct now, and no other link changed outcome. Six charts and the dashboard `gtd-dash-v1-0` read `fct_task_tags_bridge`: their metric names `dim_tags`, whose join names the bridge. Both scans give 1,626 correct of 1,722 and 91 misses (5.28%, from 5.69%), 5 rightly unknown, no false positive and no unknown that no label expects. Every chart and dashboard link is now right. The misses left are D-i's 91 tables with YAML columns and no Lightdash `meta` (LP-bss). Like the runs above, **it is not a new out-of-sample result.**
+
+### What filters every query (LP-aamy, 22 December 2026)
+
+Lightdash 3.240.3's `getJoinsSQL` joins two more kinds of table to every query of an explore: those the base table's `sql_where` names, and those its required and default filters name as `<table>.<field>`. The reader now reads both from the model's `meta`, and each chart reads the models of those joins as `inferred`.
+
+[results/after-model-filters.json](results/after-model-filters.json) has the run, on the reader `f33cf498…3041` at `6dcfdc7`. 1,624 of the 1,722 links are correct, down from 1,626, with 93 misses (5.40%), 5 rightly unknown, and no false positive. Every changed link is in luutuankiet/ticktick-py-dbt, whose `fact_todos` has `required_filters: [{due_date.date_id: inTheNext 4 weeks}]`. `due_date` is an inner join to `dim_dates`, so Lightdash joins `dim_dates` to every chart on `fact_todos`.
+
+- **2 links are now misses:** the chart `big-number-all-time-count-by-active-list-with-clarifyme`, in each of the repository's two content folders. It now reads `dim_dates`, a wrong node set. The corpus's convention for a chart's nodes counts the joins Lightdash needs to reach the chart's fields, and those marked `always`, but no join that a filter of the model adds. The labeller read Lightdash's translation, not the backend's query builder. The labels are left as they were written.
+- **8 links are still correct, now `inferred`, not `declared`:** two charts and two dashboards, in each folder. They reached `dim_dates` through a field already, and the join adds an edge of its own.
+
+No other link changed. Like the runs above, **it is not a new out-of-sample result.**
 
 ## Questions the plan left to the corpus
 

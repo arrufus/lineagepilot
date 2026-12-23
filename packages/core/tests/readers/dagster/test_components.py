@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -84,6 +85,36 @@ class TestTheComponent:
         nodes = only(read(repo))["nodes"]
         assert f"{S}.orders" in nodes and "seed.impact_shop.raw_orders" in nodes
         assert not any(n.startswith(("source.", "test.", "semantic_model.")) for n in nodes)
+
+    @pytest.mark.parametrize("selection", [{}, {"select": ""}])
+    def test_dbt_s_default_selector_is_not_dagster_s(self, repo, selection):
+        """LP-66uw: dagster-dbt picks the nodes from the manifest, and gives dbt what it picked."""
+        write(repo, f"{DEFS}/dbt/defs.yaml", component(**selection))
+        every = only(read(repo))["nodes"]
+        selector = {"name": "usual", "default": True, "definition": "orders"}
+        write(repo, "dbt/selectors.yml", json.dumps({"selectors": [selector]}))
+        made = repo / "dbt" / "target" / "manifest.json"
+        raw = json.loads(made.read_text(encoding="utf-8"))
+        made.write_text(json.dumps({**raw, "selectors": {"usual": selector}}), encoding="utf-8")
+        assert only(read(repo))["nodes"] == every != [f"{S}.orders"]
+
+    def test_a_selector_that_names_another_is_an_unknown_since_dbt_1_12(self, repo):
+        """LP-9xqb: dagster-dbt 0.29.29 gives dbt 1.12 no selectors to look the name up in, so
+        Dagster does not load. Before, the manifest has the other's definition in its place."""
+        write(repo, f"{DEFS}/dbt/defs.yaml", component(selector="below"))
+        made = repo / "dbt" / "target" / "manifest.json"
+        raw = json.loads(made.read_text(encoding="utf-8"))
+        below = {"method": "selector", "value": "usual", "children": True}
+        raw["selectors"] = {
+            name: {"name": name, "definition": definition}
+            for name, definition in (("usual", "orders"), ("below", below))
+        }
+        for version, status in (("1.11.17", "resolved"), ("1.12.6", "unknown")):
+            raw["metadata"]["dbt_version"] = version
+            made.write_text(json.dumps(raw), encoding="utf-8")
+            found = only(read(repo), status)
+            assert found["status"] == status
+        assert "not a method that dagster-dbt can use" in found["reason"]
 
     def test_exclude_takes_away_from_the_selection(self, repo):
         write(repo, f"{DEFS}/dbt/defs.yaml", component(select="+orders", exclude="stg_orders"))
@@ -216,44 +247,258 @@ class TestUnknowns:
         assert scan["definitions"] == scan["unknowns"] == []
 
 
+class TestANarrowedSetting:
+    def test_it_still_finds_the_dg_project_above_it(self, repo):
+        """LP-ms8: set to the package folder, {{ project_root }} is still filled from the dg
+        project's pyproject.toml above it, and the code location is the project's."""
+        write(repo, f"{DEFS}/analytics/defs.yaml", component(select="+orders"))
+        scan = READER.read(repo / "dbt", repo, ["orchestration/src/orch"], None)
+        assert scan["files"]["projects"] == ["orchestration/pyproject.toml"]
+        found = only(scan)
+        assert (found["location"], found["name"]) == ("orch", "analytics")
+        assert found["nodes"] == [f"{S}.orders", f"{S}.stg_orders"]
+
+
+OMNI = "orchestration/src/orch/components/omni.py"
+PLUS = "orchestration/src/orch/components/plus.py"
+
+
+def own(kind: str, extra: str = "  workspace: x\n") -> str:
+    return f"type: {kind}\nattributes:\n{extra}"
+
+
+class TestComponentsOfTheWorkspacesOwnType:
+    """A component whose type is a class of the workspace's own is not read: an unknown, never
+    left out, when it may make dbt assets or depend on them (LP-3d5)."""
+
+    @pytest.fixture
+    def omni(self, repo):
+        write(
+            repo, OMNI, "from dagster_omni import OmniComponent\nclass Omni(OmniComponent): ...\n"
+        )
+        write(repo, f"{DEFS}/omni/defs.yaml", own("orch.components.omni.Omni"))
+        return repo
+
+    def test_one_that_makes_no_dbt_assets_is_an_unknown_about_its_assets(self, omni):
+        write(omni, f"{DEFS}/dbt/defs.yaml", component(select="orders"))
+        scan = read(omni)
+        assert only(scan)["name"] == "dbt"
+        [found] = scan["located"]
+        assert {k: found[k] for k in ("name", "location", "file", "line", "of", "api")} == {
+            "name": "omni",
+            "location": "orch",
+            "file": f"{DEFS}/omni/defs.yaml",
+            "line": 1,
+            "of": "asset",
+            "api": "orch.components.omni.Omni",
+        }
+        assert (found["status"], found["category"]) == ("unknown", "wrapper")
+        assert found["reason"] == (
+            "its type, orch.components.omni.Omni, is a class of the workspace's own, which is "
+            "not read; its assets may depend on dbt assets"
+        )
+
+    def test_beside_python_dbt_assets_it_is_kept_too(self, omni):
+        write(
+            omni,
+            f"{DEFS}/assets.py",
+            "from dagster_dbt import dbt_assets\n"
+            '@dbt_assets(manifest="../../../../dbt/target/manifest.json")\n'
+            "def shop(context, dbt): ...\n",
+        )
+        assert [r["name"] for r in read(omni)["located"]] == ["omni"]
+
+    def test_a_document_that_is_no_mapping_is_none(self, repo):
+        write(repo, f"{DEFS}/dbt/defs.yaml", "- not a component\n---\n" + component())
+        assert only(read(repo))["name"] == "dbt[1]"
+
+    def test_with_no_dbt_asset_definition_it_is_left_out(self, omni):
+        scan = read(omni)
+        assert scan["located"] == scan["unknowns"] == scan["definitions"] == []
+
+    @pytest.mark.parametrize(
+        "kind",
+        [
+            "dagster_sling.SlingReplicationCollectionComponent",
+            "orch.components.missing.Omni",
+            "Omni",
+            "orch.components.omni.",
+            "orch.components.not-a-module.Omni",
+            "[orch.components.omni.Omni]",
+            "orch." * 100 + "Omni",
+        ],
+    )
+    def test_a_library_s_type_or_one_not_found_is_left_out(self, omni, kind):
+        write(omni, f"{DEFS}/dbt/defs.yaml", component(select="orders"))
+        write(omni, f"{DEFS}/omni/defs.yaml", own(kind))
+        assert read(omni)["located"] == []
+
+    @pytest.mark.parametrize(
+        ("kind", "module"),
+        [
+            (".local.Omni", f"{DEFS}/omni/local.py"),
+            ("..shared.Omni", f"{DEFS}/shared.py"),
+            ("orch.components.Omni", "orchestration/src/orch/components/__init__.py"),
+        ],
+    )
+    def test_its_module_is_found_as_python_finds_it(self, repo, kind, module):
+        write(repo, f"{DEFS}/dbt/defs.yaml", component(select="orders"))
+        write(repo, module, "class Omni: ...\n")
+        write(repo, f"{DEFS}/omni/defs.yaml", own(kind))
+        [found] = read(repo)["located"]
+        assert found["api"] == kind
+
+    def test_one_that_names_dbt_project_component_is_a_definition_that_cannot_be_read(self, repo):
+        write(
+            repo,
+            PLUS,
+            "from dagster_dbt import DbtProjectComponent\nclass Plus(DbtProjectComponent): ...\n",
+        )
+        text = component(select="orders").replace(
+            "dagster_dbt.DbtProjectComponent", "orch.components.plus.Plus"
+        )
+        write(repo, f"{DEFS}/plus/defs.yaml", text)
+        scan = read(repo)
+        found = only(scan, "unknown")
+        assert (found["category"], found["api"], found["name"]) == (
+            "wrapper",
+            "orch.components.plus.Plus",
+            "plus",
+        )
+        assert found["reason"] == (
+            "its type, orch.components.plus.Plus, is a class of the workspace's own that may "
+            "subclass DbtProjectComponent; which dbt assets it makes is not read"
+        )
+        assert scan["located"] == []
+
+    def test_so_a_job_over_its_location_is_an_unknown_not_left_out(self, repo):
+        write(
+            repo,
+            PLUS,
+            "from dagster_dbt import DbtProjectComponent\nclass Plus(DbtProjectComponent): ...\n",
+        )
+        text = component().replace("dagster_dbt.DbtProjectComponent", "orch.components.plus.Plus")
+        write(repo, f"{DEFS}/plus/defs.yaml", text)
+        write(
+            repo,
+            f"{DEFS}/jobs.py",
+            'from dagster import define_asset_job\nevery = define_asset_job("every")\n',
+        )
+        [job] = read(repo)["jobs"]
+        assert job["status"] == "unknown" and "plus, a dbt asset definition" in job["reason"]
+
+    def test_for_another_dbt_project_it_is_left_to_it(self, repo):
+        copy_impact_shop(repo / "other")
+        write(repo, PLUS, "from dagster_dbt import DbtProjectComponent\n")
+        text = component("{{ project_root }}/../other").replace(
+            "dagster_dbt.DbtProjectComponent", "orch.components.plus.Plus"
+        )
+        write(repo, f"{DEFS}/plus/defs.yaml", text)
+        scan = read(repo)
+        assert scan["definitions"] == scan["unknowns"] == scan["located"] == []
+
+    def test_one_already_unknown_keeps_why(self, repo):
+        write(repo, PLUS, "from dagster_dbt import DbtProjectComponent\n")
+        text = component("{{ env.DBT_DIR }}").replace(
+            "dagster_dbt.DbtProjectComponent", "orch.components.plus.Plus"
+        )
+        write(repo, f"{DEFS}/plus/defs.yaml", text)
+        found = only(read(repo), "unknown")
+        assert (found["category"], found["api"]) == ("jinja", "orch.components.plus.Plus")
+
+    def test_a_module_that_cannot_be_read_is_taken_to_make_dbt_assets(self, repo, monkeypatch):
+        text = component(select="orders").replace(
+            "dagster_dbt.DbtProjectComponent", "orch.components.plus.Plus"
+        )
+        # Its size on disk: write_text writes \r\n on Windows (LP-1gpt)
+        size = write(repo, f"{DEFS}/plus/defs.yaml", text).stat().st_size
+        write(repo, PLUS, "#" * (size + 10) + "\n")
+        monkeypatch.setattr(components, "FILE_SIZE_CAP", size + 1)
+        assert only(read(repo), "unknown")["category"] == "wrapper"
+
+    def test_past_the_scan_s_total_its_module_is_taken_to_make_dbt_assets(self, repo, monkeypatch):
+        text = component(select="orders").replace(
+            "dagster_dbt.DbtProjectComponent", "orch.components.plus.Plus"
+        )
+        size = write(repo, f"{DEFS}/plus/defs.yaml", text).stat().st_size
+        write(repo, PLUS, "class Plus: ...\n")
+        # The component file is read; then the scan is over its total
+        monkeypatch.setattr(evaluator, "MAX_TOTAL", size - 1)
+        assert only(read(repo), "unknown")["category"] == "wrapper"
+
+    def test_linked_it_is_an_unknown_about_an_asset_in_every_review(self, omni):
+        write(omni, f"{DEFS}/dbt/defs.yaml", component(select="orders"))
+        graph = index_project(omni / "dbt").graph
+        READER.link(graph, read(omni))
+        node = graph.nodes["dagster:orch.omni"]
+        assert (node.kind, node.subkind) == (NodeKind.TASK, "asset")
+        [found] = [u for u in graph.unresolved if u.subject == node.id]
+        assert found.reference == "wrapper" and found.evidence.origin is Origin.DAGSTER_DEFS
+        assert found in impact(graph, [f"{S}.orders"]).unknowns
+
+
 class TestHostileFiles:
     @pytest.mark.parametrize(
-        ("text", "words"),
+        ("text", "category", "line", "words"),
         [
-            ("type: [unclosed\n", "could not be read as YAML"),
+            ("type: [unclosed\n", "syntax_error", 2, "expected ',' or ']'"),
             (
                 "a: &a [x, x, x, x, x, x, x, x, x, x]\n"
                 + "".join(
                     f"{chr(98 + i)}: &{chr(98 + i)} [{', '.join(['*' + chr(97 + i)] * 10)}]\n"
                     for i in range(6)
                 ),
-                "could not be read as YAML",
+                "limit",
+                1,
+                "aliases expand past",
             ),
-            ("[" * 5000 + "]" * 5000 + "\n", "could not be read as YAML"),
+            ("[" * 5000 + "]" * 5000 + "\n", "limit", 1, "nested too deeply"),
         ],
     )
-    def test_a_file_that_cannot_be_read_is_a_problem_not_a_failure(self, repo, text, words):
+    def test_a_file_that_cannot_be_read_is_an_unknown_at_the_file(
+        self, repo, text, category, line, words
+    ):
+        """A syntax error, or a limit for an alias bomb or a file nested too deep: an unknown at
+        the file, listed in every review, as the other readers' are (LP-26n)."""
         write(repo, f"{DEFS}/dbt/defs.yaml", text)
         scan = read(repo)
         assert scan["definitions"] == scan["unknowns"] == []
-        assert any(words in p for p in scan["problems"]), scan["problems"]
+        [found] = scan["unread"]
+        assert (found["category"], found["file"], found["line"]) == (
+            category,
+            f"{DEFS}/dbt/defs.yaml",
+            line,
+        )
+        assert found["reason"].startswith("the YAML cannot be read: ") and words in found["reason"]
+        assert scan["problems"] == []
 
     def test_a_file_over_the_size_limit_is_not_read(self, repo, monkeypatch):
         monkeypatch.setattr(components, "FILE_SIZE_CAP", 50)
         write(repo, f"{DEFS}/dbt/defs.yaml", component(select="orders"))
         scan = read(repo)
-        assert scan["definitions"] == [] and any("over" in p for p in scan["problems"])
+        assert scan["definitions"] == []
+        assert [(u["category"], u["file"], u["line"]) for u in scan["unread"]] == [
+            ("limit", f"{DEFS}/dbt/defs.yaml", 1)
+        ]
+        assert "over 0 MB" in scan["unread"][0]["reason"]
 
     def test_a_file_past_the_scan_s_total_is_not_read(self, repo, monkeypatch):
-        """Unread, it may hold no dbt component: a problem, as a file too large is (LP-3h5)."""
+        """Unread, it may hold a dbt component: a limit, as a file too large is (LP-3h5,
+        LP-26n)."""
         monkeypatch.setattr(evaluator, "MAX_TOTAL", 1)
         write(repo, f"{DEFS}/a/defs.yaml", component(select="orders"))
         write(repo, f"{DEFS}/b/defs.yaml", component(select="orders"))
         scan = read(repo)
         assert only(scan)["name"] == "a"
-        assert scan["problems"] == [
-            f"{DEFS}/b/defs.yaml was not read: the scan read over 0 MB before it"
+        assert scan["unread"] == [
+            {
+                "category": "limit",
+                "reason": "the scan read over 0 MB before this file, so it was not read",
+                "file": f"{DEFS}/b/defs.yaml",
+                "line": 1,
+            }
         ]
+        assert scan["problems"] == []
 
 
 class TestLinked:
@@ -395,6 +640,34 @@ class TestPyprojectKeys:
 
     def test_a_name_too_long_to_be_a_name_is_not_read(self):
         assert read_tables(f'[project]\nname = "{"n" * 201}"\n') == {"project": {}}
+
+
+class TestAGroupChosenByAnIf:
+    """A translation whose group_name is an ``{% if %}`` on the node's type (LP-8yt): each job
+    that selects one of its groups runs the nodes that group holds."""
+
+    def test_each_group_holds_the_nodes_it_chooses(self, repo):
+        group = (
+            "{% if node.get('resource_type') == 'seed' %}dbt_seeds{% else %}dbt_models{% endif %}"
+        )
+        text = component() + f'  translation:\n    group_name: "{group}"\n'
+        write(repo, f"{DEFS}/dbt/defs.yaml", text)
+        write(
+            repo,
+            f"{DEFS}/jobs.py",
+            "from dagster import AssetSelection, define_asset_job\n"
+            'seeds = define_asset_job("seeds", selection=AssetSelection.groups("dbt_seeds"))\n'
+            'models = define_asset_job("models", selection=AssetSelection.groups("dbt_models"))\n',
+        )
+        scan = read(repo)
+        assert only(scan)["status"] == "resolved"
+        jobs = {job["name"]: job for job in scan["jobs"]}
+        assert jobs["seeds"]["nodes"] == [
+            "seed.impact_shop.raw_customers",
+            "seed.impact_shop.raw_orders",
+        ]
+        assert "model.impact_shop.orders" in jobs["models"]["nodes"]
+        assert not any(n.startswith("seed.") for n in jobs["models"]["nodes"])
 
 
 class TestEdges:

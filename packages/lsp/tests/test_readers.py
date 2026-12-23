@@ -7,10 +7,13 @@ Airflow's reader does.
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import logging
 import re
+import shutil
 import time
+import weakref
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,9 +23,11 @@ from lineagepilot_core.children import ChildExit, memory_limit_of
 from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
 from lineagepilot_core.readers import child as child_module
 from lineagepilot_core.readers.common.scan_file import Records, ScanFile, write_scan
+from lineagepilot_core.readers.common.stamp import Stamps
 from lineagepilot_core.readers.registry import READERS
 from lsprotocol.types import WatchKind
 
+from lineagepilot_lsp import methods
 from lineagepilot_lsp import readers as readers_module
 from lineagepilot_lsp import server as server_module
 from lineagepilot_lsp.context import GraphContext
@@ -121,6 +126,39 @@ class TestWatch:
         assert change("pipelines/x.py") is None
         assert change("dbt/.lineagepilot/lineage.yml") == (Change.READERS, [ALL_READERS])
 
+    def test_every_projects_files_that_the_readers_read_are_watched(self, fake, project, tmp_path):
+        """LP-qd5l: each project's selectors.yml, and each dbt_project.yml in the workspace."""
+        found = {
+            (w.glob_pattern.base_uri, w.glob_pattern.pattern)
+            for w in watchers(project, tmp_path, PATHS)
+        }
+        assert (project.root.as_uri(), "selectors.yml") in found
+        assert (tmp_path.as_uri(), "**/{dbt_project.yml,selectors.yml}") in found
+
+    def test_a_projects_selectors_are_read_again_by_every_reader(self, fake, project, tmp_path):
+        """LP-qd5l: the readers run a YAML selector by selectors.yml (LP-pwr6), and read a project's
+        flags: in its dbt_project.yml, in any project of the workspace."""
+        every = (Change.READERS, ["airflow", "fake"])
+        for folder in ("other", "dbt_packages/pkg", "nested/target/x", ".hidden"):
+            (tmp_path / folder).mkdir(parents=True)
+            (tmp_path / folder / "dbt_project.yml").write_text("name: other\n")
+        (tmp_path / "loose").mkdir()
+
+        def change(path, paths=PATHS):
+            return classify(project, tmp_path, paths, tmp_path / path)
+
+        assert change("dbt/selectors.yml") == every
+        assert change("other/selectors.yml") == every
+        assert change("other/dbt_project.yml") == every
+        assert change("gone/dbt_project.yml") == every  # a project deleted
+        assert change("dbt/dbt_project.yml") == (Change.PROJECT, ["dbt_project.yml"])
+        assert change("loose/selectors.yml") is None  # no project beside it
+        for folder in ("dbt_packages/pkg", "nested/target/x", ".hidden"):
+            assert change(f"{folder}/selectors.yml") is None
+            assert change(f"{folder}/dbt_project.yml") is None
+        assert change("dbt/selectors.yml", {}) is None  # no reader to read it
+        assert classify(project, None, PATHS, project.root / "selectors.yml") == every
+
     def test_a_file_two_readers_own_is_read_again_by_those_two(self, fake, project, tmp_path):
         """LP-3wq: Dagster's default, the whole workspace, owns every DAG file too."""
         paths = {"airflow": ["shared"], "dagster": ["."], "fake": ["shared"], "looker": ["."]}
@@ -206,10 +244,13 @@ class TestOptions:
             "airflow": ["**/dags"],
             "dagster": ["."],
             "databricks": ["."],
+            "dlt": ["."],
             "fake": ["pipelines"],
             "github_actions": ["."],
             "lightdash": ["."],
             "looker": ["."],
+            "meltano": ["."],
+            "openlineage": ["."],
             "powerbi": ["."],
         }
 
@@ -219,10 +260,13 @@ class TestOptions:
                 "dagFolders": ["orchestration"],
                 "dagsterPaths": ["defs"],
                 "databricksPaths": ["bundles"],
+                "dltPaths": ["load"],
                 "fakePaths": ["x", 3],
                 "githubActionsPaths": ["ci/.github/workflows"],
                 "lookerPaths": ["bi"],
                 "lightdashPaths": ["lightdash"],
+                "meltanoPaths": ["meltano"],
+                "openlineagePaths": ["events"],
                 "powerbiPaths": ["pbi"],
             }
         )
@@ -230,10 +274,13 @@ class TestOptions:
             "airflow": ["orchestration"],
             "dagster": ["defs"],
             "databricks": ["bundles"],
+            "dlt": ["load"],
             "fake": ["x"],
             "github_actions": ["ci/.github/workflows"],  # as written: the reader cleans it
             "lightdash": ["lightdash"],
             "looker": ["bi"],
+            "meltano": ["meltano"],
+            "openlineage": ["events"],
             "powerbi": ["pbi"],
         }
 
@@ -569,6 +616,256 @@ class TestHeldScans:
         assert runner.scan is None and self.files(runner) == []
 
 
+class TestKeptScans:
+    """LP-dbg: with a storage folder, a scan is kept between starts under a name made from what it
+    was read from, and a reader starting takes it without a child while that is unchanged."""
+
+    @pytest.fixture
+    def child(self, monkeypatch):
+        """Stands in for the reader's child process, and counts the reads it makes."""
+        child = SimpleNamespace(scan={"files": ["a.fake"]}, reads=0, bodies=[])
+
+        async def run_worker(command, on_event):
+            body = json.loads(command[-1])
+            child.reads += 1
+            child.bodies.append(body)
+            write_scan(child.scan, Path(body["output"]))
+            await on_event({"event": "read"})
+            return ChildExit(0)
+
+        monkeypatch.setattr(readers_module.indexing, "run_worker", run_worker)
+        return child
+
+    @pytest.fixture
+    def stamp(self):
+        """The workspace's stamp, as the test sets it."""
+        return SimpleNamespace(value="before")
+
+    @staticmethod
+    def stamps(value):
+        return Stamps(value, {})
+
+    @pytest.fixture
+    def make(self, fake, project, tmp_path, stamp):
+        """A runner as the server makes one at a start, for the same reader and folder."""
+
+        async def stamped():
+            return self.stamps(stamp.value)
+
+        def make(settings=None, stamped=stamped):
+            (tmp_path / "out").mkdir(exist_ok=True)  # as the child makes it
+            return ReaderRunner(
+                fake,
+                project,
+                tmp_path,
+                ["pipelines"],
+                tmp_path / "out",
+                lambda: None,
+                settings=settings,
+                stamp=stamped,
+                views=tmp_path / "views",
+            )
+
+        return make
+
+    async def scan(self, runner, key="m1"):
+        runner.start(key)
+        await runner.wait()
+        return runner
+
+    def kept(self, tmp_path):
+        return sorted((tmp_path / "out").glob(f"{readers_module.KEPT}*.json"))
+
+    async def test_a_scan_read_is_kept_and_taken_at_the_next_start(self, make, child, tmp_path):
+        first = await self.scan(make())
+        kept = first.scan
+        assert child.reads == 1 and self.kept(tmp_path) == [kept]
+        first.release()  # linked: the server needs it no more
+        await first.stop()  # and stops
+        assert self.kept(tmp_path) == [kept]
+        second = await self.scan(make())
+        assert child.reads == 1, "no child for a scan kept"
+        assert second.current_for("m1") and second.scan == kept
+        assert decoded(child_module.read_scan(second.scan)) == child.scan
+        await second.stop()
+        assert self.kept(tmp_path) == [kept]
+
+    async def test_the_children_share_a_folder_of_the_manifests_views(self, make, child, tmp_path):
+        await self.scan(make())
+        assert child.bodies[0]["manifestViews"] == str(tmp_path / "views")
+
+    @pytest.mark.parametrize(
+        "change",
+        ["the workspace", "the manifest", "the settings"],
+    )
+    async def test_what_it_was_read_from_changing_reads_it_again(
+        self, make, child, stamp, tmp_path, change
+    ):
+        await self.scan(make())
+        settings, key = None, "m1"
+        if change == "the workspace":
+            stamp.value = "after"
+        elif change == "the manifest":
+            key = "m2"
+        else:
+            settings = {"fakeDialect": "duckdb"}
+        child.scan = {"files": ["b.fake"]}
+        again = await self.scan(make(settings), key)
+        assert child.reads == 2 and again.current_for(key)
+        assert self.kept(tmp_path) == [again.scan], "the one before is let go"
+        assert decoded(child_module.read_scan(again.scan)) == child.scan
+
+    async def test_another_readers_files_changing_keeps_this_ones(
+        self, fake, project, tmp_path, child
+    ):
+        """Each reader's stamp is its own files and what no reader owns."""
+        (tmp_path / "out").mkdir()
+        own = {"fake": "1", "airflow": "1"}
+
+        async def stamped():
+            return Stamps("shared", dict(own))
+
+        def make():
+            return ReaderRunner(
+                fake,
+                project,
+                tmp_path,
+                ["pipelines"],
+                tmp_path / "out",
+                lambda: None,
+                stamp=stamped,
+            )
+
+        await self.scan(make())
+        own["airflow"] = "2"
+        await self.scan(make())
+        assert child.reads == 1
+        own["fake"] = "2"
+        await self.scan(make())
+        assert child.reads == 2
+
+    @pytest.mark.parametrize("let_go", ["invalidate", "fail"])
+    async def test_changed_files_reindex_and_a_failed_link_keep_nothing(
+        self, make, child, tmp_path, let_go
+    ):
+        """A reader's files changed, or **Reindex** (``invalidate``), or its scan could not be
+        linked (``fail``): the next start reads, though the stamp is the same."""
+        runner = await self.scan(make())
+        getattr(runner, let_go)(*(["linking failed"] if let_go == "fail" else []))
+        assert self.kept(tmp_path) == [] and list((tmp_path / "out").iterdir()) == []
+        await self.scan(make())
+        assert child.reads == 2
+
+    async def test_a_kept_scan_that_cannot_be_linked_is_read_again(self, make, child, tmp_path):
+        """Once: a scan read afresh that cannot be linked fails, as any does."""
+        await self.scan(make())
+        taken = await self.scan(make())
+        assert taken.taken and child.reads == 1
+        taken.fail("linking failed")
+        assert taken.stage is ReaderStage.SCANNING
+        await taken.wait()
+        assert child.reads == 2 and taken.current_for("m1") and not taken.taken
+        assert self.kept(tmp_path) == [taken.scan]
+        taken.fail("linking failed")
+        assert taken.stage is ReaderStage.FAILED and self.kept(tmp_path) == []
+
+    async def test_a_workspace_that_cannot_be_stamped_keeps_nothing(self, make, child, tmp_path):
+        async def unstamped():
+            return None
+
+        runner = await self.scan(make(stamped=unstamped))
+        assert runner.scan.name.startswith("scan-") and self.kept(tmp_path) == []
+        runner.release()
+        assert list((tmp_path / "out").iterdir()) == []
+
+    async def test_a_scan_kept_is_said_in_the_log(self, make, child, caplog):
+        await self.scan(make())
+        caplog.set_level(logging.INFO, logger=readers_module.__name__)
+        await self.scan(make())
+        number = r"\d+\.\d\d"
+        (message,) = [r.getMessage() for r in caplog.records]
+        assert re.fullmatch(
+            rf"The fake files: read 1 took the scan kept from an earlier read, in {number} s",
+            message,
+        )
+
+    async def test_a_reader_started_again_as_it_stamps_takes_the_latest(
+        self, make, child, stamp, tmp_path
+    ):
+        gate = asyncio.Event()
+
+        async def slow():
+            await gate.wait()
+            return self.stamps(stamp.value)
+
+        runner = make(stamped=slow)
+        runner.start("m1")
+        await asyncio.sleep(0)
+        runner.start("m2")
+        gate.set()
+        await runner.wait()
+        assert child.reads == 1 and runner.current_for("m2")
+
+
+class TestServerKeepsScans:
+    """LP-dbg: the server keeps scans only where it has somewhere to keep them, and stamps the
+    workspace once for the readers that start together."""
+
+    def test_only_with_a_storage_folder(self, project, tmp_path):
+        server = LineagePilotServer()
+        server.project = project
+        server.options = Options.from_json({"storagePath": str(tmp_path)})
+        kept = server._runner("looker", ["."])
+        assert kept.stamp is not None and kept.views == server.cache_dir() / "manifests"
+        server = LineagePilotServer()
+        server.project = project
+        server.options = Options.from_json({})
+        try:
+            alone = server._runner("looker", ["."])
+            assert alone.stamp is None and alone.views == server.cache_dir() / "manifests"
+        finally:
+            shutil.rmtree(server._temp_storage, ignore_errors=True)
+
+    async def test_readers_starting_together_share_one_stamp(
+        self, fake, project, tmp_path, monkeypatch
+    ):
+        taken = []
+
+        def workspace_stamps(workspace, owners, files, leave_out, own_only):
+            taken.append((workspace, owners, list(files), list(leave_out), own_only))
+            time.sleep(0.05)
+            return Stamps("shared", {})
+
+        monkeypatch.setattr(server_module, "workspace_stamps", workspace_stamps)
+        server = LineagePilotServer()
+        server.project = project
+        server.options = Options.from_json({"storagePath": str(tmp_path / "storage")})
+        server.workspace_root = tmp_path
+        server.readers = {"fake": server._runner("fake", ["pipelines"])}
+        found = await asyncio.gather(*(server.workspace_stamp() for _ in range(5)))
+        assert found == [Stamps("shared", {})] * 5 and len(taken) == 1
+        workspace, owners, files, leave_out, own_only = taken[0]
+        assert workspace == tmp_path and leave_out == [tmp_path / "storage"]
+        assert project.manifest_path in files
+        assert project.root / ".lineagepilot" / "lineage.yml" in files
+        # Each file's owners are the readers', and the project's models count only for them
+        assert owners("pipelines/a.fake") == ["fake"] and owners("dbt/models/a.sql") == []
+        assert "dbt/models" in own_only and "dbt/seeds" in own_only
+        await server.workspace_stamp()
+        assert len(taken) == 2, "a stamp taken is not taken for a later start"
+
+    async def test_a_stamp_that_fails_keeps_nothing(self, project, tmp_path, monkeypatch, caplog):
+        def broken(*args):
+            raise RuntimeError("bug")
+
+        monkeypatch.setattr(server_module, "workspace_stamps", broken)
+        server = LineagePilotServer()
+        server.project = project
+        server.options = Options.from_json({"storagePath": str(tmp_path)})
+        assert await server.workspace_stamp() is None
+        assert "The workspace could not be stamped" in caplog.text
+
+
 class RaisingReader(FakeReader):
     """Its linker has a bug: it links part of the scan, then raises."""
 
@@ -640,6 +937,40 @@ class SteppingReader(FakeReader):
 
     def mark_not_analysed(self, graph, reason):
         self.marked.append(reason)
+
+
+class Cycle:
+    """An object that refers to itself, which only the collector frees."""
+
+    def __init__(self):
+        self.me = self
+
+
+class CyclingReader(FakeReader):
+    """Leaves a cycle at each step, among other objects, and notes whether the collector is on."""
+
+    tool = "cycling"
+    files = "the cycling files"
+
+    def __init__(self):
+        self.collector, self.cycles, self.left = [], [], None
+
+    def link_in_steps(self, graph, scan, reading=None):
+        for _ in range(scan["steps"]):
+            yield
+            time.sleep(0.0005)  # so the link takes many slices
+            self.collector.append(gc.isenabled())
+            self.cycles.append(weakref.ref(Cycle()))
+            [[] for _ in range(50)]  # as many objects as the collector, if on, would go through
+        self.left = sum(ref() is not None for ref in self.cycles)
+
+
+@pytest.fixture
+def collector():
+    """The collector on as each test begins, and on again after it, whatever the test did."""
+    gc.enable()
+    yield
+    gc.enable()
 
 
 def hold(runner, scan: dict, name: str = "scan") -> Path:
@@ -731,6 +1062,34 @@ class TestLinking:
         assert runner.scan is None  # let go: no full graph is coming
         assert not (tmp_path / "stepping" / "first.json").exists()
 
+    async def test_the_collector_waits_until_a_link_ends(self, project, tmp_path, collector):
+        """LP-5lr: left on, the collector went through what the link had made so far again and
+        again, each time in one step. A request's own pause, begun and ended as the link runs,
+        leaves it paused. What the link made is frozen after it, as before."""
+        reader = CyclingReader()
+        server = self.server(project, tmp_path, reader)
+        hold(server.readers["cycling"], {"steps": 400})
+        server.link_readers()
+        await until(lambda: len(reader.collector) > 20)
+        with methods.collector_paused():  # a request, between two slices
+            pass
+        assert not gc.isenabled()
+        await server.links_done()
+        assert reader.collector == [False] * 400
+        assert reader.left == 400  # none was collected as it linked
+        assert gc.isenabled() and methods._pauses == 0
+        assert gc.get_freeze_count() > 0
+
+    async def test_a_stopped_link_lets_the_collector_go_on(self, project, tmp_path, collector):
+        reader = CyclingReader()
+        server = self.server(project, tmp_path, reader)
+        hold(server.readers["cycling"], {"steps": 400})
+        server.link_readers()
+        await until(lambda: len(reader.collector) > 20)
+        server.release_graph()
+        await until(gc.isenabled)
+        assert methods._pauses == 0 and len(reader.collector) < 400
+
     async def test_the_scan_is_kept_while_the_full_graph_is_to_come(self, project, tmp_path):
         server = self.server(project, tmp_path, SteppingReader())
         server.index.columns = ColumnStage.COMPUTING
@@ -739,7 +1098,7 @@ class TestLinking:
         await server.links_done()
         assert decoded(ScanFile(runner.scan.read_bytes())) == {"name": "first", "nodes": 3}
 
-    async def test_a_new_scan_links_again_from_the_start(self, project, tmp_path):
+    async def test_a_new_scan_links_again_from_the_start(self, project, tmp_path, collector):
         reader = SteppingReader()
         server = self.server(project, tmp_path, reader)
         self.stepping(server, "first", nodes=200_000)
@@ -751,6 +1110,8 @@ class TestLinking:
         await server.links_done()
         assert reader.started == ["first", "second"]
         assert runner.scan is None and server.reader_stage("stepping") == "done"
+        # The first link's pause ended as it was stopped, the second's as it ended
+        assert gc.isenabled() and methods._pauses == 0
 
     async def test_a_reader_queued_keeps_its_place(self, project, tmp_path):
         reader, recording = SteppingReader(), RecordingReader()
@@ -922,6 +1283,34 @@ class TestLinking:
         for runner in server.readers.values():
             sent = runner.request_body(tmp_path / "scan.json")["manifest"]
             assert sent == str(project.root / "build" / "manifest.json")
+
+    def test_a_changed_dbt_project_yml_is_read_again_by_every_reader(self, project, tmp_path):
+        """LP-qd5l: the readers read its flags:, so its paths need not move for them to read."""
+        server = self.server(project, tmp_path, READERS["airflow"], READERS["looker"])
+        server.index = SimpleNamespace(project=project, request=lambda: None)
+        server.spawn = lambda coroutine: coroutine.close()
+        told = []
+        server.readers_changed = told.append
+        (project.root / "dbt_project.yml").write_text(
+            "name: shop\nflags:\n  indirect_selection: cautious\n"
+        )
+        server.reload_project()
+        assert told == [{"airflow", "looker"}]
+
+    def test_a_moved_target_path_leaves_the_readers_to_the_new_graph(self, project, tmp_path):
+        """LP-qd5l: the new graph's link starts each reader, so none starts on the old one, and no
+        scan is kept for them to take."""
+        server = self.server(project, tmp_path, READERS["airflow"], READERS["looker"])
+        requested = []
+        server.index = SimpleNamespace(project=project, request=lambda: requested.append(True))
+        server.spawn = lambda coroutine: coroutine.close()
+        told, dropped = [], []
+        server.readers_changed = told.append
+        for tool, runner in server.readers.items():
+            runner.invalidate = lambda tool=tool: dropped.append(tool)
+        (project.root / "dbt_project.yml").write_text("name: shop\ntarget-path: build\n")
+        server.reload_project()
+        assert (told, sorted(dropped), requested) == ([], ["airflow", "looker"], [True])
 
     def test_codelens_is_told_which_readers_have_not_read(self, project, tmp_path):
         """LP-vd1: by tool name, sorted; a reader that has read is not named."""

@@ -3,11 +3,16 @@
 Built from text only, without running dbt or its Jinja:
 
 - models from ``<model-paths>/**/*.sql|py``; seeds from ``<seed-paths>/**/*.csv``;
-  snapshots from ``{% snapshot name %}`` blocks;
+  snapshots from ``{% snapshot name %}`` blocks, and from a properties file's ``snapshots`` that
+  name a ``relation``, as dbt 1.9 defines them in YAML (LP-8yt);
 - edges from literal ``ref('...')`` / ``source('...', '...')`` calls;
 - tags and materializations from literal ``config(...)`` calls, ``schema.yml`` and
-  ``dbt_project.yml``;
-- tests from ``tests``/``data_tests`` entries in ``schema.yml`` (for Cosmos task-id mapping).
+  ``dbt_project.yml``. A properties file is read from any of the project's resource paths, as dbt
+  reads one: models', seeds', snapshots', tests', analyses' and macros' (LP-248);
+- tests from ``tests``/``data_tests`` entries in ``schema.yml`` (for Cosmos task-id mapping), but
+  not one that a literal ``enabled: false`` turns off, as dbt leaves it out (LP-ykj);
+- singular tests from ``<test-paths>/**/*.sql``, and unit tests from ``unit_tests`` entries (for
+  ``test_type:``, LP-9329). A unit test's ``versions`` are not read: it tests every version.
 
 Packages under ``dbt_packages/`` are not installed, so their models are missing. Everything this
 module produces is labelled ``approximate``.
@@ -23,7 +28,7 @@ import yaml
 
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.parsers.safe_yaml import shown
-from lineagepilot_core.readers.common.manifest import Manifest, manifest_from_dict
+from lineagepilot_core.readers.common.manifest import UNRENDERED, Manifest, manifest_from_dict
 from lineagepilot_core.readers.common.safe_io import read_capped, resolve_inside, walk_inside
 
 FILE_CAP = 2 * 1024 * 1024
@@ -63,6 +68,9 @@ CONFIG_KEYS = {
     "column_types",
     "event_time",
 }
+# What dbt keeps in the test paths beside singular tests: generic tests' macros, and unit tests'
+# rows
+NOT_SINGULAR = {"generic", "fixtures"}
 SKIP_DIRS = {
     "target",
     "dbt_packages",
@@ -128,6 +136,12 @@ def _walk(base: str, exts: tuple[str, ...], space: str):
                 yield os.path.join(dirpath, fn)
 
 
+def _folders(path: str, base: str) -> list[str]:
+    """The folders between ``base`` and the file, which are part of a node's fqn."""
+    dirs = os.path.relpath(os.path.dirname(path), base).replace(os.sep, "/")
+    return [] if dirs == "." else dirs.split("/")
+
+
 def _folder_config(tree: Any, parts: list[str]) -> dict[str, Any]:
     """Resolve dbt_project.yml folder-level config for a node at ``parts`` (project, dirs...)."""
     cfg: dict[str, Any] = {"tags": []}
@@ -162,14 +176,16 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
     model_paths = _as_list(proj.get("model-paths") or proj.get("source-paths") or ["models"])
     seed_paths = _as_list(proj.get("seed-paths") or proj.get("data-paths") or ["seeds", "data"])
     snapshot_paths = _as_list(proj.get("snapshot-paths") or ["snapshots"])
+    test_paths = _as_list(proj.get("test-paths") or ["tests"])
     models_tree = proj.get("models") if isinstance(proj.get("models"), dict) else {}
     seeds_tree = proj.get("seeds") if isinstance(proj.get("seeds"), dict) else {}
+    tests_tree = proj.get("data_tests") or proj.get("tests")
 
     nodes: dict[str, dict[str, Any]] = {}
     by_name: dict[str, str] = {}
     pending_refs: dict[str, list[tuple[str, str | None]]] = {}
     pending_sources: dict[str, list[tuple[str, str]]] = {}
-    yml_files: list[str] = []
+    yml_files: list[tuple[str, list[str]]] = []  # each with its folders, for its tests' fqn
     dynamic_refs = 0
 
     def add_node(
@@ -191,25 +207,15 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
     for base in _inside_project(project_dir, model_paths, notes):
         for path in _walk(base, (".sql", ".py", ".yml", ".yaml"), space):
             rel = os.path.relpath(path, project_dir).replace(os.sep, "/")
+            dir_parts = _folders(path, base)
             if path.endswith((".yml", ".yaml")):
-                yml_files.append(path)
+                yml_files.append((path, dir_parts))
                 continue
             text = JINJA_COMMENT_RE.sub("", _read(path, space))
             stem = os.path.splitext(os.path.basename(path))[0]
-            dirs = os.path.relpath(os.path.dirname(path), base).replace(os.sep, "/")
-            dir_parts = [] if dirs == "." else dirs.split("/")
             cfg = _folder_config(models_tree, [name] + dir_parts)
             cfg.setdefault("materialized", "view")
-            for m in CONFIG_RE.finditer(text):
-                body = m.group("body")
-                mm = MAT_RE.search(body)
-                if mm:
-                    cfg["materialized"] = mm.group(1)
-                tm = TAGS_RE.search(body)
-                if tm:
-                    cfg["tags"] = cfg["tags"] + _literal_tags(tm.group(1))
-                if ENABLED_RE.search(body):
-                    cfg["enabled"] = False
+            _file_config(cfg, text)
             if cfg.get("enabled") is False:
                 continue
             uid = f"model.{name}.{stem}"
@@ -228,8 +234,7 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
         for path in _walk(base, (".csv",), space):
             rel = os.path.relpath(path, project_dir).replace(os.sep, "/")
             stem = os.path.splitext(os.path.basename(path))[0]
-            dirs = os.path.relpath(os.path.dirname(path), base).replace(os.sep, "/")
-            dir_parts = [] if dirs == "." else dirs.split("/")
+            dir_parts = _folders(path, base)
             cfg = _folder_config(seeds_tree, [name] + dir_parts)
             cfg["materialized"] = "seed"
             add_node(f"seed.{name}.{stem}", "seed", stem, rel, [name] + dir_parts + [stem], cfg)
@@ -255,15 +260,88 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
                 ]
                 pending_sources[uid] = [(r.group(2), r.group(4)) for r in SOURCE_RE.finditer(text)]
 
+    # Properties files in every resource path, as dbt reads them: a project may keep its tests in
+    # a YAML file under test-paths (LP-248). Each folder was checked above, or is checked here
+    # without a second note.
+    seen_yml = {path for path, _ in yml_files}
+    other_paths = (
+        seed_paths,
+        snapshot_paths,
+        test_paths,
+        _as_list(proj.get("analysis-paths") or ["analyses"]),
+        _as_list(proj.get("macro-paths") or ["macros"]),
+    )
+    for paths in other_paths:
+        for base in _inside_project(project_dir, paths, []):
+            if not os.path.isdir(base):
+                continue
+            for path in _walk(base, (".yml", ".yaml"), space):
+                if path not in seen_yml:
+                    seen_yml.add(path)
+                    yml_files.append((path, _folders(path, base)))
+
+    singular: dict[str, dict[str, Any]] = {}
+    for base in _inside_project(project_dir, test_paths, notes):
+        if not os.path.isdir(base):
+            continue
+        for path in _walk(base, (".sql",), space):
+            dir_parts = _folders(path, base)
+            text = JINJA_COMMENT_RE.sub("", _read(path, space))
+            if (dir_parts and dir_parts[0] in NOT_SINGULAR) or not text.strip():
+                continue
+            cfg = _file_config(_folder_config(tests_tree, [name] + dir_parts), text)
+            if cfg.get("enabled") is False:
+                continue
+            stem = os.path.splitext(os.path.basename(path))[0]
+            uid = f"test.{name}.{stem}"
+            singular[uid] = {
+                "unique_id": uid,
+                "resource_type": "test",
+                "name": stem,
+                "package_name": name,
+                "fqn": [name, *dir_parts, stem],
+                "original_file_path": os.path.relpath(path, project_dir).replace(os.sep, "/"),
+                "tags": list(dict.fromkeys(cfg["tags"])),
+                "config": cfg,
+                "depends_on": {"nodes": []},
+            }
+            pending_refs[uid] = [
+                (m.group(4) or m.group(2), m.group(2) if m.group(4) else None, m.group(5))
+                for m in REF_RE.finditer(text)
+            ]
+            pending_sources[uid] = [(m.group(2), m.group(4)) for m in SOURCE_RE.finditer(text)]
+
     # schema.yml: model configs, versions, sources and tests
     tests: list[
         tuple[str, list[str], list[str]]
     ] = []  # (test name, depends on model names, ref targets)
-    for path in yml_files:
+    unit_tests: list[tuple[dict[str, Any], list[str], str]] = []  # (as written, folders, file)
+    for path, dir_parts in yml_files:
         doc = _load_yaml(path, notes, project_dir, space)
         if not isinstance(doc, dict):
             continue
         rel = os.path.relpath(path, project_dir).replace(os.sep, "/")
+        for unit in _as_list(doc.get("unit_tests")):
+            if isinstance(unit, dict) and unit.get("name") and isinstance(unit.get("model"), str):
+                unit_tests.append((unit, dir_parts, rel))
+        for snap in _as_list(doc.get("snapshots")):
+            # dbt 1.9's snapshot in YAML: its relation is what it snapshots (LP-8yt)
+            if not isinstance(snap, dict) or not isinstance(snap.get("relation"), str):
+                continue
+            sname = str(snap.get("name") or "")
+            cfg = dict(snap["config"]) if isinstance(snap.get("config"), dict) else {}
+            if not sname or sname in by_name or cfg.get("enabled") is False:
+                continue
+            cfg["materialized"] = "snapshot"
+            cfg["tags"] = [t for t in _as_list(cfg.get("tags")) if isinstance(t, str)]
+            uid = f"snapshot.{name}.{sname}"
+            add_node(uid, "snapshot", sname, rel, [name, *dir_parts, sname], cfg)
+            relation = snap["relation"]
+            pending_refs[uid] = [
+                (m.group(4) or m.group(2), m.group(2) if m.group(4) else None, m.group(5))
+                for m in REF_RE.finditer(relation)
+            ]
+            pending_sources[uid] = [(m.group(2), m.group(4)) for m in SOURCE_RE.finditer(relation)]
         for src in _as_list(doc.get("sources")):
             if not isinstance(src, dict) or not src.get("name"):
                 continue
@@ -313,15 +391,20 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
                     dict.fromkeys(node["tags"] + [t for t in extra if isinstance(t, str)])
                 )
                 node["config"]["tags"] = node["tags"]
+            folder = _folder_config(tests_tree, [name] + dir_parts)
             for t in _as_list(mdl.get("tests")) + _as_list(mdl.get("data_tests")):
-                tests.append((_test_name(t), [mname], _test_refs(t)))
+                if _test_enabled(t, folder):
+                    tests.append((_test_name(t), [mname], _test_refs(t)))
             for col in _as_list(mdl.get("columns")):
                 if not isinstance(col, dict):
                     continue
                 for t in _as_list(col.get("tests")) + _as_list(col.get("data_tests")):
-                    tests.append((f"{_test_name(t)}_{col.get('name')}", [mname], _test_refs(t)))
+                    if _test_enabled(t, folder):
+                        test = f"{_test_name(t)}_{col.get('name')}"
+                        tests.append((test, [mname], _test_refs(t)))
 
     # resolve edges
+    nodes.update(singular)
     unresolved_refs: set[str] = set()
     for uid, refs in pending_refs.items():
         deps = nodes[uid]["depends_on"]["nodes"]
@@ -355,7 +438,9 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
             "tags": [],
             "config": {},
             "depends_on": {"nodes": list(dict.fromkeys(deps))},
+            "test_metadata": {"name": tname},
         }
+    nodes.update(_unit_tests(nodes, name, unit_tests))
     if unresolved_refs:
         notes.append(f"refs not resolved in the stand-in: {sorted(unresolved_refs)}")
     if dynamic_refs:
@@ -375,11 +460,117 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
         },
         "nodes": {k: v for k, v in nodes.items() if v["resource_type"] != "source"},
         "sources": {k: v for k, v in nodes.items() if v["resource_type"] == "source"},
+        "selectors": _selectors(project_dir, notes, space),
     }
     manifest = manifest_from_dict(data, path=None)
     manifest.approximate = True
     manifest.notes = notes
     return manifest
+
+
+def _selectors(project_dir: str, notes: list[str], space: str) -> dict[str, Any]:
+    """``selectors.yml``'s selectors, by name, as a manifest has them (LP-t2zz). dbt renders the
+    file's Jinja first, which the stand-in does not: a selector whose definition has any is kept
+    without it, with why, so that what runs by it is an unknown and not a guess."""
+    path = os.path.join(project_dir, "selectors.yml")
+    if not os.path.lexists(path):
+        return {}
+    return selectors_of(_load_yaml(path, notes, project_dir, space))
+
+
+def selectors_of(doc: Any) -> dict[str, Any]:
+    """The selectors of a parsed ``selectors.yml``, by name, as a manifest has them, with any
+    whose definition has Jinja kept without it, saying why."""
+    items = doc.get("selectors") if isinstance(doc, dict) else None
+    selectors: dict[str, Any] = {}
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            continue
+        name, definition = item["name"], item.get("definition")
+        if not name or definition is None:
+            continue  # dbt takes neither
+        description = item.get("description")
+        entry: dict[str, Any] = {
+            "name": name,
+            "description": description if isinstance(description, str) else "",
+            "default": item.get("default") is True,
+            "definition": definition,
+        }
+        if _has_jinja(definition):
+            entry["definition"] = None
+            entry[UNRENDERED] = (
+                f"YAML selector {shown(name)} is defined in Jinja, which dbt renders when the "
+                "command runs and a stand-in manifest, read from the project's files without "
+                "dbt, does not"
+            )
+        selectors[name] = entry
+    return selectors
+
+
+def _has_jinja(value: Any) -> bool:
+    """Whether a string in ``value``, a key or a value at any depth, has a Jinja tag. Not
+    recursive: a crafted file may nest deeper than Python's stack."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if "{{" in item or "{%" in item:
+                return True
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return False
+
+
+def _file_config(cfg: dict[str, Any], text: str) -> dict[str, Any]:
+    """``cfg`` with what the file's literal ``config()`` calls set."""
+    for m in CONFIG_RE.finditer(text):
+        body = m.group("body")
+        mm = MAT_RE.search(body)
+        if mm:
+            cfg["materialized"] = mm.group(1)
+        tm = TAGS_RE.search(body)
+        if tm:
+            cfg["tags"] = cfg["tags"] + _literal_tags(tm.group(1))
+        if ENABLED_RE.search(body):
+            cfg["enabled"] = False
+    return cfg
+
+
+def _unit_tests(
+    nodes: dict[str, dict[str, Any]],
+    project: str,
+    written: list[tuple[dict[str, Any], list[str], str]],
+) -> dict[str, dict[str, Any]]:
+    """The unit tests of models in the project, one for each version of a versioned model."""
+    models: dict[str, list[dict[str, Any]]] = {}
+    for node in nodes.values():
+        if node["resource_type"] == "model":
+            models.setdefault(node["name"], []).append(node)
+    found = {}
+    for test, folders, file in written:
+        cfg = test.get("config") if isinstance(test.get("config"), dict) else {}
+        if cfg.get("enabled") is False:
+            continue
+        for model in models.get(test["model"], []):
+            version = model.get("version")
+            uid = f"unit_test.{project}.{test['model']}.{test['name']}"
+            uid += "" if version is None else f"_v{version}"
+            found[uid] = {
+                "unique_id": uid,
+                "resource_type": "unit_test",
+                "name": str(test["name"]),
+                "package_name": project,
+                "fqn": [project, *folders, test["model"], str(test["name"])],
+                "original_file_path": file,
+                "tags": [t for t in _as_list(cfg.get("tags")) if isinstance(t, str)],
+                "config": cfg,
+                "depends_on": {"nodes": [model["unique_id"]]},
+                "version": version,
+            }
+    return found
 
 
 def _apply_versions(
@@ -420,6 +611,24 @@ def _apply_versions(
             by_name[mname] = uid
         pending_refs[uid] = pending_refs.pop(old, [])
         pending_sources[uid] = pending_sources.pop(old, [])
+
+
+def _test_enabled(t: Any, folder: dict[str, Any]) -> bool:
+    """Whether dbt makes a generic test of this entry: not when its ``config:``, or ``enabled``
+    written beside its arguments as dbt still takes it, is ``false``; nor, when it says nothing,
+    when its folder's ``data_tests:`` config in ``dbt_project.yml`` is (LP-ykj). Only a literal
+    ``false`` turns one off."""
+    enabled = None
+    body = next(iter(t.values())) if isinstance(t, dict) and len(t) == 1 else None
+    if isinstance(body, dict):
+        config = body.get("config")
+        if isinstance(config, dict) and "enabled" in config:
+            enabled = config["enabled"]
+        elif "enabled" in body:
+            enabled = body["enabled"]
+    if enabled is None:
+        enabled = folder.get("enabled")
+    return enabled is not False
 
 
 def _test_name(t: Any) -> str:

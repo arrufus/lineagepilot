@@ -22,7 +22,8 @@ Writes:
   ``dbt seed`` and ``dbt compile`` with dbt Fusion 2.0.9, run only inside a container built from
   dbt Labs' install script. Fusion writes no catalog.
 
-The ``macros`` key is emptied to keep the manifests small: the parser never reads it. The build
+The ``macros`` key is emptied to keep the manifests small. The review reads it to follow a
+changed macro (LP-a04), and its tests put back the macros they need. The build
 folder's path is replaced by ``/project``, so nothing about this machine is in the fixture.
 """
 

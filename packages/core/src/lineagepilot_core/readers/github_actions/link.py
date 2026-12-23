@@ -38,7 +38,6 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.readers.common.folders import WORKSPACE
 from lineagepilot_core.readers.common.pipeline_linker import (
-    LINKS,
     NOTES_KEPT,
     PipelineLinker,
     is_from,
@@ -47,7 +46,7 @@ from lineagepilot_core.readers.common.pipeline_linker import (
 )
 from lineagepilot_core.readers.common.records import CATEGORIES, MAX_NAME
 from lineagepilot_core.readers.common.scan_file import each, keys, objects, strings
-from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.steps import Steps, finish
 
 GITHUB_ORIGINS = frozenset({Origin.GITHUB_WORKFLOW})
@@ -114,7 +113,7 @@ def link_github_actions_in_steps(
         files=len(keys(scan.get("hashes"))),
         pipelines=sum(n.kind is NodeKind.PIPELINE for n in ours),
         tasks=sum(n.kind is NodeKind.TASK for n in ours),
-        links=sum(len(graph.out_edges(n.id, LINKS)) for n in ours),
+        links=links_to_dbt(graph, ours),
         unknowns=sum(1 for u in graph.unresolved if is_from(u, GITHUB_ACTIONS, GITHUB_ORIGINS)),
         opaque_tasks=linker.opaque,
         unlinked=linker.unlinked,

@@ -3,8 +3,8 @@
 From a changed column, impact follows ``derives`` edges wherever a downstream model's
 column lineage is known (``resolved`` or ``partial``). Where it is not (``unknown``, or
 not computed yet), the whole downstream model is impacted at model level, marked
-``inferred``, and everything below it too. Exposures and Airflow tasks have no columns,
-so they are impacted when any column of a node they use or run is.
+``inferred``, and everything below it too. Exposures, and every tool's pipelines and tasks, have
+no columns, so they are impacted when any column of a node they use or run is.
 
 A consumer whose reads are known column by column (``graph.consumer_lineage``: the semantic
 layer, task 7.8) is impacted as a model with known column lineage is: through the ``consumes``
@@ -32,7 +32,7 @@ lineage is unknown) are listed with the result, never dropped.
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass, field
 
 from lineagepilot_core.analysis.traversal import (
@@ -46,6 +46,8 @@ from lineagepilot_core.analysis.traversal import (
 )
 from lineagepilot_core.graph.ids import split_column_id
 from lineagepilot_core.graph.model import (
+    CONFIDENCE_ORDER,
+    CONFIDENCE_RANK,
     PIPELINE_KINDS,
     ColumnLineageStatus,
     Confidence,
@@ -56,24 +58,16 @@ from lineagepilot_core.graph.model import (
     NodeKind,
     Unresolved,
     kind_name,
+    strongest,
 )
 from lineagepilot_core.readers.registry import PIPELINE_ORIGINS
 from lineagepilot_core.readers.tools import count_key, tool_of_id
 from lineagepilot_core.readers.views import pull_request_pipeline
 
-_STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-# Each level's place in _STRENGTH, the strongest 0: looked up, not searched for (LP-6ny)
-_RANK = {level: n for n, level in enumerate(_STRENGTH)}
+# Each level's place in the one order, the strongest 0: looked up, not searched for (LP-6ny)
+_RANK = CONFIDENCE_RANK
 _INFERRED = _RANK[Confidence.INFERRED]
 _SQL_KINDS = frozenset({NodeKind.MODEL, NodeKind.SNAPSHOT})
-
-
-def weakest(*levels: Confidence) -> Confidence:
-    return max(levels, key=_RANK.__getitem__)
-
-
-def strongest(*levels: Confidence) -> Confidence:
-    return min(levels, key=_RANK.__getitem__)
 
 
 @dataclass(slots=True)
@@ -146,11 +140,14 @@ class Impact:
             counts[node.kind_name] = counts.get(node.kind_name, 0) + 1
         return dict(sorted(counts.items()))
 
-    def counts_by_tool(self) -> dict[tuple[str, str | None], int]:
+    def counts_by_tool(self, skip: Container[str] = ()) -> dict[tuple[str, str | None], int]:
         """Impacted nodes per kind and tool, the tool None for dbt's own (CodeLens says
-        ``3 tasks (Airflow 2, Dagster 1)``). The semantic layer's by what each is: ``4 metrics``."""
+        ``3 tasks (Airflow 2, Dagster 1)``). The semantic layer's by what each is: ``4 metrics``.
+        Not the nodes in ``skip``: the exposures counted as the dashboard they name (LP-4fe)."""
         counts: dict[tuple[str, str | None], int] = {}
         for node in self.nodes.values():
+            if node.id in skip:
+                continue
             key = count_key(node.kind_name, node.tool, node.subkind)
             counts[key] = counts.get(key, 0) + 1
         return dict(sorted(counts.items(), key=lambda item: (item[0][0], item[0][1] or "")))
@@ -170,6 +167,8 @@ def impact(
     targets: Iterable[str],
     max_depth: int | None = None,
     column_lineage: Callable[[str], ColumnLineageStatus | None] | None = None,
+    *,
+    unknowns: bool = True,
 ) -> Impact:
     """Everything downstream of the changed ``targets`` (node IDs or column IDs).
 
@@ -178,6 +177,11 @@ def impact(
         column_lineage: returns a model's column-lineage status, computing it if needed.
             Defaults to ``graph.column_lineage.get``, so models not yet computed fall
             back to model level.
+        unknowns: list the unknowns met (``Impact.unknowns``), with the pipelines on pull
+            requests only that they may run (``Checks.may_run``). Without them, only the nodes:
+            every unknown from a reader of pipelines is listed in every impact, so a CodeLens,
+            which counts an impact for each node of a file, would list them all for each
+            (LP-y3w).
     """
     targets = tuple(dict.fromkeys(targets))
     for ref in targets:
@@ -245,7 +249,7 @@ def impact(
                     if reads.state is not LineageState.UNKNOWN:
                         continue  # its consumes edges say exactly which columns it reads
                     moves.append((step, f"column lineage unknown: {reads.reason}"))
-                else:  # exposures and Airflow tasks use the whole node
+                else:  # exposures, tasks and the like use the whole node
                     moves.append((step, "uses the whole node"))
         else:
             # What reads a consumer that a column reached, such as a saved query reading a
@@ -292,7 +296,8 @@ def impact(
     result = Impact(targets, truncated=truncated, checks=Checks(checks))
     confidence = _confidences(hits, is_target)
     _collect(graph, hits, is_target, confidence, result)
-    _unknowns(graph, hits, result)
+    if unknowns:
+        _unknowns(graph, hits, result)
     return result
 
 
@@ -302,8 +307,8 @@ def _order(step: Step) -> tuple[str, EdgeKind]:
 
 
 def _step_rank(edges: tuple[Edge, ...], fallback: bool) -> int:
-    """A step's confidence, as its rank in ``_STRENGTH``: its weakest edge's, and ``inferred`` at
-    best for a model-level fallback."""
+    """A step's confidence, as its rank in ``CONFIDENCE_ORDER``: its weakest edge's, and
+    ``inferred`` at best for a model-level fallback."""
     if len(edges) == 1:
         rank = _RANK[edges[0].confidence]
     else:
@@ -314,7 +319,7 @@ def _step_rank(edges: tuple[Edge, ...], fallback: bool) -> int:
 def _confidences(hits: dict[str, _Hit], is_target: frozenset[str]) -> dict[str, Confidence]:
     """Strongest-weakest path confidence: for each ref, the strongest over the paths that reach
     it of the weakest step on the path. Found as Dijkstra's algorithm finds shortest paths, with
-    the three levels for distances: refs are taken strongest level first, a path's level only
+    the levels for distances: refs are taken strongest level first, a path's level only
     weakens along it, so a ref taken at a level has its own. Each step's level is worked out
     once, and a ref is taken again only if a stronger path reaches it (LP-6ny)."""
     onward: dict[str, list[tuple[str, int]]] = {}
@@ -323,7 +328,7 @@ def _confidences(hits: dict[str, _Hit], is_target: frozenset[str]) -> dict[str, 
             for origin, step, fallback in hit.via:
                 onward.setdefault(origin, []).append((ref, _step_rank(step.edges, fallback)))
     rank = dict.fromkeys(is_target, 0)
-    levels: list[list[str]] = [list(is_target), [], []]
+    levels: list[list[str]] = [list(is_target), *([] for _ in CONFIDENCE_ORDER[1:])]
     for level, taken in enumerate(levels):
         for origin in taken:  # a ref put at this level meanwhile is taken in this loop too
             if rank[origin] != level:
@@ -334,7 +339,7 @@ def _confidences(hits: dict[str, _Hit], is_target: frozenset[str]) -> dict[str, 
                 if current is None or candidate < current:
                     rank[ref] = candidate
                     levels[candidate].append(ref)
-    return {ref: _STRENGTH[n] for ref, n in rank.items()}
+    return {ref: CONFIDENCE_ORDER[n] for ref, n in rank.items()}
 
 
 def _collect(

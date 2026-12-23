@@ -1,0 +1,1012 @@
+{
+  "selected_on": "2026-12-21",
+  "search_plan": {
+    "written": "2026-12-21, before any search was run. Not changed after seeing hits.",
+    "queries": [
+      {
+        "number": 1,
+        "reaches": "Airflow 3 DAG files that import from the Task SDK, name an asset (Asset, @asset, AssetAlias; code search ignores case) and name dbt",
+        "search": "\"from airflow.sdk import\" Asset dbt in Python files",
+        "command": "gh search code '\"from airflow.sdk import\" Asset dbt' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 2,
+        "reaches": "Airflow 2 DAG files that import datasets (Dataset, DatasetAlias, DatasetOrTimeSchedule) and name dbt",
+        "search": "\"from airflow.datasets import\" Dataset dbt in Python files",
+        "command": "gh search code '\"from airflow.datasets import\" Dataset dbt' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 3,
+        "reaches": "Cosmos DAGs or task groups (DbtDag, DbtTaskGroup) on Airflow 2 that are scheduled on datasets or name the datasets Cosmos emits",
+        "search": "\"from cosmos\" Dataset in Python files",
+        "command": "gh search code '\"from cosmos\" Dataset' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 4,
+        "reaches": "Cosmos DAGs or task groups on Airflow 3 that are scheduled on assets or name the assets Cosmos emits",
+        "search": "\"from cosmos\" Asset in Python files",
+        "command": "gh search code '\"from cosmos\" Asset' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 5,
+        "reaches": "The least specific: any Python file with outlets that names dbt (assets or datasets defined in a shared module and imported, or inlets/outlets on dbt tasks)",
+        "search": "outlets dbt in Python files",
+        "command": "gh search code 'outlets dbt' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      }
+    ],
+    "procedure": [
+      "Each query is run once, in the order 1 to 5, and its hits are saved as returned (hits/q<N>.json) before any is examined. Hits are numbered from 1 in that saved order and taken in that order; none is skipped for being easy or hard. On a rate-limit error the same command is retried after a wait; that is not a second run.",
+      "A hit whose repository is in an excluded organisation, or that is a repository already taken, rejected or passed over earlier (in this query or an earlier one), or a repository of the first or second Airflow corpus, is passed over: it is recorded by hit number and not counted as a rejection.",
+      "Every other hit's repository is a candidate. It is checked with gh api repos/<owner>/<name> (fork flag, size, default branch, license) and its tree at the default branch's HEAD is listed (gh api repos/<o>/<n>/git/trees/<sha>?recursive=1); if it still may qualify, it is fetched at that commit as data and its DAG files and dbt project are read. It is then taken or rejected with a reason."
+    ]
+  },
+  "acceptance_criteria": [
+    "Not a fork, by GitHub's record, and not in an excluded organisation.",
+    "Not an unchanged copy of a template, tutorial or example (one that changes only names, comments, IDs or cosmetics): see excluded.",
+    "The repository holds a dbt project of its own: a dbt_project.yml among its own files (not under dbt_packages/, dbt_modules/, node_modules/, a virtualenv or site-packages).",
+    "The repository holds Airflow DAG files that use assets or datasets: Airflow 3 (from airflow.sdk import Asset, airflow.sdk.definitions.asset, Asset(...), @asset, AssetAlias, outlets=/inlets= with assets, schedule= on assets, AssetAll/AssetAny, AssetOrTimeSchedule) or Airflow 2 (from airflow.datasets import Dataset, Dataset(...), DatasetAlias, schedule=[Dataset...], DatasetOrTimeSchedule).",
+    "At least one asset or dataset links to that dbt project: it is produced or consumed by a task that runs dbt (BashOperator, Cosmos DbtDag/DbtTaskGroup, a dbt operator, a Python task that runs dbt), or it names a relation that a dbt node builds or that a dbt source reads, or a DAG scheduled on it runs dbt. The DAG files and the dbt project are in the same repository.",
+    "Its files at the default branch's HEAD total 200 MB or less (the sum of blob sizes in the git tree, from the GitHub API).",
+    "It can be fetched at the pinned commit (the 40-character SHA of its default branch's HEAD when checked)."
+  ],
+  "excluded": [
+    "Forks (GitHub's fork flag): rejected.",
+    "Repositories in the apache, astronomer and dbt-labs organisations: passed over, not counted as rejections.",
+    "Repositories of the first and second Airflow corpora (corpus/airflow/repos.json and corpus/airflow/fresh/repos.json: taken, excluded or rejected there): passed over, not counted as rejections, because the Airflow reader has been read against them.",
+    "Unchanged copies of a template, tutorial or example, including copies that change only names, comments, IDs or cosmetics: the Astro CLI's astro dev init project (its example DAGs), Astronomer's and Cosmos's demo and example projects, dbt Labs tutorials such as jaffle_shop, a course's project. A repository is such a copy when both its DAGs and its dbt project are a template's, tutorial's or example's apart from names or cosmetics; one that adds its own models, sources, DAGs or tasks is not. A suspected copy is checked against its original by blob SHA.",
+    "Repositories whose dbt project is not in the same repository, or whose DAGs use no asset or dataset that links to the dbt project as the acceptance criteria say.",
+    "Repositories whose files at the default branch's HEAD total over 200 MB. If the tree listing is truncated and what it lists already passes 200 MB, the repository is over the limit; if it is truncated below that, the repository is measured after a shallow fetch.",
+    "Repositories that cannot be fetched at the pinned commit."
+  ],
+  "stopping_rule": [
+    "Pass 1: queries 1 to 5 in order. Each query is read down its hits until it has taken 2 repositories, or until its hits run out or reach max_hits_examined (100), whichever comes first. Its stopping point is recorded.",
+    "Pass 2, only if pass 1 took fewer than 12: round-robin over queries 1 to 5 in order, each resuming at the hit after its stopping point and reading on until it takes 1 more repository or its hits run out or reach 100. Rounds repeat until 12 repositories are taken or every query's hits have run out or reached 100.",
+    "Selection stops as soon as 12 repositories are taken. No query is added or changed after seeing hits, and no query is read past its 100th hit. If fewer than 10 are taken, the shortfall is recorded with counts per query and the plan is not widened."
+  ],
+  "queries": [
+    {
+      "number": 1,
+      "command": "gh search code '\"from airflow.sdk import\" Asset dbt' --language python --limit 100 --json repository,path,url,sha",
+      "hits_as_gh_returned": 0,
+      "gh_file": "hits/q1.json",
+      "command_run": "gh api -X GET search/code -f q='\"from airflow.sdk import\" Asset dbt language:python' -f per_page=100 -f page=1",
+      "planned_file": "hits/q1_planned.json",
+      "total_count": 427,
+      "hits_returned": 100,
+      "repositories_returned": 73,
+      "hits_examined": 4,
+      "taken": {
+        "1": "merettearula1/data-engineering-team-13 (pass 1)",
+        "2": "jimvekemans/dbt-workshop (pass 1)",
+        "4": "alexeyserdtse/hm_retail_analytics (pass 2, round 1)"
+      },
+      "passed_over": {},
+      "rejected_hits": {
+        "3": "alanceloth/workshop_airflow_dbt_airflow"
+      },
+      "stopped_after": "pass 1 after hit 2 (second repository taken); pass 2 resumed at hit 3 and stopped after hit 4 (round 1); hits 5-100 were not evaluated"
+    },
+    {
+      "number": 2,
+      "command": "gh search code '\"from airflow.datasets import\" Dataset dbt' --language python --limit 100 --json repository,path,url,sha",
+      "hits_as_gh_returned": 0,
+      "gh_file": "hits/q2.json",
+      "command_run": "gh api -X GET search/code -f q='\"from airflow.datasets import\" Dataset dbt language:python' -f per_page=100 -f page=1",
+      "planned_file": "hits/q2_planned.json",
+      "total_count": 197,
+      "hits_returned": 100,
+      "repositories_returned": 70,
+      "hits_examined": 4,
+      "taken": {
+        "2": "owshq-academy/ws-airflow-pipelines-modernos (pass 1)",
+        "3": "stailer37/impacta-labs (pass 1)",
+        "4": "Rafid-Bin-Sadeque/de-agent (pass 2, round 1)"
+      },
+      "passed_over": {
+        "1": "astronomer/astronomer-cosmos (vendor organisation)"
+      },
+      "rejected_hits": {},
+      "stopped_after": "pass 1 after hit 3 (second repository taken); pass 2 resumed at hit 4 and stopped after hit 4 (round 1); hits 5-100 were not evaluated"
+    },
+    {
+      "number": 3,
+      "command": "gh search code '\"from cosmos\" Dataset' --language python --limit 100 --json repository,path,url,sha",
+      "hits_as_gh_returned": 0,
+      "gh_file": "hits/q3.json",
+      "command_run": "gh api -X GET search/code -f q='\"from cosmos\" Dataset language:python' -f per_page=100 -f page=1",
+      "planned_file": "hits/q3_planned.json",
+      "total_count": 9456,
+      "hits_returned": 100,
+      "repositories_returned": 41,
+      "hits_examined": 100,
+      "taken": {},
+      "passed_over": {
+        "9-13": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "15": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "18": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "21-22": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "24-26": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "28": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "29": "DAGroup-PKU/PhysisForcing (already examined at q3 hit 23)",
+        "30-31": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "38": "Sta8is/Re2Pix (already examined at q3 hit 2)",
+        "39": "DAGroup-PKU/PhysisForcing (already examined at q3 hit 23)",
+        "41": "whwjdqls/cosmos_motion_ft (already examined at q3 hit 40)",
+        "42": "DAGroup-PKU/ViGAR (already examined at q3 hit 14)",
+        "43": "nnsriram97/phyco (already examined at q3 hit 3)",
+        "44": "Sta8is/Re2Pix (already examined at q3 hit 2)",
+        "45": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "46": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "47": "DAGroup-PKU/ViGAR (already examined at q3 hit 14)",
+        "48-49": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "50": "NVIDIA-Medtech/Cosmos3-H-Embodied-Nano (already examined at q3 hit 34)",
+        "51": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "53-56": "11183844MaryWilson/cosmos-rl (already examined at q3 hit 52)",
+        "57": "Jay-Ye/AnchorDream (already examined at q3 hit 4)",
+        "60": "fal-ai/diffusion-speedrun (already examined at q3 hit 59)",
+        "66": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "67": "NVIDIA-Medtech/Cosmos3-H-Embodied-Nano (already examined at q3 hit 34)",
+        "71": "ccw489/cosmos-predict (already examined at q3 hit 5)",
+        "72": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "73": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "74": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "75": "NVIDIA-Medtech/Cosmos3-H-Embodied-Nano (already examined at q3 hit 34)",
+        "76": "ManishGovind/REGEN (already examined at q3 hit 61)",
+        "77-80": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "81": "littlespray/cosmos-rl-archived (already examined at q3 hit 58)",
+        "82": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "85": "Jay-Ye/AnchorDream (already examined at q3 hit 4)",
+        "86": "nvidia-cosmos/cosmos-reason1 (already examined at q3 hit 20)",
+        "89": "nvidia-cosmos/cosmos-reason1 (already examined at q3 hit 20)",
+        "91-92": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "93": "deisseroth-lab/cosmos-tools (already examined at q3 hit 83)",
+        "94": "jeongeun980906/watch (already examined at q3 hit 36)",
+        "95": "nvidia-cosmos/cosmos-rl (already examined at q3 hit 8)",
+        "97": "alibaba-damo-academy/RynnWorld-Latent (already examined at q3 hit 37)",
+        "99": "jeongeun980906/watch (already examined at q3 hit 36)"
+      },
+      "rejected_hits": {
+        "1": "wow-world-model/wow-world-model",
+        "2": "Sta8is/Re2Pix",
+        "3": "nnsriram97/phyco",
+        "4": "Jay-Ye/AnchorDream",
+        "5": "ccw489/cosmos-predict",
+        "6": "suhyeok-jang/cosmos-predict2",
+        "7": "andvg3/World2Act",
+        "8": "nvidia-cosmos/cosmos-rl",
+        "14": "DAGroup-PKU/ViGAR",
+        "16": "nv-tlabs/cosmos-transfer1-diffusion-renderer",
+        "17": "LYFCLOUDFAN/Dream-Tac",
+        "19": "Vikalp-02/Cosm-OS",
+        "20": "nvidia-cosmos/cosmos-reason1",
+        "23": "DAGroup-PKU/PhysisForcing",
+        "27": "hcltech-robotics/Cosmos-3-NanoH-Surgical-dVRK",
+        "32": "ColemanIsner/SporeLabs-Team16-NYC",
+        "33": "andreaskoepf/cosmos3-dk1",
+        "34": "NVIDIA-Medtech/Cosmos3-H-Embodied-Nano",
+        "35": "CVG-Bonn/EgoControl",
+        "36": "jeongeun980906/watch",
+        "37": "alibaba-damo-academy/RynnWorld-Latent",
+        "40": "whwjdqls/cosmos_motion_ft",
+        "52": "11183844MaryWilson/cosmos-rl",
+        "58": "littlespray/cosmos-rl-archived",
+        "59": "fal-ai/diffusion-speedrun",
+        "61": "ManishGovind/REGEN",
+        "62": "ctava-msft/apim-mcp-aks",
+        "63": "NVIDIA/cdf-anomalygen",
+        "64": "AbdallahKhaldi/COSMOS77-ex01",
+        "65": "skr3178/DreamerV4",
+        "68": "GALIAIS/LoraHub",
+        "69": "DylanMQS/cosmos-policy-real",
+        "70": "Mia-Cong/alpamayo",
+        "83": "deisseroth-lab/cosmos-tools",
+        "84": "meredithoopis/cosmos-policy",
+        "87": "b-biswas/blendxpz",
+        "88": "AlphaBrainGroup/AlphaBrain",
+        "90": "Doub1e05/Robotics_project_YSDA",
+        "96": "ltdoanhwork/RoboWorM",
+        "98": "vita-epfl/DriveJudge",
+        "100": "beimianchnagchneg/Fast-and-high-quility-Video-Compression"
+      },
+      "stopped_after": "pass 1 read all 100 hits and took none (they are NVIDIA Cosmos world-model repositories, not astronomer-cosmos); it reached max_hits_examined, so pass 2 had nothing to resume"
+    },
+    {
+      "number": 4,
+      "command": "gh search code '\"from cosmos\" Asset' --language python --limit 100 --json repository,path,url,sha",
+      "hits_as_gh_returned": 0,
+      "gh_file": "hits/q4.json",
+      "command_run": "gh api -X GET search/code -f q='\"from cosmos\" Asset language:python' -f per_page=100 -f page=1",
+      "planned_file": "hits/q4_planned.json",
+      "total_count": 1422,
+      "hits_returned": 100,
+      "repositories_returned": 41,
+      "hits_examined": 46,
+      "taken": {
+        "9": "abyssnlp/artemis (pass 1)",
+        "43": "klaudiawolinska/airflow-openaq-medallion (pass 1)",
+        "46": "simcetin/DWH (pass 2, round 1)"
+      },
+      "passed_over": {
+        "5": "astronomer/cosmos-ebook-companion (vendor organisation)",
+        "7-8": "astronomer/astronomer-cosmos (vendor organisation)",
+        "12": "nvidia-cosmos/cosmos-predict2.5 (already examined at q4 hit 11)",
+        "13": "astronomer/astronomer-cosmos (vendor organisation)",
+        "14": "abyssnlp/artemis (already examined at q4 hit 9)",
+        "16": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "17": "astronomer/astronomer-cosmos (vendor organisation)",
+        "19": "nvidia-cosmos/cosmos-reason1 (already examined at q3 hit 20)",
+        "20": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "22": "astronomer/astronomer-cosmos (vendor organisation)",
+        "23": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "24": "astronomer/astronomer-cosmos (vendor organisation)",
+        "25": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "26": "nvidia-cosmos/cosmos-reason1 (already examined at q3 hit 20)",
+        "27": "astronomer/astronomer-cosmos (vendor organisation)",
+        "30-31": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "32": "astronomer/astronomer-cosmos (vendor organisation)",
+        "33-34": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "35": "astronomer/astronomer-cosmos (vendor organisation)",
+        "37": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "40": "NVIDIA/cosmos-framework (already examined at q4 hit 15)",
+        "41-42": "nvidia-cosmos/cosmos-transfer2.5 (already examined at q4 hit 10)",
+        "44-45": "NVIDIA/cosmos-framework (already examined at q4 hit 15)"
+      },
+      "rejected_hits": {
+        "1": "Zenrock-Foundation/zrchain",
+        "2": "francisnazareth/aiflix",
+        "3": "WilliamMarci/cosmos",
+        "4": "NVIDIA/flashdreams",
+        "6": "cl0nazepamm/3dsmax-mcp",
+        "10": "nvidia-cosmos/cosmos-transfer2.5",
+        "11": "nvidia-cosmos/cosmos-predict2.5",
+        "15": "NVIDIA/cosmos-framework",
+        "18": "flashrt-project/FlashRT",
+        "21": "Laurens-pixel/cosmos-curate",
+        "28": "General-Instinct/InstinctFlash",
+        "29": "rizkyhaksono/mlops-airflow-tutorial",
+        "36": "Azure-Samples/visionary-lab",
+        "38": "DucCuong12/repo_IDM",
+        "39": "KOSASIH/pi-nexus-autonomous-banking-network"
+      },
+      "stopped_after": "pass 1 after hit 43 (second repository taken); pass 2 resumed at hit 44 and stopped after hit 46 (round 1); hits 47-100 were not evaluated"
+    },
+    {
+      "number": 5,
+      "command": "gh search code 'outlets dbt' --language python --limit 100 --json repository,path,url,sha",
+      "hits_as_gh_returned": 0,
+      "gh_file": "hits/q5.json",
+      "command_run": "gh api -X GET search/code -f q='outlets dbt language:python' -f per_page=100 -f page=1",
+      "planned_file": "hits/q5_planned.json",
+      "total_count": 933,
+      "hits_returned": 100,
+      "repositories_returned": 74,
+      "hits_examined": 7,
+      "taken": {
+        "5": "wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform (pass 1)",
+        "6": "Swagatd/gcphandson (pass 1)",
+        "7": "DanhTrannn/dk-ecommerce-data-platform (pass 2, round 1)"
+      },
+      "passed_over": {
+        "1": "astronomer/astronomer-cosmos (vendor organisation)",
+        "3": "stailer37/impacta-labs (already examined at q2 hit 3)"
+      },
+      "rejected_hits": {
+        "2": "datahub-project/datahub",
+        "4": "calvinchengx/contoso-data-product-fabric-airflow-builtin"
+      },
+      "stopped_after": "pass 1 after hit 6 (second repository taken); pass 2 resumed at hit 7 and stopped after hit 7 (round 1: the twelfth repository, so selection stopped); hits 8-100 were not evaluated"
+    }
+  ],
+  "repos": [
+    {
+      "repo": "merettearula1/data-engineering-team-13",
+      "url": "https://github.com/merettearula1/data-engineering-team-13",
+      "sha": "7dd53ef3805dc69ed6bb24a24fff2b7f50ff6b45",
+      "license": "MIT",
+      "query": 1,
+      "hit": 1,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 120,
+      "size_mb_at_head": 3.79,
+      "airflow_version_used": "3.1.0",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "data_warehouse/Dockerfile",
+      "cosmos": null,
+      "dbt_projects": [
+        "data_warehouse/dbt"
+      ],
+      "links": 5,
+      "asset_task_links": 3,
+      "asset_schedule_links": 2,
+      "resolved": 4,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "jimvekemans/dbt-workshop",
+      "url": "https://github.com/jimvekemans/dbt-workshop",
+      "sha": "c052d1e7c13bf52bd1fb0b1acf02e0dc536ff867",
+      "license": "none found (read as data only)",
+      "query": 1,
+      "hit": 2,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 1322,
+      "size_mb_at_head": 15.35,
+      "airflow_version_used": "3.4.0",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "infrastructure/airflow/Dockerfile",
+      "cosmos": null,
+      "dbt_projects": [
+        "dbt-singlestore-workshop"
+      ],
+      "links": 5,
+      "asset_task_links": 2,
+      "asset_schedule_links": 3,
+      "resolved": 1,
+      "none": 2,
+      "unknown": 2,
+      "unsure": 2
+    },
+    {
+      "repo": "owshq-academy/ws-airflow-pipelines-modernos",
+      "url": "https://github.com/owshq-academy/ws-airflow-pipelines-modernos",
+      "sha": "b46400cf6ef19327aaf85516cf6b81cb9928f566",
+      "license": "none found (read as data only)",
+      "query": 2,
+      "hit": 2,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 77,
+      "size_mb_at_head": 0.14,
+      "airflow_version_used": "2.10.0",
+      "airflow_semantics": "Airflow 2",
+      "airflow_version_from": "Dockerfile (astro-runtime 12.0.0)",
+      "cosmos": "astronomer-cosmos==1.6.0 (requirements.txt): DbtTaskGroup with the default RenderConfig renders every model of the project, each run followed by its tests; emit_datasets defaults to True, but the datasets are added at run time from OpenLineage events (cosmos/operators/local.py get_datasets/register_dataset at astronomer-cosmos-v1.6.0), so the files do not show them",
+      "dbt_projects": [
+        "dags/dbt/analytics"
+      ],
+      "links": 8,
+      "asset_task_links": 5,
+      "asset_schedule_links": 3,
+      "resolved": 3,
+      "none": 5,
+      "unknown": 0,
+      "unsure": 3
+    },
+    {
+      "repo": "stailer37/impacta-labs",
+      "url": "https://github.com/stailer37/impacta-labs",
+      "sha": "2de76a8fea7f5187b8075b01222d2fdbfb96b0ae",
+      "license": "none found (read as data only)",
+      "query": 2,
+      "hit": 3,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 134,
+      "size_mb_at_head": 1.23,
+      "airflow_version_used": "2.11.2",
+      "airflow_semantics": "Airflow 2",
+      "airflow_version_from": "modern-data-stack/configs/airflow/Dockerfile",
+      "cosmos": null,
+      "dbt_projects": [
+        "modern-data-stack/volumes/dbt/sales_lakehouse"
+      ],
+      "links": 5,
+      "asset_task_links": 3,
+      "asset_schedule_links": 2,
+      "resolved": 5,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 5
+    },
+    {
+      "repo": "abyssnlp/artemis",
+      "url": "https://github.com/abyssnlp/artemis",
+      "sha": "5e460fbf5e8f81151864268b891094d2f1ea2f49",
+      "license": "none found (read as data only)",
+      "query": 4,
+      "hit": 9,
+      "taken_in": "pass 1",
+      "default_branch": "master",
+      "files_at_head": 72,
+      "size_mb_at_head": 0.84,
+      "airflow_version_used": "3.0.6",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "pyproject.toml, uv.lock, Dockerfile",
+      "cosmos": "astronomer-cosmos 1.14.0, the version uv.lock locks (pyproject.toml asks only >=1.14.0): read at astronomer-cosmos-v1.14.0 for the AssetAlias naming (cosmos/dataset.py get_dataset_alias_name), its run-time registration on Airflow 3 (cosmos/operators/local.py register_dataset) and the task layout (cosmos/airflow/graph.py: a TaskGroup named after each model that has tests, with tasks run and test)",
+      "dbt_projects": [
+        "dbt/f1"
+      ],
+      "links": 8,
+      "asset_task_links": 6,
+      "asset_schedule_links": 2,
+      "resolved": 8,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 2
+    },
+    {
+      "repo": "klaudiawolinska/airflow-openaq-medallion",
+      "url": "https://github.com/klaudiawolinska/airflow-openaq-medallion",
+      "sha": "7b84c864d58c4e09804664c0da87bb8651aa5c9e",
+      "license": "MIT",
+      "query": 4,
+      "hit": 43,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 66,
+      "size_mb_at_head": 0.22,
+      "airflow_version_used": "3.3.0 (Astro Runtime 3.3-2)",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "Dockerfile",
+      "cosmos": "astronomer-cosmos==1.15.0, the version requirements.txt pins; cosmos/dataset.py and cosmos/operators/local.py read at astronomer-cosmos-v1.15.0 (register_dataset adds the assets to an AssetAlias at run time on Airflow 3): DbtDag with LoadMode.DBT_LS and select path:models renders the three models; its run tasks get AssetAliases only at run time, which no file names",
+      "dbt_projects": [
+        "dbt/openaq"
+      ],
+      "links": 2,
+      "asset_task_links": 1,
+      "asset_schedule_links": 1,
+      "resolved": 1,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+      "url": "https://github.com/wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+      "sha": "be63d720b5b3ddba9e6f0692e25f97e59b3b199a",
+      "license": "MIT",
+      "query": 5,
+      "hit": 5,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 188,
+      "size_mb_at_head": 1.6,
+      "airflow_version_used": "2.8.1",
+      "airflow_semantics": "Airflow 2",
+      "airflow_version_from": "airflow/Dockerfile, airflow/requirements.txt",
+      "cosmos": null,
+      "dbt_projects": [
+        "dbt"
+      ],
+      "links": 8,
+      "asset_task_links": 4,
+      "asset_schedule_links": 4,
+      "resolved": 3,
+      "none": 5,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "Swagatd/gcphandson",
+      "url": "https://github.com/Swagatd/gcphandson",
+      "sha": "391d0f1ace7751f83d1c42a7a0f78833c2378a56",
+      "license": "none found (read as data only)",
+      "query": 5,
+      "hit": 6,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 404,
+      "size_mb_at_head": 22.12,
+      "airflow_version_used": "2.6.3 (Astro Runtime 8.8.0)",
+      "airflow_semantics": "Airflow 2",
+      "airflow_version_from": "dbt_bq_airflow/Dockerfile",
+      "cosmos": "astronomer-cosmos[dbt-bigquery]==1.0.3 in dbt_bq_airflow/requirements.txt, but no DAG uses Cosmos",
+      "dbt_projects": [
+        "dbt_bq_airflow/include/dbt"
+      ],
+      "links": 2,
+      "asset_task_links": 1,
+      "asset_schedule_links": 1,
+      "resolved": 1,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "alexeyserdtse/hm_retail_analytics",
+      "url": "https://github.com/alexeyserdtse/hm_retail_analytics",
+      "sha": "6bff28b990802f6548d1258a6d797e5d81eaadfe",
+      "license": "MIT",
+      "query": 1,
+      "hit": 4,
+      "taken_in": "pass 2, round 1",
+      "default_branch": "master",
+      "files_at_head": 55,
+      "size_mb_at_head": 0.06,
+      "airflow_version_used": "3.3.0 (Astro Runtime 3.3-2)",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "Dockerfile",
+      "cosmos": null,
+      "dbt_projects": [
+        "include/hm_dwh"
+      ],
+      "links": 2,
+      "asset_task_links": 1,
+      "asset_schedule_links": 1,
+      "resolved": 1,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "Rafid-Bin-Sadeque/de-agent",
+      "url": "https://github.com/Rafid-Bin-Sadeque/de-agent",
+      "sha": "75dc8dbe9721b09c485ab5ca36ac939b1e1a96c6",
+      "license": "Apache-2.0",
+      "query": 2,
+      "hit": 4,
+      "taken_in": "pass 2, round 1",
+      "default_branch": "main",
+      "files_at_head": 621,
+      "size_mb_at_head": 7.02,
+      "airflow_version_used": "2.10.5",
+      "airflow_semantics": "Airflow 2",
+      "airflow_version_from": "demo/airflow/Dockerfile",
+      "cosmos": null,
+      "dbt_projects": [
+        "demo/dbt/acme"
+      ],
+      "links": 6,
+      "asset_task_links": 5,
+      "asset_schedule_links": 1,
+      "resolved": 6,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "simcetin/DWH",
+      "url": "https://github.com/simcetin/DWH",
+      "sha": "2fc43c8c2eb97b9b6b44c52cf11ff750dd85a18c",
+      "license": "none found (read as data only)",
+      "query": 4,
+      "hit": 46,
+      "taken_in": "pass 2, round 1",
+      "default_branch": "main",
+      "files_at_head": 69,
+      "size_mb_at_head": 1.15,
+      "airflow_version_used": "3.4.0",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "uv.lock",
+      "cosmos": "astronomer-cosmos 1.16.0, the version uv.lock locks. cosmos/dataset.py and cosmos/operators/local.py read at astronomer-cosmos-v1.16.0: on Airflow 3 a dbt task's assets are added at run time to an AssetAlias named from the DAG, task group and task id; no file names those aliases",
+      "dbt_projects": [
+        "."
+      ],
+      "links": 11,
+      "asset_task_links": 5,
+      "asset_schedule_links": 6,
+      "resolved": 6,
+      "none": 5,
+      "unknown": 0,
+      "unsure": 6
+    },
+    {
+      "repo": "DanhTrannn/dk-ecommerce-data-platform",
+      "url": "https://github.com/DanhTrannn/dk-ecommerce-data-platform",
+      "sha": "dd7ab5c868106bb66800d43433050b2f3a6bbf28",
+      "license": "none found (read as data only)",
+      "query": 5,
+      "hit": 7,
+      "taken_in": "pass 2, round 1",
+      "default_branch": "dev",
+      "files_at_head": 412,
+      "size_mb_at_head": 27.08,
+      "airflow_version_used": "3.3.2",
+      "airflow_semantics": "Airflow 3",
+      "airflow_version_from": "infrastructure/airflow/Dockerfile",
+      "cosmos": null,
+      "dbt_projects": [
+        "dbt"
+      ],
+      "links": 2,
+      "asset_task_links": 1,
+      "asset_schedule_links": 1,
+      "resolved": 1,
+      "none": 1,
+      "unknown": 0,
+      "unsure": 1
+    }
+  ],
+  "totals": {
+    "repositories": 12,
+    "links": 64,
+    "asset_task_links": 37,
+    "asset_schedule_links": 27,
+    "resolved": 40,
+    "none": 22,
+    "unknown": 2,
+    "unsure": 19,
+    "candidates_rejected": 59,
+    "airflow_3_repositories": 7,
+    "airflow_2_repositories": 5
+  },
+  "rejected": [
+    {
+      "repo": "alanceloth/workshop_airflow_dbt_airflow",
+      "query": 1,
+      "hit": 3,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "wow-world-model/wow-world-model",
+      "query": 3,
+      "hit": 1,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Sta8is/Re2Pix",
+      "query": 3,
+      "hit": 2,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "nnsriram97/phyco",
+      "query": 3,
+      "hit": 3,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Jay-Ye/AnchorDream",
+      "query": 3,
+      "hit": 4,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "ccw489/cosmos-predict",
+      "query": 3,
+      "hit": 5,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "suhyeok-jang/cosmos-predict2",
+      "query": 3,
+      "hit": 6,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "andvg3/World2Act",
+      "query": 3,
+      "hit": 7,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "nvidia-cosmos/cosmos-rl",
+      "query": 3,
+      "hit": 8,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "DAGroup-PKU/ViGAR",
+      "query": 3,
+      "hit": 14,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "nv-tlabs/cosmos-transfer1-diffusion-renderer",
+      "query": 3,
+      "hit": 16,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "LYFCLOUDFAN/Dream-Tac",
+      "query": 3,
+      "hit": 17,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Vikalp-02/Cosm-OS",
+      "query": 3,
+      "hit": 19,
+      "reason": "has warehouse/dbt_project.yml but no Airflow DAG files, so no asset or dataset"
+    },
+    {
+      "repo": "nvidia-cosmos/cosmos-reason1",
+      "query": 3,
+      "hit": 20,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "DAGroup-PKU/PhysisForcing",
+      "query": 3,
+      "hit": 23,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "hcltech-robotics/Cosmos-3-NanoH-Surgical-dVRK",
+      "query": 3,
+      "hit": 27,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "ColemanIsner/SporeLabs-Team16-NYC",
+      "query": 3,
+      "hit": 32,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "andreaskoepf/cosmos3-dk1",
+      "query": 3,
+      "hit": 33,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "NVIDIA-Medtech/Cosmos3-H-Embodied-Nano",
+      "query": 3,
+      "hit": 34,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD; 349.3 MB at HEAD, over 200 MB"
+    },
+    {
+      "repo": "CVG-Bonn/EgoControl",
+      "query": 3,
+      "hit": 35,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "jeongeun980906/watch",
+      "query": 3,
+      "hit": 36,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "alibaba-damo-academy/RynnWorld-Latent",
+      "query": 3,
+      "hit": 37,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "whwjdqls/cosmos_motion_ft",
+      "query": 3,
+      "hit": 40,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "11183844MaryWilson/cosmos-rl",
+      "query": 3,
+      "hit": 52,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "littlespray/cosmos-rl-archived",
+      "query": 3,
+      "hit": 58,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "fal-ai/diffusion-speedrun",
+      "query": 3,
+      "hit": 59,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "ManishGovind/REGEN",
+      "query": 3,
+      "hit": 61,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "ctava-msft/apim-mcp-aks",
+      "query": 3,
+      "hit": 62,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "NVIDIA/cdf-anomalygen",
+      "query": 3,
+      "hit": 63,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "AbdallahKhaldi/COSMOS77-ex01",
+      "query": 3,
+      "hit": 64,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "skr3178/DreamerV4",
+      "query": 3,
+      "hit": 65,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "GALIAIS/LoraHub",
+      "query": 3,
+      "hit": 68,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "DylanMQS/cosmos-policy-real",
+      "query": 3,
+      "hit": 69,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Mia-Cong/alpamayo",
+      "query": 3,
+      "hit": 70,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "deisseroth-lab/cosmos-tools",
+      "query": 3,
+      "hit": 83,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD; 221.7 MB at HEAD, over 200 MB"
+    },
+    {
+      "repo": "meredithoopis/cosmos-policy",
+      "query": 3,
+      "hit": 84,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "b-biswas/blendxpz",
+      "query": 3,
+      "hit": 87,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "AlphaBrainGroup/AlphaBrain",
+      "query": 3,
+      "hit": 88,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Doub1e05/Robotics_project_YSDA",
+      "query": 3,
+      "hit": 90,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD; 533.4 MB at HEAD, over 200 MB"
+    },
+    {
+      "repo": "ltdoanhwork/RoboWorM",
+      "query": 3,
+      "hit": 96,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "vita-epfl/DriveJudge",
+      "query": 3,
+      "hit": 98,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "beimianchnagchneg/Fast-and-high-quility-Video-Compression",
+      "query": 3,
+      "hit": 100,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Zenrock-Foundation/zrchain",
+      "query": 4,
+      "hit": 1,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "francisnazareth/aiflix",
+      "query": 4,
+      "hit": 2,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "WilliamMarci/cosmos",
+      "query": 4,
+      "hit": 3,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "NVIDIA/flashdreams",
+      "query": 4,
+      "hit": 4,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "cl0nazepamm/3dsmax-mcp",
+      "query": 4,
+      "hit": 6,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "nvidia-cosmos/cosmos-transfer2.5",
+      "query": 4,
+      "hit": 10,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "nvidia-cosmos/cosmos-predict2.5",
+      "query": 4,
+      "hit": 11,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "NVIDIA/cosmos-framework",
+      "query": 4,
+      "hit": 15,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "flashrt-project/FlashRT",
+      "query": 4,
+      "hit": 18,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "Laurens-pixel/cosmos-curate",
+      "query": 4,
+      "hit": 21,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "General-Instinct/InstinctFlash",
+      "query": 4,
+      "hit": 28,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "rizkyhaksono/mlops-airflow-tutorial",
+      "query": 4,
+      "hit": 29,
+      "reason": "its DAG files use no asset or dataset (a Cosmos DAG named udp_asset_health; 'asset' appears only in names)"
+    },
+    {
+      "repo": "Azure-Samples/visionary-lab",
+      "query": 4,
+      "hit": 36,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "DucCuong12/repo_IDM",
+      "query": 4,
+      "hit": 38,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD; 377.1 MB at HEAD, over 200 MB"
+    },
+    {
+      "repo": "KOSASIH/pi-nexus-autonomous-banking-network",
+      "query": 4,
+      "hit": 39,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    },
+    {
+      "repo": "datahub-project/datahub",
+      "query": 5,
+      "hit": 2,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD; 316.9 MB at HEAD, over 200 MB"
+    },
+    {
+      "repo": "calvinchengx/contoso-data-product-fabric-airflow-builtin",
+      "query": 5,
+      "hit": 4,
+      "reason": "no dbt_project.yml among its own files (no dbt project), by its tree at HEAD"
+    }
+  ],
+  "shortfalls": "None against the count: 12 repositories were taken, 3 each from queries 1, 2, 4 and 5, and selection stopped there. Against the plan's intent there are gaps. Query 3 took nothing: its 100 hits are NVIDIA Cosmos world-model repositories, which import from a cosmos package of their own, so it reached no Airflow 2 Cosmos DAG; Query 4 took the three Cosmos repositories on Airflow 3 (abyssnlp/artemis, klaudiawolinska/airflow-openaq-medallion, simcetin/DWH); the one Cosmos repository on Airflow 2 (owshq-academy/ws-airflow-pipelines-modernos, Cosmos 1.6.0) came from query 2. The corpus is thin on: conditions other than a plain list (no AssetAny or AssetAll, no | or &, no DatasetOrTimeSchedule or AssetOrTimeSchedule); @asset functions (none); inlets (no task declares one); Cosmos-emitted assets named in files (one repository, abyssnlp/artemis); and Cosmos on Airflow 2 (one repository, whose Cosmos 1.6.0 datasets come from OpenLineage at run time and are named in no file). Five of the 12 repositories run Airflow 2 (2.6.3 to 2.11.2), seven Airflow 3 (3.0.6 to 3.4.0).",
+  "selection_notes": "The plan (search_plan, acceptance_criteria, excluded, stopping_rule) was written on 2026-12-21 before any search and was not changed. The five searches were run once each on 2026-12-21, in the order 1 to 5, with the planned gh search code commands; each returned 0 hits, kept as returned in hits/q<N>.json. Cause: gh search code (gh 2.93.0) wraps any query argument that contains a space in double quotes, so each planned multi-word query reached the API as one exact phrase (for query 1, q=\"\\\"from airflow.sdk import\\\" Asset dbt\" language:python), which no file holds. This was seen with GH_DEBUG=api on throwaway queries outside the plan (not used for selection). Workaround: each planned string was sent unchanged, once, to the endpoint gh itself calls: gh api -X GET search/code -f q='<planned string> language:python' -f per_page=100 -f page=1, where language:python is the plan's --language python as gh appends it. The responses, cut to each hit's repository, name, path, sha and URL in their order, are saved as hits/q<N>_planned.json, and hit numbers are taken from those files; query 4's first attempt met a rate limit and the same command was retried after 65 seconds. The plan was not widened. Hits were taken in order and none was skipped for being easy or hard; hits in the apache, astronomer and dbt-labs organisations and repositories already examined were passed over and are not counted as rejections; no examined hit was a repository of the first or second Airflow corpus (two of them appear in queries 2 and 5 past the stopping points). Each other candidate was checked with gh api (fork flag, default branch, license) and by listing its tree at the default branch's HEAD; none was a fork. A helper script fetched the metadata of 18 later hits of query 4 before hit 43 was decided; that metadata was set aside, those hits were decided in order after hit 43's, and the script was changed to stop at the first candidate. Candidates that might qualify were fetched at that commit as data, each into its own empty folder: git init, remote add, a shallow fetch of the SHA with --no-recurse-submodules, and checkout of FETCH_HEAD, with git run as 'git -c core.hooksPath=/dev/null', the clone's hooks folder removed, protocol.file.allow=never, the LFS filters emptied and GIT_LFS_SKIP_SMUDGE=1. Nothing from a repository was imported, executed, installed or built: no Airflow, no dbt, no Cosmos. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was checked (DanhTrannn/dk-ecommerce-data-platform's default branch is dev). Sizes are the sum of blob sizes in the tree at HEAD, from the GitHub API; the largest taken is DanhTrannn/dk-ecommerce-data-platform at 27.08 MB. jimvekemans/dbt-workshop has two submodules (a dbt fork and an ADBC connector) that were not fetched. Two repositories (jimvekemans/dbt-workshop, Swagatd/gcphandson) are Astro or workshop projects inside a larger repository; paths in the labels are relative to the repository root. Astro Runtime image tags were mapped to Airflow versions with Astronomer's runtime list (updates.astronomer.io/astronomer-runtime) and release notes: 8.8.0 is Airflow 2.6.3, 12.0.0 is 2.10.0, 3.3-2 is 3.3.0. The brief named Airflow 3.1 as the fallback for Airflow 3 code, as the newest 3.x release at least two weeks old on 2026-12-21; gh api repos/apache/airflow/releases gives 3.4.0 (2026-11-06) as that release, with 3.4.1 on 2026-12-14. Under the coordinator's rule (label by the version the repository pins or locks) no repository needed a fallback, and _sanitize_uri is the same at 3.1.8 and 3.4.0. stailer37/impacta-labs holds credential-looking strings in a DAG file; none is copied into the corpus.",
+  "conventions": [
+    "Versions: each repository is labelled by the Airflow and Cosmos versions it pins or locks itself: requirements, constraints, a Dockerfile image tag (an Astro Runtime tag mapped to its Airflow version) or a lock file. The fallback (Airflow 3.1, read at 3.1.8, for Airflow 3 code; 2.10 or 2.11 for Airflow 2 code; Cosmos as asked) applies only when a repository pins none or only an open range; none needed it here. Each label's pins and airflow.version_used say which version was used and why. Where the fallback would change an asset's URI normalisation or a Cosmos-emitted dataset, a note names both (wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform pins Airflow 2.8.1, which keeps a dataset uri as written; 2.10 would add '/' to each).",
+    "A unit is a task that declares outlets or inlets that are assets, datasets or aliases (id asset_task:<dag_id>.<task_id>), or a DAG scheduled on assets or datasets (id asset_schedule:<dag_id>). task_id carries its TaskGroup prefixes (gold.publish, supervise.verify_bronze_flowing). A task with no assets is not a unit; DAG files' other tasks and other Airflow-related files are listed in out_of_scope with what they are.",
+    "Plain strings in inlets or outlets are not assets (abyssnlp/artemis's F1IngestOperator adds strings): such a task is not a unit.",
+    "Cosmos-made tasks are units only where a file names the alias or asset they emit (abyssnlp/artemis's marts_asset is scheduled on a Cosmos AssetAlias), with an UNSURE note on how the name was worked out from Cosmos's source; otherwise they are out_of_scope, since Cosmos adds their assets to an alias at run time.",
+    "Each asset is recorded as written (as_written, args_as_written, defined_at) and as resolved under the version used (kind; name, uri and extra for Asset; uri and extra for Dataset; name for an alias). An alias records the assets the code adds to it at run time (assets_added_at_run_time). A schedule's assets record their producers by asset_task id, including producers that add the asset to an alias.",
+    "condition is {\"all\": [<uri>, ...]} for a list of assets or datasets, every one needing a new event, and \"unknown\" when the list comes from an Airflow Variable.",
+    "An asset or dataset names a dbt relation when its uri (or name) spells the relation's identifier with its schema, and database where the relation has one, in order, whichever URI parts hold them (warehouse://raw/orders, s2://workshop-dev/dev_im_dimensional/<table>, raw.meetings). Names of layers, events or stores (tartu_bronze, delta://gold, spark://dbt-marts, dwh://seeds_loaded, lakehouse_oltp_loaded, dbt_load, openaq://snowflake/bronze/dataset, duckdb://raw/hm) name no relation. A dataset that names exactly a database and schema, with no table, is read as naming every dbt relation in it, marked UNSURE (stailer37/impacta-labs). A bigquery:// uri that is not in the provider's project/dataset/table form is read as dataset.table, marked UNSURE (owshq-academy/ws-airflow-pipelines-modernos).",
+    "writes lists the dbt nodes whose relation an outlet names (a source's table gives the source); reads, on a task, the dbt nodes whose relation an inlet names; runs the dbt nodes the task's own dbt commands run. On a schedule, reads lists the dbt nodes whose relation a scheduled-on asset names and those the producer tasks run or write, and runs the union of what the DAG's own tasks run (dag_runs_dbt says whether any does). Only the producer task counts: where it is a marker (an EmptyOperator, a dbt run-operation) placed after its DAG's dbt tasks, reads stays empty and the link is marked UNSURE (simcetin/DWH, DanhTrannn/dk-ecommerce-data-platform).",
+    "dbt node sets follow dbt's selection rules, worked out from the project files: run gives the selected models; seed and snapshot their resource types; build the selected models, seeds and snapshots plus the nodes their tests depend on; test the nodes its selected tests depend on (eager indirect selection unless the command says otherwise; tests selected directly by path or name count); run-operation, deps, debug and source freshness build nothing. A Cosmos DbtDag or DbtTaskGroup runs the models, seeds and snapshots its RenderConfig selects (each model's tests run after it and add no nodes). Only the repository's own project nodes are listed; hub and git packages are not, and the notes say when a command also builds them. A project macro that wraps ref() (DanhTrannn/dk-ecommerce-data-platform's live()) names a parent as ref() does.",
+    "dbt relations are worked out under the target the DAG's dbt commands use (--target, else the profile's default target, as dbt picks with no -t), with the environment the repository's deploy files set (docker-compose, Dockerfile ENV) and otherwise the code's defaults, through the project's generate_database_name, generate_schema_name and generate_alias_name macros. Sources follow dbt's defaults: the target's database when a source sets none, the source's name when it sets no schema.",
+    "expect is resolved when a link has any node in writes, reads or runs; none when it has none and nothing is unknown; unknown when the assets or the nodes depend on run time or on Airflow Variables (a uri built from run results, a schedule read from a Variable), and then its lists are empty and its notes say why.",
+    "line is the task's operator call or its @task( decorator line, and for a schedule the line of its schedule= argument. A task made in a helper has line at the operator call inside the helper and lines at the helper's call; a DAG made in a helper has line at the call's schedule= argument and lines at the DAG() call in the helper. Tasks made in a loop over a literal list, or over a list the DAG file builds at parse time from the repository's files, are one link each, at the same line, with a loop field.",
+    "A task or schedule that exists only while an Airflow Variable is set when the DAG file is parsed is still labelled, marked UNSURE (jimvekemans/dbt-workshop).",
+    "Repositories' own test fixtures (made-up DAG files and dbt manifests that a repository's tests read, as in Rafid-Bin-Sadeque/de-agent's cli/tests/fixtures/) are not labelled and are listed in out_of_scope; a smoke-test DAG meant to run on a real Airflow (jimvekemans/dbt-workshop's playbooks/airflow-on-singlestore/harness) is.",
+    "Every link was checked by eye against the files; every line was checked mechanically (a fragment of the line, and of each extra line, must be on it). A note that contains 'UNSURE:' marks a link the labeller was not sure of; each such link counts once."
+  ]
+}

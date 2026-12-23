@@ -4,10 +4,12 @@
   ``glob``. A path is relative to the file that wrote it. The CLI 1.28.0 expands a ``file``'s and a
   ``notebook``'s as Go's ``filepath.Glob`` does (``resourcemutator/expand_pipeline_glob_paths.go``).
   It leaves a ``glob``'s to Databricks, which takes a file, a notebook, or a folder that ends
-  ``/**``, whose files it reads however deep. Its SQL and its Python are read: files, and notebooks
-  in Databricks' source format. One in another language is an unknown, and so is a Jupyter notebook.
+  ``/**``, whose files it reads however deep. Its SQL and its Python are read: files, notebooks
+  in Databricks' source format, and Jupyter notebooks, as ``jupyter`` reads them. One in another
+  language is an unknown.
 - **A module its Python imports** is its source too when importing it defines a dataset, as Python
-  runs the module then.
+  runs the module then. Whether it does or not, it is one of the ``files`` of each dataset that
+  the importing file defines or fills, with those it imports in turn (LP-7po5).
 - **Where its datasets are:** in its ``catalog`` and ``schema``, or its older ``target``, which is
   the legacy publishing mode. A setting that cannot be read is an unknown, and a dataset's name is
   then known only in part.
@@ -28,7 +30,7 @@ from __future__ import annotations
 import os
 import posixpath
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -38,6 +40,7 @@ from lineagepilot_core.readers.common.globs import BadPattern, TooMuchWork, Work
 from lineagepilot_core.readers.common.projects import ProjectIndex
 from lineagepilot_core.readers.common.safe_io import Budget, resolve_inside, to_posix
 from lineagepilot_core.readers.databricks.bundle import MAX_TOTAL, REFUSED, Bundle
+from lineagepilot_core.readers.databricks.jupyter import NotNotebook, Numbered, read_notebook
 from lineagepilot_core.readers.databricks.pipeline_python import PipelineLoader, PipelineSource
 from lineagepilot_core.readers.databricks.pipeline_sql import (
     MAX_VALUE,
@@ -64,7 +67,8 @@ MAX_SOURCES = 1_000
 # What a pipeline's source may be, by its extension; a folder's other files are not source
 _SQL = ".sql"
 _PYTHON = ".py"
-_NOT_READ = (".ipynb", ".scala", ".r")
+_JUPYTER = ".ipynb"
+_NOT_READ = (".scala", ".r")
 # The category of a source's unknown that names none
 _IN_SQL = (UnknownCategory.SQL,)
 # The wildcards of Go's filepath.Glob
@@ -102,6 +106,35 @@ def read_pipelines(space: str, bundles: list[Bundle], index: ProjectIndex) -> Pi
     return out
 
 
+def source_files(space: str, bundles: list[Bundle]) -> list[str]:
+    """The files the pipelines of ``bundles`` name as their sources, relative to the workspace
+    ``space``, a real path, found as ``read_pipelines`` finds them, and none of them read. The dlt
+    reader leaves these to this reader, whatever they import (D-v)."""
+    budget = Budget(MAX_TOTAL)
+    matching, filling = Work(), Work()
+    found: dict[str, None] = {}
+    for bundle in bundles:
+        if bundle.config is None:
+            continue
+        reader = _Pipelines(space, bundle, budget, {}, matching, filling, None)
+        pipelines = bundle.config.get("resources", "pipelines")
+        for _key, pipeline in sorted(pipelines.mapping.items()) if pipelines is not None else ():
+            if isinstance(pipeline.value, dict):
+                record: dict[str, Any] = {"unknowns": [], "notes": []}
+                for relative, _at in reader._files(record, pipeline):
+                    found[relative] = None
+    return list(found)
+
+
+@dataclass
+class _Ingested:
+    """What a managed ingestion pipeline defines, as a source file's statements would."""
+
+    datasets: list[Dataset] = field(default_factory=list)
+    unknowns: list[Unread] = field(default_factory=list)
+    flows: list[Flow] = field(default_factory=list)
+
+
 class _Pipelines(ResourceReader):
     """One bundle's pipelines."""
 
@@ -115,7 +148,7 @@ class _Pipelines(ResourceReader):
         hashes: dict[str, str],
         matching: Work,
         filling: Work,
-        index: ProjectIndex,
+        index: ProjectIndex | None,  # None to list the pipelines' files alone
     ) -> None:
         super().__init__(space, bundle, budget, hashes)
         self.matching = matching
@@ -152,8 +185,11 @@ class _Pipelines(ResourceReader):
         named = {relative for relative, _ in waiting}
         while waiting:
             relative, at = waiting.popleft()
-            if relative.lower().endswith(_PYTHON):
-                self._python(record, sources, loader, relative, at)
+            if relative.lower().endswith((_PYTHON, _JUPYTER)):
+                if relative.lower().endswith(_PYTHON):
+                    self._python(record, sources, loader, relative, at)
+                else:
+                    self._jupyter(record, sources, loader, settings, relative, at)
                 for module in loader.modules():
                     # Importing it defines datasets, so it is one of the pipeline's sources
                     if module.defines and module.rel not in named:
@@ -175,8 +211,56 @@ class _Pipelines(ResourceReader):
         for module in loader.modules():
             if module.sha256:
                 self.hashes[module.rel] = module.sha256
+        ingestion = pipeline.get("ingestion_definition")
+        if ingestion is not None:
+            sources.add(ingestion.file, self._ingestion(record, ingestion, catalog, schema))
         sources.finish()
         return record
+
+    def _ingestion(
+        self, record: dict[str, Any], ingestion: Value, catalog: str | None, schema: str | None
+    ) -> _Ingested:
+        """A managed ingestion pipeline's objects (Lakeflow Connect, LP-3hd): each table it copies
+        is one of its datasets, a streaming table in its destination catalog and schema, named
+        as its source table unless ``destination_table`` says. A whole schema, or a report, copies
+        tables the bundle does not name: an unknown."""
+        ingested = _Ingested()
+        objects = ingestion.get("objects")
+        for item in objects.items if objects is not None else ():
+            table = item.get("table")
+            if table is None:
+                kind = next((k for k in ("schema", "report") if item.get(k) is not None), None)
+                if kind is not None:
+                    what = item.get(kind)
+                    source = self._literal(what.get("source_schema") or what.get("source_url"))
+                    why = (
+                        f"it copies a whole {kind}"
+                        + (f", {source[:120]}," if source else "")
+                        + " whose tables are known only to the source it copies from"
+                    )
+                    self._unknown(record, UnknownCategory.SERVICE_OBJECT, why, what)
+                continue
+            parts = []
+            for key, default in (
+                ("destination_catalog", catalog),
+                ("destination_schema", schema),
+                ("destination_table", None),
+            ):
+                value = table.get(key)
+                if value is None and key == "destination_table":
+                    key, value = "source_table", table.get("source_table")
+                if value is None:
+                    parts.append(default)
+                    continue
+                parts.append(self._filled(record, value, f"its {key}") or None)
+                if parts[-1] is None:
+                    break
+            if len(parts) < 3 or parts[2] is None:
+                continue  # an unknown says why, unless it names no table at all
+            ingested.datasets.append(
+                Dataset("streaming_table", parts[2], parts if parts[1] else None, table.line)
+            )
+        return ingested
 
     def _python(
         self,
@@ -198,6 +282,65 @@ class _Pipelines(ResourceReader):
                 f"the notebook has cells that are not Python ({magics}), not read",
                 Value(None, relative, 1),
             )
+        self._evaluate(record, sources, loader, relative, at, text)
+
+    def _jupyter(
+        self,
+        record: dict[str, Any],
+        sources: _Sources,
+        loader: PipelineLoader,
+        settings: Callable[[], SqlSource],
+        relative: str,
+        at: Value,
+    ) -> None:
+        """A Jupyter notebook: its Python as a Python file's, or each SQL cell as a SQL file is."""
+        text = self._read(record, relative, at)
+        if text is None:
+            return
+        try:
+            notebook = read_notebook(text)
+        except NotNotebook as error:
+            self._unknown(record, UnknownCategory.SYNTAX_ERROR, f"{relative} {error.reason}", at)
+            return
+        if notebook.language not in ("python", "sql"):
+            sources.not_read.setdefault((at.file, at.line), (at, []))[1].append(relative)
+            return
+        other = notebook.other()
+        if other:
+            magics = ", ".join(f"%{m}" for m, _ in other)
+            what = "that are not Python" if notebook.language == "python" else "in another language"
+            self._unknown(
+                record,
+                UnknownCategory.SHELL_SCRIPT,
+                f"the notebook has cells {what} ({magics}), not read",
+                Value(None, relative, min(line for _, line in other)),
+            )
+        if notebook.language == "python":
+            python = notebook.python()
+            self._evaluate(record, sources, loader, relative, at, python.text, python)
+            return
+        source = settings()
+        cells, lines = notebook.sql()
+        try:
+            for cell_text, first in cells:
+                if has_sql(cell_text):
+                    source.read(cell_text, first)
+        except TooMuchWork:
+            self._too_much_filled(record, relative, at)
+        sources.add(relative, source, lines)
+
+    def _evaluate(
+        self,
+        record: dict[str, Any],
+        sources: _Sources,
+        loader: PipelineLoader,
+        relative: str,
+        at: Value,
+        text: str,
+        lines: Numbered | None = None,
+    ) -> None:
+        """A source's Python, read as a module of the pipeline's; ``lines``, the file's line of each
+        of its lines, when they are not its own."""
         source = PipelineSource(os.path.join(self.space, *relative.split("/")), self.index, loader)
         try:
             source.evaluate(text.encode("utf-8"))
@@ -206,7 +349,7 @@ class _Pipelines(ResourceReader):
         except Exception as error:  # a bug here must cost one file, and say so
             why = f"{relative}: the reader failed on this file: {type(error).__name__}"
             self._unknown(record, UnknownCategory.LIMIT, why, at)
-        sources.add(relative, source)
+        sources.add(relative, source, lines)
 
     def _too_much_filled(self, record: dict[str, Any], relative: str, at: Value) -> None:
         why = f"{relative}: filling in its values would take more than the reader's limit"
@@ -281,8 +424,15 @@ class _Pipelines(ResourceReader):
                 if at is None:
                     continue
                 what = f"the pipeline's {kind}"
-                text = self._filled(record, at, what)
+                text = self._path(record, at, what, notebook=kind != "file")
                 if text is None:
+                    continue
+                if kind != "glob" and _WILDCARDS.intersection(text) and self._own_file(at):
+                    why = (
+                        f"{what} {at.value[:120]}: the Databricks CLI expands a pattern only in a "
+                        "path relative to the bundle's files"
+                    )
+                    self._unknown(record, UnknownCategory.NOT_LITERAL, why, at)
                     continue
                 if is_remote(text):
                     self._unknown(
@@ -321,7 +471,7 @@ class _Pipelines(ResourceReader):
         try:
             for full in files_under(real, self.space):
                 self.matching.spend(1)
-                if full.lower().endswith((_SQL, _PYTHON, *_NOT_READ)):
+                if full.lower().endswith((_SQL, _PYTHON, _JUPYTER, *_NOT_READ)):
                     found.append(to_posix(os.path.relpath(full, self.space)))
         except TooMuchWork:
             self._too_much(record, f"the pipeline's glob {text}", at)
@@ -366,16 +516,31 @@ class _Sources:
         self.reader = reader
         self.record = record
         self.not_read: dict[tuple[str, int], tuple[Value, list[str]]] = {}
-        self.sources: list[tuple[str, SqlSource | PipelineSource]] = []
+        self.sources: list[tuple[str, SqlSource | PipelineSource | _Ingested]] = []
         self.by_table: dict[tuple[str | None, ...], dict[str, Any]] = {}
         self.private: dict[str, dict[str, Any]] = {}
         self.by_name: dict[str, list[dict[str, Any]]] = {}
         self.keys: set[str] = set()
         self.noted: set[tuple[str, str, tuple[str | None, ...]]] = set()  # reads there are already
         self.said: set[tuple[int, str, int, str]] = set()  # each unknown, by its record
+        # The file's line of each line of a source that is not its file's text: a Jupyter
+        # notebook's, whose cells are read as one text (LP-7q3b)
+        self.lines: dict[str, Numbered] = {}
 
-    def add(self, file: str, source: SqlSource | PipelineSource) -> None:
+    def add(
+        self,
+        file: str,
+        source: SqlSource | PipelineSource | _Ingested,
+        lines: Numbered | None = None,
+    ) -> None:
         self.sources.append((file, source))
+        if lines is not None:
+            self.lines[file] = lines
+
+    def _line(self, file: str, line: int) -> int:
+        """The line of ``file`` that a source's line is on."""
+        lines = self.lines.get(file)
+        return line if lines is None else lines.line(line)
 
     def finish(self) -> None:
         """The record's datasets and unknowns, once every source is read: a dataset may be read
@@ -395,7 +560,9 @@ class _Sources:
             for unread in source.unknowns:
                 self._unknown(self.record, unread, file)
             for dataset in source.datasets:
-                defined.append((file, dataset, self._dataset(file, dataset)))
+                record = self._dataset(file, dataset)
+                self._draws_on(record, file, source)
+                defined.append((file, dataset, record))
         for file, dataset, record in defined:
             for unread in dataset.unknowns:
                 self._unknown(record, unread, file)
@@ -403,12 +570,15 @@ class _Sources:
                 self._read(record, file, read)
         for file, source in self.sources:
             for flow in source.flows:
-                self._flow(file, flow)
+                self._flow(file, flow, source)
         self._uncalled()
 
-    def _flow(self, file: str, flow: Flow) -> None:
-        """What fills a dataset: what it reads, the dataset does."""
+    def _flow(self, file: str, flow: Flow, source: SqlSource | PipelineSource | _Ingested) -> None:
+        """What fills a dataset: what it reads, the dataset does. A flow's file that is not the
+        dataset's is one of its ``files``, as a change to it changes what fills the dataset."""
         fills = self._own(flow.table, flow.name, by_name=True)
+        if fills is not None and file != fills["file"]:
+            fills["files"] = list(dict.fromkeys([*fills.get("files", []), file]))
         if flow.reason is not None:
             self._unknown(fills or self.record, (flow.reason, flow.line, flow.category), file)
             return
@@ -429,6 +599,18 @@ class _Sources:
             self._unknown(fills, unread, file)
         for read in flow.reads:
             self._read(fills, file, read)
+        self._draws_on(fills, file, source)
+
+    def _draws_on(
+        self, record: dict[str, Any], file: str, source: SqlSource | PipelineSource | _Ingested
+    ) -> None:
+        """The workspace modules that reading a dataset's Python file read, besides the file, as
+        ``files``: its code runs theirs, so a change to one may change what it makes (LP-7po5)."""
+        if not isinstance(source, PipelineSource):
+            return
+        modules = [module for module in source.modules_reached() if module != file]
+        if modules:
+            record["files"] = list(dict.fromkeys([*record.get("files", []), *modules]))
 
     def _uncalled(self) -> None:
         """What a function would define that its own file does not call: an unknown, unless another
@@ -455,13 +637,13 @@ class _Sources:
             # Two datasets of one name, in two schemas: the later is told apart by its full name
             full = ".".join(p for p in dataset.table or [] if p)
             taken = not full or full.lower() in self.keys
-            key = f"{key}@{file}:{dataset.line}" if taken else full
+            key = f"{key}@{file}:{self._line(file, dataset.line)}" if taken else full
         self.keys.add(key.lower())
         record: dict[str, Any] = {
             "key": key,
             "type": dataset.kind,
             "file": file,
-            "line": dataset.line,
+            "line": self._line(file, dataset.line),
             "table": dataset.table,
             "reads": [],
             "after": [],
@@ -495,12 +677,13 @@ class _Sources:
         own = self._own(read.table, read.name, by_name=read.own)
         if own is not None and own is not record:
             if self._first(record, "after", (own["key"],)):
-                record["after"].append({"key": own["key"], "file": file, "line": read.line})
+                line = self._line(file, read.line)
+                record["after"].append({"key": own["key"], "file": file, "line": line})
             return
         if record["table"] is not None and _folded(record["table"]) == _folded(read.table):
             return  # a dataset cannot read itself
         if self._first(record, "reads", tuple(read.table)):
-            found = {"table": read.table, "file": file, "line": read.line}
+            found = {"table": read.table, "file": file, "line": self._line(file, read.line)}
             record["reads"].append({**found, "guessed": True} if read.guessed else found)
 
     def _first(self, record: dict[str, Any], side: str, what: tuple[str | None, ...]) -> bool:
@@ -514,6 +697,9 @@ class _Sources:
         """Something not read, said once: a Python function may come to it at each call."""
         why, line, *given = unread
         [category] = given or _IN_SQL
+        lines = self.lines.get(file)
+        if lines is not None:
+            why, line = lines.reason(why), lines.line(line)
         said = (id(record), file, line, why)
         if said not in self.said:
             self.said.add(said)

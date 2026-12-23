@@ -1,0 +1,211 @@
+{
+ "repo": "EJOOSTEROP/mimodast",
+ "url": "https://github.com/EJOOSTEROP/mimodast",
+ "sha": "7a1be6efc7145c42ead7f0fc87c8b87092f423e7",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v2.17.1, the version the repository pins: dockerfile:1 builds on the image meltano/meltano:v2.17.1-python3.9 (released 2023-04-04). Read at v2.17.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir). The fallback, v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), has the same rules for everything this label uses, so it gives the same namespaces, schemas, stream sets and dbt commands",
+  "plugin_definitions": "no lock files are committed (the dockerfile runs meltano install), so meltano/hub at 0ca47f5 (2026-12-17), for plugin definitions the repository has no lock file for: tap-rest-api-msdk widen, dbt-duckdb jwills; target-duckdb has no variant, so the Hub's default, meltanolabs, with this pip_url",
+  "target-duckdb": "0.8.0, the fallback: pip_url target-duckdb~=0.4 (the jwills package) is a range, not one version, and 0.8.0 is its latest release on PyPI, inside the range (db_sync.py at jwills/target-duckdb bbf3c59: table = the stream name's table part, '.' and '-' as '_', lower-cased; catalog = the file's stem)",
+  "tap-rest-api-msdk": "1.4.2 (2025-04-22), the fallback, its latest release: pip_url tap-rest-api-msdk is unpinned. Its streams are the streams: entries of the configuration, each named by its name",
+  "dbt-ext": "main at 9940ff5 (2026-10-20), the fallback: the utility's pip_url names the branch git+https://github.com/meltano/dbt-ext.git@main, not a version",
+  "dbt": "dbt-core~=1.4.0 dbt-duckdb~=1.4.0 (the utility's pip_url); packages dbt_utils 1.0.0 and elementary 0.8.0 (meltano_transform/packages.yml)"
+ },
+ "dbt_projects": [
+  "meltano_transform"
+ ],
+ "meltano_projects": {
+  "meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": null,
+     "env": "DB_LOCATION /project/data/dev/data.duckdb"
+    },
+    "test": {
+     "config": null,
+     "env": "DB_LOCATION /project/data/test/data.duckdb"
+    },
+    "prod": {
+     "config": null,
+     "env": "DB_LOCATION /project/data/prod/data.duckdb"
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {
+    "usgs-to-duckdb-rpt": [
+     "stg_usgs target-duckdb-usgs dbt-duckdb:usgs"
+    ]
+   },
+   "schedules": {
+    "USGS-Earthquake": {
+     "interval": "35 */1 * * *",
+     "job": "usgs-to-duckdb-rpt"
+    }
+   },
+   "notes": "The dbt project is meltano_transform/ in the repository; the dockerfile copies it into the Meltano project's transform/ folder (COPY ./meltano_transform/. .../transform/), where dbt-duckdb's project_dir and profiles_dir defaults point. Every environment's DuckDB file is named data.duckdb, so target-duckdb's catalog and dbt's database are data under each. Extractors tap-rest-api-gie and stg_gie_faclist and loaders target-duckdb and target-duckdb-try are run by no job or schedule."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.mimodast.gie_stage.stg_gie_storage",
+   "relation": "data.main.stg_gie_storage",
+   "from": "database: data and schema: main, written on the source in meltano_transform/models/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.mimodast.gie_stage.stg_gie_company",
+   "relation": "data.main.stg_gie_company",
+   "from": "database: data and schema: main, written on the source in meltano_transform/models/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.mimodast.gie_stage.stg_gie_country",
+   "relation": "data.main.stg_gie_country",
+   "from": "database: data and schema: main, written on the source in meltano_transform/models/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.mimodast.gie_stage.stg_gie_region",
+   "relation": "data.main.stg_gie_region",
+   "from": "database: data and schema: main, written on the source in meltano_transform/models/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.mimodast.usgs_stage.stg_usgs_earthquakes",
+   "relation": "data.main.stg_usgs_earthquakes",
+   "from": "database: data and schema: main, written on the source in meltano_transform/models/sources.yml; identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.mimodast.rpt_gie_storage",
+   "relation": "data.main.rpt_gie_storage",
+   "from": "profile meltano, target dev (MELTANO_ENVIRONMENT): path /project/data/dev/data.duckdb, database data, no schema so dbt-duckdb's main; gie_rpt: +materialized table, +tags gie"
+  },
+  {
+   "id": "model.mimodast.rpt_usgs_events",
+   "relation": "data.main.rpt_usgs_events",
+   "from": "as rpt_gie_storage; usgs_rpt: +materialized table, +tags usgs"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "dags/gie_dag.py",
+   "what": "Airflow DAGs that run 'meltano run tap-rest-api-gie target-duckdb' and 'meltano invoke dbt-duckdb:build --select tag:gie'; Airflow, not a Meltano job or schedule (they load and build the gie_stage sources and rpt_gie_storage)"
+  },
+  {
+   "file": "meltano.yml",
+   "what": "utilities superset, great_expectations and elementary, orchestrator airflow and file bundle files-airflow: no job runs them as dbt commands"
+  },
+  {
+   "file": "startup.sh",
+   "what": "starts Airflow, Superset and dbt docs (meltano invoke dbt-duckdb:docs-generate / docs-serve) by hand; not a job or schedule"
+  },
+  {
+   "file": "dockerfile",
+   "what": "container build: meltano install, dbt-duckdb:initialize and dbt-duckdb:deps at build time; copies meltano_transform/ to transform/"
+  },
+  {
+   "file": ".github/workflows",
+   "what": "CI that builds the container"
+  },
+  {
+   "file": "standup",
+   "what": "Airflow variables and Superset dashboards to import"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:stg_usgs.stg_usgs_earthquakes@target-duckdb-usgs",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 124,
+   "extractor": "stg_usgs",
+   "extractor_variant": null,
+   "inherit_from": "tap-rest-api-msdk",
+   "namespace": "stg_usgs",
+   "loader": "target-duckdb-usgs",
+   "loader_variant": null,
+   "loader_inherit_from": "target-duckdb",
+   "loader_file": "meltano.yml",
+   "loader_line": 150,
+   "stream": "stg_usgs_earthquakes",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "usgs-to-duckdb-rpt",
+     "file": "meltano.yml",
+     "line": 205
+    },
+    {
+     "kind": "schedule",
+     "name": "USGS-Earthquake",
+     "file": "meltano.yml",
+     "line": 209,
+     "job": "usgs-to-duckdb-rpt"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": [
+    "*.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "the extractor's config streams: (one entry, name stg_usgs_earthquakes, which replaces the parent's streams setting); select *.*",
+   "load_schema": "stg_usgs",
+   "load_schema_from": "an inherited plugin's namespace defaults to its own name with '-' as '_' (not used: the loader's schema is set)",
+   "loader_schema_as_written": "default_target_schema: main (target-duckdb-usgs's own config, and its parent's)",
+   "resolved_under_environment": "dev",
+   "database": "data",
+   "database_from": "filepath: $DB_LOCATION = /project/data/dev/data.duckdb under dev; target-duckdb names the catalog after the file's stem",
+   "table": "data.main.stg_usgs_earthquakes",
+   "table_naming": "target-duckdb (jwills): the stream name lower-cased",
+   "writes": [
+    "source.mimodast.usgs_stage.stg_usgs_earthquakes"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source usgs_stage.stg_usgs_earthquakes is data.main.stg_usgs_earthquakes, the table the loader writes. Under test and prod the file is test/ or prod/data.duckdb, still catalog data, and dbt's test and prod outputs point at the same files, so the link holds."
+  },
+  {
+   "id": "meltano_dbt:usgs-to-duckdb-rpt.dbt-duckdb:usgs",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 207,
+   "job": "usgs-to-duckdb-rpt",
+   "task_index": 0,
+   "schedules": [
+    "USGS-Earthquake"
+   ],
+   "task_as_written": "stg_usgs target-duckdb-usgs dbt-duckdb:usgs",
+   "plugin": "dbt-duckdb",
+   "plugin_type": "utilities",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 182,
+   "command": "usgs",
+   "command_args": "run --select tag:usgs",
+   "command_from": "the plugin's commands: in meltano.yml",
+   "dbt_command": "dbt run --select tag:usgs (after dbt deps, dbt-ext's pre-invoke)",
+   "project_dir": "meltano_transform",
+   "project_dir_from": "the Hub default $MELTANO_PROJECT_ROOT/transform, which is meltano_transform/ copied there by the dockerfile",
+   "profiles_dir": "meltano_transform/profiles/duckdb",
+   "profile_target": "dev",
+   "resolved_under_environment": "dev",
+   "project_path": "meltano_transform",
+   "package": "mimodast",
+   "runs": [
+    "model.mimodast.rpt_usgs_events"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "UNSURE: the repository has no transform/ folder; the project dir is the default transform/, which only the dockerfile fills with meltano_transform/. tag:usgs selects rpt_usgs_events, tagged by usgs_rpt's +tags (the installed packages' models are not tagged usgs)."
+  }
+ ]
+}

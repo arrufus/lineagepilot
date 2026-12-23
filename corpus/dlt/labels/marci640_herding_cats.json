@@ -1,0 +1,118 @@
+{
+  "repo": "marci640/herding_cats",
+  "url": "https://github.com/marci640/herding_cats",
+  "sha": "4ebbbdbfcdb5912429b46f40362c509d51f3bf38",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "dlt[duckdb]>=1.0.0 (requirements.txt)",
+    "dlt_labelled_against": "1.33.0",
+    "dlt_why": "the repository pins none: requirements.txt asks for dlt[duckdb]>=1.0.0, an open range, so the corpus default 1.33.0 is used",
+    "dbt": "dbt-core>=1.11.2, dbt-duckdb==1.10.1 (requirements.txt)"
+  },
+  "dbt_projects": [
+    "dbt_project"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.herding_cats.raw.raw_api_data",
+      "relation": "<stem of DBT_DUCKDB_PATH>.raw.raw_api_data",
+      "from": "profile herding_cats, target dev: duckdb path env_var('DBT_DUCKDB_PATH') with no default, so the database is that file's stem; source schema: raw"
+    },
+    {
+      "id": "source.herding_cats.sql_server.cats",
+      "relation": "sql_server.dbo.cats",
+      "from": "source database: sql_server (an MSSQL database ATTACHed by on-run-start), schema: dbo"
+    },
+    {
+      "id": "source.herding_cats.sql_server.reviews",
+      "relation": "sql_server.dbo.reviews",
+      "from": "source database: sql_server, schema: dbo"
+    },
+    {
+      "id": "source.herding_cats.sql_server.seafood_restaurants",
+      "relation": "sql_server.dbo.seafood_restaurants",
+      "from": "source database: sql_server, schema: dbo"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "dags/dbt_pipeline_dag.py",
+      "what": "DbtSeedLocalOperator and Cosmos' DbtTaskGroup run dbt seed, run and test; not dlt's runner"
+    },
+    {
+      "file": "include/dlt_sources/api_source.py",
+      "what": "a commented-out resource get_other_data (raw_other_data), which is not code"
+    },
+    {
+      "file": "dbt_project/models/staging/sources.yml",
+      "what": "source sql_server: tables of an MSSQL database that dbt attaches; no dlt code loads them"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_table:source_ingestion.raw.raw_api_data",
+      "unit": "dlt_table",
+      "dlt_version": "1.33.0",
+      "file": "include/dlt_sources/api_source.py",
+      "line": 17,
+      "resource": "get_api_data",
+      "resource_kind": "dlt.resource decorator",
+      "table_name_as_written": "table_name='raw_api_data'",
+      "table_name": "raw_api_data",
+      "pipeline_name": "source_ingestion",
+      "pipeline_name_from": "pipeline_name='source_ingestion' in dlt.pipeline(...) in the dlt_ingest task",
+      "dataset_name": "raw",
+      "dataset_name_from": "dataset_name='raw' in dlt.pipeline(...)",
+      "destination": "duckdb",
+      "destination_from": "dlt.destinations.duckdb(str(DB_PATH)): DB_PATH is env DBT_DUCKDB_PATH, default <AIRFLOW_HOME>/warehouse.duckdb, and the DAG loads the repository's .env first",
+      "relation": "<stem of DBT_DUCKDB_PATH>.raw.raw_api_data",
+      "write_disposition": "replace",
+      "write_disposition_from": "@dlt.resource(write_disposition='replace')",
+      "pipeline_file": "dags/dbt_pipeline_dag.py",
+      "pipeline_line": 87,
+      "run_file": "dags/dbt_pipeline_dag.py",
+      "run_line": 95,
+      "other_runs": [],
+      "writes": [
+        "source.herding_cats.raw.raw_api_data"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The Airflow task dlt_ingest runs api_source(), whose one resource writes raw_api_data. dlt and the dbt profile read the same DBT_DUCKDB_PATH; the profile gives it no default, so wherever dbt runs it is set and both name the same file (the DAG's default warehouse.duckdb applies only when dbt could not run). The value is in a .env that is not committed."
+    },
+    {
+      "id": "dlt_table:api_to_duckdb.raw.raw_api_data",
+      "unit": "dlt_table",
+      "dlt_version": "1.33.0",
+      "file": "include/dlt_sources/api_source.py",
+      "line": 17,
+      "resource": "get_api_data",
+      "resource_kind": "dlt.resource decorator",
+      "table_name_as_written": "table_name='raw_api_data'",
+      "table_name": "raw_api_data",
+      "pipeline_name": "api_to_duckdb",
+      "pipeline_name_from": "pipeline_name='api_to_duckdb' in dlt.pipeline(...) under __main__",
+      "dataset_name": "raw",
+      "dataset_name_from": "dataset_name='raw' in dlt.pipeline(...)",
+      "destination": "duckdb",
+      "destination_from": "dlt.destinations.duckdb(db_path): db_path is env DBT_DUCKDB_PATH, loaded from the repository's .env at import; when unset, dlt's default <cwd>/api_to_duckdb.duckdb",
+      "relation": "<stem of DBT_DUCKDB_PATH>.raw.raw_api_data",
+      "write_disposition": "replace",
+      "write_disposition_from": "@dlt.resource(write_disposition='replace')",
+      "pipeline_file": "include/dlt_sources/api_source.py",
+      "pipeline_line": 60,
+      "run_file": "include/dlt_sources/api_source.py",
+      "run_line": 65,
+      "other_runs": [],
+      "writes": [
+        "source.herding_cats.raw.raw_api_data"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The module's standalone run (python include/dlt_sources/api_source.py) loads the same table through a pipeline of its own. It reads DBT_DUCKDB_PATH from the same .env as dbt's profile, which requires it, so the label takes the same file; unset, dlt would write api_to_duckdb.duckdb in the working directory, which dbt does not read."
+    }
+  ]
+}

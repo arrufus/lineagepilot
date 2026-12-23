@@ -11,7 +11,7 @@ Python 3.11 to 3.13 and is not one of LineagePilot's dependencies:
 **Keys and groups.** The manifests are ``fixtures/impact-shop``'s, whose seeds set a schema and
 whose models have meta; the Airflow test project's, which has versioned models; and a copy of
 impact-shop's, changed in memory to set ``meta.dagster.asset_key`` and groups in each way
-dagster-dbt reads them. For each, dagster-dbt gives the keys twice,
+dagster-dbt reads them, and to give a model two versions. For each, dagster-dbt gives the keys twice,
 ``DagsterDbtTranslator().get_asset_key`` for every model, seed, snapshot and source, and
 ``@dbt_assets(manifest=…)`` for the assets it makes, and the group once, by
 ``get_group_name``. Each must equal the reader's.
@@ -80,6 +80,25 @@ def variants(raw: dict[str, Any]) -> dict[str, Any]:
     # A schema in the config, and a versioned model
     nodes[p + "order_counts"]["config"]["schema"] = "analytics"
     nodes[p + "revenue_tiers"].update(version=2, alias="revenue_tiers_v2")
+    # Its first version, before it in the manifest: get_asset_key_for_model takes the first node of
+    # a name, whatever its version (LP-zju)
+    tiers = p + "revenue_tiers"
+    first = copy.deepcopy(nodes[tiers])
+    first.update(
+        unique_id=tiers + ".v1",
+        version=1,
+        alias="revenue_tiers_v1",
+        fqn=[*first["fqn"], "v1"],
+    )
+    changed["nodes"] = {}
+    for uid, node in nodes.items():
+        if uid == tiers:
+            changed["nodes"][tiers + ".v1"] = first
+        changed["nodes"][uid] = node
+    changed["parent_map"][tiers + ".v1"] = list(changed["parent_map"][tiers])
+    changed["child_map"][tiers + ".v1"] = []
+    for parent in changed["parent_map"][tiers]:
+        changed["child_map"][parent].append(tiers + ".v1")
     return changed
 
 
@@ -91,6 +110,7 @@ CONTROLS = {
     "model.impact_shop.customer_revenue": ["customer_revenue"],
     "model.impact_shop.order_counts": ["analytics", "order_counts"],
     "model.impact_shop.revenue_tiers": ["revenue_tiers_v2"],
+    "model.impact_shop.revenue_tiers.v1": ["revenue_tiers_v1"],
 }
 GROUP_CONTROLS = {
     "model.impact_shop.orders": "finance",
@@ -144,6 +164,10 @@ DOWNSTREAM: list[tuple[str, str]] = [
     ("d_group", '@asset(deps=["orders"], group_name="finance")\ndef d_group(): ...'),
     ("d_model", '@asset(deps=[get_asset_key_for_model([rest], "orders")])\ndef d_model(): ...'),
     ("d_definition", "@asset(deps=[staging])\ndef d_definition(): ..."),
+    (
+        "d_version",
+        '@asset(deps=[get_asset_key_for_model([rest], "revenue_tiers")])\ndef d_version(): ...',
+    ),
     ("d_dep", '@asset(deps=[AssetDep("customer_revenue")])\ndef d_dep(): ...'),
     ("d_in", '@asset(ins={"x": AssetIn(key="staging_orders")})\ndef d_in(x): ...'),
     ("d_param", "@asset\ndef d_param(context, stg_customers): ..."),

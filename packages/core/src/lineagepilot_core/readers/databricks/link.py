@@ -11,12 +11,22 @@ What becomes what is the mapping note's (design_next_phase section 7.1, D-n):
 - **A task** is a task in its job, ``databricks:<bundle>/job/<job>.<task_key>``, with its type as
   its subkind. Its files are the YAML that defines it and the SQL file or notebook it runs, so a
   change to either is a change to it (LP-t6w). Its ``depends_on`` is ``task_depends_on``. A
-  ``dbt_task`` ``orchestrates`` the nodes each of its commands runs. A SQL file or notebook
-  ``consumes`` each dbt node whose table it reads, and what it writes is ``loads`` for a source's
-  table and ``orchestrates`` for anything dbt builds, as an Airflow SQL task's write is
-  (``references.written``). A table's full name is ``inferred``, a partial name only one relation
-  ends with ``heuristic``, and one several end with an unknown (D-q, D-m). A ``run_job_task`` is
-  ``task_depends_on`` the job it runs, and a ``pipeline_task`` the pipeline.
+  ``dbt_task`` ``orchestrates`` the nodes each of its commands runs. Where Databricks makes its
+  profile from its ``catalog`` and ``schema``, a source whose table a node it runs builds there
+  is ``loads``, ``heuristic``: the project may build it elsewhere in its own targets (LP-uf2r). Not
+  where the project has its own ``generate_schema_name`` or ``generate_database_name``. A SQL
+  file or notebook ``consumes`` each dbt node whose table it reads, and what it writes is
+  ``loads`` for a source's table and ``orchestrates`` for anything dbt builds, as an Airflow SQL
+  task's write is (``references.written``). A table's full name is ``inferred``, a partial name
+  only one relation ends with ``heuristic``, and one several end with an unknown (D-q, D-m). A
+  ``run_job_task`` is ``task_depends_on`` the job it runs, and a ``pipeline_task`` the pipeline.
+  Each task of the job a ``run_job_task`` runs is ``part_of`` it, as it runs as part of that
+  task: so impact reaches the task from what they run, read and write, and goes on to what runs
+  after it, and no data flows from what one of them reads to what another writes. The job's file
+  is the file it runs. What it gives the job in place of the job's parameters is named in a note,
+  and not read, and its ``part_of`` edges are then ``inferred`` (LP-yn14). So is each dataset of
+  the pipeline a ``pipeline_task`` refreshes ``part_of`` it, so impact reaches the task from what
+  the datasets read and load (LP-0zan).
 - **A Spark Declarative Pipeline** is a pipeline, ``databricks:<bundle>/pipeline/<pipeline>``,
   subkind ``declarative_pipeline``.
 - **A dataset it defines** is a task in it, ``databricks:<bundle>/pipeline/<pipeline>.<dataset>``,
@@ -32,6 +42,16 @@ What becomes what is the mapping note's (design_next_phase section 7.1, D-n):
   Any other whose code is not read is counted, not listed, whether or not its job is in the graph
   (LP-4dz6). A source file of an unlinked pipeline's that could not be read, or not whole, is an
   unknown all the same (G2): what it has to do with dbt is not known.
+- **A bundle's settings:** its own file, and each file it includes that defines no job or
+  pipeline (its variables, say, or its targets), are files of each of its jobs, pipelines, tasks
+  and datasets in the graph (``Node.config_paths``), so a change to one is a change to each of
+  them (LP-255.10). A file that defines a job or pipeline is that one's alone, unless it also
+  sets what the others can use: a top-level key but ``resources``, or a resource but a job or
+  pipeline (LP-07ti).
+- **What code reads in:** a module a task's Python imports, and a notebook it ``%run``s, are
+  files of the task's (LP-k2yn). A module of the workspace that a pipeline's Python file imports
+  or reads in, and those it does in turn, are files of each dataset that file defines or fills
+  (LP-7po5): its code runs theirs.
 - **The annotation file:** a task it declares for ``tool: databricks`` is linked as declared, and
   answers its own unknowns; what it acknowledges answers the unknowns it names.
 """
@@ -39,6 +59,7 @@ What becomes what is the mapping note's (design_next_phase section 7.1, D-n):
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from typing import Any
 
 from lineagepilot_core.graph.ids import (
@@ -48,9 +69,8 @@ from lineagepilot_core.graph.ids import (
 )
 from lineagepilot_core.graph.model import (
     DATABRICKS,
-    PIPELINE_KINDS,
     BundleRead,
-    Edge,
+    Confidence,
     EdgeKind,
     Evidence,
     MetadataGraph,
@@ -58,10 +78,10 @@ from lineagepilot_core.graph.model import (
     NodeKind,
     Origin,
     ReaderSummary,
+    weakest,
 )
 from lineagepilot_core.readers.common.folders import WORKSPACE
 from lineagepilot_core.readers.common.pipeline_linker import (
-    LINKS,
     NOTES_KEPT,
     PipelineLinker,
     is_from,
@@ -72,7 +92,7 @@ from lineagepilot_core.readers.common.pipeline_linker import (
 from lineagepilot_core.readers.common.records import CATEGORIES, MAX_NAME
 from lineagepilot_core.readers.common.references import TableMatch, written
 from lineagepilot_core.readers.common.scan_file import each, keys, objects, strings
-from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.steps import Steps, finish
 
 DATABRICKS_ORIGINS = frozenset({Origin.DATABRICKS_BUNDLE})
@@ -84,8 +104,15 @@ WRITES = "writes, in Databricks SQL"
 # And what a pipeline's Python does to one
 PYTHON_READS = "reads, in Databricks Python"
 PYTHON_WRITES = "writes, in Databricks Python"
+BUILDS = "builds its table, with the dbt task's catalog and schema"
+# The macros that would name a dbt_task's tables otherwise than dbt's own do (LP-uf2r)
+_NAMING_MACROS = frozenset({"generate_schema_name", "generate_database_name"})
 RUNS_JOB = "runs the job"
 RUNS_PIPELINE = "runs the pipeline"
+# How a task of a job is part of the task that runs the job (LP-yn14), and a dataset of a
+# pipeline part of the task that refreshes the pipeline (LP-0zan)
+RUNS_IN = "runs in the task that runs its job"
+REFRESHED_IN = "refreshed in the task that runs its pipeline"
 DECLARATIVE_PIPELINE = "declarative_pipeline"
 # A read cannot make the summary list more problems than this
 _MAX_PROBLEMS = 100
@@ -147,7 +174,7 @@ def link_databricks_in_steps(
         files=len(keys(scan.get("hashes"))),
         pipelines=sum(n.kind is NodeKind.PIPELINE for n in ours),
         tasks=sum(n.kind is NodeKind.TASK for n in ours),
-        links=sum(_to_dbt(graph, e) for n in ours for e in graph.out_edges(n.id, LINKS)),
+        links=links_to_dbt(graph, ours),
         unknowns=sum(1 for u in graph.unresolved if is_from(u, DATABRICKS, DATABRICKS_ORIGINS)),
         opaque_tasks=linker.opaque,
         unlinked=linker.unlinked,
@@ -175,24 +202,27 @@ def _bundles(nodes: Iterable[Node]) -> tuple[BundleRead, ...]:
     )
 
 
-def _to_dbt(graph: MetadataGraph, edge: Edge) -> bool:
-    """Whether an edge is a link to dbt, not a dataset's to another of its pipeline's."""
-    node = graph.nodes.get(edge.downstream)
-    return node is None or node.kind not in PIPELINE_KINDS
-
-
 class _Linker(PipelineLinker):
     tool = DATABRICKS
     origin = Origin.DATABRICKS_BUNDLE
     how = HOW
+    # The files each bundle's nodes take their settings from, by its name in IDs (``_settings``)
+    config_paths: dict[str, list[str]]
+    # Each job's tasks in the graph, each pipeline's datasets, and the tasks that give the job
+    # they run parameters
+    job_tasks: dict[str, list[str]]
+    pipeline_datasets: dict[str, list[str]]
+    given: set[str]
 
     def run(self) -> Steps[None]:
         # Which jobs and pipelines are in the graph: those that touch dbt, then the jobs that run
         # one of them
         touching: set[str] = set()
         runs: dict[str, set[str]] = {}
+        defining: dict[str, set[str]] = {}
         for record in each(self.scan.get("pipelines")):
             yield
+            _defined_in(defining, record)
             for dataset in _datasets(record) if _well_formed(record) else ():
                 yield
                 if self._dataset_touches(dataset):
@@ -200,6 +230,7 @@ class _Linker(PipelineLinker):
                     break
         for record in each(self.scan.get("jobs")):
             yield
+            _defined_in(defining, record)
             if not _well_formed(record):
                 continue
             job_id = _job_id(record)
@@ -214,6 +245,8 @@ class _Linker(PipelineLinker):
                 if job_id not in in_graph and called & in_graph:
                     in_graph.add(job_id)
                     grew = True
+        yield from self._settings(defining)
+        self.job_tasks, self.pipeline_datasets, self.given = {}, {}, set()
         pending: list[tuple[str, str, str, Evidence]] = []
         for record in each(self.scan.get("jobs")):
             yield
@@ -245,6 +278,48 @@ class _Linker(PipelineLinker):
         for annotation in self.annotations:
             yield
             self._annotation(annotation)
+        yield from self._parts(pending)
+
+    def _parts(self, pending: list[tuple[str, str, str, Evidence]]) -> Steps[None]:
+        """Each task of the job a ``run_job_task`` runs is ``part_of`` that task, at its
+        ``job_id``: ``inferred`` where it gives the job parameters of its own (LP-yn14). A job
+        that runs another that runs it, or itself, makes a loop, which traversal ends; a task is
+        not part of itself. Each dataset of the pipeline a ``pipeline_task`` refreshes is
+        ``part_of`` it, at its ``pipeline_id`` (LP-0zan)."""
+        for task_id, ran, how, evidence in pending:
+            if how == RUNS_JOB:
+                parts, why = self.job_tasks.get(ran, []), RUNS_IN
+            else:
+                parts, why = self.pipeline_datasets.get(ran, []), REFRESHED_IN
+            if not parts:
+                continue
+            yield
+            if task_id in self.given:
+                evidence = replace(
+                    evidence, confidence=weakest(evidence.confidence, Confidence.INFERRED)
+                )
+            for part in parts:
+                if part != task_id:
+                    self.graph.add_edge(
+                        EdgeKind.PART_OF, part, task_id, evidence, transformation=why
+                    )
+
+    def _settings(self, defining: Mapping[str, set[str]]) -> Steps[None]:
+        """The files each bundle's jobs and pipelines take their settings from, by its name in IDs:
+        its own file, and each it includes that defines none of them, for its variables, targets or
+        the like (LP-255.10), or that sets those as well (LP-07ti). A change to one is a change to
+        every node of the bundle's."""
+        self.config_paths = {}
+        for bundle in each(self.scan.get("bundles")):
+            yield
+            name, root = bundle.get("id_name"), bundle.get("file")
+            if not (isinstance(name, str) and name and isinstance(root, str) and root):
+                continue
+            defines = defining.get(name, set()) - set(strings(bundle.get("settings")))
+            files = [f for f in strings(bundle.get("files")) if f and f not in defines]
+            # A name two bundles share takes both bundles' files, as its nodes do
+            paths = [*self.config_paths.get(name, []), *(self._path(f) for f in (root, *files))]
+            self.config_paths[name] = list(dict.fromkeys(paths))
 
     # What touches dbt
 
@@ -252,14 +327,16 @@ class _Linker(PipelineLinker):
         """Whether a task runs dbt, or reads or writes a dbt node's table."""
         if task.get("dbt") is True:
             return True
+        tables = []
         sql = task.get("sql")
-        if not isinstance(sql, dict):
-            return False
-        for side, writing in (("reads", False), ("writes", True)):
-            for table in _tables(sql.get(side)):
-                found = self.references.match(table, writing)
-                if found.nodes or found.several:
-                    return True
+        if isinstance(sql, dict):
+            tables += [(t, w) for side, w in _SIDES for t in _tables(sql.get(side))]
+        for read, writing in _python_tables(task.get("python")):
+            tables += [(t, writing) for t in _tables([read["table"]])]
+        for table, writing in tables:
+            found = self.references.match(table, writing)
+            if found.nodes or found.several:
+                return True
         return False
 
     def _dataset_touches(self, dataset: dict[str, Any]) -> bool:
@@ -280,6 +357,7 @@ class _Linker(PipelineLinker):
         job = self._resource_node(record, _job_id(record), "job")
         tasks = [t for t in _tasks(record) if _well_formed_task(t)]
         ids = {t["key"]: task_node_id(job.id, t["key"]) for t in tasks if t["key"]}
+        self.job_tasks[job.id] = list(ids.values())
         pending = []
         for unknown in objects(record.get("unknowns")):
             if placed(unknown) and unknown.get("category") in CATEGORIES:
@@ -305,14 +383,18 @@ class _Linker(PipelineLinker):
             for link in objects(task.get("runs")):
                 if placed(link):
                     self._runs(node, {**link, **context})
+                    self._builds(node, {**link, **context})
             if isinstance(task.get("sql"), dict):
                 self._sql(node, task["sql"], context)
+            self._python(node, task.get("python"), context)
             for unknown in objects(task.get("unknowns")):
                 if placed(unknown) and unknown.get("category") in CATEGORIES:
                     self._unknown({**unknown, **context}, node.id, node)
             for ran, how in _ran(record, task):
                 pending.append((node.id, ran, how, self._evidence(task, "declared")))
                 self._note(node, [f"{how} {ran}"])
+            if strings(task.get("parameters")):
+                self.given.add(node.id)
         for task in tasks:
             downstream = ids.get(task["key"])
             for after in objects(task.get("depends_on")):
@@ -374,6 +456,7 @@ class _Linker(PipelineLinker):
         for dataset in _datasets(record):
             yield
             node = nodes[dataset["key"]] = self._dataset_node(pipeline, dataset)
+            self.pipeline_datasets.setdefault(pipeline.id, []).append(node.id)
             context = {"job": record["key"], "task": dataset["key"]}
             for unknown in objects(dataset.get("unknowns")):
                 if placed(unknown) and unknown.get("category") in CATEGORIES:
@@ -414,6 +497,7 @@ class _Linker(PipelineLinker):
                 file_path=self._path(dataset["file"]),
                 # What its pipeline says places its tables, so a change there is a change to it
                 patch_path=pipeline.file_path,
+                config_paths=self._task_paths(pipeline, dataset),
                 properties={
                     "pipeline": pipeline.properties["pipeline"],
                     "operator": None,
@@ -462,6 +546,7 @@ class _Linker(PipelineLinker):
                 tool=DATABRICKS,
                 subkind=subkind,
                 file_path=self._path(record["file"]),
+                config_paths=self.config_paths.get(record["bundle"], []),
                 properties=properties,
             )
         )
@@ -482,6 +567,8 @@ class _Linker(PipelineLinker):
                 file_path=self._path(task["file"]),
                 # What it runs, whether or not that can be read: a change there is a change to it
                 patch_path=self._path(code) if isinstance(code, str) and code else None,
+                # And so is a change to a file its code reads in (LP-k2yn)
+                config_paths=self._task_paths(job, task),
                 properties={
                     "pipeline": job.properties["pipeline"],
                     "operator": None,
@@ -494,6 +581,13 @@ class _Linker(PipelineLinker):
         self._note(node, strings(task.get("notes")))
         return node
 
+    def _task_paths(self, job: Node, task: dict[str, Any]) -> list[str]:
+        """The files a task takes its settings from, its job's, and those its code reads in: a
+        module it imports, a notebook it %runs (LP-k2yn). A pipeline's dataset has, in the same
+        way, the modules its source file reads in (LP-7po5)."""
+        files = [self._path(file) for file in strings(task.get("files"))]
+        return list(dict.fromkeys([*job.config_paths, *files])) if files else job.config_paths
+
     # Links
 
     def _sql(self, node: Node, sql: dict[str, Any], context: dict[str, Any]) -> None:
@@ -501,9 +595,21 @@ class _Linker(PipelineLinker):
         if not isinstance(sql.get("file"), str) or not is_line(sql.get("line")):
             return
         at = {"file": sql["file"], "line": sql["line"], **context}
+        # What only some of the texts an EXECUTE IMMEDIATE may run name (LP-2yac)
+        guessed = {tuple(table) for table in _tables(sql.get("guessed"))}
         for side, writing in (("reads", False), ("writes", True)):
             for table in _tables(sql.get(side)):
-                self._table(node, table, writing, at)
+                self._table(node, table, writing, at, tuple(table) in guessed)
+
+    def _python(self, node: Node, python: Any, context: dict[str, Any]) -> None:
+        """What a task's Python reads and writes, each table at its line, matched to dbt's: in
+        the task's file, or in a notebook it runs with %run, and in Python or in a %sql cell."""
+        for read, writing in _python_tables(python):
+            file = read.get("file") if isinstance(read.get("file"), str) else python["file"]
+            at = {"file": file, "line": read["line"], **context}
+            language = "sql" if read.get("sql") is True else "python"
+            for table in _tables([read["table"]]):
+                self._table(node, table, writing, at, read.get("guessed") is True, language)
 
     def _table(
         self,
@@ -512,16 +618,79 @@ class _Linker(PipelineLinker):
         writing: bool,
         at: dict[str, Any],
         guessed: bool = False,
+        language: str | None = None,
     ) -> None:
         """A table a task reads, or writes, matched to dbt's. ``guessed`` is one whose name rests
-        on a guess, such as an environment variable's default."""
+        on a guess, such as an environment variable's default. ``language`` is what names it,
+        ``python`` or ``sql``, as a notebook's cell may be either; else its file's says."""
         found = self._matched(node, table, writing, at)
         confidence = "heuristic" if found.partial or guessed else "inferred"
         for target in found.nodes:
             kind = written(self.graph, target) if writing else EdgeKind.CONSUMES
-            how = _in_its_language(WRITES if writing else READS, at["file"])
+            how = WRITES if writing else READS
+            if language == "python":
+                how = PYTHON_WRITES if writing else PYTHON_READS
+            elif language is None:
+                how = _in_its_language(how, at["file"])
             evidence = self._evidence(at, confidence)
             self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
+
+    def _builds(self, node: Node, link: dict[str, Any]) -> None:
+        """What a ``dbt_task``'s command builds where Databricks' profile for it puts each table:
+        a source that reads one is loaded by the task (LP-uf2r). A table is matched by its full
+        name, or else by its schema and name: a source with no database of its own reads the
+        profile's catalog."""
+        builds = [b for b in objects(link.get("builds")) if _well_formed_build(b)]
+        profile = link.get("profile")
+        if link.get("status") != "resolved" or not builds or not isinstance(profile, dict):
+            return
+        if self._names_its_own(builds):
+            self._note(
+                node,
+                [
+                    "the project names its own schemas or databases, so where the task's catalog "
+                    "and schema build its models is not known"
+                ],
+            )
+            return
+        evidence = self._evidence(link, "heuristic")
+        for build in builds:
+            table = build["table"]
+            sources = self._sources_at(table)
+            for source in sources:
+                self.graph.add_edge(
+                    EdgeKind.LOADS, node.id, source, evidence, transformation=BUILDS
+                )
+            if sources:
+                names = ", ".join(self.graph.nodes[s].name for s in sources[:_SEVERAL_SHOWN])
+                self._note(
+                    node,
+                    [
+                        f"with the catalog {profile.get('catalog')} and the schema "
+                        f"{profile.get('schema')}, it builds {'.'.join(table)}, which the source "
+                        f"{names} reads"
+                    ],
+                )
+
+    def _sources_at(self, table: list[str]) -> list[str]:
+        """The sources that read a table, by its full name, or else by its schema and name alone
+        when one relation ends with them."""
+        for parts in (table, table[1:]):
+            found = self.references.match(list(parts), True)
+            sources = [n for n in found.nodes if self.graph.nodes[n].kind is NodeKind.SOURCE]
+            if sources:
+                return sources
+        return []
+
+    def _names_its_own(self, builds: list[dict[str, Any]]) -> bool:
+        """Whether the project of what was built has its own macro that names its tables."""
+        packages = {
+            self.graph.nodes[b["node"]].package for b in builds if b["node"] in self.graph.nodes
+        }
+        return any(
+            macro.name in _NAMING_MACROS and macro.package in packages
+            for macro in self.graph.macros.values()
+        )
 
     def _defines(
         self, node: Node, table: list[str | None], at: dict[str, Any], guessed: bool = False
@@ -600,6 +769,21 @@ def _datasets(record: dict[str, Any]) -> list[dict[str, Any]]:
     return [d for d in objects(record.get("datasets")) if _well_formed_task(d) and d["key"]]
 
 
+_SIDES = (("reads", False), ("writes", True))
+
+
+def _python_tables(python: Any) -> list[tuple[dict[str, Any], bool]]:
+    """The tables a task's Python reads and writes, each with whether it writes it."""
+    if not isinstance(python, dict) or not isinstance(python.get("file"), str):
+        return []
+    return [
+        (entry, writing)
+        for side, writing in _SIDES
+        for entry in objects(python.get(side))
+        if is_line(entry.get("line")) and "table" in entry
+    ]
+
+
 def _reads(dataset: dict[str, Any]) -> list[dict[str, Any]]:
     """The tables outside its pipeline that a dataset reads, each with where."""
     return [r for r in objects(dataset.get("reads")) if placed(r) and "table" in r]
@@ -625,6 +809,12 @@ def _in_its_language(how: str, file: str) -> str:
     return {READS: PYTHON_READS, WRITES: PYTHON_WRITES}[how] if file.endswith(".py") else how
 
 
+def _defined_in(files: dict[str, set[str]], record: dict[str, Any]) -> None:
+    """Note the file that defines a job or pipeline, by its bundle's name in IDs."""
+    if isinstance(record.get("bundle"), str) and isinstance(record.get("file"), str):
+        files.setdefault(record["bundle"], set()).add(record["file"])
+
+
 def _well_formed(record: dict[str, Any]) -> bool:
     """A job or pipeline from the child process that names its bundle and key, in names that can be
     shown."""
@@ -636,3 +826,13 @@ def _well_formed(record: dict[str, Any]) -> bool:
 
 def _well_formed_task(task: dict[str, Any]) -> bool:
     return isinstance(task.get("key"), str) and len(task["key"]) <= MAX_NAME and placed(task)
+
+
+def _well_formed_build(record: dict[str, Any]) -> bool:
+    table = record.get("table")
+    return (
+        isinstance(record.get("node"), str)
+        and isinstance(table, list)
+        and len(table) == 3
+        and all(isinstance(part, str) and part for part in table)
+    )

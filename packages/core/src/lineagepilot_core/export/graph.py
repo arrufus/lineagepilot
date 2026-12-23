@@ -6,6 +6,10 @@ generated (``n0``, ``n1``, ...), labels are escaped per format, GraphML is built
 ElementTree, and Cypher uses JSON-escaped literals with labels and relationship types
 from fixed lists only. Output is deterministic: the same graph exports byte for byte the
 same.
+
+Each node carries its ``tool`` and ``subkind`` (a pipeline's, task's or consumer's), and each edge
+the ``origins`` of its evidence, where each fact was read from (LP-5vm). In GraphML and Cypher the
+origins are one string, comma-separated: they are fixed names, with no comma.
 """
 
 from __future__ import annotations
@@ -52,6 +56,8 @@ class ExportNode:
     domain: str | None = None
     owner: str | None = None
     file_path: str | None = None
+    tool: str | None = None  # for a pipeline, task or consumer
+    subkind: str | None = None  # what its tool calls it
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +67,7 @@ class ExportEdge:
     downstream: str
     confidence: str
     transformation: str | None = None
+    origins: tuple[str, ...] = ()  # where its evidence was read from, sorted
 
 
 @dataclass
@@ -115,6 +122,8 @@ def graph_view(
                 domain=node.domain,
                 owner=node.owner,
                 file_path=node.file_path,
+                tool=node.tool,
+                subkind=node.subkind,
             )
         )
     kinds = _NODE_EDGES + ((EdgeKind.MATERIALISES,) if relations else ())
@@ -143,7 +152,10 @@ def graph_view(
 
 
 def _edge(kind: str, upstream: str, downstream: str, edge) -> ExportEdge:
-    return ExportEdge(kind, upstream, downstream, edge.confidence.value, edge.transformation)
+    origins = tuple(sorted({e.origin.value for e in edge.evidence}))
+    return ExportEdge(
+        kind, upstream, downstream, edge.confidence.value, edge.transformation, origins
+    )
 
 
 def export_graph(view: GraphView, fmt: ExportFormat | str) -> str:
@@ -157,25 +169,25 @@ def export_graph(view: GraphView, fmt: ExportFormat | str) -> str:
     }[fmt](view)
 
 
-def to_json(view: GraphView) -> str:
-    """The view as JSON. Each node and edge is made a mapping only as it is written, and let go
-    after: made all at once, at 5,000 models with every reader on, they took 17 MB more while
-    the text was written (LP-8as)."""
-    return (
-        json.dumps(
-            {
-                "format": "lineagepilot-graph",
-                "version": FORMAT_VERSION,
-                "nodes": view.nodes,
-                "edges": view.edges,
-            },
-            indent=2,
-            sort_keys=True,
-            ensure_ascii=False,
-            default=_as_mapping,
-        )
-        + "\n"
+def to_json(view: GraphView, end: str = "\n") -> str:
+    """The view as JSON, then ``end``. Each node and edge is made a mapping only as it is written,
+    and let go after: made all at once, at 5,000 models with every reader on, they took 17 MB more
+    while the text was written (LP-8as). The language server asks for no ``end``, which the
+    extension adds as it saves the file: added to the text, it is a copy of the whole of it, 21 MB
+    at that size (LP-1uhu)."""
+    text = json.dumps(
+        {
+            "format": "lineagepilot-graph",
+            "version": FORMAT_VERSION,
+            "nodes": view.nodes,
+            "edges": view.edges,
+        },
+        indent=2,
+        sort_keys=True,
+        ensure_ascii=False,
+        default=_as_mapping,
     )
+    return text + end if end else text
 
 
 def _as_mapping(value: object) -> dict[str, object]:
@@ -260,8 +272,15 @@ def to_dot(view: GraphView) -> str:
 
 
 _GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
-_NODE_KEYS = ("name", "kind", "layer", "domain", "owner", "file_path")
-_EDGE_KEYS = ("kind", "confidence", "transformation")
+_NODE_KEYS = ("name", "kind", "layer", "domain", "owner", "file_path", "tool", "subkind")
+_EDGE_KEYS = ("kind", "confidence", "transformation", "origins")
+
+
+def _text(value: str | tuple[str, ...] | None) -> str | None:
+    """A value as one string: ``origins`` comma-separated, and None for none."""
+    if isinstance(value, tuple):
+        return ",".join(value) or None
+    return value
 
 
 def to_graphml(view: GraphView) -> str:
@@ -300,7 +319,7 @@ def to_graphml(view: GraphView) -> str:
             },
         )
         for key in _EDGE_KEYS:
-            value = getattr(edge, key)
+            value = _text(getattr(edge, key))
             if value is not None:
                 data = ET.SubElement(element, f"{{{_GRAPHML_NS}}}data", {"key": f"e_{key}"})
                 data.text = xml_text(value)
@@ -332,7 +351,7 @@ _CYPHER_RELS = {
     "part_of": "PART_OF",
     "has_column": "HAS_COLUMN",
 }
-_CYPHER_NODE_PROPS = ("name", "layer", "domain", "owner", "file_path")
+_CYPHER_NODE_PROPS = ("name", "layer", "domain", "owner", "file_path", "tool", "subkind")
 
 
 def to_cypher(view: GraphView) -> str:
@@ -364,6 +383,8 @@ def to_cypher(view: GraphView) -> str:
         props = [f"confidence: {cypher_string(edge.confidence)}"]
         if edge.transformation is not None:
             props.append(f"transformation: {cypher_string(edge.transformation)}")
+        if edge.origins:
+            props.append(f"origins: {cypher_string(_text(edge.origins))}")
         statements.append(
             f"MATCH (a:LineagePilot {{id: {cypher_string(edge.upstream)}}}), "
             f"(b:LineagePilot {{id: {cypher_string(edge.downstream)}}}) "

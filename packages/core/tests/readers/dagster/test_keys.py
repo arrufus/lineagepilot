@@ -125,6 +125,52 @@ class TestTemplates:
     def test_anything_else_is_not_read(self, template):
         assert keys.check_template(template) is not None
 
+    @pytest.mark.parametrize(
+        ("template", "seed", "model"),
+        [
+            (
+                "{% if node.get('resource_type') == 'seed' %}seeds{% else %}models{% endif %}",
+                ["seeds"],
+                ["models"],
+            ),
+            (
+                '{% if node["resource_type"] != "model" %}other{% endif %}/{{ node.name }}',
+                ["other", "orders"],
+                ["", "orders"],
+            ),
+            (
+                "{%- if node.config.materialized == 'view' -%} views "
+                "{%- elif node.resource_type == 'seed' -%} seeds {%- else -%}"
+                "{{ node.schema }}{%- endif %}",
+                ["seeds"],
+                ["main"],
+            ),
+        ],
+    )
+    def test_an_if_on_one_field_chooses_the_text(self, template, seed, model):
+        """A component's translation may choose a group or key by a field of the node, as
+        Jinja would (LP-8yt)."""
+        assert keys.check_template(template) is None
+        assert render(template, node(resource_type="seed", schema="main")) == seed
+        assert render(template, node(schema="main")) == model
+
+    @pytest.mark.parametrize(
+        "template",
+        [
+            "{% if node.tags == 'a' %}x{% endif %}",
+            "{% if node.name == 'a' and node.schema == 'b' %}x{% endif %}",
+            "{% if node.name == 'a' %}{% if node.schema == 'b' %}x{% endif %}{% endif %}",
+            "{% if node.name == 'a' %}x",
+            "{% else %}x{% endif %}",
+            "{% if node.name == 'a' %}x{% else %}y{% elif node.name == 'b' %}z{% endif %}",
+            "{% if node.name == 'a' %}{{ node.name | upper }}{% endif %}",
+            "{% for part in node.fqn %}{{ part }}{% endfor %}",
+        ],
+    )
+    def test_an_if_it_cannot_read(self, template):
+        assert keys.check_template(template) is not None
+        assert render(template, node()) is None
+
     def test_asset_keys_with_a_prefix_and_what_cannot_be_given(self):
         manifest = manifest_from_dict(
             {

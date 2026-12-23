@@ -1,0 +1,42 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../../dbt_files.py), for the fresh corpus. Recorded on 2026-12-21 from each repository's own files, before the reader was run on it. No repository commits a profiles.yml (each has only an example profile, which dbt does not read), so the catalog and schema are those the dbt_task gives in the bundle's default target; where the task gives none, the entry says what was taken instead and why.",
+ "syukrifadzil/spark-to-databricks-migration": {
+  "dbt": {
+   "adapter": "databricks",
+   "database": "workspace",
+   "schema": "retail_gold",
+   "schema_rule": "default",
+   "source": "databricks.yml's dbt_task retail_nightly.gold, default target dev: catalog ${var.catalog} (default workspace) and schema retail_gold. dbt/profiles.example.yml gives the same (catalog env_var('RETAIL_CATALOG', 'workspace'), schema retail_gold). No generate_schema_name macro. The sources' database is env_var('RETAIL_CATALOG', 'workspace'); the dbt task sets no RETAIL_CATALOG, so workspace.",
+   "jinja": {
+    "{{ env_var('RETAIL_CATALOG', 'workspace') }}": "workspace"
+   }
+  }
+ },
+ "alexeyban/databricks-lab": {
+  "transformation/dbt_project": {
+   "adapter": "databricks",
+   "database": "workspace",
+   "schema": "vault",
+   "schema_rule": "default",
+   "source": "orchestration/bundle/databricks.yml's dbt_tasks, default target dev: dvdrental-vault-gold.dbt_vault gives schema vault (dbt_gold, the second task, gives gold) and neither gives a catalog, so Databricks uses the workspace's default catalog, which the files do not name; workspace is taken because every catalog in the repository is workspace (the bundle's catalog variable, the notebooks' CATALOG widgets, and the on-run-end macro's workspace.monitoring.dq_results). No generate_schema_name macro. The committed target/manifest.json is an older project's (models gold_orders and gold_products) and is not used."
+  }
+ },
+ "SanmariV/DE-agent-databricks-test2": {
+  ".": {
+   "adapter": "databricks",
+   "database": "TODO(prod catalog)",
+   "schema": "default",
+   "schema_rule": "custom",
+   "source": "resources/dbt_prod_job.yml's dbt_task dbt_prod.dbt_build, the only target prod: its catalog is the literal placeholder 'TODO(prod catalog)', kept as written, and it sets no schema, so Databricks uses default. profiles.example.yml (not read by dbt) has catalog mining_company and schema dbt_TODO(user) for a dev target. macros/generate_schema_name.sql uses a custom schema as it is (silver, gold); macros/generate_database_name.sql gives the target's database when no custom database is set, and no node sets one."
+  }
+ },
+ "abdullahhasan42/northstar-logistics-dbx-dbt": {
+  "dbt": {
+   "adapter": "databricks",
+   "database": "northstar",
+   "schema": "dbt",
+   "schema_rule": "default",
+   "source": "databricks/resources/jobs.yml's dbt_tasks (northstar_main.dbt_build and northstar_rebuild.dbt_build), default target dev: catalog ${var.catalog} (default northstar) and schema dbt. dbt/profiles.yml.example's prod output has the same. macros/generate_schema_name.sql gives <target schema>_<custom schema> for every target but ci, as dbt's own rule does, and the job's generated profile is not ci (the macro's comment says so)."
+  }
+ }
+}

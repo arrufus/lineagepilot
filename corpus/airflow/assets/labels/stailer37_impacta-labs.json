@@ -1,0 +1,392 @@
+{
+  "repo": "stailer37/impacta-labs",
+  "url": "https://github.com/stailer37/impacta-labs",
+  "sha": "2de76a8fea7f5187b8075b01222d2fdbfb96b0ae",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "2.11.2, the version modern-data-stack/configs/airflow/Dockerfile pins (FROM apache/airflow:2.11.2-python3.12); _sanitize_uri read in airflow/datasets/__init__.py at 2.11.2 (the same at 2.11.0 and 2.11.1)",
+    "cosmos": null,
+    "dbt": "dbt-trino, unpinned (pip install dbt-trino in the Airflow Dockerfile)"
+  },
+  "airflow": {
+    "version_used": "2.11.2",
+    "from": "modern-data-stack/configs/airflow/Dockerfile",
+    "semantics": "Airflow 2 semantics: Dataset(uri) from airflow.datasets; in 2.10 and 2.11 the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme, and in 2.10 a normaliser's ValueError is only a warning unless strict_dataset_uri_validation is set); a DAG scheduled on a list of datasets runs when every one has been updated"
+  },
+  "dbt_projects": [
+    "modern-data-stack/volumes/dbt/sales_lakehouse"
+  ],
+  "dbt_project_names": {
+    "modern-data-stack/volumes/dbt/sales_lakehouse": "sales_lakehouse"
+  },
+  "dbt_targets": {
+    "modern-data-stack/volumes/dbt/sales_lakehouse": "profile sales_lakehouse, target dev (modern-data-stack/configs/dbt/profiles.yml, mounted at /opt/dbt_profiles): type trino, database silver, schema sales_db. dbt_project.yml gives silver models +database silver +schema retail, gold models +database gold +schema marts, and the snapshot target_database silver, target_schema snapshots; macros/generate_schema_name.sql uses a custom schema as it is"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.customers",
+      "relation": "bronze.sales_db.customers",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.employees",
+      "relation": "bronze.sales_db.employees",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.order_items",
+      "relation": "bronze.sales_db.order_items",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.orders",
+      "relation": "bronze.sales_db.orders",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.products",
+      "relation": "bronze.sales_db.products",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.shipments",
+      "relation": "bronze.sales_db.shipments",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_sales_db.stores",
+      "relation": "bronze.sales_db.stores",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_streaming.app_events",
+      "relation": "bronze.streaming.app_events",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.sales_lakehouse.bronze_streaming.pos_transactions",
+      "relation": "bronze.streaming.pos_transactions",
+      "from": "database and schema: database: bronze with schema: sales_db or schema: streaming in models/silver/_sources.yml; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.sales_lakehouse.churn_risk": "gold.marts.churn_risk",
+    "model.sales_lakehouse.customer_quarter_activity": "gold.marts.customer_quarter_activity",
+    "model.sales_lakehouse.delivery_performance": "gold.marts.delivery_performance",
+    "model.sales_lakehouse.dim_channel": "gold.marts.dim_channel",
+    "model.sales_lakehouse.dim_customer": "gold.marts.dim_customer",
+    "model.sales_lakehouse.dim_date": "gold.marts.dim_date",
+    "model.sales_lakehouse.dim_product": "gold.marts.dim_product",
+    "model.sales_lakehouse.dim_store": "gold.marts.dim_store",
+    "model.sales_lakehouse.fct_sales": "gold.marts.fct_sales",
+    "model.sales_lakehouse.fct_shipments": "gold.marts.fct_shipments",
+    "model.sales_lakehouse.repurchase_90d": "gold.marts.repurchase_90d",
+    "model.sales_lakehouse.repurchase_by_delivery": "gold.marts.repurchase_by_delivery",
+    "model.sales_lakehouse.sales_by_channel": "gold.marts.sales_by_channel",
+    "model.sales_lakehouse.stg_app_events": "silver.retail.stg_app_events",
+    "model.sales_lakehouse.stg_customers": "silver.retail.stg_customers",
+    "model.sales_lakehouse.stg_employees": "silver.retail.stg_employees",
+    "model.sales_lakehouse.stg_order_items": "silver.retail.stg_order_items",
+    "model.sales_lakehouse.stg_orders": "silver.retail.stg_orders",
+    "model.sales_lakehouse.stg_pos_transactions": "silver.retail.stg_pos_transactions",
+    "model.sales_lakehouse.stg_products": "silver.retail.stg_products",
+    "model.sales_lakehouse.stg_shipments": "silver.retail.stg_shipments",
+    "model.sales_lakehouse.stg_stores": "silver.retail.stg_stores",
+    "snapshot.sales_lakehouse.customers_snapshot": "silver.snapshots.customers_snapshot"
+  },
+  "out_of_scope": [
+    {
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "what": "tasks dbt_snapshot, dbt_run_silver and dbt_run_gold declare no datasets: not units; the dbt nodes they run are in the asset_schedule links' runs"
+    },
+    {
+      "file": "modern-data-stack/configs/spark/ingest_sales_db.py",
+      "what": "the Spark job the ingest_sales_db task runs in a container; it appends the sales_db tables to the Iceberg catalog bronze, namespace sales_db"
+    },
+    {
+      "file": "modern-data-stack/configs/spark/streaming_app.py",
+      "what": "Spark Structured Streaming into bronze.streaming (the tables of source bronze_streaming), run outside Airflow; no datasets"
+    },
+    {
+      "file": "modern-data-stack/configs/producers/",
+      "what": "Kafka producers; no Airflow"
+    },
+    {
+      "file": "modern-data-stack/configs/superset/",
+      "what": "Superset dashboards over the gold tables; not Airflow"
+    },
+    {
+      "file": "modern-data-stack/docker-compose.yml",
+      "what": "the local stack; not assets"
+    },
+    {
+      "file": "modern-data-stack/configs/dbt/Dockerfile",
+      "what": "a dbt image for docker compose run; not Airflow"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:ingest_sales_db.ingest_sales_db",
+      "unit": "asset_task",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "line": 62,
+      "dag_id": "ingest_sales_db",
+      "task_id": "ingest_sales_db",
+      "operator": "DockerOperator",
+      "outlets": [
+        {
+          "as_written": "BRONZE_SALES_DB",
+          "kind": "Dataset",
+          "defined_at": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py:41",
+          "uri": "bronze.sales_db",
+          "extra": {},
+          "names_relation": "catalog bronze, schema sales_db (the database and schema of source bronze_sales_db)",
+          "args_as_written": "Dataset(\"bronze.sales_db\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.sales_lakehouse.bronze_sales_db.customers",
+        "source.sales_lakehouse.bronze_sales_db.employees",
+        "source.sales_lakehouse.bronze_sales_db.order_items",
+        "source.sales_lakehouse.bronze_sales_db.orders",
+        "source.sales_lakehouse.bronze_sales_db.products",
+        "source.sales_lakehouse.bronze_sales_db.shipments",
+        "source.sales_lakehouse.bronze_sales_db.stores"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "The task runs the spark_batch image, which appends the sales_db tables to bronze.sales_db (configs/spark/ingest_sales_db.py: CATALOG bronze, NAMESPACE sales_db). writes: the seven tables of source bronze_sales_db. UNSURE: the dataset names a catalog and schema (bronze.sales_db), not a table; it is read as naming every dbt relation in it. The DAG file says the name is only an identifier ('o Airflow nao le a tabela'), and its docstring draws each dataset as the layer the step produces."
+    },
+    {
+      "id": "asset_task:dbt_silver.dbt_test_silver",
+      "unit": "asset_task",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "line": 47,
+      "dag_id": "dbt_silver",
+      "task_id": "dbt_test_silver",
+      "lines": [
+        90
+      ],
+      "operator": "BashOperator (built by the helper dbt())",
+      "outlets": [
+        {
+          "as_written": "SILVER",
+          "kind": "Dataset",
+          "defined_at": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py:42",
+          "uri": "silver.retail",
+          "extra": {},
+          "names_relation": "catalog silver, schema retail (where the silver models build)",
+          "args_as_written": "Dataset(\"silver.retail\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "dbt(\"dbt_test_silver\", \"test --select silver\", outlets=[SILVER])",
+          "resolved": "dbt test --select silver --project-dir /opt/dbt/sales_lakehouse",
+          "project_path": "modern-data-stack/volumes/dbt/sales_lakehouse"
+        }
+      ],
+      "writes": [
+        "model.sales_lakehouse.stg_app_events",
+        "model.sales_lakehouse.stg_customers",
+        "model.sales_lakehouse.stg_employees",
+        "model.sales_lakehouse.stg_order_items",
+        "model.sales_lakehouse.stg_orders",
+        "model.sales_lakehouse.stg_pos_transactions",
+        "model.sales_lakehouse.stg_products",
+        "model.sales_lakehouse.stg_shipments",
+        "model.sales_lakehouse.stg_stores"
+      ],
+      "reads": [],
+      "runs": [
+        "model.sales_lakehouse.stg_app_events",
+        "model.sales_lakehouse.stg_customers",
+        "model.sales_lakehouse.stg_employees",
+        "model.sales_lakehouse.stg_order_items",
+        "model.sales_lakehouse.stg_orders",
+        "model.sales_lakehouse.stg_pos_transactions",
+        "model.sales_lakehouse.stg_products",
+        "model.sales_lakehouse.stg_shipments",
+        "model.sales_lakehouse.stg_stores"
+      ],
+      "expect": "resolved",
+      "notes": "writes: the models that build in silver.retail (models/silver; the snapshot builds in silver.snapshots and is not in it). runs: the nodes the selected tests depend on (selector silver is the fqn folder models/silver). The helper dbt() (line 46) builds BashOperator(bash_command='dbt <command> --project-dir /opt/dbt/sales_lakehouse'); docker-compose.yml mounts ./volumes/dbt/sales_lakehouse at /opt/dbt/sales_lakehouse and configs/dbt/profiles.yml at /opt/dbt_profiles (DBT_PROFILES_DIR), so the project is modern-data-stack/volumes/dbt/sales_lakehouse. UNSURE: the dataset names a catalog and schema (silver.retail), not a table; it is read as naming every dbt relation in it. The DAG file says the name is only an identifier ('o Airflow nao le a tabela'), and its docstring draws each dataset as the layer the step produces."
+    },
+    {
+      "id": "asset_task:dbt_gold.dbt_test_gold",
+      "unit": "asset_task",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "line": 47,
+      "dag_id": "dbt_gold",
+      "task_id": "dbt_test_gold",
+      "lines": [
+        103
+      ],
+      "operator": "BashOperator (built by the helper dbt())",
+      "outlets": [
+        {
+          "as_written": "GOLD",
+          "kind": "Dataset",
+          "defined_at": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py:43",
+          "uri": "gold.marts",
+          "extra": {},
+          "names_relation": "catalog gold, schema marts (where the gold models build)",
+          "args_as_written": "Dataset(\"gold.marts\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "dbt(\"dbt_test_gold\", \"test --select gold\", outlets=[GOLD])",
+          "resolved": "dbt test --select gold --project-dir /opt/dbt/sales_lakehouse",
+          "project_path": "modern-data-stack/volumes/dbt/sales_lakehouse"
+        }
+      ],
+      "writes": [
+        "model.sales_lakehouse.churn_risk",
+        "model.sales_lakehouse.customer_quarter_activity",
+        "model.sales_lakehouse.delivery_performance",
+        "model.sales_lakehouse.dim_channel",
+        "model.sales_lakehouse.dim_customer",
+        "model.sales_lakehouse.dim_date",
+        "model.sales_lakehouse.dim_product",
+        "model.sales_lakehouse.dim_store",
+        "model.sales_lakehouse.fct_sales",
+        "model.sales_lakehouse.fct_shipments",
+        "model.sales_lakehouse.repurchase_90d",
+        "model.sales_lakehouse.repurchase_by_delivery",
+        "model.sales_lakehouse.sales_by_channel"
+      ],
+      "reads": [],
+      "runs": [
+        "model.sales_lakehouse.churn_risk",
+        "model.sales_lakehouse.customer_quarter_activity",
+        "model.sales_lakehouse.dim_channel",
+        "model.sales_lakehouse.dim_customer",
+        "model.sales_lakehouse.dim_date",
+        "model.sales_lakehouse.dim_product",
+        "model.sales_lakehouse.dim_store",
+        "model.sales_lakehouse.fct_sales",
+        "model.sales_lakehouse.fct_shipments",
+        "model.sales_lakehouse.repurchase_90d",
+        "model.sales_lakehouse.repurchase_by_delivery"
+      ],
+      "expect": "resolved",
+      "notes": "writes: the models that build in gold.marts (models/gold and models/gold/data_products). runs: the nodes the selected tests depend on (delivery_performance and sales_by_channel have no tests). No DAG is scheduled on gold.marts. The helper dbt() (line 46) builds BashOperator(bash_command='dbt <command> --project-dir /opt/dbt/sales_lakehouse'); docker-compose.yml mounts ./volumes/dbt/sales_lakehouse at /opt/dbt/sales_lakehouse and configs/dbt/profiles.yml at /opt/dbt_profiles (DBT_PROFILES_DIR), so the project is modern-data-stack/volumes/dbt/sales_lakehouse. UNSURE: the dataset names a catalog and schema (gold.marts), not a table; it is read as naming every dbt relation in it. The DAG file says the name is only an identifier ('o Airflow nao le a tabela'), and its docstring draws each dataset as the layer the step produces."
+    },
+    {
+      "id": "asset_schedule:dbt_silver",
+      "unit": "asset_schedule",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "line": 80,
+      "dag_id": "dbt_silver",
+      "schedule_as_written": "[BRONZE_SALES_DB]",
+      "condition": {
+        "all": [
+          "bronze.sales_db"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "BRONZE_SALES_DB",
+          "kind": "Dataset",
+          "defined_at": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py:41",
+          "uri": "bronze.sales_db",
+          "extra": {},
+          "names_relation": "catalog bronze, schema sales_db (the database and schema of source bronze_sales_db)",
+          "args_as_written": "Dataset(\"bronze.sales_db\")",
+          "producers": [
+            "asset_task:ingest_sales_db.ingest_sales_db"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "source.sales_lakehouse.bronze_sales_db.customers",
+        "source.sales_lakehouse.bronze_sales_db.employees",
+        "source.sales_lakehouse.bronze_sales_db.order_items",
+        "source.sales_lakehouse.bronze_sales_db.orders",
+        "source.sales_lakehouse.bronze_sales_db.products",
+        "source.sales_lakehouse.bronze_sales_db.shipments",
+        "source.sales_lakehouse.bronze_sales_db.stores"
+      ],
+      "runs": [
+        "model.sales_lakehouse.stg_app_events",
+        "model.sales_lakehouse.stg_customers",
+        "model.sales_lakehouse.stg_employees",
+        "model.sales_lakehouse.stg_order_items",
+        "model.sales_lakehouse.stg_orders",
+        "model.sales_lakehouse.stg_pos_transactions",
+        "model.sales_lakehouse.stg_products",
+        "model.sales_lakehouse.stg_shipments",
+        "model.sales_lakehouse.stg_stores",
+        "snapshot.sales_lakehouse.customers_snapshot"
+      ],
+      "expect": "resolved",
+      "notes": "reads: the seven bronze_sales_db sources the dataset names (and its producer writes). runs: dbt snapshot (every snapshot), dbt run --select silver, dbt test --select silver. The DAG file's docstring says dbt_silver and dbt_gold start paused until the guide switches them on (exercise 6); the label does not depend on it. The helper dbt() (line 46) builds BashOperator(bash_command='dbt <command> --project-dir /opt/dbt/sales_lakehouse'); docker-compose.yml mounts ./volumes/dbt/sales_lakehouse at /opt/dbt/sales_lakehouse and configs/dbt/profiles.yml at /opt/dbt_profiles (DBT_PROFILES_DIR), so the project is modern-data-stack/volumes/dbt/sales_lakehouse. UNSURE: the dataset names a catalog and schema (bronze.sales_db), not a table; it is read as naming every dbt relation in it. The DAG file says the name is only an identifier ('o Airflow nao le a tabela'), and its docstring draws each dataset as the layer the step produces."
+    },
+    {
+      "id": "asset_schedule:dbt_gold",
+      "unit": "asset_schedule",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "line": 96,
+      "dag_id": "dbt_gold",
+      "schedule_as_written": "[SILVER]",
+      "condition": {
+        "all": [
+          "silver.retail"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "SILVER",
+          "kind": "Dataset",
+          "defined_at": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py:42",
+          "uri": "silver.retail",
+          "extra": {},
+          "names_relation": "catalog silver, schema retail (where the silver models build)",
+          "args_as_written": "Dataset(\"silver.retail\")",
+          "producers": [
+            "asset_task:dbt_silver.dbt_test_silver"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "model.sales_lakehouse.stg_app_events",
+        "model.sales_lakehouse.stg_customers",
+        "model.sales_lakehouse.stg_employees",
+        "model.sales_lakehouse.stg_order_items",
+        "model.sales_lakehouse.stg_orders",
+        "model.sales_lakehouse.stg_pos_transactions",
+        "model.sales_lakehouse.stg_products",
+        "model.sales_lakehouse.stg_shipments",
+        "model.sales_lakehouse.stg_stores"
+      ],
+      "runs": [
+        "model.sales_lakehouse.churn_risk",
+        "model.sales_lakehouse.customer_quarter_activity",
+        "model.sales_lakehouse.delivery_performance",
+        "model.sales_lakehouse.dim_channel",
+        "model.sales_lakehouse.dim_customer",
+        "model.sales_lakehouse.dim_date",
+        "model.sales_lakehouse.dim_product",
+        "model.sales_lakehouse.dim_store",
+        "model.sales_lakehouse.fct_sales",
+        "model.sales_lakehouse.fct_shipments",
+        "model.sales_lakehouse.repurchase_90d",
+        "model.sales_lakehouse.repurchase_by_delivery",
+        "model.sales_lakehouse.sales_by_channel"
+      ],
+      "expect": "resolved",
+      "notes": "reads: the silver models, which the dataset names (as a schema) and which its producer's dbt test --select silver tests. runs: dbt run --select gold and dbt test --select gold. The helper dbt() (line 46) builds BashOperator(bash_command='dbt <command> --project-dir /opt/dbt/sales_lakehouse'); docker-compose.yml mounts ./volumes/dbt/sales_lakehouse at /opt/dbt/sales_lakehouse and configs/dbt/profiles.yml at /opt/dbt_profiles (DBT_PROFILES_DIR), so the project is modern-data-stack/volumes/dbt/sales_lakehouse. UNSURE: the dataset names a catalog and schema (silver.retail), not a table; it is read as naming every dbt relation in it. The DAG file says the name is only an identifier ('o Airflow nao le a tabela'), and its docstring draws each dataset as the layer the step produces."
+    }
+  ]
+}

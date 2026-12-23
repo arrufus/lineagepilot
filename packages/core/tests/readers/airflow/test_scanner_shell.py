@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from airflow_support import find_link, short
+import shutil
+import textwrap
+
+import pytest
+from airflow_support import SHOP, find_link, scan, short
 
 
 def test_cd_select_exclude_and_env_target(fixture_scan):
@@ -135,3 +139,34 @@ def test_dependencies_shift_lists_chain_and_set_methods(fixture_scan):
         for e in fixture_scan["dependencies"]
     )
     assert edges(fixture_scan, "decorated_dag") == {("bash_task", "py_task")}
+
+
+@pytest.mark.parametrize(
+    "flags, note",
+    [
+        ("--target {{ params.t }}", "--target is known only when the task runs"),
+        ("--profiles-dir {{ params.p }}", "--profiles-dir is known only when the task runs"),
+    ],
+)
+def test_a_templated_target_or_profiles_dir_does_not_decide_the_nodes(tmp_path, flags, note):
+    """Which nodes run is the manifest's, whatever the target or the profiles (LP-n97b)."""
+    shutil.copytree(SHOP, tmp_path / "dags" / "dbt" / "shop")
+    dag = tmp_path / "dags" / "t.py"
+    dag.write_text(
+        textwrap.dedent(
+            f"""\
+            from airflow import DAG
+            from airflow.operators.bash import BashOperator
+            with DAG("d"):
+                BashOperator(
+                    task_id="run",
+                    bash_command="cd /opt/airflow/dags/dbt/shop && dbt run -s stg_orders {flags}",
+                )
+            """
+        )
+    )
+    (link,) = scan([str(dag)], workspace=str(tmp_path))["links"]
+    assert link["status"] == "resolved", link["unknown_reasons"]
+    assert short(link["resolved_models"]) == ["stg_orders"]
+    assert link["confidence"] == "heuristic" and note in link["notes"]
+    assert link["target"] is None

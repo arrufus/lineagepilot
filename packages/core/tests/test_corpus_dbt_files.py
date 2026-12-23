@@ -375,7 +375,8 @@ def test_the_reader_finds_the_tested_nodes_in_it_and_it_is_indexed(tmp_path):
     root = project(tmp_path / "shop", TESTS)
     graph, manifest, _ = dbt_files.index(tmp_path, "shop", SHOP, tmp_path / "scratch")
     assert root.is_dir() and "model.shop.orders" in graph.nodes
-    tested = load_manifest(str(manifest)).tested
+    nodes = load_manifest(str(manifest)).nodes.values()
+    tested = {parent for n in nodes if n.test_type for parent in n.depends_on}
     assert tested == {"model.shop.orders", "model.shop.customers", "source.shop.raw.orders"}
 
 
@@ -432,3 +433,194 @@ def test_a_package_of_the_same_repository_is_written_with_the_project(tmp_path):
     alone, _ = dbt_files.write_manifest(root, entry, root)
     models = {u for u, n in alone["nodes"].items() if n["resource_type"] == "model"}
     assert models == {"model.kit.base", "model.kit.spare"}
+
+
+def test_targets_take_the_tool_s_other_corpora_too(tmp_path):
+    """A fresh corpus keeps its repositories' targets beside its labels (LP-6vp4)."""
+    tool = tmp_path / "databricks"
+    (tool / "fresh" / "labels").mkdir(parents=True)
+    (tool / "work" / "a_b").mkdir(parents=True)
+    (tool / "targets.json").write_text(
+        json.dumps({"about": "tool", "a/b": {".": {"schema": "first"}}}), encoding="utf-8"
+    )
+    (tool / "fresh" / "targets.json").write_text(
+        json.dumps({"about": "fresh", "c/d": {".": {"schema": "c"}}, "a/b": {".": {}}}),
+        encoding="utf-8",
+    )
+    # A fetched repository's own file of that name is not a corpus's
+    (tool / "work" / "targets.json").write_text(json.dumps({"e/f": {}}), encoding="utf-8")
+    found = dbt_files.targets(tool / "targets.json")
+    assert found == {
+        "about": "tool",
+        "a/b": {".": {"schema": "first"}},
+        "c/d": {".": {"schema": "c"}},
+    }
+    assert dbt_files.targets(tmp_path / "none" / "targets.json") == {}
+
+
+def test_a_model_s_versions_are_written_as_dbt_parse_writes_them(tmp_path):
+    """dbt 1.12.6's `dbt parse` of this project gave every value asserted here (LP-6vp4)."""
+    shop = project(
+        tmp_path,
+        {
+            "dbt_project.yml": "name: shop\nmodels:\n  shop:\n    marts:\n      +schema: marts\n",
+            "models/stg_orders.sql": "select 1 as id",
+            "models/marts/orders_v1.sql": "select id from {{ ref('stg_orders') }}",
+            # The latest version may be defined in the model's own file
+            "models/marts/orders.sql": "select id, 2 as total from {{ ref('stg_orders') }}",
+            "models/marts/legacy_thing.sql": "select 3 as id",
+            "models/marts/report.sql": "select id from {{ ref('orders') }}",
+            "models/marts/report_old.sql": "select id from {{ ref('orders', v=1) }}",
+            "models/marts/orders.yml": """models:
+  - name: orders
+    latest_version: 2
+    config:
+      materialized: table
+    columns:
+      - name: id
+        data_tests: [not_null]
+    versions:
+      - v: 1
+      - v: 2
+        config:
+          alias: orders_current
+      - v: 3
+        defined_in: legacy_thing
+""",
+        },
+    )
+    written, notes = dbt_files.write_manifest(shop, {"adapter": "duckdb", "schema": "main"})
+    assert notes == []
+    models = {u: n for u, n in written["nodes"].items() if n["resource_type"] == "model"}
+    said = ("name", "fqn", "alias", "schema", "version", "latest_version", "original_file_path")
+    assert {u: tuple(n.get(k) for k in said) for u, n in models.items()} == {
+        "model.shop.orders.v1": (
+            "orders",
+            ["shop", "marts", "orders", "v1"],
+            "orders_v1",
+            "main_marts",
+            1,
+            2,
+            "models/marts/orders_v1.sql",
+        ),
+        "model.shop.orders.v2": (
+            "orders",
+            ["shop", "marts", "orders", "v2"],
+            "orders_current",
+            "main_marts",
+            2,
+            2,
+            "models/marts/orders.sql",
+        ),
+        "model.shop.orders.v3": (
+            "orders",
+            ["shop", "marts", "orders", "v3"],
+            "orders_v3",
+            "main_marts",
+            3,
+            2,
+            "models/marts/legacy_thing.sql",
+        ),
+        "model.shop.report": (
+            "report",
+            ["shop", "marts", "report"],
+            "report",
+            "main_marts",
+            None,
+            None,
+            "models/marts/report.sql",
+        ),
+        "model.shop.report_old": (
+            "report_old",
+            ["shop", "marts", "report_old"],
+            "report_old",
+            "main_marts",
+            None,
+            None,
+            "models/marts/report_old.sql",
+        ),
+        "model.shop.stg_orders": (
+            "stg_orders",
+            ["shop", "stg_orders"],
+            "stg_orders",
+            "main",
+            None,
+            None,
+            "models/stg_orders.sql",
+        ),
+    }
+    assert {n["config"]["materialized"] for u, n in models.items() if ".orders." in u} == {"table"}
+    assert models["model.shop.report"]["depends_on"]["nodes"] == ["model.shop.orders.v2"]
+    assert models["model.shop.report_old"]["depends_on"]["nodes"] == ["model.shop.orders.v1"]
+    tests = {
+        n["name"]: n["depends_on"]["nodes"]
+        for n in written["nodes"].values()
+        if n["resource_type"] == "test"
+    }
+    assert tests == {
+        "not_null_orders_v1_id": ["model.shop.orders.v1"],
+        "not_null_orders_v2_id": ["model.shop.orders.v2"],
+        "not_null_orders_v3_id": ["model.shop.orders.v3"],
+    }
+
+
+def test_a_version_with_no_file_is_left_out_with_a_note(tmp_path):
+    shop = project(
+        tmp_path,
+        {
+            "dbt_project.yml": "name: shop\n",
+            "models/orders_v1.sql": "select 1 as id",
+            "models/orders.yml": (
+                "models:\n  - name: orders\n    versions:\n      - v: 1\n      - v: 2\n"
+            ),
+        },
+    )
+    written, notes = dbt_files.write_manifest(shop, {"adapter": "duckdb", "schema": "main"})
+    assert set(written["nodes"]) == {"model.shop.orders.v1"}
+    assert written["nodes"]["model.shop.orders.v1"]["latest_version"] == 2
+    assert notes == ["model orders's version 2 has no file of its own, so it is not written"]
+
+
+def test_the_labels_name_a_version_of_a_model_by_its_version():
+    import bi
+
+    from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
+
+    graph = MetadataGraph()
+    graph.add_node(Node(id="model.shop.orders.v2", kind=NodeKind.MODEL, name="orders", version="2"))
+    graph.add_node(Node(id="model.shop.items", kind=NodeKind.MODEL, name="items"))
+    assert bi.dbt_name(graph, "model.shop.orders.v2") == "orders.v2"
+    assert bi.dbt_name(graph, "model.shop.items") == "items"
+
+
+def test_a_source_split_over_several_entries_is_written_whole(tmp_path):
+    """dbt keys a source by its table, so one source's tables may be declared in several
+    entries, in one file or more, each with its own schema; every table is written, and a
+    table declared twice is written once, as first declared."""
+    root = project(
+        tmp_path,
+        {
+            "dbt_project.yml": "name: shop\n",
+            "models/a.yml": (
+                "sources:\n  - name: raw\n"
+                "    tables: [{name: orders, tests: [{not_null: {column_name: id}}]}]\n"
+                "  - name: raw\n    schema: other\n    tables: [{name: refunds}]\n"
+            ),
+            "models/b.yml": (
+                "sources:\n  - name: raw\n    schema: late\n"
+                "    tables: [{name: customers}, {name: orders}]\n"
+            ),
+        },
+    )
+    written, notes = dbt_files.write_manifest(root, SHOP)
+    assert notes == []
+    sources = written["sources"]
+    assert {uid: (s["schema"], s["original_file_path"]) for uid, s in sources.items()} == {
+        "source.shop.raw.orders": ("raw", "models/a.yml"),
+        "source.shop.raw.refunds": ("other", "models/a.yml"),
+        "source.shop.raw.customers": ("late", "models/b.yml"),
+    }
+    tests = [n for n in written["nodes"].values() if n["resource_type"] == "test"]
+    assert [(t["original_file_path"], t["depends_on"]["nodes"]) for t in tests] == [
+        ("models/a.yml", ["source.shop.raw.orders"])
+    ]

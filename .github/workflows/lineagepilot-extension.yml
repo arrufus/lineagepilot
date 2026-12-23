@@ -3,6 +3,7 @@
 # VSIX's bundled server and the @vscode/test-cli integration tests against the packaged
 # extension, trusted and in Restricted Mode. The build job runs the lineage view's React
 # Testing Library tests with their 75% gate; a coverage job enforces the extension's.
+# On a pull request the tests run on Linux only (LP-clc6).
 name: lineagepilot-extension
 
 on:
@@ -10,8 +11,9 @@ on:
   # The release workflow runs this on the tagged commit, and releases the VSIX it built
   workflow_call:
   push:
-    # Branches only: a release tag runs this through lineagepilot-release.yml instead
-    branches: ["**"]
+    # main only: a pull request runs this through pull_request, and a release tag through
+    # lineagepilot-release.yml. Before, a push to a pull request's branch ran it twice (LP-2u2e).
+    branches: [main]
     paths:
       - "extension/**"
       - "packages/**"
@@ -29,6 +31,14 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run for the one before it (LP-ehbd). Any other run
+# (main, a release, by hand) has a group of its own, so it never queues or cancels. The group
+# names this workflow, not github.workflow: in a run lineagepilot-release.yml calls, that is the
+# release's name, so the workflows it calls would share one group and cancel each other.
+concurrency:
+  group: lineagepilot-extension-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   VSCODE_VERSION: "1.144.0"
   UV_VERSION: "0.7.6"
@@ -40,19 +50,25 @@ defaults:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      # On a runner of our own (the RUNNER variable), uv's Python in place of setup-python's
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !vars.RUNNER }}
+        with:
+          python-version: "3.10"
+      - uses: ./.github/actions/own-runner
+        if: vars.RUNNER
         with:
           python-version: "3.10"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: ${{ env.UV_VERSION }}
       - name: Generated protocol code is current
         run: python ../protocol/generate.py --check
       - name: requirements.lock matches packages/lsp/uv.lock
@@ -67,6 +83,8 @@ jobs:
       # which can download its binary without the lockfile's integrity check.
       - run: npm ci --ignore-scripts
       - run: npm rebuild esbuild
+      # A promise no one awaits or marks void, and code nothing uses (LP-el1)
+      - run: npm run lint
       # What ships: high and critical fail
       - run: npm audit --omit=dev --audit-level=high
       # The rest of the tree, which --omit=dev skips: the tools that build and publish the VSIX
@@ -91,39 +109,74 @@ jobs:
       - name: Build script tests, including the real bundle and VSIX
         run: uv run --project ../packages/lsp --locked pytest --no-cov -p no:cacheprovider scripts/tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # On runners of our own the test jobs take the build from the cache instead, so a full
+        # artifact storage quota does not stop them
+        continue-on-error: ${{ vars.RUNNER != '' }}
         with:
           name: extension-build
           path: |
             extension/dist/lineagepilot.vsix
             extension/bundled/libs
+          # Read only by later jobs of the same run, the release's among them (LP-2u2e)
+          retention-days: 3
           if-no-files-found: error
+      # The cache is free up to 10 GB, apart from the artifacts' storage. A rerun of the whole
+      # run finds the first attempt's build already saved, which is the same commit's.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: vars.RUNNER
+        with:
+          path: |
+            extension/dist/lineagepilot.vsix
+            extension/bundled/libs
+          key: extension-build-${{ github.run_id }}
 
   test:
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # A pull request runs on Linux only; a push to main, a release and a run by hand run every
+        # OS (LP-clc6). `gh workflow run <this file> --ref <branch>` runs them all on a branch.
+        # With the RUNNER variable set, each runs once, on that runner of our own, and not on
+        # Windows (docs/release.md, "CI on runners of your own").
+        os: ${{ fromJSON(vars.RUNNER && format('["{0}"]', vars.RUNNER) || github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      # On a runner of our own (the RUNNER variable), uv's Python in place of setup-python's
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py
+        if: ${{ !vars.RUNNER }}
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: ./.github/actions/own-runner
+        id: own
+        if: vars.RUNNER
         with:
           python-version: ${{ matrix.python }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: ${{ env.UV_VERSION }}
-      # The same VSIX on every OS: nothing is rebuilt per platform.
+      # The same VSIX on every OS: nothing is rebuilt per platform. On runners of our own, from
+      # the cache (see the build job).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !vars.RUNNER }}
         with:
           name: extension-build
           path: extension
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: vars.RUNNER
+        with:
+          path: |
+            extension/dist/lineagepilot.vsix
+            extension/bundled/libs
+          key: extension-build-${{ github.run_id }}
+          fail-on-cache-miss: true
       - name: Unpack the VSIX
         run: |
           python -I -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" \
@@ -132,10 +185,11 @@ jobs:
       # The interpreter has nothing installed, as for a user: the server runs on the bundle only.
       - name: Language server end-to-end tests on the bundled server
         working-directory: packages/lsp
+        env:
+          LP_TEST_PYTHONS: ${{ steps.py.outputs.python-path || steps.own.outputs.python-path }}
         run: |
           uv sync --locked --python 3.13
           LP_TEST_SERVER="$LP_EXTENSION_DIR/bundled/tool/lsp_server.py" \
-          LP_TEST_PYTHONS='${{ steps.py.outputs.python-path }}' \
             uv run --locked pytest --no-cov -p no:cacheprovider tests/test_indexing_e2e.py \
             tests/test_methods_e2e.py tests/test_features_e2e.py tests/test_review_e2e.py
       - run: npm ci
@@ -150,7 +204,7 @@ jobs:
           done
       - name: VS Code integration tests on the packaged extension
         env:
-          LP_TEST_PYTHON: ${{ steps.py.outputs.python-path }}
+          LP_TEST_PYTHON: ${{ steps.py.outputs.python-path || steps.own.outputs.python-path }}
           LP_VSCODE_VERSION: ${{ env.VSCODE_VERSION }}
           LP_TEST_WORK: ${{ runner.temp }}/vscode
         run: |
@@ -170,6 +224,8 @@ jobs:
       # did, and how long each took (LP-l21)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        # On runners of our own, a full artifact storage quota does not fail the tests
+        continue-on-error: ${{ vars.RUNNER != '' }}
         with:
           name: vscode-logs-${{ matrix.os }}-${{ matrix.python }}
           path: ${{ runner.temp }}/vscode/*/*/ud/logs
@@ -177,12 +233,23 @@ jobs:
           if-no-files-found: ignore
 
   coverage:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # On a runner of our own (the RUNNER variable), uv's Python in place of setup-python's
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py
+        if: ${{ !vars.RUNNER }}
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        if: vars.RUNNER
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: ./.github/actions/own-runner
+        id: own
+        if: vars.RUNNER
         with:
           python-version: "3.13"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -194,12 +261,16 @@ jobs:
       # source maps, so coverage maps back to src/*.ts.
       - name: Coverage (gate 75%)
         env:
-          LP_TEST_PYTHON: ${{ steps.py.outputs.python-path }}
+          LP_TEST_PYTHON: ${{ steps.py.outputs.python-path || steps.own.outputs.python-path }}
           LP_VSCODE_VERSION: ${{ env.VSCODE_VERSION }}
           LP_TEST_LOG: ${{ runner.temp }}/coverage.log
-        run: xvfb-run -a npm run test:coverage
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:coverage; else npm run test:coverage; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        # On runners of our own, a full artifact storage quota does not fail the gate
+        continue-on-error: ${{ vars.RUNNER != '' }}
         with:
           name: extension-coverage
           path: extension/coverage
+          retention-days: 3

@@ -41,6 +41,8 @@ _WORKING_KEYS = (
     "key",
     "dynamic",
     "selection",
+    "selection_conf",
+    "selection_notes",
     "job_key",
     "kind",
     "deps",
@@ -65,8 +67,11 @@ def scan_dagster(
     downstream: list[dict[str, Any]] = []
     located: list[dict[str, Any]] = []
     hashes: dict[str, str] = {}
+    modules: dict[str, list[str]] = {}
     problems = list(found.problems)
+    unread: list[dict[str, Any]] = []  # files not read, or not all: unknowns at the file
     if found.components or found.python:
+        unread += found.over_cap_unknowns()
         dg_projects: list[DgProject] = []
         tools: list[ToolDagster] = []
         for relative in found.projects:
@@ -80,19 +85,20 @@ def scan_dagster(
         read: list[str] = []
         # What the component files and the Python files, with the modules they import, read
         budget = Budget(evaluator.MAX_TOTAL)
+        others: list[dict[str, Any]] = []
         if found.components:
-            done, open_, more_hashes, more = read_components(
-                space, root, found.components, dg_projects, index, budget
-            )
-            records += done + open_
-            hashes.update(more_hashes)
-            read += more
+            read_yaml = read_components(space, root, found.components, dg_projects, index, budget)
+            records += read_yaml.definitions + read_yaml.unknowns
+            hashes.update(read_yaml.hashes)
+            unread += read_yaml.unread
+            others = read_yaml.others
         for record in records:
             # A component is named in no Python selection, but jobs select its assets by key
             record.setdefault("key", f"{record['file']}:{record['line']}:component")
         if found.python:
             python = read_python(space, root, found.python, index, budget)
-            entries, unread = read_entries(space, found.workspaces, tools)
+            entries, not_read = read_entries(space, found.workspaces, tools)
+            unread += not_read + python.unread
             assign(
                 python.definitions + python.jobs + python.schedules + python.assets,
                 python.loads,
@@ -103,11 +109,14 @@ def scan_dagster(
             records += python.definitions
             choice = index.manifest_for(root) if python.jobs or python.schedules else None
             manifest_of = choice.manifest if choice else None
-            jobs, schedules = resolve_jobs(python.jobs, python.schedules, records, manifest_of)
+            # Before the jobs: a job over an asset that runs dbt from Python runs it (LP-3d5)
+            located = _locate(python.located, python.assets, dg_projects, entries, space)
+            jobs, schedules = resolve_jobs(
+                python.jobs, python.schedules, records, manifest_of, located
+            )
             if python.assets and choice is None:
                 manifest_of = index.manifest_for(root).manifest
             downstream = resolve_downstream(python.assets, records, manifest_of)
-            located = _locate(python.located, python.assets, dg_projects, entries, space)
             unloaded = sum(
                 any(note.startswith(NO_LOADER) for note in r["notes"])
                 for r in python.definitions + jobs + schedules + downstream
@@ -119,25 +128,35 @@ def scan_dagster(
                     "after its file"
                 )
             hashes.update(python.hashes)
-            read += python.problems + unread
+            for file, reached in python.modules.items():
+                modules[file] = list(dict.fromkeys([*modules.get(file, []), *reached]))
+            read += python.problems
+        if records:
+            # A component of the workspace's own type may make assets that depend on the
+            # project's dbt assets: only then is it an unknown (LP-3d5)
+            located += others
         for record in records + jobs + schedules + downstream + located:
             for key in _WORKING_KEYS:
                 record.pop(key, None)
         for record in records:
             (definitions if record["status"] == "resolved" else unknowns).append(record)
         problems += index.problems + read
+    elif found.over_cap:  # with no Dagster file found, there is no project for them to be in
+        problems.append(found.over_cap_problem())
     result = {
         "tool": DAGSTER,
         "project": to_posix(os.path.relpath(root, space)),
         "paths": found.paths,
         "files": found.to_json(),
         "hashes": hashes,
+        "modules": modules,
         "definitions": definitions,
         "unknowns": unknowns,
         "jobs": jobs,
         "schedules": schedules,
         "assets": downstream,
         "located": located,
+        "unread": unread,
         "annotations": _annotations(root, space),
         "problems": problems,
     }

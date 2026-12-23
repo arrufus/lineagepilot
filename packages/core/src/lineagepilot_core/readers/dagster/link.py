@@ -13,6 +13,10 @@ are pipelines, ``dagster:<location>/job/<name>`` and ``dagster:<location>/schedu
 one link as a whole that ``orchestrates`` the dbt nodes it runs (task 8.6). A non-dbt asset that
 reads dbt nodes is a task in its code location, ``dagster:<location>.<key>``, with the key's parts
 joined by ``/``, that ``consumes`` each of them (task 8.7, D-b).
+
+A definition's node has, besides the file it is written in, the workspace modules that file imports
+or reads in, and those that they do in turn (``config_paths``, LP-7po5), such as the module of its
+``DbtProject``: a change to one is a change to it.
 """
 
 from __future__ import annotations
@@ -36,12 +40,12 @@ from lineagepilot_core.graph.model import (
     ReaderSummary,
     Unresolved,
 )
-from lineagepilot_core.readers.common.categories import explanation, label
+from lineagepilot_core.readers.common.categories import UnknownCategory, explanation, label
 from lineagepilot_core.readers.common.folders import WORKSPACE
 from lineagepilot_core.readers.common.records import CATEGORIES, MAX_NAME
-from lineagepilot_core.readers.common.references import References, written
+from lineagepilot_core.readers.common.references import References, link_annotated
 from lineagepilot_core.readers.common.scan_file import each, objects, strings
-from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.steps import Steps, finish
 
@@ -58,6 +62,8 @@ HOW = "dbt, through Dagster"
 READS = "reads, as a Dagster asset"
 ASSET = "asset"
 _CONFIDENCES = {c.value for c in Confidence}
+# What a file the reader could not read, or not all of, is unknown for (LP-26n)
+_UNREAD = frozenset({UnknownCategory.SYNTAX_ERROR.value, UnknownCategory.LIMIT.value})
 
 
 def unlink_dagster(graph: MetadataGraph) -> None:
@@ -129,7 +135,7 @@ def link_dagster_in_steps(
         files=count,
         pipelines=sum(n.kind is NodeKind.PIPELINE for n in ours),
         tasks=sum(n.kind is NodeKind.TASK for n in ours),
-        links=sum(len(graph.out_edges(n.id, (EdgeKind.ORCHESTRATES,))) for n in ours),
+        links=links_to_dbt(graph, ours),
         unknowns=sum(1 for u in graph.unresolved if _ours(u)),
         problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
     )
@@ -147,6 +153,8 @@ class _Linker:
         self.project = project if isinstance(project, str) and project else "."
         hashes = scan.get("hashes")
         self.hashes = hashes if isinstance(hashes, dict) else {}
+        modules = scan.get("modules")
+        self.modules = modules if isinstance(modules, Mapping) else {}
         annotations = scan.get("annotations") if isinstance(scan.get("annotations"), dict) else {}
         file = annotations.get("file")
         self.annotation_file = file if isinstance(file, str) and file else None
@@ -198,6 +206,10 @@ class _Linker:
                     else self._definition_node(record, ASSET)
                 )
                 self._unknown(record, node)
+        for record in each(self.scan.get("unread")):
+            yield
+            if _unread_well_formed(record):
+                self._unread(record)
         for annotation in self.annotations:
             yield
             self._annotation(annotation)
@@ -207,6 +219,11 @@ class _Linker:
     def _path(self, file: str) -> str:
         """A path in the workspace, relative to the project, as every other path in the graph."""
         return file if self.project == "." else posixpath.relpath(file, self.project)
+
+    def _modules(self, file: str) -> list[str]:
+        """The workspace modules that reading a definitions file read: its code runs theirs, so a
+        change to one may change what it defines (LP-7po5)."""
+        return [self._path(m) for m in strings(self.modules.get(file)) if m]
 
     def _evidence(self, record: dict[str, Any], confidence: str) -> Evidence:
         path = self._path(record["file"])
@@ -251,6 +268,7 @@ class _Linker:
                     tool=DAGSTER,
                     subkind=subkind,
                     file_path=self._path(record["file"]),
+                    config_paths=self._modules(record["file"]),
                     properties={
                         "pipeline": location,
                         "operator": record.get("api")
@@ -336,26 +354,7 @@ class _Linker:
             Location(path) if path else None,
         )
         self.declared += 1
-        for how in ("consumes", "produces", "transforms", "validates"):
-            for reference in strings(annotation.get(how)):
-                found, _ = self.references.resolve(reference, writing=how == "produces")
-                for target in found:
-                    if how == "consumes":
-                        kind = EdgeKind.CONSUMES
-                    elif how == "produces":
-                        kind = written(self.graph, target)
-                    else:
-                        kind = EdgeKind.ORCHESTRATES
-                    self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
-                if not found:
-                    self.graph.add_unresolved(
-                        Unresolved(
-                            subject=node.id,
-                            reference=reference,
-                            reason=f"{file} says this task {how} it, and no dbt node matches",
-                            evidence=evidence,
-                        )
-                    )
+        link_annotated(self.graph, self.references, node.id, annotation, file, evidence)
 
     # Assets downstream (task 8.7)
 
@@ -406,6 +405,7 @@ class _Linker:
                 tool=DAGSTER,
                 subkind=subkind,
                 file_path=self._path(record["file"]),
+                config_paths=self._modules(record["file"]),
                 properties=properties,
             )
         )
@@ -452,6 +452,36 @@ class _Linker:
                 evidence=self._evidence(record, Confidence.HEURISTIC.value),
             )
         )
+
+    def _unread(self, record: dict[str, Any]) -> None:
+        """A file not read, or not all of: an unknown about the whole file, named with the tool
+        as the other readers name theirs, so the review lists it under Dagster (LP-26n). The
+        annotation file answers it by its file, and its line."""
+        if _answered(record, self.acknowledged):
+            return
+        category = record["category"]
+        reason = record.get("reason") if isinstance(record.get("reason"), str) else "not read"
+        path = self._path(record["file"])
+        self.graph.add_unresolved(
+            Unresolved(
+                subject=f"{DAGSTER}:{path}",
+                reference=label(category),
+                reason=f"{path}:{record['line']}: {clip(reason)}. {explanation(category)}",
+                evidence=self._evidence(record, Confidence.HEURISTIC.value),
+            )
+        )
+
+
+def _unread_well_formed(record: dict[str, Any]) -> bool:
+    """A file the child process says it could not read, or not all of: a syntax error or a limit
+    (LP-26n), with its file and line."""
+    return (
+        record.get("category") in _UNREAD
+        and isinstance(record.get("file"), str)
+        and bool(record["file"])
+        and isinstance(record.get("line"), int)
+        and not isinstance(record.get("line"), bool)
+    )
 
 
 def _keys(value: Any) -> dict[str, str]:

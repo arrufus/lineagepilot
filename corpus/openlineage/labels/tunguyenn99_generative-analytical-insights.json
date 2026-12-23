@@ -1,0 +1,148 @@
+{
+  "repo": "tunguyenn99/generative-analytical-insights",
+  "url": "https://github.com/tunguyenn99/generative-analytical-insights",
+  "sha": "dbc2f43654f1ba68e87818a58eed0f0d30f2a277",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "openlineage": "The event's schemaURL names spec 1-0-5 (https://openlineage.io/spec/1-0-5/OpenLineage.json), and the label uses it.",
+    "naming": "The event is written by the repository's own script, scripts/data_observability.py, as a plain dict, not by an OpenLineage client, and its producer states no OpenLineage version, so naming was read against the current release, tag 1.56.0: the naming conventions there have no DuckDB row, and openlineage-dbt's processor there names a DuckDB dataset duckdb://{profile path} with {database}.{schema}.{table}. The event's dataset, duckdb://data/warehouse/zomato_dw.duckdb with a two-part name, was read that way.",
+    "dbt": "dbt-core>=1.8.0 and dbt-duckdb>=1.8.0 (requirements.txt)"
+  },
+  "dbt_projects": [
+    "zomato_dbt"
+  ],
+  "dbt_targets": {
+    "zomato_dbt": {
+      "profile": "zomato_dbt",
+      "profiles_file": "zomato_dbt/profiles.yml (dbt is run from zomato_dbt with --profiles-dir ., in scripts/run_pipeline.py, the Airflow DAG and both workflows)",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "../data/warehouse/zomato_dw.duckdb (from zomato_dbt/, so data/warehouse/zomato_dw.duckdb at the repository's root)",
+      "database": "zomato_dw",
+      "schema": "main (dbt-duckdb's default; the profile sets none)",
+      "generate_schema_name": "macros/generate_schema_name.sql: the custom schema as written, else target.schema",
+      "models": "staging: +schema STAGING, view -> zomato_dw.STAGING.<name>; marts: +schema MARTS, table -> zomato_dw.MARTS.<name>"
+    }
+  },
+  "dbt_sources": [
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.restaurants",
+      "relation": "zomato_dw.ZOMATO_RAW.restaurants",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    },
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.users",
+      "relation": "zomato_dw.ZOMATO_RAW.users",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    },
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.food",
+      "relation": "zomato_dw.ZOMATO_RAW.food",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    },
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.menu",
+      "relation": "zomato_dw.ZOMATO_RAW.menu",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    },
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.orders",
+      "relation": "zomato_dw.ZOMATO_RAW.orders",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    },
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.order_items",
+      "relation": "zomato_dw.ZOMATO_RAW.order_items",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    },
+    {
+      "id": "source.zomato_dbt.ZOMATO_RAW.reviews",
+      "relation": "zomato_dw.ZOMATO_RAW.reviews",
+      "from": "database: the target's, zomato_dw (dbt-duckdb names the database after the file zomato_dw.duckdb; zomato_dbt/profiles.yml, profile zomato_dbt, target dev); schema: the source's name ZOMATO_RAW (no schema: in models/staging/schema.yml); identifier: the table name"
+    }
+  ],
+  "event_files": [
+    {
+      "file": "data/observability/openlineage_events.json",
+      "kind": "run output committed to the repository: written by scripts/data_observability.py, and committed by the daily workflow (.github/workflows/daily_incremental_pipeline.yml, file_pattern data/observability/*)",
+      "events": 1
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "scripts/data_observability.py",
+      "what": "the script that writes the event file; it reads MARTS.mart_daily_revenue from the DuckDB file (read_only=True) and builds the event as a dict"
+    },
+    {
+      "file": "airflow/dags/zomato_batch_dag.py",
+      "what": "an Airflow DAG that runs dbt build; not an OpenLineage event"
+    },
+    {
+      "file": ".github/workflows/daily_incremental_pipeline.yml",
+      "what": "CI that runs dbt build and the observability script, and commits the event file"
+    },
+    {
+      "file": "data/warehouse/zomato_dw.duckdb",
+      "what": "the committed DuckDB warehouse file (binary)"
+    }
+  ],
+  "links": [
+    {
+      "id": "ol_job:zomato_data_engineering/zomato_medallion_pipeline_observability",
+      "unit": "ol_job",
+      "file": "data/observability/openlineage_events.json",
+      "line": 8,
+      "namespace": "zomato_data_engineering",
+      "name": "zomato_medallion_pipeline_observability",
+      "event_files": [
+        {
+          "file": "data/observability/openlineage_events.json",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-5/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/tunguyenn99/generative-analytical-insights"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://zomato-data-lake",
+          "name": "raw/orders",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://zomato-data-lake",
+          "name": "raw/reviews",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://data/warehouse/zomato_dw.duckdb",
+          "name": "MARTS.mart_daily_revenue",
+          "nodes": [
+            "model.zomato_dbt.mart_daily_revenue"
+          ]
+        }
+      ],
+      "same_as": null,
+      "project_path": "zomato_dbt",
+      "package": "zomato_dbt",
+      "reads": [],
+      "writes": [
+        "model.zomato_dbt.mart_daily_revenue"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "Its output is duckdb://data/warehouse/zomato_dw.duckdb MARTS.mart_daily_revenue: the namespace names the warehouse file the dbt profile writes (zomato_dw.duckdb, so database zomato_dw) and the two-part name its schema and table, which is the relation of model mart_daily_revenue (zomato_dw.MARTS.mart_daily_revenue). The event lists it as an output, with a dataQualityMetrics facet, although the script only reads it: labelled as written, a write. Its inputs, s3://zomato-data-lake raw/orders and raw/reviews, are LocalStack S3 objects, not dbt relations (the dbt sources are the DuckDB tables ZOMATO_RAW.orders and ZOMATO_RAW.reviews that scripts/load_raw_duckdb.py loads from them)."
+    }
+  ]
+}

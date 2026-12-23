@@ -7,6 +7,7 @@ here, so the shared scoring and Airflow's rules are both run.
 
 from __future__ import annotations
 
+import ast
 import re
 import shutil
 import sys
@@ -168,14 +169,59 @@ def test_a_repository_not_fetched_is_said_to_be(airflow, tmp_path):
 
 def test_the_airflow_reader_s_hash_covers_it_and_what_it_leans_on(airflow):
     files = [p.relative_to(score.CORE).as_posix() for p in score.hash_files(airflow)]
-    assert files[-2:] == ["parsers/sql_parser.py", "rules/safe_regex.py"]
+    shared = [
+        "parsers/_json.py",
+        "parsers/base.py",
+        "parsers/data_flow_annotations.py",
+        "parsers/dbt_semantic.py",
+        "parsers/safe_yaml.py",
+        "parsers/sql_parser.py",
+        "rules/safe_regex.py",
+    ]
+    assert files[-len(shared) :] == shared
     assert {
         "readers/airflow/dag_static.py",
         "readers/airflow/scan.py",
         "readers/common/selector.py",
     } <= set(files)
-    assert files == sorted(f for f in files if f.startswith("readers/")) + files[-2:]
+    assert files == sorted(f for f in files if f.startswith("readers/")) + shared
     assert re.fullmatch(r"[0-9a-f]{64}", score.reader_hash(airflow))
+
+
+def _shared_imports(path: Path) -> set[str]:
+    """The parsers and rules a module of lineagepilot_core imports, as paths under it."""
+    package = ".".join(("lineagepilot_core", *path.relative_to(score.CORE).parent.parts))
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            parts = package.split(".")
+            base = parts[: len(parts) - node.level + 1] if node.level else []
+            module = ".".join(base + ([node.module] if node.module else []))
+            names = [module, *(f"{module}.{alias.name}" for alias in node.names)]
+        else:
+            continue
+        for name in names:
+            relative = name.removeprefix("lineagepilot_core.").replace(".", "/") + ".py"
+            if relative.startswith(("parsers/", "rules/")) and (score.CORE / relative).is_file():
+                found.add(relative)
+    return found
+
+
+@pytest.mark.parametrize("name", sorted(p.parent.name for p in CORPUS.glob("*/tool.py")))
+def test_a_reader_s_hash_covers_the_parsers_and_rules_it_reads_with(name):
+    """LP-5hw: a change to a parser a reader or the shared reading code imports, or to one that
+    parser imports, changes the reader's hash, so a frozen reader cannot change unseen."""
+    hashed = {p.relative_to(score.CORE).as_posix() for p in score.hash_files(score.tool(name))}
+    todo = [score.CORE / f for f in hashed if f.startswith((f"readers/{name}/", "readers/common/"))]
+    assert any(f.startswith(f"readers/{name}/") for f in hashed)
+    needed: set[str] = set()
+    while todo:
+        for found in _shared_imports(todo.pop()) - needed:
+            needed.add(found)
+            todo.append(score.CORE / found)
+    assert sorted(needed - hashed) == []
 
 
 def test_every_tool_folder_has_what_the_scorer_needs():

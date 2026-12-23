@@ -21,6 +21,7 @@ from typing import Any
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.dbt_commands import SELECTABLE
 from lineagepilot_core.readers.common.projects import ProjectIndex, ProjectMatch
+from lineagepilot_core.readers.common.selector import DAGSTER
 from lineagepilot_core.readers.common.selector import select as run_select
 from lineagepilot_core.readers.common.values import weakest
 from lineagepilot_core.readers.dagster.keys import DEFAULT, KeyRule, asset_groups, asset_keys
@@ -80,6 +81,7 @@ def select_nodes(
         selection["exclude"].split() or None,
         selection["selector"] or None,
         resource_types=ASSET_TYPES,
+        by=DAGSTER,  # dagster-dbt picks from the manifest, and runs dbt with what it picked
     )
     if found.unknown:
         reason = found.reason or "the selection"

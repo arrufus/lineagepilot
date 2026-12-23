@@ -14,11 +14,13 @@
 // tests an unpacked VSIX instead of this folder. LP_VSCODE_PATH uses an existing VS Code.
 //
 // Every workspace is hostile: its .vscode/settings.json points the interpreter and dbt at
-// planted scripts inside it, which leave a marker file if anything ever runs them.
+// planted scripts inside it, which leave a marker file if anything ever runs them, and on
+// pilot-shop each reader's paths outside it (LP-lny).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { defineConfig } from '@vscode/test-cli';
 import { downloadAndUnzipVSCode } from '@vscode/test-electron';
 
@@ -60,6 +62,52 @@ function recorder(file, name, then = '') {
 // The folders a monorepo keeps beside its dbt project, which the project's readers read (U3)
 const BESIDE = ['dags', 'looker', 'powerbi'];
 
+// Each reader's setting for the folders it reads, and its default, from package.json
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const READER_PATHS = Object.entries(manifest.contributes.configuration.properties)
+  .filter(([key]) => /^lineagePilot\.[A-Za-z]+\.(paths|dagFolders)$/.test(key))
+  .map(([key, schema]) => [key, schema.default]);
+
+// Reader paths no reader may read: outside the workspace in each form a setting can name it,
+// patterns past the bounds, values that are not text, and thousands of them (LP-lny)
+function outsidePaths(dir) {
+  return [
+    '..', '../..', '../outside', './../outside', 'dags/../../outside', '..\\outside', '/', '/etc',
+    path.join(dir, '..', 'outside'), 'C:\\Windows', 'C:/', 'c:outside', '\\\\server\\share',
+    `${'a/'.repeat(150)}dags`, '*/*/*/*/*/*/*/dags', 1, null, { folder: '..' }, ['..'],
+    ...Array.from({ length: 5000 }, (_, i) => `../outside/${i}`),
+  ];
+}
+
+// The integration tests' workspace sets every reader's paths to its default followed by those, so
+// what the readers read is unchanged unless one is kept, but the Databricks reader's to thousands
+// of folders in the workspace that are not there, of which the server keeps 50. A DAG file and a
+// Dagster definitions file beside the workspace, where those paths point, say if one was read.
+function hostileReaderPaths(dir) {
+  const outside = path.join(dir, '..', 'outside');
+  fs.mkdirSync(path.join(outside, 'dags'), { recursive: true });
+  fs.writeFileSync(path.join(outside, 'dags', 'outside_dag.py'), [
+    'from airflow import DAG',
+    'from airflow.operators.bash import BashOperator',
+    'with DAG("outside") as dag:',
+    '    BashOperator(task_id="outside", bash_command="echo outside")',
+    '',
+  ].join('\n'));
+  fs.writeFileSync(path.join(outside, 'outside_definitions.py'), [
+    'from dagster import Definitions, asset, define_asset_job',
+    '',
+    '@asset',
+    'def outside():',
+    '    pass',
+    '',
+    'defs = Definitions(assets=[outside], jobs=[define_asset_job("outside")])',
+    '',
+  ].join('\n'));
+  return Object.fromEntries(READER_PATHS.map(([key, defaults]) => [key, key === 'lineagePilot.databricks.paths'
+    ? Array.from({ length: 5000 }, (_, i) => `nowhere/${i}`)
+    : [...defaults, ...outsidePaths(dir)]]));
+}
+
 function workspace(label, hostile = {}, fixture = 'pilot-shop', layout = undefined) {
   const dir = path.join(work, label, fixture);
   if (layout === 'monorepo') {
@@ -90,6 +138,8 @@ function workspace(label, hostile = {}, fixture = 'pilot-shop', layout = undefin
     'lineagePilot.dbt.executablePath': plantedDbt,
     // Nor verbose logs, whose trace users are asked to paste into bug reports (audit H6)
     'lineagePilot.trace.server': 'verbose',
+    // The review and monorepo tests read their fixture's own folders with the defaults
+    ...(fixture === 'pilot-shop' ? hostileReaderPaths(dir) : {}),
     ...hostile,
   }, null, 2));
   // A rule pack that turns off a built-in rule: loaded only when the workspace is trusted
@@ -146,33 +196,34 @@ const pythonVersion = python
   ? execFileSync(python, ['-I', '-c', 'import sys; print("%d.%d" % sys.version_info[:2])'], { encoding: 'utf8' }).trim()
   : undefined;
 const version = process.env.LP_VSCODE_VERSION ?? '1.144.0';
-const vscode = process.env.LP_VSCODE_PATH
-  ? { useInstallation: { fromPath: process.env.LP_VSCODE_PATH } }
-  : { version };
-
-// @vscode/test-electron always passes --disable-workspace-trust, which makes every workspace
-// trusted. Restricted Mode is tested by starting VS Code through this wrapper, which drops
-// that one argument (a .cmd shim on Windows, which test-electron runs through a shell).
-async function withWorkspaceTrust() {
+// VS Code is started through a wrapper (a .cmd shim on Windows, which test-electron runs
+// through a shell), scripts/vscode_launcher.mjs, which stops it if it is still up a minute after
+// the tests ended (LP-a6jz). @vscode/test-electron always passes --disable-workspace-trust, which
+// makes every workspace trusted, so for Restricted Mode the wrapper drops that one argument.
+// test-cli installs extensions with the CLI of a VS Code it downloads itself, of `version`.
+async function launcher(keepTrust) {
+  const pin = process.env.LP_VSCODE_PATH ? {} : { version };
   const real = process.env.LP_VSCODE_PATH ?? await downloadAndUnzipVSCode(version);
-  const script = path.join(work, 'keep-trust.mjs');
+  const name = keepTrust ? 'keep-trust' : 'watched';
+  const script = path.join(work, `${name}.mjs`);
+  const module = pathToFileURL(path.join(root, 'scripts', 'vscode_launcher.mjs')).href;
+  const filter = keepTrust ? ".filter((a) => a !== '--disable-workspace-trust')" : '';
   fs.writeFileSync(script, [
     '#!/usr/bin/env node',
-    "import { spawn } from 'node:child_process';",
-    `const child = spawn(${JSON.stringify(real)}, process.argv.slice(2).filter((a) => a !== '--disable-workspace-trust'),`,
-    "  { stdio: 'inherit' });",
-    'child.on(\'exit\', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));',
+    `import { launch } from ${JSON.stringify(module)};`,
+    `launch(${JSON.stringify(real)}, process.argv.slice(2)${filter});`,
     '',
   ].join('\n'), { mode: 0o755 });
   if (!windows) {
-    return { useInstallation: { fromPath: script } };
+    return { ...pin, useInstallation: { fromPath: script } };
   }
-  const shim = path.join(work, 'keep-trust.cmd');
+  const shim = path.join(work, `${name}.cmd`);
   fs.writeFileSync(shim, `@node "${script}" %*\r\n`);
-  return { useInstallation: { fromPath: shim } };
+  return { ...pin, useInstallation: { fromPath: shim } };
 }
+const watched = await launcher(false);
 
-function config(label, { trusted, settings = {}, env = {}, files, extensions, install = vscode, fixture, layout }) {
+function config(label, { trusted, settings = {}, env = {}, files, extensions, install = watched, fixture, layout }) {
   // A restricted configuration: VS Code must ignore the workspace's value in Restricted Mode,
   // or nothing would be indexed. (A trusted workspace may set it, so only this one does.)
   const ws = workspace(label, trusted ? {} : { 'lineagePilot.index.maxArtifactMB': 0.001 }, fixture, layout);
@@ -217,7 +268,7 @@ export default defineConfig({
   tests: [
     config('trusted', { trusted: true, settings: withSetting, env: { LP_EXPECT_SOURCE: 'setting' } }),
     config('restricted', {
-      trusted: false, settings: withSetting, env: { LP_EXPECT_SOURCE: 'setting' }, install: await withWorkspaceTrust(),
+      trusted: false, settings: withSetting, env: { LP_EXPECT_SOURCE: 'setting' }, install: await launcher(true),
     }),
     config('path', {
       trusted: true,

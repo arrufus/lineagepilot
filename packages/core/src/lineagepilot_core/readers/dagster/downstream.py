@@ -5,8 +5,9 @@ dagster 1.13.29 resolves a definition's dependencies:
 
 - by its key, against the keys of every dbt asset definition the reader found. Keys are global in a
   Dagster deployment, so an asset in one code location can read a dbt asset made in another;
-- through ``get_asset_key_for_model``, by the name of a model, seed or snapshot in the manifest, or
-  through a whole dbt asset definition, every node it makes;
+- through ``get_asset_key_for_model``, by the name of a model, seed or snapshot in the manifest,
+  the first of that name as Dagster takes it, or through a whole dbt asset definition, every node it
+  makes;
 - by name and group, for a key of one part that no asset in its code location has: the one dbt
   asset there whose key ends in that name and whose group, set and not ``default``, is the asset's
   (``resolved_asset_deps``, a beta feature).
@@ -132,13 +133,12 @@ def _match(
     unmatched: list[tuple[str, ...]] = []
     for dep in record.get("deps") or []:
         if "model" in dep:
-            definition = by_definition.get(dep.get("definition") or "")
-            uid = _model(manifest, dep["model"]) if definition is not None else None
+            if by_definition.get(dep.get("definition") or "") is None:
+                uid, why = None, "get_asset_key_for_model() is given an asset definition not dbt's"
+            else:
+                uid, why = _model(manifest, dep["model"])
             if uid is None:
-                unread = (
-                    unread
-                    or f"get_asset_key_for_model() names {dep['model']!r}, not a dbt node here"
-                )
+                unread = unread or why
             else:
                 found.add(uid)
         elif "definition" in dep:
@@ -161,9 +161,20 @@ def _match(
     return found, unread, unmatched
 
 
-def _model(manifest: Manifest | None, name: str) -> str | None:
-    """The one model, seed or snapshot of this name, as ``get_asset_key_for_model`` finds it."""
-    if manifest is None:
-        return None
-    matches = [n.unique_id for n in manifest.of_type(*ASSET_TYPES) if n.name == name]
-    return matches[0] if len(matches) == 1 else None
+def _model(manifest: Manifest | None, name: str) -> tuple[str | None, str | None]:
+    """The model, seed or snapshot of this name that ``get_asset_key_for_model`` takes, or why it
+    is not known. Dagster takes the first in manifest.json's nodes, whatever its version or
+    package: a versioned model's name is each of its versions (LP-zju). A stand-in manifest is
+    not in dbt's order, so a name it has several of is not known."""
+    matches = (
+        [n.unique_id for n in manifest.of_type(*ASSET_TYPES) if n.name == name] if manifest else []
+    )
+    if not matches:
+        return None, f"get_asset_key_for_model() names {name!r}, not a dbt node here"
+    if len(matches) > 1 and manifest is not None and manifest.approximate:
+        shown = ", ".join(matches[:3]) + (", …" if len(matches) > 3 else "")
+        return None, (
+            f"get_asset_key_for_model() names {name!r}, which is {len(matches)} dbt nodes here "
+            f"({shown}): Dagster takes the first in manifest.json, and there is none to say which"
+        )
+    return matches[0], None

@@ -1,0 +1,27 @@
+version: 2
+unit_tests:
+  - name: ltv_adds_up_orders
+    model: customer_ltv
+    given:
+      - input: ref('dim_customers')
+        rows: [{customer_id: 1}]
+      - input: ref('fct_orders')
+        rows: [{customer_id: 1, amount: 2}, {customer_id: 1, amount: 3}]
+    expect:
+      rows: [{customer_id: 1, ltv: 5}]
+  - name: orders_keep_their_amount
+    model: fct_orders
+    config:
+      tags: [nightly_checks]
+    given:
+      - input: ref('int_order_items')
+        rows: []
+    expect:
+      rows: []
+  - name: revenue_has_one_row_per_day
+    model: fct_revenue
+    given:
+      - input: ref('fct_orders')
+        rows: []
+    expect:
+      rows: []

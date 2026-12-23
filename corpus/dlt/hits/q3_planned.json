@@ -1,0 +1,1206 @@
+{
+ "total_count": 454,
+ "incomplete_results": false,
+ "items": [
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt",
+    "html_url": "https://github.com/dlt-hub/dlt",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "dlt/pipeline/dbt.py",
+   "sha": "c406c9515632dce3f2dca87a5dc5f38d070a5ef6",
+   "html_url": "https://github.com/dlt-hub/dlt/blob/b01add30cfd5a553fa929163096d60b5162438d6/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt",
+    "html_url": "https://github.com/dlt-hub/dlt",
+    "fork": false,
+    "private": false
+   },
+   "name": "__init__.py",
+   "path": "dlt/__init__.py",
+   "sha": "8b524b376b6da17493d87e1bd97615d9e7912ac4",
+   "html_url": "https://github.com/dlt-hub/dlt/blob/b01add30cfd5a553fa929163096d60b5162438d6/dlt/__init__.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-shopify",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-shopify",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_shopify_dbt.py",
+   "path": "run_shopify_dbt.py",
+   "sha": "91530bd5ff041eaf0dc17c84d2326d916fda9ea9",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-shopify/blob/28e321aa7e26172ab506afa208bed1cfab8a6996/run_shopify_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dbt-labs/dbt-proserv",
+    "html_url": "https://github.com/dbt-labs/dbt-proserv",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_cloud_audit_logs.py",
+   "path": "api_scripts/dlt/dlt-dbt-cloud/dlt_dbt_cloud/dbt_cloud_audit_logs.py",
+   "sha": "84becc6ed35e94785b0c62a3b058c40dc6285a7d",
+   "html_url": "https://github.com/dbt-labs/dbt-proserv/blob/fcc408500697259eb8953e05dff459220f5b5695/api_scripts/dlt/dlt-dbt-cloud/dlt_dbt_cloud/dbt_cloud_audit_logs.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlthub-education",
+    "html_url": "https://github.com/dlt-hub/dlthub-education",
+    "fork": false,
+    "private": false
+   },
+   "name": "modeling.py",
+   "path": "workshops/workshop_august_2024/part2/dbt_runner_demo/modeling.py",
+   "sha": "792b28952dd31f590e62d9cadf26e7202b660ba4",
+   "html_url": "https://github.com/dlt-hub/dlthub-education/blob/de02912495626e14d0413ca714df9ea194b278de/workshops/workshop_august_2024/part2/dbt_runner_demo/modeling.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-hubspot",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-hubspot",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_hubspot_dbt.py",
+   "path": "run_hubspot_dbt.py",
+   "sha": "d7a61f7598d0cfe8e559f402fee649115aae15df",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-hubspot/blob/d3a289a92f03b670e56a8af8e6c5e016ea95b3fe/run_hubspot_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-asana",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-asana",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_asana_dbt.py",
+   "path": "run_asana_dbt.py",
+   "sha": "340fdc498e61c00ccb5196f46eae03d4baa7a1ac",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-asana/blob/d4e88911986d7a25d9d1187a32df906983f79905/run_asana_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlthub-education",
+    "html_url": "https://github.com/dlt-hub/dlthub-education",
+    "fork": false,
+    "private": false
+   },
+   "name": "modeling.py",
+   "path": "workshops/workshop_september_2024/part2/dbt_runner_demo/modeling.py",
+   "sha": "792b28952dd31f590e62d9cadf26e7202b660ba4",
+   "html_url": "https://github.com/dlt-hub/dlthub-education/blob/de02912495626e14d0413ca714df9ea194b278de/workshops/workshop_september_2024/part2/dbt_runner_demo/modeling.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-salesforce",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-salesforce",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_salesforce_dbt.py",
+   "path": "run_salesforce_dbt.py",
+   "sha": "bd7a3c9a512d0d6394436e2bbe04f4151a391262",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-salesforce/blob/2d9e5f5f52b59388bb0992e588de9c9c8e78fdc6/run_salesforce_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/airflow_example",
+    "html_url": "https://github.com/dlt-hub/airflow_example",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_pipedrive_tasks_with_dbt.py",
+   "path": "dags/dag_pipedrive_tasks_with_dbt.py",
+   "sha": "b95dac8922687423cd10863f71327bd4b7eec75f",
+   "html_url": "https://github.com/dlt-hub/airflow_example/blob/d378b3dd9e7f021e8660961507cb782196d789b5/dags/dag_pipedrive_tasks_with_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/airflow_example",
+    "html_url": "https://github.com/dlt-hub/airflow_example",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_active_campaign_with_dbt.py",
+   "path": "dags/dag_active_campaign_with_dbt.py",
+   "sha": "78ecafcc9ac5d3a3d6aa5a433e1cd9d85cb46a6e",
+   "html_url": "https://github.com/dlt-hub/airflow_example/blob/d378b3dd9e7f021e8660961507cb782196d789b5/dags/dag_active_campaign_with_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-workable",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-workable",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_workable_dbt.py",
+   "path": "run_workable_dbt.py",
+   "sha": "194566ea7cd3e45bcf5748cb22c3d67dc1d25fb7",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-workable/blob/157f37abf03fc85290581b222c5b5d7156339123/run_workable_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-personio",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-personio",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_personio_dbt.py",
+   "path": "run_personio_dbt.py",
+   "sha": "32b1e7760a6079fa3ba07e0486e9f06496bf16a0",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-personio/blob/d6e130578ec4c9d5e3300c33c366d366f1d21aca/run_personio_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-github",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-github",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_github_events_dbt.py",
+   "path": "run_github_events_dbt.py",
+   "sha": "acd490d666883cf7c7b6feec6131018da67c8f8e",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-github/blob/a949908d822106dc128d9533ceb5414e36c822e8/run_github_events_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-jira",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-jira",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_jira_pipeline_dbt.py",
+   "path": "run_jira_pipeline_dbt.py",
+   "sha": "1054855815871d6c42f42330878989cde146ecf4",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-jira/blob/a0791387be27ee95a065d0c5c0c1cfa15e617345/run_jira_pipeline_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-pipedrive",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-pipedrive",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_pipedrive_dbt.py",
+   "path": "run_pipedrive_dbt.py",
+   "sha": "b4bd3076c00433718847a1885e05804d0fac0ca7",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-pipedrive/blob/6671bb4bed4fc9fcb678cb7e084637c603f9d9b9/run_pipedrive_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-zendesk",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-zendesk",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_dlt_zendesk_pipeline_dbt.py",
+   "path": "run_dlt_zendesk_pipeline_dbt.py",
+   "sha": "f0eaa4cb19d25d260b8fe413e9dd9bc1e92b6fc3",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-zendesk/blob/83c6a5540c17ed9f7bb8c2d20da2d2d095ccc2dd/run_dlt_zendesk_pipeline_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-chess",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-chess",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_chess_pipeline_dbt.py",
+   "path": "run_chess_pipeline_dbt.py",
+   "sha": "1499677901879ea5ce8a97dcace50e55661ed03a",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-chess/blob/93526a663bb39fc86ea6b0bc53257e6ecd4b6c42/run_chess_pipeline_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-stripe",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-stripe",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_stripe_analytics_dbt.py",
+   "path": "run_stripe_analytics_dbt.py",
+   "sha": "d8afcfbf07597db57f32081e4347bbbf3ed0298a",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-stripe/blob/42e1df62b58d155eebbbb48c328af6eaff94b971/run_stripe_analytics_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-freshdesk",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-freshdesk",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_freshdesk_pipeline_dbt.py",
+   "path": "run_freshdesk_pipeline_dbt.py",
+   "sha": "b3021059244cc74a97bd3ea4e039d899f983f390",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-freshdesk/blob/19c20753380e68f6230d7b188f3a1003b86e6572/run_freshdesk_pipeline_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "Qaladid/sales-analytics-pipeline",
+    "html_url": "https://github.com/Qaladid/sales-analytics-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "venv/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "c6a67ec8e4b9485ec7c3ffefb296c37cae55bd30",
+   "html_url": "https://github.com/Qaladid/sales-analytics-pipeline/blob/b0f7195cc8056e669e89a8cc319466766486237c/venv/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "euanjohnston-dev/idealista_dbt_pipeline",
+    "html_url": "https://github.com/euanjohnston-dev/idealista_dbt_pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_run_pipeline.py",
+   "path": "dbt_run_pipeline.py",
+   "sha": "5bbd2dc7f4cadf92760334a9d170aaa1e1f1cca6",
+   "html_url": "https://github.com/euanjohnston-dev/idealista_dbt_pipeline/blob/abaa0bc10e92bcb73cf5b32c65c258da1c37f33c/dbt_run_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "Thanhhuong0209/DLT-Normalization",
+    "html_url": "https://github.com/Thanhhuong0209/DLT-Normalization",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_run_jaffle.py",
+   "path": "docs/examples/archive/dbt_run_jaffle.py",
+   "sha": "ba45fbf7af73c998696296007029c38e84d5d0f9",
+   "html_url": "https://github.com/Thanhhuong0209/DLT-Normalization/blob/18683f5f4a3db4ac60cd6600525728dc9fa84747/docs/examples/archive/dbt_run_jaffle.py"
+  },
+  {
+   "repository": {
+    "full_name": "NicolasImagawa/e-commerce-sales-pipeline",
+    "html_url": "https://github.com/NicolasImagawa/e-commerce-sales-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "venv/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "c406c9515632dce3f2dca87a5dc5f38d070a5ef6",
+   "html_url": "https://github.com/NicolasImagawa/e-commerce-sales-pipeline/blob/2266b20c9e5d84cb6e5422b6e5744e582b9e19ca/venv/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "chaimaaAZ/Airbnb_etl_and_analytics_project",
+    "html_url": "https://github.com/chaimaaAZ/Airbnb_etl_and_analytics_project",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "arbnb-venv/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "0b6ec5f896a0a74ff9fcdbac7a0a9cff111b2fd2",
+   "html_url": "https://github.com/chaimaaAZ/Airbnb_etl_and_analytics_project/blob/74239455b3e519552e56246b6fa0186712aec27c/arbnb-venv/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "Doreen970/Data_Enginnering",
+    "html_url": "https://github.com/Doreen970/Data_Enginnering",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "dlt_prac/dltp/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "e647e475ede4caa259d99a7add2f2805ac3e2b88",
+   "html_url": "https://github.com/Doreen970/Data_Enginnering/blob/54d10aab4d5849f29fc6b66b91d1c150e4a18ee9/dlt_prac/dltp/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "marci640/herding_cats",
+    "html_url": "https://github.com/marci640/herding_cats",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_pipeline_dag.py",
+   "path": "dags/dbt_pipeline_dag.py",
+   "sha": "e39c3d259d193fcc92ee473149f484061f9ce979",
+   "html_url": "https://github.com/marci640/herding_cats/blob/4ebbbdbfcdb5912429b46f40362c509d51f3bf38/dags/dbt_pipeline_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "datacoves/dbt-coves",
+    "html_url": "https://github.com/datacoves/dbt-coves",
+    "fork": false,
+    "private": false
+   },
+   "name": "base.py",
+   "path": "dbt_coves/tasks/data_sync/base.py",
+   "sha": "47774120a16fdd8644788d3414b87ed92d10f129",
+   "html_url": "https://github.com/datacoves/dbt-coves/blob/82cb34a8a2e9402ec97cb5eb755e01cbbedd7fdb/dbt_coves/tasks/data_sync/base.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt",
+    "html_url": "https://github.com/dlt-hub/dlt",
+    "fork": false,
+    "private": false
+   },
+   "name": "trace.py",
+   "path": "dlt/pipeline/trace.py",
+   "sha": "1d773130437179244ec3e9bf3f8c9594c44e7fab",
+   "html_url": "https://github.com/dlt-hub/dlt/blob/b01add30cfd5a553fa929163096d60b5162438d6/dlt/pipeline/trace.py"
+  },
+  {
+   "repository": {
+    "full_name": "wendyhb/data-engineering-zoomcamp",
+    "html_url": "https://github.com/wendyhb/data-engineering-zoomcamp",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "03-data-warehouse/env/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "e647e475ede4caa259d99a7add2f2805ac3e2b88",
+   "html_url": "https://github.com/wendyhb/data-engineering-zoomcamp/blob/ff8d3b4898b0064b290d4169d78f3991596efca4/03-data-warehouse/env/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "mbaula/dlt-dagster-pokemon-demo",
+    "html_url": "https://github.com/mbaula/dlt-dagster-pokemon-demo",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": ".venv/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "0b6ec5f896a0a74ff9fcdbac7a0a9cff111b2fd2",
+   "html_url": "https://github.com/mbaula/dlt-dagster-pokemon-demo/blob/1b7f3642643796b9030087aab96d62e6333bd15c/.venv/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt",
+    "html_url": "https://github.com/dlt-hub/dlt",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline.py",
+   "path": "dlt/common/pipeline.py",
+   "sha": "cce4560285598a99aa4f975e18489e0c0b4d6784",
+   "html_url": "https://github.com/dlt-hub/dlt/blob/b01add30cfd5a553fa929163096d60b5162438d6/dlt/common/pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/airflow_example",
+    "html_url": "https://github.com/dlt-hub/airflow_example",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_pipedrive_tasks_with_dbt3.py",
+   "path": "dags/dag_pipedrive_tasks_with_dbt3.py",
+   "sha": "09df07c5f6563c4d685c2a28f9d30564900ba51b",
+   "html_url": "https://github.com/dlt-hub/airflow_example/blob/d378b3dd9e7f021e8660961507cb782196d789b5/dags/dag_pipedrive_tasks_with_dbt3.py"
+  },
+  {
+   "repository": {
+    "full_name": "bruin-data/ingestr",
+    "html_url": "https://github.com/bruin-data/ingestr",
+    "fork": false,
+    "private": false
+   },
+   "name": "bench_dlt.py",
+   "path": "benchmarks/scripts/bench_dlt.py",
+   "sha": "97ef992482b84f20303949802937b541020d9bf9",
+   "html_url": "https://github.com/bruin-data/ingestr/blob/f2cfaab2271dbdbdea2823882b6cc240d9c38fcf/benchmarks/scripts/bench_dlt.py"
+  },
+  {
+   "repository": {
+    "full_name": "vecten/vecten-open",
+    "html_url": "https://github.com/vecten/vecten-open",
+    "fork": false,
+    "private": false
+   },
+   "name": "raw_replay.py",
+   "path": "packages/vecten-platform/src/vecten_platform/dbt/raw_replay.py",
+   "sha": "73491b710d3f453697971823087a2cae1479dde1",
+   "html_url": "https://github.com/vecten/vecten-open/blob/d831152c48aea6feb738c56e53c442d46779a515/packages/vecten-platform/src/vecten_platform/dbt/raw_replay.py"
+  },
+  {
+   "repository": {
+    "full_name": "motherduckdb/agent-skills",
+    "html_url": "https://github.com/motherduckdb/agent-skills",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": "skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/motherduckdb/agent-skills/blob/163ed104ac4aa571cb204a9f3b87e6a3aa94e94f/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt",
+    "html_url": "https://github.com/dlt-hub/dlt",
+    "fork": false,
+    "private": false
+   },
+   "name": "lesson_5_transform_data_before_and_after_loading.py",
+   "path": "docs/education/dlt-advanced-course/lesson_5_transform_data_before_and_after_loading.py",
+   "sha": "7aee45a7a417e3dcc46835655a55af70f4863da5",
+   "html_url": "https://github.com/dlt-hub/dlt/blob/b01add30cfd5a553fa929163096d60b5162438d6/docs/education/dlt-advanced-course/lesson_5_transform_data_before_and_after_loading.py"
+  },
+  {
+   "repository": {
+    "full_name": "kiteoki26/data-engineering-zoomcamp",
+    "html_url": "https://github.com/kiteoki26/data-engineering-zoomcamp",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "workshop_1_data_ingestion/env/Lib/site-packages/dlt/pipeline/dbt.py",
+   "sha": "e647e475ede4caa259d99a7add2f2805ac3e2b88",
+   "html_url": "https://github.com/kiteoki26/data-engineering-zoomcamp/blob/64f744f80ff7acfabc83cc4a1fa8cd03e4015f31/workshop_1_data_ingestion/env/Lib/site-packages/dlt/pipeline/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt_demos",
+    "html_url": "https://github.com/dlt-hub/dlt_demos",
+    "fork": false,
+    "private": false
+   },
+   "name": "pokemon_pipeline.py",
+   "path": "dlt-dbt-cloud/pipeline/pokemon_pipeline.py",
+   "sha": "0be154260cfc0784f3950189af92126cad3f9944",
+   "html_url": "https://github.com/dlt-hub/dlt_demos/blob/b74239b6f12e9a9236031befe21d1aadced0f442/dlt-dbt-cloud/pipeline/pokemon_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "motherduckdb/agent-skills",
+    "html_url": "https://github.com/motherduckdb/agent-skills",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": "plugins/motherduck-skills/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/motherduckdb/agent-skills/blob/163ed104ac4aa571cb204a9f3b87e6a3aa94e94f/plugins/motherduck-skills/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "arsalann/data_playground",
+    "html_url": "https://github.com/arsalann/data_playground",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline.py",
+   "path": "contoso-dbt/ingest/pipeline.py",
+   "sha": "08dc18b73873700dd6d7614c3afd13b03c28c978",
+   "html_url": "https://github.com/arsalann/data_playground/blob/2dbcf00bb89cb6a728fb6f1020d16f45ebf5002c/contoso-dbt/ingest/pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "motherduckdb/agent-skills",
+    "html_url": "https://github.com/motherduckdb/agent-skills",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": "plugins/motherduck-skills-claude/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/motherduckdb/agent-skills/blob/163ed104ac4aa571cb204a9f3b87e6a3aa94e94f/plugins/motherduck-skills-claude/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "motherduckdb/agent-skills",
+    "html_url": "https://github.com/motherduckdb/agent-skills",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": "plugins/motherduck-skills-copilot/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/motherduckdb/agent-skills/blob/163ed104ac4aa571cb204a9f3b87e6a3aa94e94f/plugins/motherduck-skills-copilot/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "motherduckdb/agent-skills",
+    "html_url": "https://github.com/motherduckdb/agent-skills",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": "plugins/motherduck-skills-antigravity/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/motherduckdb/agent-skills/blob/163ed104ac4aa571cb204a9f3b87e6a3aa94e94f/plugins/motherduck-skills-antigravity/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "mitodl/ol-data-platform",
+    "html_url": "https://github.com/mitodl/ol-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "config.py",
+   "path": "src/ol_dlt/ol_dlt/config.py",
+   "sha": "46ae0f991f20554f9d2456d479d83868e0c2e42b",
+   "html_url": "https://github.com/mitodl/ol-data-platform/blob/09f50f631db974868c11164427f83493e70f0c84/src/ol_dlt/ol_dlt/config.py"
+  },
+  {
+   "repository": {
+    "full_name": "cianfhoghlaim/cianfhoghlaim",
+    "html_url": "https://github.com/cianfhoghlaim/cianfhoghlaim",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": ".agents/skills/motherduck/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/cianfhoghlaim/cianfhoghlaim/blob/9e3733b8ab20d29a1a6f501923833c2416e31192/.agents/skills/motherduck/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "Neeraj303/DataTalksClub-DE-zoomcamp-2025",
+    "html_url": "https://github.com/Neeraj303/DataTalksClub-DE-zoomcamp-2025",
+    "fork": false,
+    "private": false
+   },
+   "name": "modeling.py",
+   "path": "extra/dlthub-education/workshops/workshop_august_2024/part2/dbt_runner_demo/modeling.py",
+   "sha": "792b28952dd31f590e62d9cadf26e7202b660ba4",
+   "html_url": "https://github.com/Neeraj303/DataTalksClub-DE-zoomcamp-2025/blob/ada39a61eb7a454f1f871d48c90e9a555e7b539a/extra/dlthub-education/workshops/workshop_august_2024/part2/dbt_runner_demo/modeling.py"
+  },
+  {
+   "repository": {
+    "full_name": "DeeveeLoper/ai2-data-engineering-opa24-code-along",
+    "html_url": "https://github.com/DeeveeLoper/ai2-data-engineering-opa24-code-along",
+    "fork": false,
+    "private": false
+   },
+   "name": "extract_load_api.py",
+   "path": "7_dbt_modeling/extract_load_api.py",
+   "sha": "ca0ae03328cd3b060728915b0d8849fd40bb0728",
+   "html_url": "https://github.com/DeeveeLoper/ai2-data-engineering-opa24-code-along/blob/cfbad56191ba34d052e14dc2775fe4bcaae3f0e3/7_dbt_modeling/extract_load_api.py"
+  },
+  {
+   "repository": {
+    "full_name": "Neeraj303/DataTalksClub-DE-zoomcamp-2025",
+    "html_url": "https://github.com/Neeraj303/DataTalksClub-DE-zoomcamp-2025",
+    "fork": false,
+    "private": false
+   },
+   "name": "modeling.py",
+   "path": "extra/dlthub-education/workshops/workshop_september_2024/part2/dbt_runner_demo/modeling.py",
+   "sha": "792b28952dd31f590e62d9cadf26e7202b660ba4",
+   "html_url": "https://github.com/Neeraj303/DataTalksClub-DE-zoomcamp-2025/blob/ada39a61eb7a454f1f871d48c90e9a555e7b539a/extra/dlthub-education/workshops/workshop_september_2024/part2/dbt_runner_demo/modeling.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/bigquery-motherduck",
+    "html_url": "https://github.com/dlt-hub/bigquery-motherduck",
+    "fork": false,
+    "private": false
+   },
+   "name": "bigquery.py",
+   "path": "bigquery.py",
+   "sha": "461799bbe4f15b84f4397e488aaab2c36959e476",
+   "html_url": "https://github.com/dlt-hub/bigquery-motherduck/blob/e99e69380cea79ccc68d7f6192e76c40d74747d6/bigquery.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dbt_ga4",
+    "html_url": "https://github.com/dlt-hub/dbt_ga4",
+    "fork": false,
+    "private": false
+   },
+   "name": "bigquery_pipeline.py",
+   "path": "bigquery_pipeline.py",
+   "sha": "4af86624193ed80b2f805705948ca631b1bbeee0",
+   "html_url": "https://github.com/dlt-hub/dbt_ga4/blob/2607f1f82e0f1f6fa68980209bfd4a3ab2afacb6/bigquery_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "thomasmaerz/slackquery",
+    "html_url": "https://github.com/thomasmaerz/slackquery",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": ".agents/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/thomasmaerz/slackquery/blob/ac7e4253b1284b66ba3d8ccaa5f7c7daf59847dc/.agents/skills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "mitodl/ol-data-platform",
+    "html_url": "https://github.com/mitodl/ol-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "__init__.py",
+   "path": "src/ol_dlt/ol_dlt/keyset/__init__.py",
+   "sha": "8360753def31a11c55e46aec90260dc8824ef768",
+   "html_url": "https://github.com/mitodl/ol-data-platform/blob/09f50f631db974868c11164427f83493e70f0c84/src/ol_dlt/ol_dlt/keyset/__init__.py"
+  },
+  {
+   "repository": {
+    "full_name": "kkkaoru/dotfiles",
+    "html_url": "https://github.com/kkkaoru/dotfiles",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": ".agents/skills-stroage/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/kkkaoru/dotfiles/blob/1f53d4757509cbfd52f58cad03a5bf94adff523f/.agents/skills-stroage/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/bigquery-motherduck",
+    "html_url": "https://github.com/dlt-hub/bigquery-motherduck",
+    "fork": false,
+    "private": false
+   },
+   "name": "bigquery.py",
+   "path": "bigquery_duckdb/bigquery.py",
+   "sha": "eb15471ab4bf9c604798fb7fc10c1d109ccd98b7",
+   "html_url": "https://github.com/dlt-hub/bigquery-motherduck/blob/e99e69380cea79ccc68d7f6192e76c40d74747d6/bigquery_duckdb/bigquery.py"
+  },
+  {
+   "repository": {
+    "full_name": "anvarknian/clinical-trials",
+    "html_url": "https://github.com/anvarknian/clinical-trials",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline.py",
+   "path": "pipeline.py",
+   "sha": "8bdc9dca00e739557a01ae11446ba78954cfe25e",
+   "html_url": "https://github.com/anvarknian/clinical-trials/blob/61db3e2bd619aea577bd7b1d053173a3dcf912a7/pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "AIgineerAB/data-engineering-OPA24",
+    "html_url": "https://github.com/AIgineerAB/data-engineering-OPA24",
+    "fork": false,
+    "private": false
+   },
+   "name": "definitions.py",
+   "path": "15_dagster_dlt_dbt/orchestration/definitions.py",
+   "sha": "1dc0f65bda4c12fd76f75b55549d5b749acb87bf",
+   "html_url": "https://github.com/AIgineerAB/data-engineering-OPA24/blob/c684885429bde05b74fa67ee2836c14f4d51b870/15_dagster_dlt_dbt/orchestration/definitions.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt_dbt_hubspot",
+    "html_url": "https://github.com/dlt-hub/dlt_dbt_hubspot",
+    "fork": false,
+    "private": false
+   },
+   "name": "hubspot_pipeline.py",
+   "path": "hubspot_pipeline.py",
+   "sha": "ce7c3ea84214548d6df69fe8c2bc0f5bb6a75238",
+   "html_url": "https://github.com/dlt-hub/dlt_dbt_hubspot/blob/ada0ff7ae4a7c2fcebe2c635f28e429a4c4b85fa/hubspot_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/demo-data-lineage",
+    "html_url": "https://github.com/dlt-hub/demo-data-lineage",
+    "fork": false,
+    "private": false
+   },
+   "name": "data_lineage.py",
+   "path": "data_lineage.py",
+   "sha": "03b40cc24d3f1ce95afe6f40277f6596274ff2f9",
+   "html_url": "https://github.com/dlt-hub/demo-data-lineage/blob/293ab3e08e495d36b9e45ded7fc5afb5d8add92d/data_lineage.py"
+  },
+  {
+   "repository": {
+    "full_name": "mitodl/ol-data-platform",
+    "html_url": "https://github.com/mitodl/ol-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "database.py",
+   "path": "src/ol_dlt/ol_dlt/database.py",
+   "sha": "06fd927da10c42ce2695fcf7a975ad8f296bd9f4",
+   "html_url": "https://github.com/mitodl/ol-data-platform/blob/09f50f631db974868c11164427f83493e70f0c84/src/ol_dlt/ol_dlt/database.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/github-motherduck",
+    "html_url": "https://github.com/dlt-hub/github-motherduck",
+    "fork": false,
+    "private": false
+   },
+   "name": "github_pipeline.py",
+   "path": "github_pipeline.py",
+   "sha": "80642c1b4d39a41dfb88c95d55b59c7a2c1bd003",
+   "html_url": "https://github.com/dlt-hub/github-motherduck/blob/2d4b4974d9c701d14b5c008654ba03ba1c9bd465/github_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-salesforce",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-salesforce",
+    "fork": false,
+    "private": false
+   },
+   "name": "salesforce_pipeline.py",
+   "path": "salesforce_pipeline.py",
+   "sha": "7f648becd4644cefad53e54f2e81d14de6feacd8",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-salesforce/blob/2d9e5f5f52b59388bb0992e588de9c9c8e78fdc6/salesforce_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "AndreaBozzo/dlt-dbt-databricks",
+    "html_url": "https://github.com/AndreaBozzo/dlt-dbt-databricks",
+    "fork": false,
+    "private": false
+   },
+   "name": "_common.py",
+   "path": "ingestion/_common.py",
+   "sha": "2e1d7f682bfb82e6b49dfb821d98276c33d7b81a",
+   "html_url": "https://github.com/AndreaBozzo/dlt-dbt-databricks/blob/245d5acfd326f6d35b46b386feb22a34b39f50e0/ingestion/_common.py"
+  },
+  {
+   "repository": {
+    "full_name": "Cam0505/CamOnAirflow",
+    "html_url": "https://github.com/Cam0505/CamOnAirflow",
+    "fork": false,
+    "private": false
+   },
+   "name": "post_run.py",
+   "path": "post_run.py",
+   "sha": "665d10eceb21be9f17e64abe77ed0970ea6d2dcc",
+   "html_url": "https://github.com/Cam0505/CamOnAirflow/blob/61476ffdddbf980129bc1e446d0db3564fe7d5ee/post_run.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/gcp_starter_pack_ecommerce",
+    "html_url": "https://github.com/dlt-hub/gcp_starter_pack_ecommerce",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_shopify_transform.py",
+   "path": "dags/dag_shopify_transform.py",
+   "sha": "e2a87564c586d9fc2853c71857e0d72172097412",
+   "html_url": "https://github.com/dlt-hub/gcp_starter_pack_ecommerce/blob/450b1006768eedefd5e030fd6d0bc389ab6f2f44/dags/dag_shopify_transform.py"
+  },
+  {
+   "repository": {
+    "full_name": "MSMGreen/akahu-dashboard",
+    "html_url": "https://github.com/MSMGreen/akahu-dashboard",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline.py",
+   "path": "pipeline.py",
+   "sha": "a730f279dc187e042651bfe10a9b0e59c409a5dd",
+   "html_url": "https://github.com/MSMGreen/akahu-dashboard/blob/61ce3a36cd7443b11a7b8fcec722c4b9ea96f4b6/pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "TEAMSchools/teamster",
+    "html_url": "https://github.com/TEAMSchools/teamster",
+    "fork": false,
+    "private": false
+   },
+   "name": "assets.py",
+   "path": "src/teamster/libraries/dlt/focus/assets.py",
+   "sha": "37cd039c9c83983b23890190204b2ed9df77f64e",
+   "html_url": "https://github.com/TEAMSchools/teamster/blob/220c6282f4c172f8a228858bcb069b0116318268/src/teamster/libraries/dlt/focus/assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "IraitzM/ingenieria-datos",
+    "html_url": "https://github.com/IraitzM/ingenieria-datos",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_pipeline.py",
+   "path": "pipelines/run_pipeline.py",
+   "sha": "60433482baa2e6eedf9f09ba063687fe99d3a1a1",
+   "html_url": "https://github.com/IraitzM/ingenieria-datos/blob/8a9c0e58d1663e8d170573801b09b3a84d0dbb1f/pipelines/run_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "rongfengliang/dlt_dbt_learning",
+    "html_url": "https://github.com/rongfengliang/dlt_dbt_learning",
+    "fork": false,
+    "private": false
+   },
+   "name": "app.py",
+   "path": "app.py",
+   "sha": "b2b65f04e0305c1d3b827f9068ee56e3110b5648",
+   "html_url": "https://github.com/rongfengliang/dlt_dbt_learning/blob/a831aa691906821b8a99fdc85bcdd4e659e63387/app.py"
+  },
+  {
+   "repository": {
+    "full_name": "jackdbd/open-data-projects",
+    "html_url": "https://github.com/jackdbd/open-data-projects",
+    "fork": false,
+    "private": false
+   },
+   "name": "html_texts.py",
+   "path": "telegram/html_texts.py",
+   "sha": "bbf635e3f16a6526656e978120eb1142f63e195f",
+   "html_url": "https://github.com/jackdbd/open-data-projects/blob/a773ad6678cdbb6ff70755735663da537800321e/telegram/html_texts.py"
+  },
+  {
+   "repository": {
+    "full_name": "pipelinetoinsights/elt-pipeline-with-dlt-and-dbt",
+    "html_url": "https://github.com/pipelinetoinsights/elt-pipeline-with-dlt-and-dbt",
+    "fork": false,
+    "private": false
+   },
+   "name": "transformation_pipeline.py",
+   "path": "transformation_pipeline.py",
+   "sha": "5b036c278fb5bc56d66c59b7ee9e76517e43ea9b",
+   "html_url": "https://github.com/pipelinetoinsights/elt-pipeline-with-dlt-and-dbt/blob/9c6d4bd392c5d2c56bb032dec9552d7bc1e020d7/transformation_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/github-motherduck",
+    "html_url": "https://github.com/dlt-hub/github-motherduck",
+    "fork": false,
+    "private": false
+   },
+   "name": "github_pipeline.py",
+   "path": "github_duckdb/github_pipeline.py",
+   "sha": "5b425740319a273c8de2f13a71dfcdd4e61b0626",
+   "html_url": "https://github.com/dlt-hub/github-motherduck/blob/2d4b4974d9c701d14b5c008654ba03ba1c9bd465/github_duckdb/github_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "saikiran121111/WebUI",
+    "html_url": "https://github.com/saikiran121111/WebUI",
+    "fork": false,
+    "private": false
+   },
+   "name": "load_raw.py",
+   "path": ".cskills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py",
+   "sha": "df0297767d7fe36921dbf7828639ac68c7fdf1b5",
+   "html_url": "https://github.com/saikiran121111/WebUI/blob/44eb7ace022c17e23c3c85c753c8ed262680570c/.cskills/motherduck-build-data-pipeline/references/dlt-dbt-motherduck-project/pipeline/load_raw.py"
+  },
+  {
+   "repository": {
+    "full_name": "EJOOSTEROP/mimosa",
+    "html_url": "https://github.com/EJOOSTEROP/mimosa",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipelines.py",
+   "path": "src/mimosa/pipelines.py",
+   "sha": "2449d4a1a7ec755fef5a6383ef6d65b2bc824bcf",
+   "html_url": "https://github.com/EJOOSTEROP/mimosa/blob/64551cf035095e15dffc894e10b1ac4bb7869a70/src/mimosa/pipelines.py"
+  },
+  {
+   "repository": {
+    "full_name": "David-Alobo/monstrous-learn",
+    "html_url": "https://github.com/David-Alobo/monstrous-learn",
+    "fork": false,
+    "private": false
+   },
+   "name": "labstack.py",
+   "path": "data-engineering/series-2/labstack.py",
+   "sha": "7acff2ca78b6ec27605590e929e15c56f4afd460",
+   "html_url": "https://github.com/David-Alobo/monstrous-learn/blob/e60bac1fb71bdbc3752a6fc9fefdd81550878722/data-engineering/series-2/labstack.py"
+  },
+  {
+   "repository": {
+    "full_name": "galaxyproject/brc-analytics",
+    "html_url": "https://github.com/galaxyproject/brc-analytics",
+    "fork": false,
+    "private": false
+   },
+   "name": "catalog_source.py",
+   "path": "catalog/py_package/catalog_build/load/catalog_source.py",
+   "sha": "983f4abc4efa823c03234b634d1830a99c03163f",
+   "html_url": "https://github.com/galaxyproject/brc-analytics/blob/7c716361c5c5306aba8354723be357b3908e7aea/catalog/py_package/catalog_build/load/catalog_source.py"
+  },
+  {
+   "repository": {
+    "full_name": "IraitzM/ingenieria-datos",
+    "html_url": "https://github.com/IraitzM/ingenieria-datos",
+    "fork": false,
+    "private": false
+   },
+   "name": "odoo_extract.py",
+   "path": "pipelines/odoo_extract.py",
+   "sha": "5086046a8ff58abf9683359b0192c663be8df4e5",
+   "html_url": "https://github.com/IraitzM/ingenieria-datos/blob/8a9c0e58d1663e8d170573801b09b3a84d0dbb1f/pipelines/odoo_extract.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-hubspot",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-hubspot",
+    "fork": false,
+    "private": false
+   },
+   "name": "hubspot_pipeline.py",
+   "path": "hubspot_pipeline.py",
+   "sha": "da9b505f1f1bdee89e5f0bec38f9c2c1fda9c77b",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-hubspot/blob/d3a289a92f03b670e56a8af8e6c5e016ea95b3fe/hubspot_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "mazino2d/data-platform",
+    "html_url": "https://github.com/mazino2d/data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline.py",
+   "path": "dlt/pipeline.py",
+   "sha": "1995927752f0bc12e2b58f3cea5797e0f7a766d9",
+   "html_url": "https://github.com/mazino2d/data-platform/blob/5f6366bb8e98db02b7eade5070dc5a6219c72e70/dlt/pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-pipedrive",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-pipedrive",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipedrive_pipeline.py",
+   "path": "pipedrive_pipeline.py",
+   "sha": "e8f9789008c647bd44c07464a2bdce9278b81afe",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-pipedrive/blob/6671bb4bed4fc9fcb678cb7e084637c603f9d9b9/pipedrive_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/boring-semantic-layer-demo",
+    "html_url": "https://github.com/dlt-hub/boring-semantic-layer-demo",
+    "fork": false,
+    "private": false
+   },
+   "name": "model.py",
+   "path": "semantics/model.py",
+   "sha": "60cd7161ca5359eda21d157588a13332dd6617c1",
+   "html_url": "https://github.com/dlt-hub/boring-semantic-layer-demo/blob/8b7f3d9909a795a87aedabbb71eb6086ddfe8210/semantics/model.py"
+  },
+  {
+   "repository": {
+    "full_name": "rachemelendres/dlt-dbt-dagster",
+    "html_url": "https://github.com/rachemelendres/dlt-dbt-dagster",
+    "fork": false,
+    "private": false
+   },
+   "name": "spacex_pipeline.py",
+   "path": "dlt_dbt_dagster/dlt/spacex_pipeline.py",
+   "sha": "639eb237d442f813b1cc9583aa858fa3cd1bc45d",
+   "html_url": "https://github.com/rachemelendres/dlt-dbt-dagster/blob/b1566272fa834979ff2f09e75c7ca77acb995350/dlt_dbt_dagster/dlt/spacex_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dlt-hub/dlt-dbt-freshdesk",
+    "html_url": "https://github.com/dlt-hub/dlt-dbt-freshdesk",
+    "fork": false,
+    "private": false
+   },
+   "name": "freshdesk_pipeline.py",
+   "path": "freshdesk_pipeline.py",
+   "sha": "a97d279de9dc94cd887bb7c62797c850cacd4d8a",
+   "html_url": "https://github.com/dlt-hub/dlt-dbt-freshdesk/blob/19c20753380e68f6230d7b188f3a1003b86e6572/freshdesk_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "JB-Analytica/next-gen-analytics",
+    "html_url": "https://github.com/JB-Analytica/next-gen-analytics",
+    "fork": false,
+    "private": false
+   },
+   "name": "cli.py",
+   "path": "nga/cli.py",
+   "sha": "4afab4c84b2c81b8b0cf89208a8e700436a748b1",
+   "html_url": "https://github.com/JB-Analytica/next-gen-analytics/blob/bb38ee0068b1b64e53f8139a14d6a19614b2d669/nga/cli.py"
+  },
+  {
+   "repository": {
+    "full_name": "getdango/dango",
+    "html_url": "https://github.com/getdango/dango",
+    "fork": false,
+    "private": false
+   },
+   "name": "dlt_runner.py",
+   "path": "dango/ingestion/dlt_runner.py",
+   "sha": "45ceec1860ba4d821cabc298c365e378cb318eb2",
+   "html_url": "https://github.com/getdango/dango/blob/6a751aa204440e6b81a534ce4715887f4079c395/dango/ingestion/dlt_runner.py"
+  },
+  {
+   "repository": {
+    "full_name": "DeeveeLoper/ai2-data-engineering-opa24",
+    "html_url": "https://github.com/DeeveeLoper/ai2-data-engineering-opa24",
+    "fork": false,
+    "private": false
+   },
+   "name": "definitions.py",
+   "path": "15_dagster_dlt_dbt/orchestration/definitions.py",
+   "sha": "0cf303e13b8e11a8e302881a9b2b6daa3037fcce",
+   "html_url": "https://github.com/DeeveeLoper/ai2-data-engineering-opa24/blob/a98254cfa98b9dc96d2669a5fe5ab23f4e801560/15_dagster_dlt_dbt/orchestration/definitions.py"
+  },
+  {
+   "repository": {
+    "full_name": "Ddscully/dlt-dbt-duckdb-evidence",
+    "html_url": "https://github.com/Ddscully/dlt-dbt-duckdb-evidence",
+    "fork": false,
+    "private": false
+   },
+   "name": "pipeline.py",
+   "path": "ingest/pipeline.py",
+   "sha": "4afca073472a27a534d356fb399b00d759b2ca7b",
+   "html_url": "https://github.com/Ddscully/dlt-dbt-duckdb-evidence/blob/fc34d3bd4fed44fc1ec3491ef6c086847bc18471/ingest/pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "Cam0505/CamOnPrefect",
+    "html_url": "https://github.com/Cam0505/CamOnPrefect",
+    "fork": false,
+    "private": false
+   },
+   "name": "fbi_prefect.py",
+   "path": "pipelines/fbi_prefect.py",
+   "sha": "feeca63b8abfe3ead06a00360f95cd9ea71dc8d2",
+   "html_url": "https://github.com/Cam0505/CamOnPrefect/blob/73da920119c341d45a44fac79b4c7158093ea0f6/pipelines/fbi_prefect.py"
+  },
+  {
+   "repository": {
+    "full_name": "mitodl/ol-data-platform",
+    "html_url": "https://github.com/mitodl/ol-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "__init__.py",
+   "path": "src/ol_dlt/ol_dlt/sources/edxorg_s3/__init__.py",
+   "sha": "e514fcff4467485cf3320aec66eb606cc7c08f09",
+   "html_url": "https://github.com/mitodl/ol-data-platform/blob/09f50f631db974868c11164427f83493e70f0c84/src/ol_dlt/ol_dlt/sources/edxorg_s3/__init__.py"
+  },
+  {
+   "repository": {
+    "full_name": "marci640/herding_cats",
+    "html_url": "https://github.com/marci640/herding_cats",
+    "fork": false,
+    "private": false
+   },
+   "name": "api_source.py",
+   "path": "include/dlt_sources/api_source.py",
+   "sha": "c98f78f2d11b7cd5d976a5d7b0419c2b557bc449",
+   "html_url": "https://github.com/marci640/herding_cats/blob/4ebbbdbfcdb5912429b46f40362c509d51f3bf38/include/dlt_sources/api_source.py"
+  },
+  {
+   "repository": {
+    "full_name": "Qaladid/sales-analytics-pipeline",
+    "html_url": "https://github.com/Qaladid/sales-analytics-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "__init__.py",
+   "path": "venv/Lib/site-packages/dlt/__init__.py",
+   "sha": "328817efd2fb102e377251442ed30fd439ac374d",
+   "html_url": "https://github.com/Qaladid/sales-analytics-pipeline/blob/b0f7195cc8056e669e89a8cc319466766486237c/venv/Lib/site-packages/dlt/__init__.py"
+  },
+  {
+   "repository": {
+    "full_name": "HenrikSjoe/billigaste_kvittot",
+    "html_url": "https://github.com/HenrikSjoe/billigaste_kvittot",
+    "fork": false,
+    "private": false
+   },
+   "name": "definitions.py",
+   "path": "orchestration/definitions.py",
+   "sha": "47d3aea27b56aa7449ffcc0cdeba162901cbaf1d",
+   "html_url": "https://github.com/HenrikSjoe/billigaste_kvittot/blob/a1aaa0d63946a304d77e1b3cf8df2e6169901b66/orchestration/definitions.py"
+  },
+  {
+   "repository": {
+    "full_name": "hibajamal/beyond-chat",
+    "html_url": "https://github.com/hibajamal/beyond-chat",
+    "fork": false,
+    "private": false
+   },
+   "name": "rfam_modeling.py",
+   "path": "pipelines/rfam_modeling.py",
+   "sha": "949c890f086596c0e2d875873952be3cda0992ce",
+   "html_url": "https://github.com/hibajamal/beyond-chat/blob/a68583962c55703d90331cc5ac742f9b7523cb59/pipelines/rfam_modeling.py"
+  },
+  {
+   "repository": {
+    "full_name": "coonan-labs/personal-reporting",
+    "html_url": "https://github.com/coonan-labs/personal-reporting",
+    "fork": false,
+    "private": false
+   },
+   "name": "runner.py",
+   "path": "pipelines/runner.py",
+   "sha": "19da651e8f3e5522a73849b2a7f6c0c2cad24a52",
+   "html_url": "https://github.com/coonan-labs/personal-reporting/blob/5f85a77f5d7cbeb8f9dccf9917627c41d0fc706b/pipelines/runner.py"
+  },
+  {
+   "repository": {
+    "full_name": "lelouvincx/zero-dollar-data-stack",
+    "html_url": "https://github.com/lelouvincx/zero-dollar-data-stack",
+    "fork": false,
+    "private": false
+   },
+   "name": "github_pipeline.py",
+   "path": "ingest/github_pipeline.py",
+   "sha": "56a354cbf3c3bd1766e75cc4042e32a6cef26310",
+   "html_url": "https://github.com/lelouvincx/zero-dollar-data-stack/blob/5c9ef1fc44f83433143349b7ec3c845760c6a799/ingest/github_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "hibajamal/beyond-chat",
+    "html_url": "https://github.com/hibajamal/beyond-chat",
+    "fork": false,
+    "private": false
+   },
+   "name": "pokemon_modeling.py",
+   "path": "pipelines/pokemon_modeling.py",
+   "sha": "6fdbf211ad4f04f6f6e524091793a773463d5876",
+   "html_url": "https://github.com/hibajamal/beyond-chat/blob/a68583962c55703d90331cc5ac742f9b7523cb59/pipelines/pokemon_modeling.py"
+  },
+  {
+   "repository": {
+    "full_name": "Abubakrmali2/DE-Zoomcamp2024",
+    "html_url": "https://github.com/Abubakrmali2/DE-Zoomcamp2024",
+    "fork": false,
+    "private": false
+   },
+   "name": "web_to_gcs_dlt.py",
+   "path": "other/web_to_gcs_dlt.py",
+   "sha": "48455a2fa370b5b22df52683babfea6d2f8ea338",
+   "html_url": "https://github.com/Abubakrmali2/DE-Zoomcamp2024/blob/8f9d1adb9d437b18091bf2fd4cb6cb0d9808b1f2/other/web_to_gcs_dlt.py"
+  },
+  {
+   "repository": {
+    "full_name": "AmorimEureka/dwprontocardio",
+    "html_url": "https://github.com/AmorimEureka/dwprontocardio",
+    "fork": false,
+    "private": false
+   },
+   "name": "DAG_notas.py",
+   "path": "dags/DAG_notas.py",
+   "sha": "ee8a5503ac59ad58fdfaec44e0b4ee0c79f8b038",
+   "html_url": "https://github.com/AmorimEureka/dwprontocardio/blob/cf23318a1205f27e4efaf537e04034674ce60bfb/dags/DAG_notas.py"
+  },
+  {
+   "repository": {
+    "full_name": "TEAMSchools/teamster",
+    "html_url": "https://github.com/TEAMSchools/teamster",
+    "fork": false,
+    "private": false
+   },
+   "name": "assets.py",
+   "path": "src/teamster/libraries/dlt/powerschool/assets.py",
+   "sha": "9ba4b27176b9606f481a4a7f44b6dd88c8a73aa2",
+   "html_url": "https://github.com/TEAMSchools/teamster/blob/220c6282f4c172f8a228858bcb069b0116318268/src/teamster/libraries/dlt/powerschool/assets.py"
+  },
+  {
+   "repository": {
+    "full_name": "Atomz-org/data-platform",
+    "html_url": "https://github.com/Atomz-org/data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "dlt_runtime.py",
+   "path": "platform/src/pf/runtime/dlt_runtime.py",
+   "sha": "2d34f569b3b93e395fb04d3b9c775ab2971d5a56",
+   "html_url": "https://github.com/Atomz-org/data-platform/blob/89817c79b768caab8020a7ef6f27588362255f10/platform/src/pf/runtime/dlt_runtime.py"
+  }
+ ]
+}

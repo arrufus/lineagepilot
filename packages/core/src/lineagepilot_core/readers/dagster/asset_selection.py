@@ -20,7 +20,15 @@ from __future__ import annotations
 import ast
 from typing import Any
 
-from lineagepilot_core.readers.common.values import CallV, Const, ListV, Unknown, Val, as_str
+from lineagepilot_core.readers.common.values import (
+    CallV,
+    Const,
+    ListV,
+    Unknown,
+    Val,
+    as_str,
+    collect_meta,
+)
 from lineagepilot_core.readers.dagster.select_syntax import NotRead, key_parts, parse
 from lineagepilot_core.readers.dagster.selection import DEFAULT_SELECT
 from lineagepilot_core.readers.dagster.values import AssetsV, ModulesV, SelectionV
@@ -30,8 +38,12 @@ ALL: dict[str, Any] = {"op": "all"}
 MAX_TREE = 50
 
 
-def selection(tree: dict[str, Any]) -> SelectionV:
-    return SelectionV("dagster.AssetSelection", [], {}, tree=tree)
+def selection(tree: dict[str, Any], *made_from: Val | None) -> SelectionV:
+    """A selection, as sure as what it is made from, with its notes: a selection on an
+    environment variable's default is a guess that says so (LP-aw2c). An asset definition it
+    names is not counted here; a job takes its assets' confidence as it resolves."""
+    conf, notes = collect_meta(*made_from) if made_from else ("declared", ())
+    return SelectionV("dagster.AssetSelection", [], {}, tree=tree, conf=conf, notes=notes)
 
 
 def _last(func: str) -> str:
@@ -78,6 +90,7 @@ def _assets(items: list[Val], line: int) -> Val:
     """``AssetSelection.assets`` and ``.keys``: definitions, or keys."""
     keys: list[list[str]] = []
     definitions: list[str] = []
+    named: list[Val] = []  # what keys are made from
     for item in items:
         found = _definitions(item)
         if found is not None:
@@ -87,6 +100,7 @@ def _assets(items: list[Val], line: int) -> Val:
         if key is None:
             return Unknown(f"an asset selected is not known here: {_why(item)}", line=line)
         keys.append(key)
+        named.append(item)
     parts = []
     if keys:
         parts.append({"op": "keys", "keys": keys, "strict": True})
@@ -94,7 +108,7 @@ def _assets(items: list[Val], line: int) -> Val:
         parts.append({"op": "assets", "definitions": definitions})
     if not parts:
         return Unknown("an asset selection of nothing", line=line)
-    return selection(parts[0] if len(parts) == 1 else {"op": "or", "of": parts})
+    return selection(parts[0] if len(parts) == 1 else {"op": "or", "of": parts}, *named)
 
 
 def _why(value: Val | None) -> str:
@@ -113,7 +127,7 @@ def selection_of(value: Val | None, line: int) -> Val:
         return value
     text = as_str(value)
     if text is not None:
-        return _parsed(text, line)
+        return _parsed(text, line, value)
     if isinstance(value, ListV) and value.items:
         texts = [as_str(item) for item in value.items]
         if all(t is not None for t in texts):
@@ -122,7 +136,7 @@ def selection_of(value: Val | None, line: int) -> Val:
             if bad is not None:
                 return bad
             trees = [p.tree for p in parts]  # type: ignore[attr-defined]
-            return selection(trees[0] if len(trees) == 1 else {"op": "or", "of": trees})
+            return selection(trees[0] if len(trees) == 1 else {"op": "or", "of": trees}, value)
         return _assets(value.items, line)
     if isinstance(value, AssetsV):
         return _assets([value], line)
@@ -131,9 +145,9 @@ def selection_of(value: Val | None, line: int) -> Val:
     return Unknown(f"the selection is not one the reader reads: {_why(value)}", line=line)
 
 
-def _parsed(text: str, line: int) -> Val:
+def _parsed(text: str, line: int, made_from: Val | None = None) -> Val:
     try:
-        return selection(parse(text))
+        return selection(parse(text), made_from)
     except NotRead as exc:
         return Unknown(str(exc), line=line)
 
@@ -148,7 +162,7 @@ def constructor(meth: str, args: list[Val], kwargs: dict[str, Val], line: int) -
         names = [as_str(arg) for arg in args]
         if not names or any(n is None for n in names):
             return Unknown("AssetSelection.groups() of names not known here", line=line)
-        return selection({"op": "groups", "names": names})
+        return selection({"op": "groups", "names": names}, *args)
     return Unknown(f"AssetSelection.{meth}() is not read", line=line)
 
 
@@ -171,7 +185,12 @@ def method(base: SelectionV, meth: str, args: list[Val], kwargs: dict[str, Val],
     if _height(base.tree) >= MAX_TREE:
         return Unknown("the asset selection is too deep to read", line=line)
     op = "up" if meth == "upstream" else "down"
-    return selection({"op": op, "of": base.tree, "depth": depth, "self": include})
+    return selection(
+        {"op": op, "of": base.tree, "depth": depth, "self": include},
+        base,
+        *args,
+        *kwargs.values(),
+    )
 
 
 def operator(op: ast.operator, left: Val, right: Val, line: int) -> Val | None:
@@ -187,7 +206,7 @@ def operator(op: ast.operator, left: Val, right: Val, line: int) -> Val | None:
     name = names.get(type(op))
     if name is None:
         return Unknown(f"{type(op).__name__} of asset selections is not read", line=line)
-    return selection({"op": name, "of": [left.tree, right.tree]})
+    return selection({"op": name, "of": [left.tree, right.tree]}, left, right)
 
 
 def dbt_selection(args: list[Val], kwargs: dict[str, Val], line: int) -> Val:
@@ -198,6 +217,7 @@ def dbt_selection(args: list[Val], kwargs: dict[str, Val], line: int) -> Val:
     if not definitions or len(definitions) != 1:
         return Unknown("build_dbt_asset_selection() of definitions not known here", line=line)
     texts: dict[str, str] = {}
+    given_texts: list[Val] = []
     names = ("dbt_select", "dbt_exclude", "dbt_selector")
     for position, (name, default) in enumerate(zip(names, (DEFAULT_SELECT, "", ""), strict=True)):
         value = args[position + 1] if len(args) > position + 1 else kwargs.get(name)
@@ -208,6 +228,7 @@ def dbt_selection(args: list[Val], kwargs: dict[str, Val], line: int) -> Val:
         if text is None:
             return Unknown(f"{name} is not known here: {_why(value)}", line=line)
         texts[name] = text.strip()
+        given_texts.append(value)
     return selection(
         {
             "op": "dbt",
@@ -215,7 +236,8 @@ def dbt_selection(args: list[Val], kwargs: dict[str, Val], line: int) -> Val:
             "select": texts["dbt_select"],
             "exclude": texts["dbt_exclude"],
             "selector": texts["dbt_selector"],
-        }
+        },
+        *given_texts,
     )
 
 

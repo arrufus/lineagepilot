@@ -21,9 +21,14 @@ What a dataset reads is what its function reads, with the helpers it calls: ``sp
 run, so they are read then, with what the file has made of its names. ``spark.conf.get`` gives what
 the pipeline's ``configuration`` does.
 
-A name that is not known, or one made in a loop, is an unknown, as it is for the other readers. So
-is a call that may read a table and is not followed: one given the Spark session, or whose result is
-what a dataset is. A dataset's table is never left out without saying so.
+A ``for`` over a literal list, tuple, set or dict, or a dict's ``items()``, of up to 100 items, is
+run once for each item, as Python runs it (LP-7qk): a dataset made in it is one for each, named
+with that pass's values. Its function is called once the file has run, so it reads with the values
+the loop left, unless they are passed to a function that makes it or bound as its defaults, as
+Databricks documents. A name that is not known, or one made in any other loop, is an unknown, as it
+is for the other readers. So is a call that may read a table and is not followed: one given the
+Spark session, or whose result is what a dataset is. A dataset's table is never left out without
+saying so.
 """
 
 from __future__ import annotations
@@ -45,8 +50,7 @@ from lineagepilot_core.readers.common.evaluator import (
     all_args,
     clone,
 )
-from lineagepilot_core.readers.common.projects import ProjectIndex
-from lineagepilot_core.readers.common.safe_io import Budget
+from lineagepilot_core.readers.common.safe_io import Budget, Workspace
 from lineagepilot_core.readers.common.values import (
     MAX_REASON,
     CallV,
@@ -117,6 +121,11 @@ _FUNCTIONS = (
     *sorted(_NO_LINEAGE),
 )
 _MODULES = (f"{DP}.", f"{DLT}.")
+# The names on Databricks' ``dlt`` that this reader reads: a file that uses one is Databricks'
+# code, not dlthub's (D-v)
+DLT_NAMES = frozenset(
+    name.removeprefix(f"{DLT}.") for name in _FUNCTIONS if name.startswith(f"{DLT}.")
+)
 
 # What makes the Spark session, and the methods of its readers that only set them up
 _SESSIONS = ("getOrCreate", "getActiveSession", "active")
@@ -188,7 +197,7 @@ class PipelineLoader(evaluator.ModuleLoader):
     and values the pipeline does, which the file's own ``USE`` and ``SET`` then change."""
 
     def __init__(
-        self, space: str, index: ProjectIndex, settings: Callable[[], SqlSource], budget: Budget
+        self, space: str, index: Workspace, settings: Callable[[], SqlSource], budget: Budget
     ) -> None:
         super().__init__(space, index, PipelineSource)
         self.settings = settings
@@ -209,11 +218,13 @@ class PipelineSource(Evaluator):
     self_running = (API,)
     not_parsed = UnknownCategory.SYNTAX_ERROR
     made_in_a_loop = "datasets made a dynamic number of times"
+    # A dataset made in a loop over a literal list is one for each item, as Databricks documents
+    unrolls_loops = True
 
     def __init__(
         self,
         path: str,
-        index: ProjectIndex,
+        index: Workspace,
         loader: PipelineLoader,
         emit: bool = True,
         import_depth: int = 0,
@@ -918,7 +929,8 @@ class PipelineSource(Evaluator):
         place = {"lineno": node.lineno, "col_offset": node.col_offset}
         body: list[ast.stmt] = [ast.Return(value=node.body, **place)]
         function = ast.FunctionDef("lambda", node.args, body, [], **place)  # type: ignore[call-overload]
-        return FuncV("lambda", function, "lambda", defining_scope=scope)
+        defaults = self._defaults_of(node.args, scope)
+        return FuncV("lambda", function, "lambda", defining_scope=scope, defaults=defaults)
 
     def _scan_nested_operators(self, node: ast.AST, scope: Scope, ctx: Ctx, where: str) -> None:
         """A comprehension, or another expression the evaluator does not work out: the tables read
@@ -944,7 +956,7 @@ class PipelineSource(Evaluator):
         """A workspace module, read; None when there is none, or it is too many imports away."""
         if path is None or path == self.path or self.import_depth >= MAX_IMPORT_DEPTH:
             return None
-        module = self.loader.module(path, self.import_depth + 1)
+        module = self.module_at(path)
         return module if isinstance(module, PipelineSource) else None
 
     def _import(self, st: ast.Import | ast.ImportFrom, scope: Scope) -> None:

@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "d03f7d48-db21-59b3-b1a9-9805d190109d"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_hive"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "hive://metastore:9083",
+      "name": "main_raw.raw_orders"
+    }
+  ]
+}

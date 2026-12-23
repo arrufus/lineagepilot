@@ -119,3 +119,31 @@ def test_an_exposure_folded_into_a_row_is_never_lost():
     assert [r["id"] for r in rows] == [LOOKER.id, "exposure.shop.sales"]
     assert len(rows[0]["sameAs"]) == MAX_SAME_AS and rows[0]["owner"] is None
     assert [s["id"] for s in rows[1]["sameAs"]] == [LOOKER.id]
+
+
+def test_what_is_folded_is_what_the_review_folds():
+    """CodeLens counts a dbt exposure as the dashboard it names when both are reached, as the
+    review lists them in one row (LP-4fe). The same rule decides both."""
+    from lineagepilot_core.analysis.review import MAX_SAME_AS, _one_row
+    from lineagepilot_core.readers.exposures import folded
+
+    url = "https://shop.looker.com/dashboards/shop::sales_overview"
+    graph = graph_with(LOOKER, url=url)
+    for i in range(MAX_SAME_AS):  # 51 exposures name the dashboard
+        graph.add_node(
+            Node(f"exposure.shop.e{i:02}", NodeKind.EXPOSURE, f"e{i}", properties={"url": url})
+        )
+    pairs = match_exposures(graph)
+    assert len(pairs) == MAX_SAME_AS + 1
+    exposures = sorted(pairs)
+    for reached in (
+        {LOOKER.id, *exposures},  # all of them: the dashboard names 50, the last keeps its row
+        {LOOKER.id, exposures[0], exposures[-1]},
+        set(exposures),  # not the dashboard: none is folded
+        {LOOKER.id},
+    ):
+        rows = [{"id": i, "owner": None, "sameAs": []} for i in sorted(reached)]
+        kept = {row["id"] for row in _one_row(graph, rows)}
+        assert folded(pairs, reached) == reached - kept
+    assert len(folded(pairs, {LOOKER.id, *exposures})) == MAX_SAME_AS
+    assert folded({}, {LOOKER.id}) == set()

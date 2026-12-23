@@ -1,0 +1,26 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../../dbt_files.py), in the format of ../targets.json. Recorded on 2026-12-21 from each repository's own files, before the reader was run on it. The labels are node IDs, so a target changes no score: only the projects' names, files and configs do. Each manifest is the one dbt parse writes with no variable set, as in the user's editor: a var or an env var that a config uses has the project's value or else its own default, also where a workflow sets another. Where a profile takes a value from the environment and nothing gives it, the variable's name stands in. Where the repository holds no profile at all, the target's database and schema are null and the source says so.",
+ "datacoves/datacoves_training": {
+  "transform": {
+   "adapter": "snowflake",
+   "database": "DATACOVES__MAIN__DATABASE",
+   "schema": "DATACOVES__MAIN__SCHEMA",
+   "schema_rule": "default",
+   "source": "automate/dbt/profiles.yml (the DBT_PROFILES_DIR the workflows set), profile default (dbt_project.yml's profile), target default_target: type snowflake, with the database and the schema from the environment variables of these names, which have no default and which nothing in the repository gives. transform/macros has no generate_schema_name, so dbt's own rule applies; no model sets a custom schema. The project's configs use no Jinja."
+  }
+ },
+ "sumanoj/hoteliq-analytics": {
+  "hoteliq": {
+   "adapter": "snowflake",
+   "database": null,
+   "schema": null,
+   "schema_rule": "default",
+   "source": "The repository holds no profiles.yml (.gitignore lists it), so the profile hoteliq's database and schema are not in the files; the adapter is snowflake from requirements.txt and the workflows (pip install dbt-snowflake==1.8.0) and the README. Every model folder and the snapshots set their database in dbt_project.yml, and the source sets its own, so the target's database names no relation. hoteliq/macros has no generate_schema_name, so dbt's own rule applies to the folders' custom schemas (DBT_STAGING, DBT_INTERMEDIATE, DBT_MARTS, DBT_ML). The database configs depend on target.name: with no profile, the target is dev, the one the README's local commands use (dbt run --target dev); any target but staging or ci gives the same values. The marts' post-hook is kept as written, as dbt does not render hooks when it parses.",
+   "jinja": {
+    "{{ 'HOTELIQ_STAGING_CURATED' if target.name in ['staging', 'ci'] else 'HOTELIQ_CURATED' }}": "HOTELIQ_CURATED",
+    "{{ 'HOTELIQ_STAGING_CONSUMPTION' if target.name in ['staging', 'ci'] else 'HOTELIQ_CONSUMPTION' }}": "HOTELIQ_CONSUMPTION",
+    "ALTER TABLE {{ this }} CLUSTER BY (arrival_date_year, arrival_date_month)": "ALTER TABLE {{ this }} CLUSTER BY (arrival_date_year, arrival_date_month)"
+   }
+  }
+ }
+}

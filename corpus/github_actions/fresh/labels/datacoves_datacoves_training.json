@@ -1,0 +1,1753 @@
+{
+ "repo": "datacoves/datacoves_training",
+ "url": "https://github.com/datacoves/datacoves_training",
+ "sha": "29752f05d7ba1c2333f72534c317020c82feebf1",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": ".github/workflows/pull_request_build.yml",
+   "requirement": "container: datacoves/ci-basic-dbt-snowflake:3.3",
+   "installed_by": "the job's container image, which holds dbt and dbt-coves; their versions are not in the repository"
+  },
+  {
+   "file": ".github/workflows/push-to-main.yml",
+   "requirement": "container: datacoves/ci-basic-dbt-snowflake:3.3 (job build), datacoves/ci-basic-dbt-snowflake:3.2 (job drop-pr-db-on-close)",
+   "installed_by": "the jobs' container images"
+  },
+  {
+   "file": ".pre-commit-config.yaml",
+   "requirement": "dbt-core==1.8.7, dbt-snowflake==1.8.4",
+   "installed_by": "pre-commit, as additional_dependencies of the sqlfluff-lint hook (its comment says they match Datacoves' dbt); labelled by dbt Core 1.8 rules"
+  },
+  {
+   "file": "(not in the repository)",
+   "requirement": "dbt-coves v1.9.2",
+   "installed_by": "in the container image; read as text from datacoves/dbt-coves at the tag v1.9.2 (2025-04-17, the day the image tag 3.3 was pushed) and at main: blue-green's dbt build command and generate docs are the same in both"
+  }
+ ],
+ "dbt_projects": [
+  "transform"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/pull_request_build.yml",
+   "name": "Test and Check on Pull Request",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/push-to-main.yml",
+   "name": "Perform deployment to production",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/pull_request_build.yml",
+   "what": "job dbt, steps 0-2: checkout of the pull request's head, git config and git diff; no dbt"
+  },
+  {
+   "file": ".github/workflows/pull_request_build.yml",
+   "what": "job dbt, step 9, Run governance checks: pre-commit run --all runs dbt-checkpoint hooks (they read the manifest and catalog earlier steps wrote), sqlfluff-lint with the dbt templater and yamllint; no dbt command"
+  },
+  {
+   "file": ".github/workflows/push-to-main.yml",
+   "what": "job build, step 8, Deploy docs: JamesIves/github-pages-deploy-action pushes transform/target to the dbt-docs branch; no dbt"
+  },
+  {
+   "file": "automate/dbt/remove_test_databases.sh",
+   "what": "runs dbt run-operation remove_closed_pr_dbs; no workflow calls it"
+  },
+  {
+   "file": "orchestrate/dags/",
+   "what": "Airflow DAGs that run dbt in Datacoves' Airflow; not workflows"
+  }
+ ],
+ "notes": [
+  "Datacoves' own starter project for dbt and Airflow (README: 'Starter Project ... Brought by Datacoves'), with one staging model of its own and its own CI workflows. GitHub's template_repository field is empty and it is no copy of another owner's tutorial, so exclusion 3 does not apply.",
+  "Several steps run dbt through dbt-coves, a third-party command-line tool rather than an action; it was followed like a third-party action, from its public source (see pins)."
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:3",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 62,
+   "name": "Install dbt packages",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. transform/packages.yml is empty; dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:4",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 65,
+   "name": "Create PR database",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt --no-write-json run-operation create_database",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt --no-write-json run-operation create_database"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. run-operation runs the macro create_database (macros/create_database.sql), which creates the target database for the pull request; it runs no node."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:5",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 68,
+   "name": "Get prod manifest",
+   "step_id": "prod_manifest",
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "../automate/dbt/get_artifacts.sh",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "$DATACOVES__DBT_HOME (in automate/dbt/get_artifacts.sh)"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "scripts_followed": [
+    "automate/dbt/get_artifacts.sh"
+   ],
+   "commands_in_scripts": [
+    "dbt run-operation get_last_artifacts"
+   ],
+   "dbt_commands": [
+    "dbt run-operation get_last_artifacts"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. The step runs automate/dbt/get_artifacts.sh (../ from transform/), which changes into $DATACOVES__DBT_HOME (transform/) and runs dbt run-operation get_last_artifacts: the macro (macros/cicd/get_last_artifacts.sql) lists the Snowflake stage RAW.DBT_ARTIFACTS.ARTIFACTS and downloads manifest.json and catalog.json into logs/. The script then writes manifest_found to the step's outputs. run-operation runs no node."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:6",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 74,
+   "name": "Governance run of dbt with EMPTY models using slim mode",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod_manifest.outputs.manifest_found == 'true' && contains(github.event.pull_request.labels.*.name, 'full-refresh') != true }}",
+   "command": "dbt build --fail-fast --defer --state logs --select state:modified+ --empty",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build --fail-fast --defer --state logs --select state:modified+ --empty"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with the production manifest.json that step 5's get_last_artifacts macro downloads from the Snowflake stage RAW.DBT_ARTIFACTS.ARTIFACTS into logs/; that manifest is outside the repository.",
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. The step runs only when step 5 found the manifest and the pull request has no full-refresh label (its if:). --empty builds the selected models with no rows; it does not change which nodes are selected. (Without the state selector dbt build would build the one model, stg_country_populations.)"
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:7",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 78,
+   "name": "Governance run of dbt with EMPTY models using full run",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod_manifest.outputs.manifest_found == 'false' || contains(github.event.pull_request.labels.*.name, 'full-refresh') }}",
+   "command": "dbt build --fail-fast --empty",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build --fail-fast --empty"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [
+    "stg_country_populations"
+   ],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. dbt build with no selection builds every model, seed and snapshot and runs their tests. The project has one model, stg_country_populations (models/L1_staging/country_data), and no seeds or snapshots (seeds/ and snapshots/ hold only .gitkeep). --empty builds it with no rows; it does not change the selection. The step runs when step 5 found no manifest or the pull request has a full-refresh label (its if:)."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:8",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 82,
+   "name": "Generate Docs Combining Prod and branch catalog.json",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod_manifest.outputs.manifest_found == 'true' && contains(github.event.pull_request.labels.*.name, 'full-refresh') != true }}",
+   "command": "dbt-coves generate docs --merge-deferred --state logs",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "scripts_followed": [
+    "dbt-coves generate docs (dbt-coves v1.9.2, dbt_coves/tasks/generate/docs.py)"
+   ],
+   "commands_in_scripts": [
+    "dbt docs generate"
+   ],
+   "dbt_commands": [
+    "dbt docs generate"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. dbt-coves, Datacoves' command-line tool in the container image, runs dbt docs generate in the project and then merges the nodes and sources of logs/catalog.json (the production catalog step 5 downloaded) into target/catalog.json (dbt_coves/tasks/generate/docs.py, read at v1.9.2 and at main). docs generate builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:10",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 92,
+   "name": "Run dbt build slim mode",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod_manifest.outputs.manifest_found == 'true' && contains(github.event.pull_request.labels.*.name, 'full-refresh') != true }}",
+   "command": "dbt build --fail-fast --defer --state logs --select state:modified+",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build --fail-fast --defer --state logs --select state:modified+"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with the production manifest.json that step 5's get_last_artifacts macro downloads from the Snowflake stage RAW.DBT_ARTIFACTS.ARTIFACTS into logs/; that manifest is outside the repository.",
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. The step runs only when step 5 found the manifest and the pull request has no full-refresh label (its if:). (Without the state selector dbt build would build the one model, stg_country_populations.)"
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:11",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 96,
+   "name": "Run dbt build full run",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod_manifest.outputs.manifest_found == 'false' || contains(github.event.pull_request.labels.*.name, 'full-refresh') }}",
+   "command": "dbt build --fail-fast",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt build --fail-fast"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [
+    "stg_country_populations"
+   ],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. dbt build with no selection builds every model, seed and snapshot and runs their tests. The project has one model, stg_country_populations, and no seeds or snapshots. The step runs when step 5 found no manifest or the pull request has a full-refresh label (its if:)."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:12",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 100,
+   "name": "Grant access to PR database",
+   "step_id": "grant-access-to-database",
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt --no-write-json run-operation grant_access_to_pr_database",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt --no-write-json run-operation grant_access_to_pr_database"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. run-operation runs the macro grant_access_to_pr_database (macros/cicd/grant_access_to_pr_database.sql), which grants usage and select in the target database to the analyst role; it runs no node."
+  },
+  {
+   "id": "step:.github/workflows/pull_request_build.yml:dbt:13",
+   "unit": "step",
+   "file": ".github/workflows/pull_request_build.yml",
+   "line": 106,
+   "name": "Drop PR database on Failure to grant security access",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": "always() && (env.DATACOVES__DROP_DB_ON_FAIL == 'true') && (steps.grant-access-to-database.outcome == 'failure')",
+   "command": "dbt --no-write-json run-operation drop_recreate_db --args '{db_name: ${{env.DATACOVES__MAIN__DATABASE}}, recreate: False}'",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "paths": [
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "dbt",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt --no-write-json run-operation drop_recreate_db --args '{db_name: ${{env.DATACOVES__MAIN__DATABASE}}, recreate: False}'"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. run-operation runs the macro drop_recreate_db (macros/drop_recreate_db.sql) with recreate False, which drops the pull request's database (DATACOVES__MAIN__DATABASE, from the vars context and the pull request number); it runs no node. The step runs only when step 12 failed and DATACOVES__DROP_DB_ON_FAIL is true (its if:)."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:2",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 64,
+   "name": "Install dbt packages",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. transform/packages.yml is empty; dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:3",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 67,
+   "name": "Get prod manifest",
+   "step_id": "prod-manifest",
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "../automate/dbt/get_artifacts.sh",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": [
+     "$DATACOVES__DBT_HOME (in automate/dbt/get_artifacts.sh)"
+    ]
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "scripts_followed": [
+    "automate/dbt/get_artifacts.sh"
+   ],
+   "commands_in_scripts": [
+    "dbt run-operation get_last_artifacts"
+   ],
+   "dbt_commands": [
+    "dbt run-operation get_last_artifacts"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. The step runs automate/dbt/get_artifacts.sh (../ from transform/), which changes into $DATACOVES__DBT_HOME (transform/) and runs dbt run-operation get_last_artifacts: the macro (macros/cicd/get_last_artifacts.sql) lists the Snowflake stage RAW.DBT_ARTIFACTS.ARTIFACTS and downloads manifest.json and catalog.json into logs/. The script then writes manifest_found to the step's outputs. run-operation runs no node."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:4",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 72,
+   "name": "Run blue / green deployment",
+   "step_id": "run-blue-green",
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod-manifest.outputs.manifest_found == 'false' }}",
+   "command": "dbt-coves blue-green",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "scripts_followed": [
+    "dbt-coves blue-green (dbt-coves v1.9.2, dbt_coves/tasks/blue_green/main.py)",
+    "transform/.dbt_coves/config.yml (blue_green:)"
+   ],
+   "commands_in_scripts": [
+    "dbt build --fail-fast"
+   ],
+   "dbt_commands": [
+    "dbt build --fail-fast"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [
+    "stg_country_populations"
+   ],
+   "other_nodes": [],
+   "reason": "UNSURE: the step runs dbt through dbt-coves, Datacoves' command-line tool in the container image, whose version the repository does not pin; it was read as text at v1.9.2 (released the day the image tag 3.3 was pushed) and at main, which build the same command. The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. dbt-coves blue-green clones the production database (the one DATACOVES__MAIN__DATABASE names, the prod_db_env_var of transform/.dbt_coves/config.yml) into <database>_STAGING, runs dbt build --fail-fast with that variable pointed at the staging database, and swaps the two databases. The config sets no dbt_selector, defer or full_refresh, and nothing sets a MANIFEST_FOUND variable (get_artifacts.sh writes manifest_found to the step's outputs only), so dbt build has no selection: it builds the one model, stg_country_populations, and runs its test. The step runs when step 3 found no production manifest (its if:). The checkout's ref, github.event.push.head.sha, is no field of the push or pull_request payload, so it is empty and actions/checkout takes the event's own commit."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:5",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 78,
+   "name": "Run blue / green deployment with deferral",
+   "step_id": "run-blue-green-defer",
+   "uses": null,
+   "with": null,
+   "if": "${{ steps.prod-manifest.outputs.manifest_found == 'true' }}",
+   "command": "dbt-coves blue-green --defer",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "scripts_followed": [
+    "dbt-coves blue-green --defer (dbt-coves v1.9.2, dbt_coves/tasks/blue_green/main.py)",
+    "transform/.dbt_coves/config.yml (blue_green:)"
+   ],
+   "commands_in_scripts": [
+    "dbt build --fail-fast --defer --state logs -s state:modified+"
+   ],
+   "dbt_commands": [
+    "dbt build --fail-fast --defer --state logs -s state:modified+"
+   ],
+   "expect": "unknown",
+   "unknown_reason": "state:modified+ compares the project with the production manifest.json that step 3's get_last_artifacts macro downloads from the Snowflake stage RAW.DBT_ARTIFACTS.ARTIFACTS into logs/; that manifest is outside the repository.",
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. dbt-coves, Datacoves' command-line tool in the container image (read at v1.9.2 and at main), runs the blue-green deployment of step 4, and with --defer its dbt build is dbt build --fail-fast --defer --state logs -s state:modified+. The step runs when step 3 found the production manifest (its if:). (Without the state selector dbt build would build the one model, stg_country_populations.)"
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:6",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 83,
+   "name": "Drop orphaned relations in db that are no longer in dbt",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt run-operation drop_orphaned_relations --args '{\"dry_run\": false}'",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt run-operation drop_orphaned_relations --args '{\"dry_run\": false}'"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. run-operation runs the macro drop_orphaned_relations (macros/cicd/drop_orphaned_relations.sql), which drops tables and views in the project's schemas that are no longer dbt nodes; it runs no node."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:7",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 86,
+   "name": "Generate dbt documentation",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt docs generate",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt docs generate"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. dbt docs generate builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:build:9",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 95,
+   "name": "Upload dbt artifacts",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt run-operation upload_artifacts",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "build",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.3",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt run-operation upload_artifacts"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. run-operation runs the macro upload_artifacts (macros/cicd/upload_artifacts.sql), which puts target/manifest.json, run_results.json and catalog.json in the Snowflake stage RAW.DBT_ARTIFACTS.ARTIFACTS; it runs no node."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:drop-pr-db-on-close:2",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 143,
+   "name": "Install dbt packages",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "drop-pr-db-on-close",
+   "job_if": "${{ always() }}",
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.2",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. transform/packages.yml is empty; dbt deps builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/push-to-main.yml:drop-pr-db-on-close:3",
+   "unit": "step",
+   "file": ".github/workflows/push-to-main.yml",
+   "line": 146,
+   "name": "Drop PR database",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt --no-write-json run-operation drop_recreate_db --args '{db_name: ${{env.DATACOVES__MAIN__DATABASE}}, recreate: False}'",
+   "triggers": {
+    "events": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "types": [
+       "closed"
+      ]
+     },
+     "push": {
+      "branches": [
+       "main"
+      ],
+      "paths": [
+       ".github/workflows/*",
+       "automate/*",
+       "transform/*",
+       "transform/**/*"
+      ]
+     }
+    }
+   },
+   "job": "drop-pr-db-on-close",
+   "job_if": "${{ always() }}",
+   "needs": null,
+   "matrix": null,
+   "container": "datacoves/ci-basic-dbt-snowflake:3.2",
+   "working_directory": {
+    "step": null,
+    "job_defaults": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform",
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/automate/dbt"
+    },
+    "DATACOVES__DBT_HOME": {
+     "job": "/__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform"
+    },
+    "DATACOVES__MAIN__ACCOUNT": {
+     "job": "${{ vars.DATACOVES__MAIN__ACCOUNT }}"
+    },
+    "DATACOVES__MAIN__DATABASE": {
+     "job": "${{ vars.DATACOVES__MAIN__DATABASE }}_PR_${{ github.event.number }}"
+    },
+    "DATACOVES__MAIN__SCHEMA": {
+     "job": "${{ vars.DATACOVES__MAIN__SCHEMA }}"
+    },
+    "DATACOVES__MAIN__ROLE": {
+     "job": "${{ vars.DATACOVES__MAIN__ROLE }}"
+    },
+    "DATACOVES__MAIN__WAREHOUSE": {
+     "job": "${{ vars.DATACOVES__MAIN__WAREHOUSE }}"
+    },
+    "DATACOVES__MAIN__USER": {
+     "job": "${{ vars.DATACOVES__MAIN__USER }}"
+    },
+    "DATACOVES__MAIN__PRIVATE_KEY": {
+     "job": "${{ secrets.DATACOVES__MAIN__PRIVATE_KEY }}"
+    }
+   },
+   "dbt_commands": [
+    "dbt --no-write-json run-operation drop_recreate_db --args '{db_name: ${{env.DATACOVES__MAIN__DATABASE}}, recreate: False}'"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "transform",
+   "package": "datacoves_training",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The job runs in the container datacoves/ci-basic-dbt-snowflake, where GitHub puts the checkout at /__w/<repository name>/<repository name>, so the job's default working directory is transform/, the project's folder. run-operation runs the macro drop_recreate_db (macros/drop_recreate_db.sql) with recreate False, which drops the pull request's database (DATACOVES__MAIN__DATABASE, from the vars context and the pull request number); it runs no node."
+  }
+ ]
+}

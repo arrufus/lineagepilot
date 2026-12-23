@@ -426,9 +426,6 @@ class TestEngine:
             if f.rule_id == "MED_005" and f.subject == "model.p.orders"
         )
         assert naming.evidence.location.path == "models/finance/orders.sql"
-        assert evaluation.findings_for("model.p.stg") == [
-            f for f in evaluation.findings if f.subject == "model.p.stg"
-        ]
         stg = [f for f in evaluation.findings if f.subject == "model.p.stg"]
         assert all(f.evidence.location is None for f in stg)  # no file at all
 

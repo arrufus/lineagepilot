@@ -5,7 +5,17 @@
 // adds a reader adds its tool to both, and the core's tests/readers/test_tools.py fails when they
 // differ (LP-m5a). Kept free of the vscode module, so the webviews use it too.
 
-import type { NodeKind } from './protocol';
+import type { NodeKind, Origin } from './protocol';
+
+// Where a fact was read from, as the review page says it ("from the manifest"). The review's
+// Markdown says it without the article (lineagepilot_core/export/review_markdown.py).
+export const ORIGIN_LABELS: Readonly<Record<Origin, string>> = {
+  manifest: 'the manifest', compiled_sql: 'compiled SQL', catalog: 'the catalog', dag_static: 'the DAG file', annotation: 'an annotation',
+  dagster_defs: 'the Dagster definitions', lookml: 'the LookML files', lightdash: 'the Lightdash files',
+  powerbi_project: 'the Power BI Project files', databricks_bundle: 'the Databricks bundle',
+  github_workflow: 'the GitHub Actions workflow', dlt_static: 'the dlt pipeline code', meltano: 'the Meltano project',
+  openlineage: 'the OpenLineage events', export: 'an export',
+};
 
 export const KIND_LABELS: Readonly<Record<NodeKind, string>> = {
   model: 'model',
@@ -153,7 +163,11 @@ export function bundleTarget(name: string, target: string | null, reason: string
 export const DERIVED_TASKS = 'Tasks Cosmos should render';
 
 // A subkind as people write it, where that is not the subkind with spaces for underscores
-const SUBKIND_LABELS: ReadonlyMap<string, string> = new Map([['dag', 'DAG']]);
+const SUBKIND_LABELS: ReadonlyMap<string, string> = new Map([
+  ['dag', 'DAG'],
+  ['dlt_tables', 'system tables'],
+  ['extract_load', 'extract-load block'],
+]);
 
 /** What has a kind, and for a pipeline, task or consumer, a tool and what the tool calls it. */
 export interface Kinded {

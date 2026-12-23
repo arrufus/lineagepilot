@@ -337,7 +337,7 @@
       "additionalProperties": false
     },
     "ColumnDiff": {
-      "description": "A changed node's columns against a baseline, by name and declared type. known with nothing added or removed does not rule out a change in how a column is computed.",
+      "description": "A changed node's columns against a baseline, by name and declared type. known with nothing added or removed does not by itself rule out a change in how a column is computed: when the compiled SQL of a baseline manifest was compared with the node's, reason says what that found.",
       "type": "object",
       "properties": {
         "state": { "$ref": "#/$defs/ColumnDiffState" },
@@ -489,7 +489,7 @@
         "pipelines": { "$ref": "#/$defs/Count" },
         "tasks": { "$ref": "#/$defs/Count" },
         "consumers": { "$ref": "#/$defs/Count" },
-        "links": { "$ref": "#/$defs/Count" },
+        "links": { "$ref": "#/$defs/Count", "description": "The edges by which its pipelines, tasks and consumers run, load or read dbt's nodes (orchestrates, loads and consumes): a model, seed, snapshot, source or exposure, a table one builds, a node of the dbt semantic layer's, or a column of one. An edge to a node of a tool's is not one, such as a Looker dashboard's to the view it reads." },
         "unknowns": { "$ref": "#/$defs/Count" },
         "opaqueTasks": { "$ref": "#/$defs/Count", "description": "Tasks whose commands cannot be read and do not mention dbt: counted, not listed." },
         "unlinked": { "$ref": "#/$defs/Count", "description": "Consumers whose tables are none of this dbt project's, such as Looker views of other tables: counted, not listed." },
@@ -648,7 +648,7 @@
         "dagFiles": { "$ref": "#/$defs/Count" },
         "dags": { "$ref": "#/$defs/Count" },
         "tasks": { "$ref": "#/$defs/Count" },
-        "links": { "$ref": "#/$defs/Count" },
+        "links": { "$ref": "#/$defs/Count", "description": "As ReaderSummary's links: what its tasks run, load or read of dbt's." },
         "unknowns": { "$ref": "#/$defs/Count" },
         "opaqueTasks": { "$ref": "#/$defs/Count", "description": "Tasks whose commands cannot be read and do not mention dbt: counted, not listed." },
         "folders": { "type": "array", "items": { "$ref": "#/$defs/Text" } },

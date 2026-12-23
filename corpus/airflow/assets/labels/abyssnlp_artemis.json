@@ -1,0 +1,440 @@
+{
+  "repo": "abyssnlp/artemis",
+  "url": "https://github.com/abyssnlp/artemis",
+  "sha": "5e460fbf5e8f81151864268b891094d2f1ea2f49",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.0.6, the version pyproject.toml (apache-airflow==3.0.6), uv.lock and the Dockerfile (FROM apache/airflow:3.0.6) pin. The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.0.6 (Asset('x') gives name and uri 'x'; a string with no scheme is not changed); the 3.1 fallback (read at 3.1.8) gives the same names and uris here, its _sanitize_uri differing only in how user info in a uri is dropped",
+    "cosmos": "astronomer-cosmos 1.14.0, the version uv.lock locks (pyproject.toml asks only >=1.14.0): read at astronomer-cosmos-v1.14.0 for the AssetAlias naming (cosmos/dataset.py get_dataset_alias_name), its run-time registration on Airflow 3 (cosmos/operators/local.py register_dataset) and the task layout (cosmos/airflow/graph.py: a TaskGroup named after each model that has tests, with tasks run and test)",
+    "dbt": "dbt-core 1.11.8, dbt-clickhouse 1.10.0 (uv.lock)"
+  },
+  "airflow": {
+    "version_used": "3.0.6",
+    "from": "pyproject.toml, uv.lock, Dockerfile",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "dbt/f1"
+  ],
+  "dbt_project_names": {
+    "dbt/f1": "f1"
+  },
+  "dbt_targets": {
+    "dbt/f1": "Cosmos ProfileConfig (common/utils/helpers.py): profile clickhouse, target dev, ClickhouseUserPasswordProfileMapping on connection clickhouse_default with schema default. dbt-clickhouse has no database level: a relation is <schema>.<identifier>, and the ClickHouse database is dbt's schema. No custom schemas, so every model builds in default"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.f1.f1.drivers",
+      "relation": "raw.drivers",
+      "from": "schema: schema: raw in models/staging/__sources.yaml (the ClickHouse database raw); no database level in dbt-clickhouse; identifier: the table name"
+    },
+    {
+      "id": "source.f1.f1.laps",
+      "relation": "raw.laps",
+      "from": "schema: schema: raw in models/staging/__sources.yaml (the ClickHouse database raw); no database level in dbt-clickhouse; identifier: the table name"
+    },
+    {
+      "id": "source.f1.f1.meetings",
+      "relation": "raw.meetings",
+      "from": "schema: schema: raw in models/staging/__sources.yaml (the ClickHouse database raw); no database level in dbt-clickhouse; identifier: the table name"
+    },
+    {
+      "id": "source.f1.f1.sessions",
+      "relation": "raw.sessions",
+      "from": "schema: schema: raw in models/staging/__sources.yaml (the ClickHouse database raw); no database level in dbt-clickhouse; identifier: the table name"
+    },
+    {
+      "id": "source.f1.f1.stints",
+      "relation": "raw.stints",
+      "from": "schema: schema: raw in models/staging/__sources.yaml (the ClickHouse database raw); no database level in dbt-clickhouse; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.f1.fct_laps": "default.fct_laps",
+    "model.f1.int_laps_with_stint": "default.int_laps_with_stint",
+    "model.f1.mart_compound_pace": "default.mart_compound_pace",
+    "model.f1.mart_degradation": "default.mart_degradation",
+    "model.f1.mart_driver_pace": "default.mart_driver_pace",
+    "model.f1.stg_drivers": "default.stg_drivers",
+    "model.f1.stg_laps": "default.stg_laps",
+    "model.f1.stg_meetings": "default.stg_meetings",
+    "model.f1.stg_sessions": "default.stg_sessions",
+    "model.f1.stg_stints": "default.stg_stints"
+  },
+  "out_of_scope": [
+    {
+      "file": "artemis/dags/f1_with_asset.py",
+      "what": "tasks ingest_<endpoint> (F1IngestOperator) add plain strings as inlets and outlets in the operator's __init__ (common/components/f1_ingest.py:64-65: the API URL and '<database>.<table>'); strings are not assets, and Airflow 3 emits no asset events for them, so these tasks have no assets and are not units. setup_raw_tables and the EmptyOperators declare none either"
+    },
+    {
+      "file": "artemis/dags/f1.py",
+      "what": "the all-in-one DAG on @once: the same F1IngestOperator string inlets/outlets (not assets), F1ValidateOperator tasks without outlets, and Cosmos DbtTaskGroups whose run-time AssetAliases the files never name; no unit"
+    },
+    {
+      "file": "artemis/dags/staging_intermediate_asset.py",
+      "what": "the other Cosmos run tasks of the staging_f1 and intermediate_f1 groups also get an AssetAlias at run time, but the files name none of them, so only the one marts_asset is scheduled on is a unit; their models are in asset_schedule:staging_intermediate_asset's runs"
+    },
+    {
+      "file": "artemis/dags/marts_asset.py",
+      "what": "the marts_f1 Cosmos tasks' run-time AssetAliases are named nowhere in the files; not units"
+    },
+    {
+      "file": "artemis/dags/example_cosmos.py",
+      "what": "Cosmos DbtTaskGroups selecting path:models/example and a second project, on @daily; no assets in the file"
+    },
+    {
+      "file": "artemis/dags/hello_world.py",
+      "what": "no assets"
+    },
+    {
+      "file": "artemis/dags/common/",
+      "what": "operators and Cosmos helpers imported by the DAGs (.airflowignore excludes the folder from DAG parsing)"
+    },
+    {
+      "file": "docker-compose.yaml",
+      "what": "the local stack (Airflow, ClickHouse, Vault, monitoring); it mounts ${AIRFLOW_PROJ_DIR:-.}/dags, so the DAG folder artemis/dags is used only with AIRFLOW_PROJ_DIR set, which no committed file does"
+    },
+    {
+      "file": "vault/init.sh",
+      "what": "seeds Airflow connections and variables in Vault"
+    },
+    {
+      "file": "monitoring/",
+      "what": "Grafana, Prometheus, Kibana and Filebeat configuration"
+    },
+    {
+      "file": "Makefile",
+      "what": "local commands, among them dbt parse for the manifest"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:f1_with_asset.validate_meetings",
+      "unit": "asset_task",
+      "file": "artemis/dags/f1_with_asset.py",
+      "line": 51,
+      "dag_id": "f1_with_asset",
+      "task_id": "validate_meetings",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "loop": "for endpoint in endpoints, endpoints = [\"meetings\", \"sessions\", \"drivers\", \"laps\", \"stints\"] (line 35)",
+      "outlets": [
+        {
+          "as_written": "Asset(f\"{DATABASE_NAME}.{endpoint}\") with endpoint=\"meetings\"",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/f1_with_asset.py:61",
+          "name": "raw.meetings",
+          "uri": "raw.meetings",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table meetings (source f1.meetings)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.f1.f1.meetings"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal list, one task per endpoint; DATABASE_NAME is 'raw' (line 22). The asset raw.meetings names ClickHouse table raw.meetings, the table of source f1.meetings, which the task validates after ingest_meetings loads it."
+    },
+    {
+      "id": "asset_task:f1_with_asset.validate_sessions",
+      "unit": "asset_task",
+      "file": "artemis/dags/f1_with_asset.py",
+      "line": 51,
+      "dag_id": "f1_with_asset",
+      "task_id": "validate_sessions",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "loop": "for endpoint in endpoints, endpoints = [\"meetings\", \"sessions\", \"drivers\", \"laps\", \"stints\"] (line 35)",
+      "outlets": [
+        {
+          "as_written": "Asset(f\"{DATABASE_NAME}.{endpoint}\") with endpoint=\"sessions\"",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/f1_with_asset.py:61",
+          "name": "raw.sessions",
+          "uri": "raw.sessions",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table sessions (source f1.sessions)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.f1.f1.sessions"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal list, one task per endpoint; DATABASE_NAME is 'raw' (line 22). The asset raw.sessions names ClickHouse table raw.sessions, the table of source f1.sessions, which the task validates after ingest_sessions loads it."
+    },
+    {
+      "id": "asset_task:f1_with_asset.validate_drivers",
+      "unit": "asset_task",
+      "file": "artemis/dags/f1_with_asset.py",
+      "line": 51,
+      "dag_id": "f1_with_asset",
+      "task_id": "validate_drivers",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "loop": "for endpoint in endpoints, endpoints = [\"meetings\", \"sessions\", \"drivers\", \"laps\", \"stints\"] (line 35)",
+      "outlets": [
+        {
+          "as_written": "Asset(f\"{DATABASE_NAME}.{endpoint}\") with endpoint=\"drivers\"",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/f1_with_asset.py:61",
+          "name": "raw.drivers",
+          "uri": "raw.drivers",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table drivers (source f1.drivers)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.f1.f1.drivers"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal list, one task per endpoint; DATABASE_NAME is 'raw' (line 22). The asset raw.drivers names ClickHouse table raw.drivers, the table of source f1.drivers, which the task validates after ingest_drivers loads it."
+    },
+    {
+      "id": "asset_task:f1_with_asset.validate_laps",
+      "unit": "asset_task",
+      "file": "artemis/dags/f1_with_asset.py",
+      "line": 51,
+      "dag_id": "f1_with_asset",
+      "task_id": "validate_laps",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "loop": "for endpoint in endpoints, endpoints = [\"meetings\", \"sessions\", \"drivers\", \"laps\", \"stints\"] (line 35)",
+      "outlets": [
+        {
+          "as_written": "Asset(f\"{DATABASE_NAME}.{endpoint}\") with endpoint=\"laps\"",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/f1_with_asset.py:61",
+          "name": "raw.laps",
+          "uri": "raw.laps",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table laps (source f1.laps)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.f1.f1.laps"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal list, one task per endpoint; DATABASE_NAME is 'raw' (line 22). The asset raw.laps names ClickHouse table raw.laps, the table of source f1.laps, which the task validates after ingest_laps loads it."
+    },
+    {
+      "id": "asset_task:f1_with_asset.validate_stints",
+      "unit": "asset_task",
+      "file": "artemis/dags/f1_with_asset.py",
+      "line": 51,
+      "dag_id": "f1_with_asset",
+      "task_id": "validate_stints",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "loop": "for endpoint in endpoints, endpoints = [\"meetings\", \"sessions\", \"drivers\", \"laps\", \"stints\"] (line 35)",
+      "outlets": [
+        {
+          "as_written": "Asset(f\"{DATABASE_NAME}.{endpoint}\") with endpoint=\"stints\"",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/f1_with_asset.py:61",
+          "name": "raw.stints",
+          "uri": "raw.stints",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table stints (source f1.stints)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.f1.f1.stints"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal list, one task per endpoint; DATABASE_NAME is 'raw' (line 22). The asset raw.stints names ClickHouse table raw.stints, the table of source f1.stints, which the task validates after ingest_stints loads it."
+    },
+    {
+      "id": "asset_task:staging_intermediate_asset.intermediate_f1.int_laps_with_stint.run",
+      "unit": "asset_task",
+      "file": "artemis/dags/staging_intermediate_asset.py",
+      "line": 51,
+      "dag_id": "staging_intermediate_asset",
+      "task_id": "intermediate_f1.int_laps_with_stint.run",
+      "operator": "DbtRunLocalOperator (made by Cosmos DbtTaskGroup intermediate_f1)",
+      "cosmos_made": true,
+      "outlets": [
+        {
+          "as_written": "worked out from Cosmos: AssetAlias(get_dataset_alias_name(...)), appended at run time",
+          "kind": "AssetAlias",
+          "name": "staging_intermediate_asset__int_laps_with_stint__run",
+          "names_relation": "at run time, the asset of the model's own table (default.int_laps_with_stint)",
+          "assets_added_at_run_time": [
+            {
+              "uri": "clickhouse://clickhouse:8123/default/int_laps_with_stint (likely)",
+              "relation": "default.int_laps_with_stint"
+            }
+          ]
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "DbtTaskGroup(group_id=\"intermediate_f1\", render_config=get_render_config(select=[\"path:models/intermediate\"]), ...)",
+          "resolved": "dbt run --select int_laps_with_stint (Cosmos's run task for the model)",
+          "project_path": "dbt/f1"
+        }
+      ],
+      "writes": [
+        "model.f1.int_laps_with_stint"
+      ],
+      "reads": [],
+      "runs": [
+        "model.f1.int_laps_with_stint"
+      ],
+      "expect": "resolved",
+      "notes": "Cosmos DbtTaskGroup (common/utils/helpers.py): ProjectConfig dbt_project_path /opt/airflow/dbt/f1 (docker-compose.yaml mounts ./dbt at /opt/airflow/dbt, so dbt/f1), manifest_path target/manifest.json with LoadMode.DBT_MANIFEST (the manifest is not committed: dbt/f1/.gitignore ignores target/, and the Makefile's dbt parse writes it, so the nodes are those of the committed project), RenderConfig(select=[...], emit_datasets=True), the default TestBehavior.AFTER_EACH. UNSURE: a Cosmos-made task; its outlet is not written in the files but worked out from Cosmos 1.14.0's source: on Airflow 3, DbtLocalBaseOperator.register_dataset (cosmos/operators/local.py) appends AssetAlias(get_dataset_alias_name(dag, task_group, task_id)) to the run task's outlets at run time and adds to it one Asset per OpenLineage output of the dbt run; get_dataset_alias_name (cosmos/dataset.py) joins the DAG id, the last part of the task group id (the per-model group int_laps_with_stint, made because the model has tests under AFTER_EACH) and the last part of the task id (run) with '__', which gives the alias the marts_asset DAG is scheduled on. The asset added through it is the model's own table, with URI construct_dataset_uri(namespace, name): on Airflow 3 <OpenLineage namespace>/<name with dots made slashes>, likely clickhouse://clickhouse:8123/default/int_laps_with_stint (the clickhouse_default connection is clickhouse://...@clickhouse:8123/default in vault/init.sh); the exact namespace and name come from the OpenLineage dbt processor at run time."
+    },
+    {
+      "id": "asset_schedule:staging_intermediate_asset",
+      "unit": "asset_schedule",
+      "file": "artemis/dags/staging_intermediate_asset.py",
+      "line": 32,
+      "dag_id": "staging_intermediate_asset",
+      "schedule_as_written": "[Asset(\"raw.meetings\"), Asset(\"raw.sessions\"), Asset(\"raw.drivers\"), Asset(\"raw.laps\"), Asset(\"raw.stints\")]",
+      "condition": {
+        "all": [
+          "raw.meetings",
+          "raw.sessions",
+          "raw.drivers",
+          "raw.laps",
+          "raw.stints"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "Asset(\"raw.meetings\")",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/staging_intermediate_asset.py:33",
+          "name": "raw.meetings",
+          "uri": "raw.meetings",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table meetings (source f1.meetings)",
+          "producers": [
+            "asset_task:f1_with_asset.validate_meetings"
+          ]
+        },
+        {
+          "as_written": "Asset(\"raw.sessions\")",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/staging_intermediate_asset.py:34",
+          "name": "raw.sessions",
+          "uri": "raw.sessions",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table sessions (source f1.sessions)",
+          "producers": [
+            "asset_task:f1_with_asset.validate_sessions"
+          ]
+        },
+        {
+          "as_written": "Asset(\"raw.drivers\")",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/staging_intermediate_asset.py:35",
+          "name": "raw.drivers",
+          "uri": "raw.drivers",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table drivers (source f1.drivers)",
+          "producers": [
+            "asset_task:f1_with_asset.validate_drivers"
+          ]
+        },
+        {
+          "as_written": "Asset(\"raw.laps\")",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/staging_intermediate_asset.py:36",
+          "name": "raw.laps",
+          "uri": "raw.laps",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table laps (source f1.laps)",
+          "producers": [
+            "asset_task:f1_with_asset.validate_laps"
+          ]
+        },
+        {
+          "as_written": "Asset(\"raw.stints\")",
+          "kind": "Asset",
+          "defined_at": "artemis/dags/staging_intermediate_asset.py:37",
+          "name": "raw.stints",
+          "uri": "raw.stints",
+          "extra": {},
+          "names_relation": "ClickHouse database raw, table stints (source f1.stints)",
+          "producers": [
+            "asset_task:f1_with_asset.validate_stints"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "source.f1.f1.drivers",
+        "source.f1.f1.laps",
+        "source.f1.f1.meetings",
+        "source.f1.f1.sessions",
+        "source.f1.f1.stints"
+      ],
+      "runs": [
+        "model.f1.int_laps_with_stint",
+        "model.f1.stg_drivers",
+        "model.f1.stg_laps",
+        "model.f1.stg_meetings",
+        "model.f1.stg_sessions",
+        "model.f1.stg_stints"
+      ],
+      "expect": "resolved",
+      "notes": "reads: the five sources whose tables the assets name. runs: the two Cosmos task groups, staging_f1 (path:models/staging) and intermediate_f1 (path:models/intermediate), each model a run task followed by its tests. Cosmos DbtTaskGroup (common/utils/helpers.py): ProjectConfig dbt_project_path /opt/airflow/dbt/f1 (docker-compose.yaml mounts ./dbt at /opt/airflow/dbt, so dbt/f1), manifest_path target/manifest.json with LoadMode.DBT_MANIFEST (the manifest is not committed: dbt/f1/.gitignore ignores target/, and the Makefile's dbt parse writes it, so the nodes are those of the committed project), RenderConfig(select=[...], emit_datasets=True), the default TestBehavior.AFTER_EACH."
+    },
+    {
+      "id": "asset_schedule:marts_asset",
+      "unit": "asset_schedule",
+      "file": "artemis/dags/marts_asset.py",
+      "line": 30,
+      "dag_id": "marts_asset",
+      "schedule_as_written": "[AssetAlias(\"staging_intermediate_asset__int_laps_with_stint__run\")]",
+      "condition": {
+        "all": [
+          "alias:staging_intermediate_asset__int_laps_with_stint__run"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "AssetAlias(\"staging_intermediate_asset__int_laps_with_stint__run\")",
+          "kind": "AssetAlias",
+          "defined_at": "artemis/dags/marts_asset.py:31",
+          "name": "staging_intermediate_asset__int_laps_with_stint__run",
+          "names_relation": "no relation by name; it resolves to the assets added through it at run time",
+          "producers": [
+            "asset_task:staging_intermediate_asset.intermediate_f1.int_laps_with_stint.run"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "model.f1.int_laps_with_stint"
+      ],
+      "runs": [
+        "model.f1.fct_laps",
+        "model.f1.mart_compound_pace",
+        "model.f1.mart_degradation",
+        "model.f1.mart_driver_pace"
+      ],
+      "expect": "resolved",
+      "notes": "Scheduled on an asset alias: Airflow 3 schedules the DAG on the assets the alias has resolved to, here the asset Cosmos adds for int_laps_with_stint. reads: what the producer runs and writes. runs: the Cosmos task group marts_f1 (path:models/marts). Cosmos DbtTaskGroup (common/utils/helpers.py): ProjectConfig dbt_project_path /opt/airflow/dbt/f1 (docker-compose.yaml mounts ./dbt at /opt/airflow/dbt, so dbt/f1), manifest_path target/manifest.json with LoadMode.DBT_MANIFEST (the manifest is not committed: dbt/f1/.gitignore ignores target/, and the Makefile's dbt parse writes it, so the nodes are those of the committed project), RenderConfig(select=[...], emit_datasets=True), the default TestBehavior.AFTER_EACH. UNSURE: a Cosmos-made task; its outlet is not written in the files but worked out from Cosmos 1.14.0's source: on Airflow 3, DbtLocalBaseOperator.register_dataset (cosmos/operators/local.py) appends AssetAlias(get_dataset_alias_name(dag, task_group, task_id)) to the run task's outlets at run time and adds to it one Asset per OpenLineage output of the dbt run; get_dataset_alias_name (cosmos/dataset.py) joins the DAG id, the last part of the task group id (the per-model group int_laps_with_stint, made because the model has tests under AFTER_EACH) and the last part of the task id (run) with '__', which gives the alias the marts_asset DAG is scheduled on. The asset added through it is the model's own table, with URI construct_dataset_uri(namespace, name): on Airflow 3 <OpenLineage namespace>/<name with dots made slashes>, likely clickhouse://clickhouse:8123/default/int_laps_with_stint (the clickhouse_default connection is clickhouse://...@clickhouse:8123/default in vault/init.sh); the exact namespace and name come from the OpenLineage dbt processor at run time."
+    }
+  ]
+}

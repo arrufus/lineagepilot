@@ -23,6 +23,11 @@ suite('lineage graph panel', () => {
 
   const find = <T extends HostMessage['type']>(type: T, match: (m: Posted<T>) => boolean = () => true, from = 0) =>
     posted.slice(from).find((m): m is Posted<T> => m.type === type && match(m as Posted<T>));
+  /** Where to look from for what follows the first such message from ``from``, if one came. */
+  const after = <T extends HostMessage['type']>(type: T, match: (m: Posted<T>) => boolean = () => true, from = 0) => {
+    const at = posted.slice(from).findIndex((m) => m.type === type && match(m as Posted<T>));
+    return at < 0 ? undefined : from + at + 1;
+  };
 
   /** Send the panel a message as its webview would, and wait for the answer to it. */
   async function ask<T extends 'graphResult' | 'impactResult' | 'nodeResult' | 'error'>(
@@ -237,8 +242,11 @@ suite('lineage graph panel', () => {
     let mark = posted.length;
     panel.panel.reveal();
     try {
+      // A new page says it is ready, is answered with init, and only then asks for its graph: a
+      // graphResult before that init answers the old page, late (LP-ogb4)
+      const ready = await until('the new page to say it was ready', 60_000, () => after('init', () => true, mark));
       await until('the rebuilt page to ask for the column it showed', 60_000, () => find('graphResult',
-        (m) => m.id < 9000 && m.result.root === `${J}.orders#order_total` && m.result.granularity === 'column', mark));
+        (m) => m.id < 9000 && m.result.root === `${J}.orders#order_total` && m.result.granularity === 'column', ready));
     } catch (error) {
       const seen = posted.slice(mark).map((m) => (m.type === 'graphResult' ? `graphResult(${m.id}, ${m.result.root})`
         : m.type === 'init' || m.type === 'focus' ? `${m.type}(${m.focus?.id})` : m.type));
@@ -246,23 +254,24 @@ suite('lineage graph panel', () => {
         : m.type === 'init' || m.type === 'focus' ? `${m.type}(${m.focus?.id})` : m.type));
       throw new Error(`${(error as Error).message}; before: ${before.join(', ')}; since: ${seen.join(', ') || 'nothing'}; visible ${panel.panel.visible}`);
     }
-    assert.ok(find('init', () => true, mark), 'the new page said it was ready');
     // A focus asked for while it is hidden reaches the new page
     await vscode.window.showTextDocument(uri('models', 'marts', 'customers.sql'), { viewColumn: panel.panel.viewColumn });
     await until('the panel to be hidden again', 10_000, () => !panel.panel.visible);
     mark = posted.length;
     await vscode.commands.executeCommand('lineagePilot.showLineage', `${J}.customers`, root());
-    await until('the init to carry the new focus', 60_000, () => find('init', (m) => m.focus?.id === `${J}.customers`, mark));
-    await until('the graph of customers', 60_000, () => find('graphResult', (m) => m.id < 9000 && m.result.root === `${J}.customers`, mark));
+    const focused = await until('the init to carry the new focus', 60_000,
+      () => after('init', (m) => m.focus?.id === `${J}.customers`, mark));
+    await until('the graph of customers', 60_000, () => find('graphResult', (m) => m.id < 9000 && m.result.root === `${J}.customers`, focused));
   });
 
   test('a re-index tells the webview, which loads the graph again', async function () {
     this.timeout(120_000);
     assert.ok(panel.panel.visible);
-    const before = posted.filter((m) => m.type === 'graphResult' && m.id < 9000).length;
+    const mark = posted.length;
     await vscode.commands.executeCommand('lineagePilot.reindex');
-    await until('indexUpdated', 60_000, () => find('indexUpdated', (m) => m.ready));
-    await until('the webview to reload', 60_000, () => posted.filter((m) => m.type === 'graphResult' && m.id < 9000).length > before);
+    // Only a graph asked for after the page was told: one before answers an earlier request
+    const told = await until('indexUpdated', 60_000, () => after('indexUpdated', (m) => m.ready, mark));
+    await until('the webview to reload', 60_000, () => find('graphResult', (m) => m.id < 9000, told));
   });
 
   test('closing the panel forgets it', async () => {

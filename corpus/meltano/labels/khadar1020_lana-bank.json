@@ -1,0 +1,930 @@
+{
+ "repo": "khadar1020/lana-bank",
+ "url": "https://github.com/khadar1020/lana-bank",
+ "sha": "fb6c0add3f6ba46d113277597195a6f60227e4eb",
+ "license": "FSL-1.1-ALv2",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), the fallback, because the repository pins no Meltano version: meltano/Dockerfile:2 builds on the image meltano/meltano:latest, which names no version, and meltano/requirements.txt is empty. Read at v4.4.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir), and docs concepts/plugins.mdx",
+  "plugin_definitions": "the lock files under meltano/plugins/ (tap-postgres meltanolabs, target-bigquery z3z1ma, dbt-bigquery dbt-labs); the custom taps tap-bitfinexapi and tap-sumsubapi are defined inline",
+  "tap-postgres": "main at 92d070d (2026-12-08), the fallback, the default branch's head: pip_url git+https://github.com/MeltanoLabs/tap-postgres.git is unpinned, in meltano.yml and the lock file. Stream ids are <schema>-<table>",
+  "tap-bitfinexapi, tap-sumsubapi": "the taps in the repository, meltano/extract/, read at the pinned commit",
+  "target-bigquery": "main at 4de7bba (2026-12-20), the fallback, the default branch's head: pip_url git+https://github.com/z3z1ma/target-bigquery.git is unpinned, in meltano.yml and the lock file (target_bigquery/core.py: table_name, generate_view)",
+  "dbt": "dbt-core~=1.3.0 dbt-bigquery~=1.3.0 (the transformer's pip_url); dbt-core 1.3's source parser translates dbt-bigquery's dataset alias to schema"
+ },
+ "dbt_projects": [
+  "meltano/transform"
+ ],
+ "meltano_projects": {
+  "meltano/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": "tap-postgres and tap-sumsubapi: host core-pg, user, database pg, password",
+     "env": null
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {
+    "tap-postgres-to-target-bigquery-run-dbt": [
+     "tap-postgres target-bigquery dbt-bigquery:run"
+    ],
+    "test-dbt": [
+     "dbt-bigquery:test"
+    ],
+    "poll-bitfinex": [
+     "tap-bitfinexapi target-bigquery"
+    ],
+    "sync-sumsub": [
+     "tap-sumsubapi target-bigquery"
+    ]
+   },
+   "schedules": {
+    "postgres-to-bigquery-dbt": {
+     "interval": "*/5 * * * *",
+     "job": "tap-postgres-to-target-bigquery-run-dbt"
+    },
+    "poll-bitfinex-on-minute": {
+     "interval": "* * * * *",
+     "job": "poll-bitfinex"
+    },
+    "sync-sumsub-on-minute": {
+     "interval": "*/2 * * * *",
+     "job": "sync-sumsub"
+    },
+    "test-dbt-daily": {
+     "interval": "@daily",
+     "job": "test-dbt"
+    }
+   },
+   "notes": "The repository is a pushed copy of the lana-bank project (its last commit is the upstream CI bot's). The environments change only the taps' Postgres connection, so no link differs by environment. BigQuery datasets come from environment variables that .envrc sets per user: TARGET_BIGQUERY_DATASET (${USER}_dataset), read by the loader and by the dbt source; DBT_BIGQUERY_DATASET (dbt_${USER}), the dbt target's dataset."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.my_meltano_project.lana.public_cala_balance_history_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_cala_balance_history_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.public_cala_accounts_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_cala_accounts_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.public_cala_account_sets_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_cala_account_sets_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.public_cala_account_set_member_accounts_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_cala_account_set_member_accounts_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.public_cala_account_set_member_account_sets_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_cala_account_set_member_account_sets_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.public_credit_facility_events_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_credit_facility_events_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.public_customer_events_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_customer_events_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.bitfinex_ticker_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.bitfinex_ticker_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.bitfinex_trades_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.bitfinex_trades_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.bitfinex_order_book_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.bitfinex_order_book_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.lana.sumsub_applicants_view",
+   "relation": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.sumsub_applicants_view",
+   "from": "database: the target's project, env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721 (the transformer's config project); schema: the source's dataset: (dbt-bigquery's alias for schema), env_var('TARGET_BIGQUERY_DATASET', ''), not set in meltano.yml (.envrc exports it as ${USER}_dataset; docker-compose.yml passes it to the Meltano container); identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.my_meltano_project.credit_facilities",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.credit_facilities",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.customers",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.customers",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.daily_bank_states",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.daily_bank_states",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.daily_credit_facility_states",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.daily_credit_facility_states",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_account_balances",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_account_balances",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_account_set_members",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_account_set_members",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_account_sets",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_account_sets",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_account_sets_expanded",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_account_sets_expanded",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_accounts",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_accounts",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_approved_credit_facilities",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_approved_credit_facilities",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_btc_price_simulation",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_btc_price_simulation",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_agg_liquidation_cash_flows_tvm_risk",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_agg_liquidation_cash_flows_tvm_risk",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_agg_projected_cash_flows_timeseries",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_agg_projected_cash_flows_timeseries",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_agg_projected_cash_flows_tvm_risk",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_agg_projected_cash_flows_tvm_risk",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_collaterals",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_collaterals",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_denormalized",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_denormalized",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_disbursals",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_disbursals",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_flatten",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_flatten",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_payments",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_payments",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_projected_cash_flows_common",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_projected_cash_flows_common",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_projected_cash_flows_timeseries",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_projected_cash_flows_timeseries",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_cf_projected_cash_flows_tvm_risk",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_cf_projected_cash_flows_tvm_risk",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facilities",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facilities",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facilities_collateral_in_values",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facilities_collateral_in_values",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facilities_in_numbers",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facilities_in_numbers",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facilities_in_time_value_of_money",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facilities_in_time_value_of_money",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facilities_in_values",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facilities_in_values",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facility_collateral",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facility_collateral",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_credit_facility_disbursals",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_credit_facility_disbursals",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_customer_identities",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_customer_identities",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_customers",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_customers",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_customers_in_numbers",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_customers_in_numbers",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_days",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_days",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_npb4_16_01_saldo_cuenta",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_npb4_16_01_saldo_cuenta",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_nrp_41_01_persona",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_nrp_41_01_persona",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_nrp_41_02_referencia",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_nrp_41_02_referencia",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_nrp_41_03_referencia_garantia",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_nrp_41_03_referencia_garantia",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_nrp_41_07_garantia_pignorada",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_nrp_41_07_garantia_pignorada",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_nrsf_03_01_cliente",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_nrsf_03_01_cliente",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.int_sumsub_applicants",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.int_sumsub_applicants",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.kpi_credit_facilities",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.kpi_credit_facilities",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_npb4_16_01_saldo_cuenta",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_npb4_16_01_saldo_cuenta",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_01_persona",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_01_persona",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_02_referencia",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_02_referencia",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_03_referencia_garantia",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_03_referencia_garantia",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_04_garantia_hipotecaria",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_04_garantia_hipotecaria",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_05_garantia_fiduciaria",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_05_garantia_fiduciaria",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_06_garantia_aval",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_06_garantia_aval",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_07_garantia_pignorada",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_07_garantia_pignorada",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_08_garantia_prenda",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_08_garantia_prenda",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_09_garantia_bono",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_09_garantia_bono",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_10_garantia_poliza",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_10_garantia_poliza",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_11_garantia_fondo",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_11_garantia_fondo",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_12_referencia_gasto",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_12_referencia_gasto",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_13_referencia_unidad",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_13_referencia_unidad",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_14_referencia_cancelada",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_14_referencia_cancelada",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_15_socios_sociedades",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_15_socios_sociedades",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_16_junta_directiva",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_16_junta_directiva",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrp_41_17_garantia_prendaria",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrp_41_17_garantia_prendaria",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.report_nrsf_03_01_cliente",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.report_nrsf_03_01_cliente",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.static_npb4_17_31_codigos_de_paises_o_territorios",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.static_npb4_17_31_codigos_de_paises_o_territorios",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_account_balances",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_account_balances",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_account_set_member_account_sets",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_account_set_member_account_sets",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_account_set_member_accounts",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_account_set_member_accounts",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_account_sets",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_account_sets",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_accounts",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_accounts",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_bitfinex_order_book",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_bitfinex_order_book",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_bitfinex_ticker_price",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_bitfinex_ticker_price",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_bitfinex_trades",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_bitfinex_trades",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_credit_facility_events",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_credit_facility_events",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_customer_events",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_customer_events",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  },
+  {
+   "id": "model.my_meltano_project.stg_sumsub_applicants",
+   "relation": "lana-dev-440721.$DBT_BIGQUERY_DATASET.stg_sumsub_applicants",
+   "from": "target dev (MELTANO_ENVIRONMENT): project env_var('DBT_BIGQUERY_PROJECT') = lana-dev-440721, dataset env_var('DBT_BIGQUERY_DATASET') (.envrc: dbt_${USER}); no custom schema, alias or generate_schema_name"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "meltano/orchestrate/airflow/dags/meltano_dag_generator.py",
+   "what": "Airflow DAGs generated from the Meltano schedules; Airflow, not a Meltano unit"
+  },
+  {
+   "file": "meltano/meltano.yml",
+   "what": "utility sqlfluff (lints the dbt SQL) and utility airflow: no job runs them as dbt commands"
+  },
+  {
+   "file": "meltano/extract",
+   "what": "the custom taps' code (tap-bitfinexapi, tap-sumsubapi), read only for their stream names"
+  },
+  {
+   "file": "lana/app/migrations",
+   "what": "the application's Postgres schema, which tap-postgres discovers at run time; read only to confirm the cala_*, credit_facility_events and customer_events tables"
+  },
+  {
+   "file": "tf",
+   "what": "Terraform (also bq-setup/ and dev/): infrastructure"
+  },
+  {
+   "file": ".github",
+   "what": "CI workflows"
+  },
+  {
+   "file": ".envrc",
+   "what": "shell environment for developers: sets the BigQuery datasets per user"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-postgres.*@target-bigquery",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 51,
+   "extractor": "tap-postgres",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_postgres",
+   "loader": "target-bigquery",
+   "loader_variant": "z3z1ma",
+   "loader_file": "meltano/meltano.yml",
+   "loader_line": 76,
+   "load_schema": null,
+   "loader_schema_as_written": "dataset: not set in meltano.yml and no default in plugins/loaders/target-bigquery--z3z1ma.lock, so the setting's environment variable TARGET_BIGQUERY_DATASET (.envrc: ${USER}_dataset); project: lana-dev-440721",
+   "resolved_under_environment": "dev",
+   "database": "lana-dev-440721",
+   "database_from": "target-bigquery config project",
+   "table_naming": "z3z1ma target-bigquery: the stream name lower-cased with every character outside [a-z0-9_] as '_'; with generate_view: true and denormalized false it also writes the view <table>_view",
+   "stream": "*",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "tap-postgres-to-target-bigquery-run-dbt",
+     "file": "meltano/meltano.yml",
+     "line": 24
+    },
+    {
+     "kind": "schedule",
+     "name": "postgres-to-bigquery-dbt",
+     "file": "meltano/meltano.yml",
+     "line": 37,
+     "job": "tap-postgres-to-target-bigquery-run-dbt"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": [
+    "public-*.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: public-*.* takes every table tap-postgres discovers in schema public of the application's database, at run time; no catalog is committed",
+   "table": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.public_<table> and the view public_<table>_view, for each table discovered",
+   "writes": [
+    "source.my_meltano_project.lana.public_cala_balance_history_view",
+    "source.my_meltano_project.lana.public_cala_accounts_view",
+    "source.my_meltano_project.lana.public_cala_account_sets_view",
+    "source.my_meltano_project.lana.public_cala_account_set_member_accounts_view",
+    "source.my_meltano_project.lana.public_cala_account_set_member_account_sets_view",
+    "source.my_meltano_project.lana.public_credit_facility_events_view",
+    "source.my_meltano_project.lana.public_customer_events_view"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The stream set is decided by discovery, but the dbt sources make clear what it loads: the seven sources named public_<table>_view are the views target-bigquery generates over the streams public-<table> (public-cala_balance_history -> public_cala_balance_history -> public_cala_balance_history_view), in the dataset both name by TARGET_BIGQUERY_DATASET. The other public tables it loads are read by no dbt node."
+  },
+  {
+   "id": "meltano_stream:tap-bitfinexapi.bitfinex_ticker@target-bigquery",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 60,
+   "extractor": "tap-bitfinexapi",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_bitfinexapi",
+   "loader": "target-bigquery",
+   "loader_variant": "z3z1ma",
+   "loader_file": "meltano/meltano.yml",
+   "loader_line": 76,
+   "load_schema": null,
+   "loader_schema_as_written": "dataset: not set in meltano.yml and no default in plugins/loaders/target-bigquery--z3z1ma.lock, so the setting's environment variable TARGET_BIGQUERY_DATASET (.envrc: ${USER}_dataset); project: lana-dev-440721",
+   "resolved_under_environment": "dev",
+   "database": "lana-dev-440721",
+   "database_from": "target-bigquery config project",
+   "table_naming": "z3z1ma target-bigquery: the stream name lower-cased with every character outside [a-z0-9_] as '_'; with generate_view: true and denormalized false it also writes the view <table>_view",
+   "stream": "bitfinex_ticker",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "poll-bitfinex",
+     "file": "meltano/meltano.yml",
+     "line": 30
+    },
+    {
+     "kind": "schedule",
+     "name": "poll-bitfinex-on-minute",
+     "file": "meltano/meltano.yml",
+     "line": 40,
+     "job": "poll-bitfinex"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so *.*; the tap is in the repository (extract/tap-bitfinexapi: BitfinexTickerStream, BitfinexTradesStream, BitfinexOrderBookStream)",
+   "table": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.bitfinex_ticker and the view bitfinex_ticker_view",
+   "writes": [
+    "source.my_meltano_project.lana.bitfinex_ticker_view"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source lana.bitfinex_ticker_view reads the view the loader generates over the stream's table, in the dataset both name by TARGET_BIGQUERY_DATASET."
+  },
+  {
+   "id": "meltano_stream:tap-bitfinexapi.bitfinex_trades@target-bigquery",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 60,
+   "extractor": "tap-bitfinexapi",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_bitfinexapi",
+   "loader": "target-bigquery",
+   "loader_variant": "z3z1ma",
+   "loader_file": "meltano/meltano.yml",
+   "loader_line": 76,
+   "load_schema": null,
+   "loader_schema_as_written": "dataset: not set in meltano.yml and no default in plugins/loaders/target-bigquery--z3z1ma.lock, so the setting's environment variable TARGET_BIGQUERY_DATASET (.envrc: ${USER}_dataset); project: lana-dev-440721",
+   "resolved_under_environment": "dev",
+   "database": "lana-dev-440721",
+   "database_from": "target-bigquery config project",
+   "table_naming": "z3z1ma target-bigquery: the stream name lower-cased with every character outside [a-z0-9_] as '_'; with generate_view: true and denormalized false it also writes the view <table>_view",
+   "stream": "bitfinex_trades",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "poll-bitfinex",
+     "file": "meltano/meltano.yml",
+     "line": 30
+    },
+    {
+     "kind": "schedule",
+     "name": "poll-bitfinex-on-minute",
+     "file": "meltano/meltano.yml",
+     "line": 40,
+     "job": "poll-bitfinex"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so *.*; the tap is in the repository (extract/tap-bitfinexapi: BitfinexTickerStream, BitfinexTradesStream, BitfinexOrderBookStream)",
+   "table": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.bitfinex_trades and the view bitfinex_trades_view",
+   "writes": [
+    "source.my_meltano_project.lana.bitfinex_trades_view"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source lana.bitfinex_trades_view reads the view the loader generates over the stream's table, in the dataset both name by TARGET_BIGQUERY_DATASET."
+  },
+  {
+   "id": "meltano_stream:tap-bitfinexapi.bitfinex_order_book@target-bigquery",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 60,
+   "extractor": "tap-bitfinexapi",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_bitfinexapi",
+   "loader": "target-bigquery",
+   "loader_variant": "z3z1ma",
+   "loader_file": "meltano/meltano.yml",
+   "loader_line": 76,
+   "load_schema": null,
+   "loader_schema_as_written": "dataset: not set in meltano.yml and no default in plugins/loaders/target-bigquery--z3z1ma.lock, so the setting's environment variable TARGET_BIGQUERY_DATASET (.envrc: ${USER}_dataset); project: lana-dev-440721",
+   "resolved_under_environment": "dev",
+   "database": "lana-dev-440721",
+   "database_from": "target-bigquery config project",
+   "table_naming": "z3z1ma target-bigquery: the stream name lower-cased with every character outside [a-z0-9_] as '_'; with generate_view: true and denormalized false it also writes the view <table>_view",
+   "stream": "bitfinex_order_book",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "poll-bitfinex",
+     "file": "meltano/meltano.yml",
+     "line": 30
+    },
+    {
+     "kind": "schedule",
+     "name": "poll-bitfinex-on-minute",
+     "file": "meltano/meltano.yml",
+     "line": 40,
+     "job": "poll-bitfinex"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so *.*; the tap is in the repository (extract/tap-bitfinexapi: BitfinexTickerStream, BitfinexTradesStream, BitfinexOrderBookStream)",
+   "table": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.bitfinex_order_book and the view bitfinex_order_book_view",
+   "writes": [
+    "source.my_meltano_project.lana.bitfinex_order_book_view"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source lana.bitfinex_order_book_view reads the view the loader generates over the stream's table, in the dataset both name by TARGET_BIGQUERY_DATASET."
+  },
+  {
+   "id": "meltano_stream:tap-sumsubapi.sumsub_applicants@target-bigquery",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 64,
+   "extractor": "tap-sumsubapi",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_sumsubapi",
+   "loader": "target-bigquery",
+   "loader_variant": "z3z1ma",
+   "loader_file": "meltano/meltano.yml",
+   "loader_line": 76,
+   "load_schema": null,
+   "loader_schema_as_written": "dataset: not set in meltano.yml and no default in plugins/loaders/target-bigquery--z3z1ma.lock, so the setting's environment variable TARGET_BIGQUERY_DATASET (.envrc: ${USER}_dataset); project: lana-dev-440721",
+   "resolved_under_environment": "dev",
+   "database": "lana-dev-440721",
+   "database_from": "target-bigquery config project",
+   "table_naming": "z3z1ma target-bigquery: the stream name lower-cased with every character outside [a-z0-9_] as '_'; with generate_view: true and denormalized false it also writes the view <table>_view",
+   "stream": "sumsub_applicants",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "sync-sumsub",
+     "file": "meltano/meltano.yml",
+     "line": 33
+    },
+    {
+     "kind": "schedule",
+     "name": "sync-sumsub-on-minute",
+     "file": "meltano/meltano.yml",
+     "line": 43,
+     "job": "sync-sumsub"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so *.*; the tap is in the repository (extract/tap-sumsubapi: ApplicantStream)",
+   "table": "lana-dev-440721.$TARGET_BIGQUERY_DATASET.sumsub_applicants and the view sumsub_applicants_view",
+   "writes": [
+    "source.my_meltano_project.lana.sumsub_applicants_view"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source lana.sumsub_applicants_view reads the view the loader generates over the stream's table, in the dataset both name by TARGET_BIGQUERY_DATASET."
+  },
+  {
+   "id": "meltano_dbt:tap-postgres-to-target-bigquery-run-dbt.dbt-bigquery:run",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 26,
+   "job": "tap-postgres-to-target-bigquery-run-dbt",
+   "task_index": 0,
+   "schedules": [
+    "postgres-to-bigquery-dbt"
+   ],
+   "task_as_written": "tap-postgres target-bigquery dbt-bigquery:run",
+   "plugin": "dbt-bigquery",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano/meltano.yml",
+   "plugin_line": 83,
+   "command": "run",
+   "command_args": "run",
+   "command_from": "plugins/transformers/dbt-bigquery--dbt-labs.lock commands",
+   "dbt_command": "dbt run",
+   "project_dir": "meltano/transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "meltano/transform/profiles/bigquery",
+   "profile_target": "dev",
+   "resolved_under_environment": "dev",
+   "project_path": "meltano/transform",
+   "package": "my_meltano_project",
+   "runs": [
+    "model.my_meltano_project.credit_facilities",
+    "model.my_meltano_project.customers",
+    "model.my_meltano_project.daily_bank_states",
+    "model.my_meltano_project.daily_credit_facility_states",
+    "model.my_meltano_project.int_account_balances",
+    "model.my_meltano_project.int_account_set_members",
+    "model.my_meltano_project.int_account_sets",
+    "model.my_meltano_project.int_account_sets_expanded",
+    "model.my_meltano_project.int_accounts",
+    "model.my_meltano_project.int_approved_credit_facilities",
+    "model.my_meltano_project.int_btc_price_simulation",
+    "model.my_meltano_project.int_cf_agg_liquidation_cash_flows_tvm_risk",
+    "model.my_meltano_project.int_cf_agg_projected_cash_flows_timeseries",
+    "model.my_meltano_project.int_cf_agg_projected_cash_flows_tvm_risk",
+    "model.my_meltano_project.int_cf_collaterals",
+    "model.my_meltano_project.int_cf_denormalized",
+    "model.my_meltano_project.int_cf_disbursals",
+    "model.my_meltano_project.int_cf_flatten",
+    "model.my_meltano_project.int_cf_payments",
+    "model.my_meltano_project.int_cf_projected_cash_flows_common",
+    "model.my_meltano_project.int_cf_projected_cash_flows_timeseries",
+    "model.my_meltano_project.int_cf_projected_cash_flows_tvm_risk",
+    "model.my_meltano_project.int_credit_facilities",
+    "model.my_meltano_project.int_credit_facilities_collateral_in_values",
+    "model.my_meltano_project.int_credit_facilities_in_numbers",
+    "model.my_meltano_project.int_credit_facilities_in_time_value_of_money",
+    "model.my_meltano_project.int_credit_facilities_in_values",
+    "model.my_meltano_project.int_credit_facility_collateral",
+    "model.my_meltano_project.int_credit_facility_disbursals",
+    "model.my_meltano_project.int_customer_identities",
+    "model.my_meltano_project.int_customers",
+    "model.my_meltano_project.int_customers_in_numbers",
+    "model.my_meltano_project.int_days",
+    "model.my_meltano_project.int_npb4_16_01_saldo_cuenta",
+    "model.my_meltano_project.int_nrp_41_01_persona",
+    "model.my_meltano_project.int_nrp_41_02_referencia",
+    "model.my_meltano_project.int_nrp_41_03_referencia_garantia",
+    "model.my_meltano_project.int_nrp_41_07_garantia_pignorada",
+    "model.my_meltano_project.int_nrsf_03_01_cliente",
+    "model.my_meltano_project.int_sumsub_applicants",
+    "model.my_meltano_project.kpi_credit_facilities",
+    "model.my_meltano_project.report_npb4_16_01_saldo_cuenta",
+    "model.my_meltano_project.report_nrp_41_01_persona",
+    "model.my_meltano_project.report_nrp_41_02_referencia",
+    "model.my_meltano_project.report_nrp_41_03_referencia_garantia",
+    "model.my_meltano_project.report_nrp_41_04_garantia_hipotecaria",
+    "model.my_meltano_project.report_nrp_41_05_garantia_fiduciaria",
+    "model.my_meltano_project.report_nrp_41_06_garantia_aval",
+    "model.my_meltano_project.report_nrp_41_07_garantia_pignorada",
+    "model.my_meltano_project.report_nrp_41_08_garantia_prenda",
+    "model.my_meltano_project.report_nrp_41_09_garantia_bono",
+    "model.my_meltano_project.report_nrp_41_10_garantia_poliza",
+    "model.my_meltano_project.report_nrp_41_11_garantia_fondo",
+    "model.my_meltano_project.report_nrp_41_12_referencia_gasto",
+    "model.my_meltano_project.report_nrp_41_13_referencia_unidad",
+    "model.my_meltano_project.report_nrp_41_14_referencia_cancelada",
+    "model.my_meltano_project.report_nrp_41_15_socios_sociedades",
+    "model.my_meltano_project.report_nrp_41_16_junta_directiva",
+    "model.my_meltano_project.report_nrp_41_17_garantia_prendaria",
+    "model.my_meltano_project.report_nrsf_03_01_cliente",
+    "model.my_meltano_project.static_npb4_17_31_codigos_de_paises_o_territorios",
+    "model.my_meltano_project.stg_account_balances",
+    "model.my_meltano_project.stg_account_set_member_account_sets",
+    "model.my_meltano_project.stg_account_set_member_accounts",
+    "model.my_meltano_project.stg_account_sets",
+    "model.my_meltano_project.stg_accounts",
+    "model.my_meltano_project.stg_bitfinex_order_book",
+    "model.my_meltano_project.stg_bitfinex_ticker_price",
+    "model.my_meltano_project.stg_bitfinex_trades",
+    "model.my_meltano_project.stg_credit_facility_events",
+    "model.my_meltano_project.stg_customer_events",
+    "model.my_meltano_project.stg_sumsub_applicants"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt run with no selection builds every model: all 72, none disabled or ephemeral; no seeds or snapshots exist. on-run-start and on-run-end call macros (create_udfs, create_data_test_results), which build no node."
+  },
+  {
+   "id": "meltano_dbt:test-dbt.dbt-bigquery:test",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano/meltano.yml",
+   "file": "meltano/meltano.yml",
+   "line": 29,
+   "job": "test-dbt",
+   "task_index": 0,
+   "schedules": [
+    "test-dbt-daily"
+   ],
+   "task_as_written": "dbt-bigquery:test",
+   "plugin": "dbt-bigquery",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano/meltano.yml",
+   "plugin_line": 83,
+   "command": "test",
+   "command_args": "test",
+   "command_from": "plugins/transformers/dbt-bigquery--dbt-labs.lock commands",
+   "dbt_command": "dbt test",
+   "project_dir": "meltano/transform",
+   "project_dir_from": "the lock file's default",
+   "profiles_dir": "meltano/transform/profiles/bigquery",
+   "profile_target": "dev",
+   "resolved_under_environment": "dev",
+   "project_path": "meltano/transform",
+   "package": "my_meltano_project",
+   "runs": [],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt test builds no node; with tests: store_failures: true it writes failure tables, which are not nodes."
+  }
+ ]
+}

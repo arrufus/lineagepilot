@@ -27,9 +27,58 @@ selectors:
           value: finance
         - method: access
           value: public
+  - name: finance_but_unit_tests
+    definition:
+      union:
+        - method: tag
+          value: finance
+        - exclude:
+            - method: test_type
+              value: unit
   - name: upstream_of_ltv
     definition:
       method: fqn
       value: customer_ltv
       parents: true
       parents_depth: 2
+  # LP-ishc: which tests come with what is selected
+  - name: cautious_orders
+    definition:
+      method: fqn
+      value: fct_orders
+      indirect_selection: cautious
+  - name: cautious_parts
+    definition:
+      union:
+        - method: fqn
+          value: fct_orders
+          indirect_selection: cautious
+        - method: fqn
+          value: dim_customers
+          indirect_selection: cautious
+  - name: buildable_and_empty
+    definition:
+      union:
+        - method: fqn
+          value: customer_ltv
+          indirect_selection: buildable
+        - method: fqn
+          value: stg_orders
+          indirect_selection: empty
+        - method: fqn
+          value: stg_customers
+  - name: finance_but_orders_alone
+    definition:
+      method: tag
+      value: finance
+      exclude:
+        - method: fqn
+          value: fct_orders
+          indirect_selection: empty
+  - name: cautious_orders_and_products
+    definition:
+      union:
+        - method: selector
+          value: cautious_orders
+        - method: fqn
+          value: dim_products

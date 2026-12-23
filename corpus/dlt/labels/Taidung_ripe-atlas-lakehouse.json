@@ -1,0 +1,219 @@
+{
+  "repo": "Taidung/ripe-atlas-lakehouse",
+  "url": "https://github.com/Taidung/ripe-atlas-lakehouse",
+  "sha": "2f016bfe63a52adfbe9a1a5937b269ea9571435e",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "dlt[filesystem]==1.32.0 (pyproject.toml); dlt 1.32.0 in uv.lock",
+    "dlt_labelled_against": "1.32.0",
+    "dlt_why": "the repository pins it: dlt[filesystem]==1.32.0 in pyproject.toml, locked as 1.32.0 in uv.lock; its naming (snake_case, table names broken on '__' and normalised part by part, child tables <parent>__<field>), default dataset and dev_mode suffix, read from dlt's source at that tag, are those of 1.33.0, so no name in this label differs; the filesystem destination's dataset path (<bucket_url>/<dataset_name>/) is also the same",
+    "dbt": "dbt-core==1.12.7 and dbt-trino==1.12.0 (pyproject.toml, group transform)"
+  },
+  "dbt_projects": [
+    "transformation/dbt"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.ripe_lakehouse.staging_files.ping_result_raw",
+      "relation": "staging.ripe_atlas.ping_result_raw",
+      "from": "database staging and schema ripe_atlas (source database: and schema:), identifier = table name: a Trino Hive table that transformation/sql/ops.sql creates over external_location s3://staging/ripe_atlas/<table>"
+    },
+    {
+      "id": "source.ripe_lakehouse.staging_files.traceroute_result_raw",
+      "relation": "staging.ripe_atlas.traceroute_result_raw",
+      "from": "database staging and schema ripe_atlas (source database: and schema:), identifier = table name: a Trino Hive table that transformation/sql/ops.sql creates over external_location s3://staging/ripe_atlas/<table>"
+    },
+    {
+      "id": "source.ripe_lakehouse.staging_files.probe_metadata_raw",
+      "relation": "staging.ripe_atlas.probe_metadata_raw",
+      "from": "database staging and schema ripe_atlas (source database: and schema:), identifier = table name: a Trino Hive table that transformation/sql/ops.sql creates over external_location s3://staging/ripe_atlas/<table>"
+    },
+    {
+      "id": "source.ripe_lakehouse.staging_files.measurement_metadata_raw",
+      "relation": "staging.ripe_atlas.measurement_metadata_raw",
+      "from": "database staging and schema ripe_atlas (source database: and schema:), identifier = table name: a Trino Hive table that transformation/sql/ops.sql creates over external_location s3://staging/ripe_atlas/<table>"
+    },
+    {
+      "id": "source.ripe_lakehouse.staging_files.ref_ip_asn",
+      "relation": "staging.ripe_atlas.ref_ip_asn",
+      "from": "database staging and schema ripe_atlas (source database: and schema:), identifier = table name: a Trino Hive table that transformation/sql/ops.sql creates over external_location s3://staging/ripe_atlas/<table>"
+    },
+    {
+      "id": "source.ripe_lakehouse.staging_files.ref_asn_name",
+      "relation": "staging.ripe_atlas.ref_asn_name",
+      "from": "database staging and schema ripe_atlas (source database: and schema:), identifier = table name: a Trino Hive table that transformation/sql/ops.sql creates over external_location s3://staging/ripe_atlas/<table>"
+    },
+    {
+      "id": "source.ripe_lakehouse.runner.bronze_pending_object",
+      "relation": "lakehouse.work.bronze_pending_object",
+      "from": "database env_var('LAKEHOUSE_CATALOG', 'lakehouse'), default lakehouse; schema var('work_schema', 'work'), default work; identifier = table name"
+    },
+    {
+      "id": "source.ripe_lakehouse.bronze_log.ingest_manifest",
+      "relation": "lakehouse.bronze.ingest_manifest",
+      "from": "database env_var('LAKEHOUSE_CATALOG', 'lakehouse'), default lakehouse; schema bronze; identifier = table name"
+    },
+    {
+      "id": "source.ripe_lakehouse.ops.partition_status",
+      "relation": "lakehouse.ops.partition_status",
+      "from": "database env_var('LAKEHOUSE_CATALOG', 'lakehouse'), default lakehouse; schema ops; identifier = table name"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "ingestion/hop_asn.py",
+      "what": "writes the CSV caches ref_ip_asn and ref_asn_name (dbt sources staging_files.ref_ip_asn and ref_asn_name) through fsspec, not dlt"
+    },
+    {
+      "file": "ingestion/staging_store.py",
+      "what": "manifests, indexes and probe sets written beside dlt's files with fsspec (write_json, write_gzip_text); not dlt"
+    },
+    {
+      "file": "transformation/sql/ops.sql",
+      "what": "Trino DDL for the staging Hive tables over dlt's files and the runner's tables; not dlt"
+    },
+    {
+      "file": "transformation/lakehouse/",
+      "what": "the runner that writes work.*, bronze.ingest_manifest and ops.* and calls dbt; not dlt"
+    },
+    {
+      "file": "orchestration/airflow/",
+      "what": "Airflow DAGs that run the ingestion and transformation containers"
+    },
+    {
+      "file": "serving/",
+      "what": "Trino serving and a text-to-SQL app"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_table:atlas_ping_result_raw.ripe_atlas.ping_result_raw",
+      "unit": "dlt_table",
+      "dlt_version": "1.32.0",
+      "file": "ingestion/staging_store.py",
+      "line": 122,
+      "resource": "ping_result_raw",
+      "resource_kind": "dlt.resource() call in a helper",
+      "table_name_as_written": null,
+      "table_name": "ping_result_raw",
+      "pipeline_name": "atlas_ping_result_raw",
+      "pipeline_name_from": "f'atlas_{table_name}' in load_with_dlt()",
+      "dataset_name": "ripe_atlas",
+      "dataset_name_from": "DATASET_NAME in ingestion/settings.py",
+      "destination": "filesystem",
+      "destination_from": "dlt.destinations.filesystem(bucket_url=StagingStore.bucket_url, layout=...): bucket_url s3://<STAGING_BUCKET>, default s3://staging (StagingSettings); dlt writes <bucket_url>/<dataset_name>/<layout>, and the layout starts with {table_name}/",
+      "relation": "staging.ripe_atlas.ping_result_raw",
+      "write_disposition": "append",
+      "write_disposition_from": "the resource",
+      "pipeline_file": "ingestion/staging_store.py",
+      "pipeline_line": 131,
+      "run_file": "ingestion/staging_store.py",
+      "run_line": 137,
+      "other_runs": [],
+      "writes": [
+        "source.ripe_lakehouse.staging_files.ping_result_raw"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the destination is a filesystem bucket, and the dbt source reads it through the Trino Hive table transformation/sql/ops.sql creates over the folder dlt writes (external_location), not a table dlt creates; it is labelled as the table it loads. StagingStore.load_with_dlt(table_name, ...) builds dlt.resource(records, name=table_name) and a pipeline named atlas_<table_name> in a temporary pipelines_dir, and runs it. run_results_window() passes spec.results_table, f'{type}_result_raw', for the measurements of MEASUREMENTS (a literal dict in ingestion/settings.py), of type ping or traceroute. Files land under s3://staging/ripe_atlas/ping_result_raw/, the external_location of the Hive table the dbt source reads."
+    },
+    {
+      "id": "dlt_table:atlas_traceroute_result_raw.ripe_atlas.traceroute_result_raw",
+      "unit": "dlt_table",
+      "dlt_version": "1.32.0",
+      "file": "ingestion/staging_store.py",
+      "line": 122,
+      "resource": "traceroute_result_raw",
+      "resource_kind": "dlt.resource() call in a helper",
+      "table_name_as_written": null,
+      "table_name": "traceroute_result_raw",
+      "pipeline_name": "atlas_traceroute_result_raw",
+      "pipeline_name_from": "f'atlas_{table_name}' in load_with_dlt()",
+      "dataset_name": "ripe_atlas",
+      "dataset_name_from": "DATASET_NAME in ingestion/settings.py",
+      "destination": "filesystem",
+      "destination_from": "dlt.destinations.filesystem(bucket_url=StagingStore.bucket_url, layout=...): bucket_url s3://<STAGING_BUCKET>, default s3://staging (StagingSettings); dlt writes <bucket_url>/<dataset_name>/<layout>, and the layout starts with {table_name}/",
+      "relation": "staging.ripe_atlas.traceroute_result_raw",
+      "write_disposition": "append",
+      "write_disposition_from": "the resource",
+      "pipeline_file": "ingestion/staging_store.py",
+      "pipeline_line": 131,
+      "run_file": "ingestion/staging_store.py",
+      "run_line": 137,
+      "other_runs": [],
+      "writes": [
+        "source.ripe_lakehouse.staging_files.traceroute_result_raw"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the destination is a filesystem bucket, and the dbt source reads it through the Trino Hive table transformation/sql/ops.sql creates over the folder dlt writes (external_location), not a table dlt creates; it is labelled as the table it loads. StagingStore.load_with_dlt(table_name, ...) builds dlt.resource(records, name=table_name) and a pipeline named atlas_<table_name> in a temporary pipelines_dir, and runs it. The traceroute measurements of MEASUREMENTS give traceroute_result_raw. Files land under the external_location of the Hive table the dbt source reads."
+    },
+    {
+      "id": "dlt_table:atlas_probe_metadata_raw.ripe_atlas.probe_metadata_raw",
+      "unit": "dlt_table",
+      "dlt_version": "1.32.0",
+      "file": "ingestion/staging_store.py",
+      "line": 122,
+      "resource": "probe_metadata_raw",
+      "resource_kind": "dlt.resource() call in a helper",
+      "table_name_as_written": null,
+      "table_name": "probe_metadata_raw",
+      "pipeline_name": "atlas_probe_metadata_raw",
+      "pipeline_name_from": "f'atlas_{table_name}' in load_with_dlt()",
+      "dataset_name": "ripe_atlas",
+      "dataset_name_from": "DATASET_NAME in ingestion/settings.py",
+      "destination": "filesystem",
+      "destination_from": "dlt.destinations.filesystem(bucket_url=StagingStore.bucket_url, layout=...): bucket_url s3://<STAGING_BUCKET>, default s3://staging (StagingSettings); dlt writes <bucket_url>/<dataset_name>/<layout>, and the layout starts with {table_name}/",
+      "relation": "staging.ripe_atlas.probe_metadata_raw",
+      "write_disposition": "append",
+      "write_disposition_from": "the resource",
+      "pipeline_file": "ingestion/staging_store.py",
+      "pipeline_line": 131,
+      "run_file": "ingestion/staging_store.py",
+      "run_line": 137,
+      "other_runs": [],
+      "writes": [
+        "source.ripe_lakehouse.staging_files.probe_metadata_raw"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the destination is a filesystem bucket, and the dbt source reads it through the Trino Hive table transformation/sql/ops.sql creates over the folder dlt writes (external_location), not a table dlt creates; it is labelled as the table it loads. StagingStore.load_with_dlt(table_name, ...) builds dlt.resource(records, name=table_name) and a pipeline named atlas_<table_name> in a temporary pipelines_dir, and runs it. run_probe_metadata() calls stage_metadata(ctx, 'probe_metadata_raw', ...), which passes it to load_with_dlt()."
+    },
+    {
+      "id": "dlt_table:atlas_measurement_metadata_raw.ripe_atlas.measurement_metadata_raw",
+      "unit": "dlt_table",
+      "dlt_version": "1.32.0",
+      "file": "ingestion/staging_store.py",
+      "line": 122,
+      "resource": "measurement_metadata_raw",
+      "resource_kind": "dlt.resource() call in a helper",
+      "table_name_as_written": null,
+      "table_name": "measurement_metadata_raw",
+      "pipeline_name": "atlas_measurement_metadata_raw",
+      "pipeline_name_from": "f'atlas_{table_name}' in load_with_dlt()",
+      "dataset_name": "ripe_atlas",
+      "dataset_name_from": "DATASET_NAME in ingestion/settings.py",
+      "destination": "filesystem",
+      "destination_from": "dlt.destinations.filesystem(bucket_url=StagingStore.bucket_url, layout=...): bucket_url s3://<STAGING_BUCKET>, default s3://staging (StagingSettings); dlt writes <bucket_url>/<dataset_name>/<layout>, and the layout starts with {table_name}/",
+      "relation": "staging.ripe_atlas.measurement_metadata_raw",
+      "write_disposition": "append",
+      "write_disposition_from": "the resource",
+      "pipeline_file": "ingestion/staging_store.py",
+      "pipeline_line": 131,
+      "run_file": "ingestion/staging_store.py",
+      "run_line": 137,
+      "other_runs": [],
+      "writes": [
+        "source.ripe_lakehouse.staging_files.measurement_metadata_raw"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the destination is a filesystem bucket, and the dbt source reads it through the Trino Hive table transformation/sql/ops.sql creates over the folder dlt writes (external_location), not a table dlt creates; it is labelled as the table it loads. StagingStore.load_with_dlt(table_name, ...) builds dlt.resource(records, name=table_name) and a pipeline named atlas_<table_name> in a temporary pipelines_dir, and runs it. run_measurement_metadata() calls stage_metadata(ctx, 'measurement_metadata_raw', ...)."
+    }
+  ]
+}

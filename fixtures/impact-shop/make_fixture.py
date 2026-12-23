@@ -21,7 +21,8 @@ dbt 1.12 prefers (the files in ``variants/semantic-v2``), after ``dbt parse``:
 dbt parses metrics only in a project with a time spine, so ``models/utilities`` has one.
 
 ``broken_report`` is deliberately not valid SQL, so ``dbt run`` leaves it out. The ``macros`` key
-is emptied to keep the manifests small: the parser never reads it.
+is emptied to keep the manifests small. The review reads it to follow a changed macro (LP-a04),
+and its tests put back the macros they need.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ CHANGE = HERE / "changes" / "rename-order-total"
 VARIANT = HERE / "variants" / "semantic-v2"
 IGNORE = shutil.ignore_patterns(
     "target", "changes", "variants", "dags", "dagster", "databricks.yml", "resources", "src",
-    ".github", "make_fixture.py", "PROVENANCE.json"
+    ".github", "load", "meltano", "openlineage", "exports", "make_fixture.py", "PROVENANCE.json"
 )
 PROFILE = """impact_shop:
   target: dev
@@ -123,7 +124,15 @@ def main() -> None:
             "metrics and a saved query, owners and a deliberately unparseable model (design "
             "section 14). Airflow DAG files in dags/, two Dagster code locations in dagster/, a "
             "Databricks Asset Bundle (databricks.yml, resources/ and src/) and GitHub Actions "
-            "workflows in .github/ run it; they are read, never run, and dbt does not see them. "
+            "workflows in .github/ run it; a dlt pipeline in load/, a Meltano project in meltano/ "
+            "and an Airflow 3 asset in dags/ingest.py load its sources, and OpenLineage event files "
+            "in openlineage/ and exports/ record jobs that load and read it (task 11.7); they are "
+            "read, never run, and dbt does not see them. "
+            "BI files that read it were written by hand from each tool's documented formats (task "
+            "9.9), not exported by the tools: LookML in looker/, a Lightdash chart in "
+            "lightdash/charts/, and a Power BI project in powerbi/ (Shop.pbip, Shop.Report and "
+            "Shop.SemanticModel). The Power BI files have not yet been opened and saved in Power "
+            "BI Desktop, so it is not confirmed that Desktop reads them as written (LP-253.17). "
             "Regenerate it with make_fixture.py. Tests that change files work on a copy of this folder, never on it.",
             "licence": "Written for this repository; not derived from jaffle-shop.",
             "dbt": f"{version('dbt-core')} + dbt-duckdb {version('dbt-duckdb')}",

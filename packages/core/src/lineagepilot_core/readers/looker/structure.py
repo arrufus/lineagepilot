@@ -86,6 +86,8 @@ FIELD_KEYS = ("dimension", "dimension_group", "measure", "filter", "parameter")
 # The SQL a field's value is computed from (task 9.4 reads what each names)
 _FIELD_VALUES = ("sql", "sql_start", "sql_end", "sql_latitude", "sql_longitude", "sql_distinct_key")
 _FIELD_LISTS = ("timeframes", "intervals")
+# A parameter its block may hold more than once, each kept: a case: dimension's when: (LP-qezc)
+_REPEATED = frozenset({("case", "when")})
 
 
 class TooMuchWork(Exception):
@@ -150,12 +152,18 @@ Entry = Leaf | Seq | Obj | Many
 
 
 def build(block: Block, file: str) -> Obj:
-    """A block as merged LookML: a parameter written twice is merged as a refinement would be."""
+    """A block as merged LookML: a parameter written twice is merged as a refinement would be,
+    but for a case:'s when:, of which each is kept."""
     slots: dict[tuple[str, str | None], Entry] = {}
     for item in block.items:
         entry = _entry(item, file)
         slot = (item.key, entry.name if isinstance(entry, Obj) else None)
-        slots[slot] = _combine(slots[slot], entry) if slot in slots else entry
+        if slot not in slots:
+            slots[slot] = entry
+        elif (block.key, item.key) in _REPEATED:
+            slots[slot] = Many(item.key, (*_all(slots[slot]), entry))
+        else:
+            slots[slot] = _combine(slots[slot], entry)
     return Obj(block.key, block.line, block.name, file, slots)
 
 
@@ -563,12 +571,14 @@ class Structure:
             values = obj.get(key)
             if isinstance(values, Seq):
                 out[key] = [v.text for v, _ in values.items if isinstance(v, Value)]
-        # A measure's filters name the fields it filters on: filters: [status: "done"]
-        filtered = [
-            p.key for seq in _seqs(obj.get("filters")) for p, _ in seq.items if isinstance(p, Pair)
-        ]
+        filtered = _filtered(obj.get("filters"))
         if filtered:
             out["filters"] = list(dict.fromkeys(filtered))
+        case = obj.get("case")
+        if isinstance(case, Obj):
+            whens = (w for w in _all(case.get("when")) if isinstance(w, Obj))
+            values = (self._value(w.get("sql"), root, subject, emit) for w in whens)
+            out["case"] = [value for value in values if value is not None]
         return out
 
     def _explore_json(self, variant: int, scope: _Scope) -> dict[str, Any]:
@@ -676,6 +686,26 @@ def _seqs(entry: Entry | None) -> list[Seq]:
     if isinstance(entry, Many):
         return [e for e in entry.entries if isinstance(e, Seq)]
     return []
+
+
+def _all(entry: Entry | None) -> tuple[Entry, ...]:
+    """Each of a parameter's entries: one, or each of several (``Many``)."""
+    if entry is None:
+        return ()
+    return entry.entries if isinstance(entry, Many) else (entry,)
+
+
+def _filtered(entry: Entry | None) -> list[str]:
+    """The fields a measure's filters name, in order: in the list form, filters: [status: "done"],
+    or in the older block form, filters: { field: status value: "done" }, which may be written once
+    for each field (LP-ngp)."""
+    names = []
+    for one in _all(entry):
+        if isinstance(one, Seq):
+            names += [p.key for p, _ in one.items if isinstance(p, Pair)]
+        elif isinstance(one, Obj) and (name := _text(one.get("field"))):
+            names.append(name)
+    return names
 
 
 def _text(entry: Entry | None) -> str | None:

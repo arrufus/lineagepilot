@@ -41,6 +41,7 @@ from lineagepilot_core.graph.model import (
     Evidence,
     LineageState,
     Location,
+    Macro,
     MetadataGraph,
     Node,
     NodeKind,
@@ -56,8 +57,14 @@ logger = logging.getLogger(__name__)
 # 5: the origin dagster_defs, and a summary for any reader (task 8.2). 6: the origin lookml
 # (task 9.2). 7: a reader's summary counts the consumers it does not link (task 9.3). 8: the origin
 # lightdash (task 9.5). 9: the origin powerbi_project (task 9.6). 10: the origin databricks_bundle
-# (task 10.5). 11: the origin github_workflow (task 10.8)
-SNAPSHOT_FORMAT = 12
+# (task 10.5). 11: the origin github_workflow (task 10.8). 12: a reader's summary names the
+# Databricks bundles it read (task 10.9). 13: a node's config_paths, the files whose settings it
+# takes (LP-255.10). 14: the confidence observed (LP-sn4). 15: the manifest's macros, and those
+# each node calls (LP-a04). 16: a node's settings and compiled SQL fingerprints (LP-85e). 17: the
+# record of what the annotation file declares, which is no part of one (LP-zng). 18: the origin
+# dlt_static (task 11.4). 19: the origin meltano (task 11.5). 20: the origin openlineage (task
+# 11.6)
+SNAPSHOT_FORMAT = 20
 # Records per line: enough that decoding stays as fast as one document, few enough that a
 # batch decoded at a time costs little memory
 BATCH = 1000
@@ -167,6 +174,11 @@ def to_dict(graph: MetadataGraph) -> dict[str, Any]:
             node_id: [status.state.value, status.reason]
             for node_id, status in graph.consumer_lineage.items()
         },
+        "macros": {
+            macro_id: [m.name, m.package, m.path, list(m.calls)]
+            for macro_id, m in graph.macros.items()
+        },
+        "node_macros": {node_id: list(calls) for node_id, calls in graph.node_macros.items()},
     }
 
 
@@ -276,11 +288,12 @@ def _from_dict(data: Any, records: Callable[[str], Iterable[Any]]) -> MetadataGr
     for kind, upstream, downstream, transformation, refs in records("edges"):
         if not refs:
             raise SnapshotError(f"edge {upstream} -> {downstream} has no evidence")
-        edge = graph.add_edge(
-            edge_kinds[kind], upstream, downstream, evidence[refs[0]], transformation
-        )
+        # Each piece of evidence is one object already, with its equals in the table
+        edge_kind = edge_kinds[kind]
+        first = evidence[refs[0]]
+        graph.add_edge(edge_kind, upstream, downstream, first, transformation, shared=True)
         for ref in refs[1:]:
-            edge.evidence.append(evidence[ref])
+            graph.add_edge(edge_kind, upstream, downstream, evidence[ref], shared=True)
     for subject, reference, reason, ref in records("unresolved"):
         graph.add_unresolved(Unresolved(subject, reference, reason, evidence[ref]))
     for node_id, (state, reason) in data["column_lineage"].items():
@@ -293,6 +306,11 @@ def _from_dict(data: Any, records: Callable[[str], Iterable[Any]]) -> MetadataGr
     for node_id, (state, reason) in data["consumer_lineage"].items():
         graph.node(node_id)  # must exist
         graph.consumer_lineage[node_id] = ColumnLineageStatus(LineageState(state), reason)
+    for macro_id, (name, package, path, calls) in data["macros"].items():
+        graph.macros[macro_id] = Macro(name, package, path, tuple(calls))
+    for node_id, calls in data["node_macros"].items():
+        graph.node(node_id)  # must exist
+        graph.node_macros[node_id] = tuple(calls)
     return graph
 
 

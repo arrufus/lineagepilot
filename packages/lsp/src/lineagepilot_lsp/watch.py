@@ -5,13 +5,16 @@ server), so the server holds no file-system watchers of its own. Changes are gro
 by kind and debounced, because dbt writes several artifacts in a row:
 
 - **artifacts**: ``target/manifest.json`` and ``catalog.json``; re-index.
-- **project**: ``dbt_project.yml``; re-read the project, and re-index if its paths moved.
+- **project**: ``dbt_project.yml``; re-read the project, re-index if its paths moved, and read
+  every reader again, as they read its ``flags:`` (LP-qd5l).
 - **sources**: files dbt reads to build the manifest; update the staleness warning.
 - **rules**: ``.lineagepilot/rules.yml``; re-run the rules.
 - **readers**: each reader's files, found by its globs (the Airflow DAG folders' Python files), and
   the annotation file, ``.lineagepilot/lineage.yml`` or ``.lineagepilot/airflow.yml``, which
   every reader reads; read them again. A file is read again by the readers that own it, and the
-  annotation file by all of them. A module a DAG file imports from elsewhere is not watched:
+  annotation file by all of them. So is every project's ``selectors.yml``, by which the readers
+  run its YAML selectors, and every other project's ``dbt_project.yml`` in the workspace
+  (LP-qd5l). A module a DAG file imports from elsewhere is not watched:
   **Reindex** picks that up.
 - **the folders read**: each folder that holds a file a reader read, each folder above it, and
   what is created or deleted in them and at the workspace's root. The editor reports a deleted
@@ -37,6 +40,8 @@ from lsprotocol import types
 from lineagepilot_lsp.project import PROJECT_FILE, DbtProject, relative_to
 
 RULES_FILE = ".lineagepilot/rules.yml"
+# Beside each dbt_project.yml: dbt runs a YAML selector by it, and so do the readers (LP-pwr6)
+SELECTORS_FILE = "selectors.yml"
 # A change that every reader reads again for: the annotation file
 ALL_READERS = "*"
 # The most folders read that are watched, the shallowest first: the editor matches every file
@@ -66,6 +71,7 @@ def watchers(
     patterns = [
         f"{project.target_path}/{{manifest,catalog}}.json",
         PROJECT_FILE,
+        SELECTORS_FILE,
         RULES_FILE,
         *ANNOTATION_FILES,
         *(f"{p}/**" if p != "." else "**/*.{sql,yml,yaml,py,csv,md}" for p in project.source_paths),
@@ -75,12 +81,16 @@ def watchers(
         for p in patterns
     ]
     if workspace is not None:
+        # Every project's files that the readers read, wherever it is in the workspace (LP-qd5l)
+        project_files = f"**/{{{PROJECT_FILE},{SELECTORS_FILE}}}"
         found += [
             types.FileSystemWatcher(
                 glob_pattern=types.RelativePattern(base_uri=workspace.as_uri(), pattern=pattern)
             )
-            for tool, paths in readers.items()
-            for pattern in reader(tool).watch_globs(paths)
+            for pattern in [
+                project_files,
+                *(p for tool, paths in readers.items() for p in reader(tool).watch_globs(paths)),
+            ]
         ]
     return found
 
@@ -134,6 +144,8 @@ def classify(
     A new folder in one of them, or at the root, is read again by the readers whose folders it
     is in, since its files may not be reported.
     """
+    if _a_projects_file(project, workspace, path):
+        return (Change.READERS, sorted(readers)) if readers else None
     relative = project.relative(path)
     if relative is not None:
         if relative in (
@@ -164,6 +176,22 @@ def classify(
         if owners:
             return Change.READERS, owners
     return None
+
+
+def _a_projects_file(project: DbtProject, workspace: Path | None, path: Path) -> bool:
+    """Whether ``path`` is a dbt project's file that every reader reads, and that is not the
+    project's own ``dbt_project.yml``: its ``selectors.yml``, or another project's
+    ``dbt_project.yml`` in the workspace, out of the folders no reader walks (LP-qd5l)."""
+    if path.name not in (PROJECT_FILE, SELECTORS_FILE):
+        return False
+    if project.relative(path) == SELECTORS_FILE:
+        return True
+    inside = relative_to(path, workspace) if workspace is not None else None
+    if inside is None or project.relative(path) == PROJECT_FILE:
+        return False
+    if any(part in SKIP_SCAN_DIRS or part.startswith(".") for part in inside.split("/")[:-1]):
+        return False
+    return path.name == PROJECT_FILE or (path.parent / PROJECT_FILE).is_file()
 
 
 def _new_folder_owners(

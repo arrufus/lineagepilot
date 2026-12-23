@@ -149,14 +149,15 @@ def status(record: dict[str, Any]) -> str:
 
 
 def dbt_name(graph: Any, node_id: str) -> str | None:
-    """A dbt node as the labels name it: a model by its name, a source as
-    ``source:<source>.<table>``, a seed or snapshot as ``seed.<name>``. Anything else is None."""
+    """A dbt node as the labels name it: a model by its name, and a version of one as
+    ``<name>.v<version>``, as its unique ID ends; a source as ``source:<source>.<table>``; a seed
+    or snapshot as ``seed.<name>``. Anything else is None."""
     node = graph.nodes.get(node_id)
     if node is None:
         return None
     kind = node.kind.value
     if kind == "model":
-        return node.name
+        return node.name if node.version is None else f"{node.name}.v{node.version}"
     if kind == "source":
         source = (node.properties or {}).get("source_name") or node_id.split(".")[-2]
         return f"source:{source}.{node.name}"

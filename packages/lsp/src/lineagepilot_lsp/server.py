@@ -36,9 +36,12 @@ from lineagepilot_core import children
 from lineagepilot_core.analysis.baseline import ManifestBaseline
 from lineagepilot_core.analysis.review import baseline_inputs
 from lineagepilot_core.graph.model import AIRFLOW, MetadataGraph
+from lineagepilot_core.parsers.data_flow_annotations import ANNOTATION_FILES
 from lineagepilot_core.readers.airflow.view import summary_json
 from lineagepilot_core.readers.child import READS_AT_ONCE, ScanTooLarge, read_scan, unreadable
+from lineagepilot_core.readers.common.declared import annotate
 from lineagepilot_core.readers.common.scan_file import ScanError, ScanFile
+from lineagepilot_core.readers.common.stamp import Stamps, workspace_stamps
 from lineagepilot_core.readers.registry import READERS
 from lineagepilot_core.readers.tools import tool_label
 from lineagepilot_core.rules import (
@@ -70,7 +73,7 @@ from lineagepilot_lsp.indexing import (
     iso_time,
     run_worker,
 )
-from lineagepilot_lsp.project import DbtProject, read_project
+from lineagepilot_lsp.project import DbtProject, read_project, relative_to
 from lineagepilot_lsp.readers import ReaderRunner, ReaderStage, sentence
 from lineagepilot_lsp.slices import Slices
 from lineagepilot_lsp.stdio import MessageReader, message_pieces, write_message
@@ -234,6 +237,8 @@ class LineagePilotServer(LanguageServer):
         self.readers: dict[str, ReaderRunner] = {}
         # The readers' child processes take turns, a few at a time (LP-aua)
         self.reader_turns = asyncio.Semaphore(READS_AT_ONCE)
+        # The workspace's stamps being taken, which the readers that start together share
+        self._stamping: asyncio.Future[Stamps | None] | None = None
         self.context: GraphContext | None = None
         self.rule_pack: RulePack | None = None
         self.evaluation: Evaluation | None = None
@@ -444,7 +449,8 @@ class LineagePilotServer(LanguageServer):
                 self._debouncers[Change.SOURCES].push(items)
 
     def reload_project(self) -> None:
-        """dbt_project.yml changed: follow its paths, and re-index if they moved."""
+        """dbt_project.yml changed: follow its paths, re-index if they moved, and read every reader
+        again, as they read its ``flags:`` (LP-qd5l)."""
         assert self.project is not None and self.index is not None
         project = read_project(self.project.root)
         moved = (project.target_path, project.source_paths) != (
@@ -457,7 +463,12 @@ class LineagePilotServer(LanguageServer):
             runner.project = project
         if moved:
             self.spawn(self.register_watchers())
+            # Each reader reads again when the new graph is linked, with no scan kept to take
+            for runner in self.readers.values():
+                runner.invalidate()
             self.index.request()
+        else:
+            self.readers_changed(set(self.readers))
 
     def sources_changed(self, files: set[str]) -> None:
         assert self.index is not None and self.project is not None
@@ -484,8 +495,52 @@ class LineagePilotServer(LanguageServer):
             settings=self.options.reader_settings.get(tool),
             max_artifact_bytes=self.max_artifact_bytes(),
             turns=self.reader_turns,
+            # Kept between starts only where there is a next start to keep them for (LP-dbg)
+            stamp=self.workspace_stamp if self.options.storage_path is not None else None,
+            views=self.cache_dir() / "manifests",
         )
         return runner
+
+    async def workspace_stamp(self) -> Stamps | None:
+        """The stamps of what each reader reads (``common.stamp``), taken now, or by a reader
+        that started a moment before: the readers that start together share one walk (LP-dbg).
+        """
+        if self._stamping is None or self._stamping.done():
+            readers = [(tool, r.reader, list(r.paths)) for tool, r in self.readers.items()]
+            self._stamping = asyncio.ensure_future(asyncio.to_thread(self._take_stamp, readers))
+        return await asyncio.shield(self._stamping)
+
+    def _take_stamp(self, readers: list[tuple[str, Any, list[str]]]) -> Stamps | None:
+        project = self.project
+        if project is None:
+            return None
+        workspace = self.workspace_root or project.root
+        began = time.perf_counter()
+
+        def owners(relative: str) -> list[str]:
+            return [tool for tool, reader, paths in readers if reader.owns(relative, paths)]
+
+        # The project's models and the like, which the readers take from its manifest
+        inside = relative_to(project.root, workspace)
+        own_only = [
+            p if inside in ("", ".") else f"{inside}/{p}"
+            for p in project.source_paths
+            if p != "." and inside is not None
+        ]
+        try:
+            stamps = workspace_stamps(
+                workspace,
+                owners,
+                # The manifest the server chose, and the annotation file, may be outside it
+                [project.manifest_path, *(project.root / f for f in ANNOTATION_FILES)],
+                [self.options.storage_path] if self.options.storage_path is not None else [],
+                own_only,
+            )
+        except Exception:  # a scan not kept costs a read, never the reader
+            logger.exception("The workspace could not be stamped")
+            return None
+        logger.info("The workspace was stamped in %.2f s", time.perf_counter() - began)
+        return stamps
 
     def readers_changed(self, tools: set[str]) -> None:
         """A reader's files changed, or the annotation file every reader reads."""
@@ -496,6 +551,23 @@ class LineagePilotServer(LanguageServer):
                 runner.invalidate()
                 if self.context is not None:
                     runner.start(_manifest_key(self.context.graph))
+        # The annotation file answers the semantic layer's unknowns too, which no reader holds,
+        # and declares consumers that no reader links
+        if ALL_READERS in tools and self.context is not None and self.annotate():
+            self.context.forget_derived()
+            self.notify_index_updated()
+
+    def annotate(self) -> bool:
+        """Apply the annotation file to the graph, read once here for every reader: take out the
+        semantic layer's unknowns it answers, and put back those it no longer does (LP-xv6), and
+        link the consumers it declares that no reader links (LP-zng). Whether the graph changed."""
+        if self.context is None or self.project is None:
+            return False
+        try:
+            return annotate(self.context.graph, self.project.root, self.workspace_root)
+        except Exception:  # the annotation file is the workspace's: never the graph for it
+            logger.exception("The annotation file could not be applied")
+            return False
 
     def link_readers(self) -> None:
         """Put each reader's scan on a new graph: the one held, if it read this manifest, or a new
@@ -576,6 +648,13 @@ class LineagePilotServer(LanguageServer):
         ``json.loads`` of all of it holds the server (LP-8as, LP-ey9). A linker runs in this
         process, so its failure must cost its own reader only: not the graph, which every other
         reader and dbt's own lineage share (LP-os6).
+
+        The collector waits until the steps end, and what they made is frozen then, as before
+        (LP-5lr). Left on, it went through the objects the link had made so far again and again,
+        each time in one step: 11-21 ms for Looker, Lightdash and Power BI at 5,000 models, where
+        none of their steps takes 8 ms without it. A link leaves no cycle for the collector: one
+        collection after each link, in the server at that size, found nothing to free, and took
+        up to 50 ms. So nothing is collected after it, and a link's peak is as before.
         """
         assert self.index is not None and self._link_run is not None
         task = self._link_run[0]
@@ -603,7 +682,8 @@ class LineagePilotServer(LanguageServer):
             del scan  # the steps hold it until they end
             self._link_run = (task, runner, steps)
             try:
-                await self.slices.run(steps)
+                with methods.collector_paused():
+                    await self.slices.run(steps)
             except ScanError as e:  # a batch, decoded only as the linker came to it
                 self._unreadable(context, runner, latest(), e)
             except Exception as e:
@@ -714,6 +794,7 @@ class LineagePilotServer(LanguageServer):
             )
         )
         if graph is not None:
+            self.annotate()
             self.link_readers()
             # What the graph replaced held was collected as it was released (release_graph), so
             # the new graph is only frozen: collecting all of it again took 0.1 s of a warm start

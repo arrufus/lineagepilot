@@ -52,14 +52,44 @@ class TestProtocol3:
         client = await ready(start, shop, [2, 3])
         status = await client.request("lineage/status")
         protocol.validate("Status", status)
-        airflow, dagster, databricks, github, lightdash, looker, powerbi = status["readers"]
+        readers = status["readers"]
+        (
+            airflow,
+            dagster,
+            databricks,
+            dlt,
+            github,
+            lightdash,
+            looker,
+            meltano,
+            openlineage,
+            powerbi,
+        ) = readers
         assert airflow["tool"] == "airflow" and airflow["stage"] == "done"
         # Its Databricks bundle (task 10.9): a job and a pipeline, with the target the CLI picks
         assert databricks["tool"] == "databricks" and databricks["stage"] == "done"
         summary = databricks["summary"]
         assert summary["analysed"] and summary["reason"] is None and summary["files"] == 9
-        assert (summary["pipelines"], summary["tasks"], summary["unknowns"]) == (2, 9, 1)
+        # Its Python notebook is read, so it has no unknown (LP-p38q)
+        assert (summary["pipelines"], summary["tasks"], summary["unknowns"]) == (2, 9, 0)
         assert summary["bundles"] == [{"name": "impact_shop", "target": "dev", "reason": None}]
+        # Its dlt pipeline, in load/ (task 11.7). Its Databricks pipelines' sources import
+        # Databricks' dlt, which is not dlthub's (D-v), so they are not among its files
+        assert dlt["tool"] == "dlt" and dlt["stage"] == "done"
+        summary = dlt["summary"]
+        assert summary["analysed"] and summary["reason"] is None and summary["files"] == 1
+        assert (summary["pipelines"], summary["tasks"], summary["unknowns"]) == (1, 3, 0)
+        # Its Meltano project: meltano.yml and two lock files
+        assert meltano["tool"] == "meltano" and meltano["stage"] == "done"
+        summary = meltano["summary"]
+        assert summary["analysed"] and summary["reason"] is None and summary["files"] == 3
+        assert (summary["pipelines"], summary["tasks"], summary["unknowns"]) == (1, 2, 0)
+        # And its OpenLineage files. The run of the ingest DAG's task is on Airflow's task (D-ai),
+        # so the reader's own are the Spark job and the export
+        assert openlineage["tool"] == "openlineage" and openlineage["stage"] == "done"
+        summary = openlineage["summary"]
+        assert summary["analysed"] and summary["reason"] is None and summary["files"] == 3
+        assert (summary["pipelines"], summary["tasks"], summary["unknowns"]) == (2, 2, 0)
         # And its GitHub Actions workflows, one of which runs what is typed in when it starts
         assert github["tool"] == "github_actions" and github["stage"] == "done"
         assert github["summary"]["analysed"] and github["summary"]["reason"] is None
@@ -104,7 +134,15 @@ class TestProtocol3:
         result = await client.request("lineage/pipelines", {"nodes": [ORDERS]})
         protocol.validate("PipelinesResult", result)
         tools = [r["tool"] for r in result["readers"]]
-        assert tools == ["airflow", "dagster", "databricks", "github_actions"]
+        assert tools == [
+            "airflow",
+            "dagster",
+            "databricks",
+            "dlt",
+            "github_actions",
+            "meltano",
+            "openlineage",
+        ]
         tasks = {t["id"]: t for p in result["pipelines"] for t in p["tasks"]}
         assert tasks[GROUP]["kind"] == "task" and tasks[GROUP]["tool"] == "airflow"
         assert ORDERS in tasks[GROUP]["nodes"] and tasks[GROUP]["location"] is not None

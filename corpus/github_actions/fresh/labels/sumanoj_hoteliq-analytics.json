@@ -1,0 +1,1015 @@
+{
+ "repo": "sumanoj/hoteliq-analytics",
+ "url": "https://github.com/sumanoj/hoteliq-analytics",
+ "sha": "aad52fb1ac06b1b2ea24aa8cbe0214283166bba6",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": [
+  {
+   "file": ".github/workflows/ci_pull_request.yml",
+   "requirement": "dbt-snowflake==1.8.0",
+   "installed_by": "pip install dbt-snowflake==1.8.0 in job dbt_slim_ci; labelled by dbt Core 1.8 rules"
+  },
+  {
+   "file": ".github/workflows/deploy_production.yml",
+   "requirement": "dbt-snowflake==1.8.0",
+   "installed_by": "pip install dbt-snowflake==1.8.0 in job dbt_deploy_production"
+  },
+  {
+   "file": ".github/workflows/deploy_staging.yml",
+   "requirement": "dbt-snowflake==1.8.0",
+   "installed_by": "pip install dbt-snowflake==1.8.0 in job dbt_deploy_staging"
+  },
+  {
+   "file": "requirements.txt",
+   "requirement": "dbt-snowflake==1.8.0",
+   "installed_by": "no workflow installs it"
+  },
+  {
+   "file": ".github/workflows/ci_pull_request.yml",
+   "requirement": "actions/download-artifact@v4",
+   "installed_by": "uses: in job dbt_slim_ci, step 6; read as text at the v4 tag (d3f86a106a0bac45b974a628896c90dbdf5c8093): README inputs and src/download-artifact.ts"
+  }
+ ],
+ "dbt_projects": [
+  "hoteliq"
+ ],
+ "workflows": [
+  {
+   "file": ".github/workflows/ci_pull_request.yml",
+   "name": "CI - Pull Request Checks",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "staging",
+       "main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/deploy_production.yml",
+   "name": "Deploy - Production",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "file": ".github/workflows/deploy_staging.yml",
+   "name": "Deploy - Staging",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/ci_pull_request.yml",
+   "what": "job terraform_plan: terraform init, validate and plan; no dbt"
+  },
+  {
+   "file": ".github/workflows/ci_pull_request.yml",
+   "what": "job dbt_slim_ci, step 6, Download production artifacts: actions/download-artifact@v4 of prod-artifacts into hoteliq/prod-artifacts, continue-on-error; no dbt"
+  },
+  {
+   "file": ".github/workflows/ci_pull_request.yml",
+   "what": "job dbt_slim_ci, step 9: upload-artifact of hoteliq/target/; no dbt"
+  },
+  {
+   "file": ".github/workflows/deploy_production.yml",
+   "what": "job terraform_apply_production: terraform init and apply; job dbt_deploy_production, step 9 (upload-artifact of hoteliq/target/ as prod-artifacts) and step 10 (echo on failure); no dbt"
+  },
+  {
+   "file": ".github/workflows/deploy_staging.yml",
+   "what": "job terraform_apply_staging: terraform init and apply; job dbt_deploy_staging, step 9 (upload-artifact of hoteliq/target/); no dbt"
+  }
+ ],
+ "links": [
+  {
+   "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:4",
+   "unit": "step",
+   "file": ".github/workflows/ci_pull_request.yml",
+   "line": 78,
+   "name": "DBT Deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "staging",
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_slim_ci",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt deps installs dbt_utils, dbt_expectations and audit_helper from the hub (hoteliq/packages.yml); it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:5",
+   "unit": "step",
+   "file": ".github/workflows/ci_pull_request.yml",
+   "line": 82,
+   "name": "DBT Compile (syntax check)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt compile --target ci",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "staging",
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_slim_ci",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt compile --target ci"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt compile builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:7",
+   "unit": "step",
+   "file": ".github/workflows/ci_pull_request.yml",
+   "line": 95,
+   "name": "DBT Run (changed models only)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "if [ -d \"prod-artifacts\" ]; then\n  echo \"Running Slim CI with state comparison\"\n  dbt run \\\n    --select state:modified+ \\\n    --defer \\\n    --state ./prod-artifacts \\\n    --target ci\nelse\n  echo \"No prod artifacts found - running full CI\"\n  dbt run --target ci\nfi\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "staging",
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_slim_ci",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt run --select state:modified+ --defer --state ./prod-artifacts --target ci",
+    "dbt run --target ci"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [
+    "int_guest_stays",
+    "int_revenue_summary",
+    "mart_guest_profile",
+    "mart_ml_features",
+    "mart_reservations",
+    "mart_revenue",
+    "stg_hotel_bookings"
+   ],
+   "other_nodes": [],
+   "reason": "UNSURE: the script takes the state:modified+ branch only when hoteliq/prod-artifacts exists. Step 6 downloads the artifact prod-artifacts with actions/download-artifact@v4 and no github-token or run-id, so it looks only in the current workflow run (the action's documented inputs, and src/download-artifact.ts, which fails with 'not found' before writing anything). prod-artifacts is uploaded only by deploy_production.yml, in other runs, so here the download fails, continue-on-error lets the job go on, the folder does not exist and the else branch runs. The author meant a slim CI against production state; a reader that takes the state branch as reachable would call the link unknown. The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt run with no selection runs every model: stg_hotel_bookings, the ephemeral int_guest_stays and int_revenue_summary (the intermediate folder's +materialized: ephemeral in dbt_project.yml; dbt compiles them into the models that ref them rather than building them, and they are listed because the command selects them), and the marts mart_reservations, mart_revenue, mart_guest_profile and mart_ml_features. The hub packages (dbt_utils, dbt_expectations, audit_helper) hold no models. --target ci only changes the databases the configs choose."
+  },
+  {
+   "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:8",
+   "unit": "step",
+   "file": ".github/workflows/ci_pull_request.yml",
+   "line": 110,
+   "name": "DBT Test (changed models only)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "if [ -d \"prod-artifacts\" ]; then\n  dbt test \\\n    --select state:modified+ \\\n    --defer \\\n    --state ./prod-artifacts \\\n    --target ci\nelse\n  dbt test --target ci\nfi\n",
+   "triggers": {
+    "events": [
+     "pull_request"
+    ],
+    "schedule": [],
+    "filters": {
+     "pull_request": {
+      "branches": [
+       "staging",
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_slim_ci",
+   "job_if": null,
+   "needs": null,
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt test --select state:modified+ --defer --state ./prod-artifacts --target ci",
+    "dbt test --target ci"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [
+    "mart_guest_profile",
+    "mart_ml_features",
+    "mart_reservations",
+    "mart_revenue",
+    "stg_hotel_bookings"
+   ],
+   "other_nodes": [],
+   "reason": "UNSURE: the script takes the state:modified+ branch only when hoteliq/prod-artifacts exists. Step 6 downloads the artifact prod-artifacts with actions/download-artifact@v4 and no github-token or run-id, so it looks only in the current workflow run (the action's documented inputs, and src/download-artifact.ts, which fails with 'not found' before writing anything). prod-artifacts is uploaded only by deploy_production.yml, in other runs, so here the download fails, continue-on-error lets the job go on, the folder does not exist and the else branch runs. The author meant a slim CI against production state; a reader that takes the state branch as reachable would call the link unknown. The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt test with no selection runs every test: the column tests of models/staging/stg_hotel_bookings.yml (dbt_expectations tests among them) and models/marts/marts.yml, the two singular tests in tests/ (both ref mart_reservations) and the source tests of models/staging/sources.yml (on the source, not listed). They depend on stg_hotel_bookings, mart_reservations, mart_revenue, mart_guest_profile and mart_ml_features; the ephemeral intermediate models have no tests."
+  },
+  {
+   "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:3",
+   "unit": "step",
+   "file": ".github/workflows/deploy_production.yml",
+   "line": 66,
+   "name": "DBT Deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_production",
+   "job_if": null,
+   "needs": "terraform_apply_production",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt deps installs dbt_utils, dbt_expectations and audit_helper from the hub (hoteliq/packages.yml); it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:4",
+   "unit": "step",
+   "file": ".github/workflows/deploy_production.yml",
+   "line": 70,
+   "name": "DBT Run (Production)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt run --target prod",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_production",
+   "job_if": null,
+   "needs": "terraform_apply_production",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt run --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [
+    "int_guest_stays",
+    "int_revenue_summary",
+    "mart_guest_profile",
+    "mart_ml_features",
+    "mart_reservations",
+    "mart_revenue",
+    "stg_hotel_bookings"
+   ],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt run with no selection runs every model: stg_hotel_bookings, the ephemeral int_guest_stays and int_revenue_summary (the intermediate folder's +materialized: ephemeral in dbt_project.yml; dbt compiles them into the models that ref them rather than building them, and they are listed because the command selects them), and the marts mart_reservations, mart_revenue, mart_guest_profile and mart_ml_features. The hub packages (dbt_utils, dbt_expectations, audit_helper) hold no models. --target prod only changes the databases the configs choose."
+  },
+  {
+   "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:5",
+   "unit": "step",
+   "file": ".github/workflows/deploy_production.yml",
+   "line": 74,
+   "name": "DBT Test (full suite)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt test --target prod",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_production",
+   "job_if": null,
+   "needs": "terraform_apply_production",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt test --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [
+    "mart_guest_profile",
+    "mart_ml_features",
+    "mart_reservations",
+    "mart_revenue",
+    "stg_hotel_bookings"
+   ],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt test with no selection runs every test: the column tests of models/staging/stg_hotel_bookings.yml (dbt_expectations tests among them) and models/marts/marts.yml, the two singular tests in tests/ (both ref mart_reservations) and the source tests of models/staging/sources.yml (on the source, not listed). They depend on stg_hotel_bookings, mart_reservations, mart_revenue, mart_guest_profile and mart_ml_features; the ephemeral intermediate models have no tests."
+  },
+  {
+   "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:6",
+   "unit": "step",
+   "file": ".github/workflows/deploy_production.yml",
+   "line": 78,
+   "name": "DBT Snapshot",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt snapshot --target prod",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_production",
+   "job_if": null,
+   "needs": "terraform_apply_production",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt snapshot --target prod"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [
+    "snapshot.scd_guest_market_segment"
+   ],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt snapshot with no selection runs every snapshot: scd_guest_market_segment (snapshots/scd_guest_market_segment.sql), a check-strategy snapshot of stg_hotel_bookings. It builds no model."
+  },
+  {
+   "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:7",
+   "unit": "step",
+   "file": ".github/workflows/deploy_production.yml",
+   "line": 82,
+   "name": "DBT Source Freshness",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt source freshness --target prod",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_production",
+   "job_if": null,
+   "needs": "terraform_apply_production",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt source freshness --target prod"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt source freshness checks the loaded_at_field of the source hotel_bookings_raw; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:8",
+   "unit": "step",
+   "file": ".github/workflows/deploy_production.yml",
+   "line": 87,
+   "name": "DBT Docs Generate",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt docs generate --target prod",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "main"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_production",
+   "job_if": null,
+   "needs": "terraform_apply_production",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt docs generate --target prod"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt docs generate builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:3",
+   "unit": "step",
+   "file": ".github/workflows/deploy_staging.yml",
+   "line": 66,
+   "name": "DBT Deps",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt deps",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_staging",
+   "job_if": null,
+   "needs": "terraform_apply_staging",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt deps"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt deps installs dbt_utils, dbt_expectations and audit_helper from the hub (hoteliq/packages.yml); it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:4",
+   "unit": "step",
+   "file": ".github/workflows/deploy_staging.yml",
+   "line": 70,
+   "name": "DBT Run (full)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt run --target staging --full-refresh",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_staging",
+   "job_if": null,
+   "needs": "terraform_apply_staging",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt run --target staging --full-refresh"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [
+    "int_guest_stays",
+    "int_revenue_summary",
+    "mart_guest_profile",
+    "mart_ml_features",
+    "mart_reservations",
+    "mart_revenue",
+    "stg_hotel_bookings"
+   ],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt run with no selection runs every model: stg_hotel_bookings, the ephemeral int_guest_stays and int_revenue_summary (the intermediate folder's +materialized: ephemeral in dbt_project.yml; dbt compiles them into the models that ref them rather than building them, and they are listed because the command selects them), and the marts mart_reservations, mart_revenue, mart_guest_profile and mart_ml_features. The hub packages (dbt_utils, dbt_expectations, audit_helper) hold no models. --target staging only changes the databases the configs choose. --full-refresh rebuilds the tables; it does not change the selection."
+  },
+  {
+   "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:5",
+   "unit": "step",
+   "file": ".github/workflows/deploy_staging.yml",
+   "line": 74,
+   "name": "DBT Test (full suite)",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt test --target staging",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_staging",
+   "job_if": null,
+   "needs": "terraform_apply_staging",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt test --target staging"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [
+    "mart_guest_profile",
+    "mart_ml_features",
+    "mart_reservations",
+    "mart_revenue",
+    "stg_hotel_bookings"
+   ],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt test with no selection runs every test: the column tests of models/staging/stg_hotel_bookings.yml (dbt_expectations tests among them) and models/marts/marts.yml, the two singular tests in tests/ (both ref mart_reservations) and the source tests of models/staging/sources.yml (on the source, not listed). They depend on stg_hotel_bookings, mart_reservations, mart_revenue, mart_guest_profile and mart_ml_features; the ephemeral intermediate models have no tests."
+  },
+  {
+   "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:6",
+   "unit": "step",
+   "file": ".github/workflows/deploy_staging.yml",
+   "line": 78,
+   "name": "DBT Snapshot",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt snapshot --target staging",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_staging",
+   "job_if": null,
+   "needs": "terraform_apply_staging",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt snapshot --target staging"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [
+    "snapshot.scd_guest_market_segment"
+   ],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt snapshot with no selection runs every snapshot: scd_guest_market_segment (snapshots/scd_guest_market_segment.sql), a check-strategy snapshot of stg_hotel_bookings. It builds no model."
+  },
+  {
+   "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:7",
+   "unit": "step",
+   "file": ".github/workflows/deploy_staging.yml",
+   "line": 82,
+   "name": "DBT Source Freshness Check",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt source freshness --target staging",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_staging",
+   "job_if": null,
+   "needs": "terraform_apply_staging",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt source freshness --target staging"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt source freshness checks the loaded_at_field of the source hotel_bookings_raw; it builds and tests nothing."
+  },
+  {
+   "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:8",
+   "unit": "step",
+   "file": ".github/workflows/deploy_staging.yml",
+   "line": 87,
+   "name": "DBT Docs Generate",
+   "step_id": null,
+   "uses": null,
+   "with": null,
+   "if": null,
+   "command": "dbt docs generate --target staging",
+   "triggers": {
+    "events": [
+     "push"
+    ],
+    "schedule": [],
+    "filters": {
+     "push": {
+      "branches": [
+       "staging"
+      ]
+     }
+    }
+   },
+   "job": "dbt_deploy_staging",
+   "job_if": null,
+   "needs": "terraform_apply_staging",
+   "matrix": null,
+   "container": null,
+   "working_directory": {
+    "step": "hoteliq",
+    "job_defaults": null,
+    "workflow_defaults": null,
+    "project_dir_flag": null,
+    "DBT_PROJECT_DIR": null,
+    "cd_in_script": null
+   },
+   "env": {
+    "DBT_PROFILES_DIR": {
+     "workflow": "./hoteliq"
+    }
+   },
+   "dbt_commands": [
+    "dbt docs generate --target staging"
+   ],
+   "expect": "none",
+   "unknown_reason": null,
+   "project_path": "hoteliq",
+   "package": "hoteliq",
+   "models": [],
+   "other_nodes": [],
+   "reason": "The step's working-directory is hoteliq, the project's folder. No profiles.yml is in the repository: DBT_PROFILES_DIR, ./hoteliq in the workflow's env, names hoteliq/hoteliq from there, which does not exist; the profile names only the connection and does not change the nodes. dbt docs generate builds and tests nothing."
+  }
+ ]
+}

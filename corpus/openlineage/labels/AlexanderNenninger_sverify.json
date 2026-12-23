@@ -1,0 +1,2752 @@
+{
+  "repo": "AlexanderNenninger/sverify",
+  "url": "https://github.com/AlexanderNenninger/sverify",
+  "sha": "4cfc7cb37b7f79162f736f7211926feb241d105b",
+  "license": "MPL-2.0",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "openlineage": "Each event is labelled against the spec version its schemaURL names: 2-0-2 (https://openlineage.io/spec/2-0-2/OpenLineage.json) for the dbt_duckdb_project events and for python/tests/standards/dbt-run-events.jsonl. The vendored OpenLineage 1.55.0 test fixtures in python/tests/openlineage_events/ (python/tests/openlineage_events/SOURCE) state no schemaURL, so they are read against the current spec, 2-0-2 (the $id of spec/OpenLineage.json at tag 1.56.0, the latest release, 1.56.0).",
+    "naming": "The dbt_duckdb_project events' producer is openlineage-dbt 1.56.0 (.../tree/1.56.0/integration/dbt), recorded with dbt-ol build --consume-structured-logs (the project's README), so they were read at tag 1.56.0: integration/common/src/openlineage/common/provider/dbt/structured_logs.py names a node's job by its unique ID (models, seeds, snapshots and tests) and each SQL statement's job {unique id}.sql.{n}, and processor.py names a DuckDB dataset duckdb://{profile path} with {database}.{schema}.{table}; the naming conventions at 1.56.0 have no DuckDB row. The hand-written dbt-run-events.jsonl names openlineage-dbt 1.55.0 as its producer, and its Postgres datasets were read at tag 1.55.0 (postgres://{host}:{port}, {database}.{schema}.{table}). The vendored fixtures name a placeholder producer (.../tree/0.0.1/integration/dbt) or none; their datasets are BigQuery, Snowflake, Spark, Kafka and file names that no version's naming makes a relation of this repository's DuckDB projects, so they were read as written against the current conventions (tag 1.56.0) and no link turns on it.",
+    "dbt": "dbt-duckdb, unpinned: the project's README records the events with uvx --with dbt-duckdb --from dbt-core (the latest); the events' query comments name dbt_version 1.12.8"
+  },
+  "dbt_projects": [
+    "dbt/examples/shop",
+    "dbt/tests/dbt_constraints",
+    "python/tests/openlineage_events/dbt_duckdb_project"
+  ],
+  "dbt_targets": {
+    "python/tests/openlineage_events/dbt_duckdb_project": {
+      "profile": "shop",
+      "profiles_file": "python/tests/openlineage_events/dbt_duckdb_project/profiles.yml (the README exports DBT_PROFILES_DIR=$PWD)",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "shop.duckdb, in the project's folder",
+      "database": "shop",
+      "schema": "main",
+      "generate_schema_name": "dbt's default",
+      "models": "no materialization config: views",
+      "seeds": "orders -> shop.main.orders",
+      "namespace_note": "The events name the warehouse duckdb://shop.duckdb: the profile's relative path, in this project's folder, where events.jsonl was recorded (README.md: 'events.jsonl holds the events dbt-ol emitted for it')."
+    },
+    "dbt/examples/shop": {
+      "profile": "shop",
+      "profiles_file": "dbt/examples/shop/profiles.yml",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "shop.duckdb, in its own folder",
+      "database": "shop",
+      "schema": "main",
+      "generate_schema_name": "dbt's default",
+      "models": "staging: view, marts: table",
+      "namespace_note": "Also named shop, with the same relative path shop.duckdb and the same relation shop.main.orders (seed orders and source app.orders), but a different file in a different folder. No event in the repository was recorded for it, so no namespace is taken as its warehouse; the dbt_duckdb_project events are not matched to it."
+    },
+    "dbt/tests/dbt_constraints": {
+      "note": "a vendored copy of the dbt_constraints package's test macros (dbt_project.yml's comment): no models, seeds or sources, so no relation"
+    }
+  },
+  "dbt_sources": [
+    {
+      "id": "source.shop.app.orders",
+      "relation": "shop.main.orders",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.order_items",
+      "relation": "shop.main.order_items",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.products",
+      "relation": "shop.main.products",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.customer_updates",
+      "relation": "shop.main.customer_updates",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.events",
+      "relation": "shop.main.events",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.sales_wide",
+      "relation": "shop.main.sales_wide",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.subscriptions",
+      "relation": "shop.main.subscriptions",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    },
+    {
+      "id": "source.shop.app.employees",
+      "relation": "shop.main.employees",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb in dbt/examples/shop/profiles.yml); schema: the source's schema: main (models/staging/_sources.yml); identifier: the table name"
+    }
+  ],
+  "event_files": [
+    {
+      "file": "python/tests/openlineage_events/dbt-catalog-bigquery.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 2
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 6
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 4
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 6
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 20
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 10
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "events": 58
+    },
+    {
+      "file": "python/tests/openlineage_events/flink-failed.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 1
+    },
+    {
+      "file": "python/tests/openlineage_events/flink-iceberg.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 1
+    },
+    {
+      "file": "python/tests/openlineage_events/flink-kafka.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 1
+    },
+    {
+      "file": "python/tests/openlineage_events/spark-cli-simple-complete.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 1
+    },
+    {
+      "file": "python/tests/openlineage_events/spark-serde-event.json",
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "events": 1
+    },
+    {
+      "file": "python/tests/standards/dbt-run-events.jsonl",
+      "kind": "test fixture, hand-written (python/tests/test_openlineage.py reads it)",
+      "events": 4
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "python/tests/openlineage_events/spark-ctas-column-lineage.json",
+      "what": "vendored OpenLineage expected-event template with no run and a job with no name: no job to label"
+    },
+    {
+      "file": "python/tests/openlineage_events/spark-delta-save-as-table.json",
+      "what": "vendored OpenLineage expected-event template whose job (namespace delta-namespace) has no name: no job to label"
+    },
+    {
+      "file": "python/tests/openlineage_events/spec-column-lineage.json",
+      "what": "a vendored facet, not an event; the same for spec-data-quality-assertions.json and spec-dataset-version.json"
+    },
+    {
+      "file": "python/tests/standards/openlineage-1.55.0/OpenLineage.json",
+      "what": "the vendored OpenLineage spec (schema), not an event"
+    },
+    {
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/openlineage.yml",
+      "what": "the OpenLineage client config dbt-ol used (file transport to events.jsonl); not events"
+    },
+    {
+      "file": "dbt/tests/dbt_constraints/dbt_project.yml",
+      "what": "a vendored dbt package of test macros, with no node that builds a relation"
+    }
+  ],
+  "links": [
+    {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_test.test_model",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-catalog-bigquery.json",
+      "line": 23,
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_test.test_model",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-catalog-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt",
+        null
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.source_table",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_model",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "line": 23,
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "FAIL"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.source_table",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_second_parallel_dbt_model",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "line": 48,
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_first_dbt_model",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "line": 71,
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_first_dbt_model",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_second_dbt_model",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/dbt-run-jaffle_shop",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+      "line": 22,
+      "namespace": "dbt-test-namespace",
+      "name": "dbt-run-jaffle_shop",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        },
+        {
+          "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/model.jaffle_shop.stg_locations",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+      "line": 64,
+      "namespace": "dbt-test-namespace",
+      "name": "model.jaffle_shop.stg_locations",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [
+        "dbt-test-namespace/dbt-run-jaffle_shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "example-bigquery-project.raw.raw_stores",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "bigquery",
+          "name": "example-bigquery-project.jaffle_shop.stg_locations",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/model.jaffle_shop.orders",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+      "line": 64,
+      "namespace": "dbt-test-namespace",
+      "name": "model.jaffle_shop.orders",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [
+        "dbt-test-namespace/dbt-run-jaffle_shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "snowflake://mysnowflakeaccount.us-east-1.aws",
+          "name": "REPORTING.TEST_GENERAL.stg_orders",
+          "nodes": []
+        },
+        {
+          "namespace": "snowflake://mysnowflakeaccount.us-east-1.aws",
+          "name": "REPORTING.TEST_GENERAL.stg_payments",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "snowflake://mysnowflakeaccount.us-east-1.aws",
+          "name": "REPORTING.TEST_GENERAL.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/model.jaffle_shop.orders.sql.1",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+      "line": 215,
+      "namespace": "dbt-test-namespace",
+      "name": "model.jaffle_shop.orders.sql.1",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [
+        "dbt-test-namespace/model.jaffle_shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_customers.build.run",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 13,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_customers.build.run",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_customers",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_orders.build.run",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 88,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_orders.build.run",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_payments.build.run",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 167,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_payments.build.run",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_payments",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.customers.build.run",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 333,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.customers.build.run",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_customers",
+          "nodes": []
+        },
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_orders",
+          "nodes": []
+        },
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_payments",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.customers",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.orders.build.run",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 485,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.orders.build.run",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_orders",
+          "nodes": []
+        },
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_payments",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.orders.build.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 653,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.orders.build.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_customers.build.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 716,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_customers.build.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_customers",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_payments.build.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 784,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_payments.build.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_payments",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_orders.build.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 846,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_orders.build.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.stg_orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:job-namespace/default.jaffle_shop.customers.build.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 909,
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.customers.build.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "spark://localhost:10000",
+          "name": "default.customers",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_third_dbt_model.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 12,
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_third_dbt_model.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_third_dbt_model",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 61,
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_second_parallel_dbt_model.test",
+          "nodes": []
+        },
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_second_parallel_dbt_model",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 110,
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "FAIL"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_second_dbt_model",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 159,
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "FAIL"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test1.test_first_dbt_model",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test2.source.dbt_bigquery_test.dbt_test2.source_table.test",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 208,
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test2.source.dbt_bigquery_test.dbt_test2.source_table.test",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.0.1/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-job-name"
+      ],
+      "inputs": [
+        {
+          "namespace": "bigquery",
+          "name": "random-gcp-project.dbt_test2.source_table",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 dbt fixture (projects jaffle_shop, dbt_test, dbt_bigquery_test, on BigQuery, Snowflake or Spark): its datasets name no relation of a dbt project in this repository, and the dbt nodes its name refers to are not in it."
+    },
+    {
+      "id": "ol_job:dbt/dbt-run-shop",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 1,
+      "namespace": "dbt",
+      "name": "dbt-run-shop",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's parent job for the dbt-ol build of project shop (dbt_duckdb_project): dbt-run-{project}. Its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 2,
+      "namespace": "dbt",
+      "name": "seed.shop.orders",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-run-shop"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.orders",
+          "nodes": [
+            "seed.shop.orders"
+          ]
+        }
+      ],
+      "same_as": "seed.shop.orders",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "package": "shop",
+      "reads": [],
+      "writes": [
+        "seed.shop.orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the seed orders of dbt_duckdb_project: in structured-logs mode dbt-ol names a node's job by its unique ID. It writes duckdb://shop.duckdb shop.main.orders, the seed's relation. dbt/examples/shop, another project named shop, also has a seed orders at shop.main.orders, in its own shop.duckdb; the events were recorded in dbt_duckdb_project's folder for that project (its README), so they are matched to it only. The two projects' unique IDs are the same strings."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders.sql.1",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 3,
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.1",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/seed.shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of seed.shop.orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names seed.shop.orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders.sql.2",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 5,
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.2",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/seed.shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of seed.shop.orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names seed.shop.orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders.sql.3",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 7,
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.3",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/seed.shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of seed.shop.orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names seed.shop.orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders.sql.4",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 9,
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.4",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/seed.shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of seed.shop.orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names seed.shop.orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders.sql.5",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 11,
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.5",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/seed.shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of seed.shop.orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names seed.shop.orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/seed.shop.orders.sql.6",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 13,
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.6",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/seed.shop.orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of seed.shop.orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names seed.shop.orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 16,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.orders",
+          "nodes": [
+            "seed.shop.orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.big_orders",
+          "nodes": [
+            "model.shop.big_orders"
+          ]
+        }
+      ],
+      "same_as": "model.shop.big_orders",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "package": "shop",
+      "reads": [
+        "seed.shop.orders"
+      ],
+      "writes": [
+        "model.shop.big_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is model big_orders of dbt_duckdb_project (named by its unique ID). It reads shop.main.orders (seed orders, ref('orders')) and writes shop.main.big_orders. dbt/examples/shop, another project named shop, also has a seed orders at shop.main.orders, in its own shop.duckdb; the events were recorded in dbt_duckdb_project's folder for that project (its README), so they are matched to it only. The two projects' unique IDs are the same strings."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.1",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 17,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.1",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.big_orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.big_orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.big_orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.2",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 19,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.2",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.big_orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.big_orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.big_orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.3",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 21,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.3",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.big_orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.big_orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.big_orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.4",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 23,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.4",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.big_orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.big_orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.big_orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.5",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 25,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.5",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.big_orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.big_orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.big_orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.6",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 27,
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.6",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.big_orders"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.big_orders for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.big_orders). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 30,
+      "namespace": "dbt",
+      "name": "model.shop.spend",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.big_orders",
+          "nodes": [
+            "model.shop.big_orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.spend",
+          "nodes": [
+            "model.shop.spend"
+          ]
+        }
+      ],
+      "same_as": "model.shop.spend",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "package": "shop",
+      "reads": [
+        "model.shop.big_orders"
+      ],
+      "writes": [
+        "model.shop.spend"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is model spend of dbt_duckdb_project (named by its unique ID). It reads shop.main.big_orders and writes shop.main.spend."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend.sql.1",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 31,
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.1",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.spend"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.spend for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.spend). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend.sql.2",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 33,
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.2",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.spend"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.spend for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.spend). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend.sql.3",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 35,
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.3",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.spend"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.spend for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.spend). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend.sql.4",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 37,
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.4",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.spend"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.spend for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.spend). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend.sql.5",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 39,
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.5",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.spend"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.spend for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.spend). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/model.shop.spend.sql.6",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 41,
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.6",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/model.shop.spend"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of model.shop.spend for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names model.shop.spend). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 44,
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.spend",
+          "nodes": [
+            "model.shop.spend"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main_dbt_test__audit.not_null_spend_customer",
+          "nodes": []
+        }
+      ],
+      "same_as": "test.shop.not_null_spend_customer.0015496dd3",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "package": "shop",
+      "reads": [
+        "model.shop.spend"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: same_as is a data test's unique ID, taken from the job's name as dbt-ol wrote it; its hash suffix is computed by dbt at parse time and was not worked out from the files. The job is the not_null test on spend.customer (models/schema.yml) of dbt_duckdb_project. It reads shop.main.spend (model spend). Its output, shop.main_dbt_test__audit.not_null_spend_customer, is the test's store-failures relation, which is not built (store_failures is not set) and is no model's, seed's or source's, so no write is listed."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3.sql.1",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 45,
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3.sql.1",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/test.shop.not_null_spend_customer.0015496dd3"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of test.shop.not_null_spend_customer.0015496dd3 for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names test.shop.not_null_spend_customer.0015496dd3). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3.sql.2",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 47,
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3.sql.2",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/test.shop.not_null_spend_customer.0015496dd3"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of test.shop.not_null_spend_customer.0015496dd3 for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names test.shop.not_null_spend_customer.0015496dd3). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3.sql.3",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 49,
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3.sql.3",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/test.shop.not_null_spend_customer.0015496dd3"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of test.shop.not_null_spend_customer.0015496dd3 for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names test.shop.not_null_spend_customer.0015496dd3). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.unique_spend_customer.c7ac0da72a",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 52,
+      "namespace": "dbt",
+      "name": "test.shop.unique_spend_customer.c7ac0da72a",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main.spend",
+          "nodes": [
+            "model.shop.spend"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://shop.duckdb",
+          "name": "shop.main_dbt_test__audit.unique_spend_customer",
+          "nodes": []
+        }
+      ],
+      "same_as": "test.shop.unique_spend_customer.c7ac0da72a",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "package": "shop",
+      "reads": [
+        "model.shop.spend"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: same_as is a data test's unique ID, taken from the job's name as dbt-ol wrote it; its hash suffix is computed by dbt at parse time and was not worked out from the files. The job is the unique test on spend.customer (models/schema.yml) of dbt_duckdb_project. It reads shop.main.spend (model spend). Its output, shop.main_dbt_test__audit.unique_spend_customer, is the test's store-failures relation, which is not built (store_failures is not set) and is no model's, seed's or source's, so no write is listed."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.unique_spend_customer.c7ac0da72a.sql.1",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 53,
+      "namespace": "dbt",
+      "name": "test.shop.unique_spend_customer.c7ac0da72a.sql.1",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/test.shop.unique_spend_customer.c7ac0da72a"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of test.shop.unique_spend_customer.c7ac0da72a for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names test.shop.unique_spend_customer.c7ac0da72a). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:dbt/test.shop.unique_spend_customer.c7ac0da72a.sql.2",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 55,
+      "namespace": "dbt",
+      "name": "test.shop.unique_spend_customer.c7ac0da72a.sql.2",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+          "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.56.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt/test.shop.unique_spend_customer.c7ac0da72a"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A child job of test.shop.unique_spend_customer.c7ac0da72a for one SQL statement dbt ran while building it (dbt-ol's structured-logs mode names it <unique id>.sql.<n>; its parent facet names test.shop.unique_spend_customer.c7ac0da72a). It is not a dbt node, and its events name no dataset."
+    },
+    {
+      "id": "ol_job:flink_job_namespace/flink_failed_job",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/flink-failed.json",
+      "line": 5,
+      "namespace": "flink_job_namespace",
+      "name": "flink_failed_job",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/flink-failed.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "FAIL"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 Flink or Spark fixture: its datasets (Kafka topics, Iceberg tables, files, a Hive table) are not dbt relations."
+    },
+    {
+      "id": "ol_job:flink_job_namespace/flink_examples_iceberg",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/flink-iceberg.json",
+      "line": 5,
+      "namespace": "flink_job_namespace",
+      "name": "flink_examples_iceberg",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/flink-iceberg.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "START"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/tmp/warehouse/db/source",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/tmp/warehouse/db/sink",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 Flink or Spark fixture: its datasets (Kafka topics, Iceberg tables, files, a Hive table) are not dbt relations."
+    },
+    {
+      "id": "ol_job:flink_job_namespace/flink_examples_stateful",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/flink-kafka.json",
+      "line": 6,
+      "namespace": "flink_job_namespace",
+      "name": "flink_examples_stateful",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/flink-kafka.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "START"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "kafka://kafka-cluster-prod:9092",
+          "name": "io.openlineage.flink.kafka.input1",
+          "nodes": []
+        },
+        {
+          "namespace": "kafka://kafka-cluster-prod:9092",
+          "name": "io.openlineage.flink.kafka.input2",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "kafka://kafka-cluster-prod:9092",
+          "name": "io.openlineage.flink.kafka.output",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 Flink or Spark fixture: its datasets (Kafka topics, Iceberg tables, files, a Hive table) are not dbt relations."
+    },
+    {
+      "id": "ol_job:default/cli_test_application.execute_create_hive_table_as_select_command.default_t2",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/spark-cli-simple-complete.json",
+      "line": 27,
+      "namespace": "default",
+      "name": "cli_test_application.execute_create_hive_table_as_select_command.default_t2",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/spark-cli-simple-complete.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [
+        "default/cli_test_application"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "${json-unit.regex}.*/spark-warehouse/t2",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 Flink or Spark fixture: its datasets (Kafka topics, Iceberg tables, files, a Hive table) are not dbt relations."
+    },
+    {
+      "id": "ol_job:namespace/jobName",
+      "unit": "ol_job",
+      "file": "python/tests/openlineage_events/spark-serde-event.json",
+      "line": 31,
+      "namespace": "namespace",
+      "name": "jobName",
+      "event_files": [
+        {
+          "file": "python/tests/openlineage_events/spark-serde-event.json",
+          "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "START"
+      ],
+      "schema_urls": [
+        null
+      ],
+      "producers": [
+        null
+      ],
+      "parent_jobs": [
+        "namespace/jobName"
+      ],
+      "inputs": [
+        {
+          "namespace": "ins",
+          "name": "input",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "ons",
+          "name": "output",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From a vendored, unchanged OpenLineage 1.55.0 Flink or Spark fixture: its datasets (Kafka topics, Iceberg tables, files, a Hive table) are not dbt relations."
+    },
+    {
+      "id": "ol_job:dbt-prod/analytics.orders",
+      "unit": "ol_job",
+      "file": "python/tests/standards/dbt-run-events.jsonl",
+      "line": 1,
+      "namespace": "dbt-prod",
+      "name": "analytics.orders",
+      "event_files": [
+        {
+          "file": "python/tests/standards/dbt-run-events.jsonl",
+          "kind": "test fixture, hand-written (python/tests/test_openlineage.py reads it)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://warehouse:5432",
+          "name": "raw.public.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://warehouse:5432",
+          "name": "analytics.public.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written fixture (python/tests/standards/dbt-run-events.jsonl) of a dbt job on postgres://warehouse:5432, from raw.public.orders to analytics.public.orders. No dbt project in the repository builds or declares these relations (its projects are DuckDB), so no dbt node."
+    },
+    {
+      "id": "ol_job:dbt-prod/analytics.orders.test",
+      "unit": "ol_job",
+      "file": "python/tests/standards/dbt-run-events.jsonl",
+      "line": 3,
+      "namespace": "dbt-prod",
+      "name": "analytics.orders.test",
+      "event_files": [
+        {
+          "file": "python/tests/standards/dbt-run-events.jsonl",
+          "kind": "test fixture, hand-written (python/tests/test_openlineage.py reads it)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://warehouse:5432",
+          "name": "analytics.public.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "The same fixture's test job, reading postgres://warehouse:5432 analytics.public.orders: no dbt node of this repository."
+    }
+  ]
+}

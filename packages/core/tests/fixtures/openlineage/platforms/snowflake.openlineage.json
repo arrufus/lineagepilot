@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "45419f56-8fff-5ec2-be66-3ddb2febd9bb"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_snowflake"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "snowflake://shop-analytics",
+      "name": "IMPACT_SHOP.MAIN_RAW.RAW_ORDERS"
+    }
+  ]
+}

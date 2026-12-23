@@ -13,8 +13,10 @@ import pytest
 from support import IMPACT_SHOP, SEMANTIC_V2
 
 from lineagepilot_core.analysis import Granularity, impact
+from lineagepilot_core.analysis.review import _notes
 from lineagepilot_core.analysis.traversal import Direction, steps, traverse
 from lineagepilot_core.export import graph_view
+from lineagepilot_core.graph import semantic
 from lineagepilot_core.graph.build import build_dbt_graph
 from lineagepilot_core.graph.model import (
     Confidence,
@@ -22,10 +24,16 @@ from lineagepilot_core.graph.model import (
     LineageState,
     MetadataGraph,
     NodeKind,
+    Unresolved,
 )
-from lineagepilot_core.graph.semantic import MAX_EXPR_CHARS
+from lineagepilot_core.graph.semantic import MAX_EXPR_CHARS, answer_semantic_unknowns
 from lineagepilot_core.parsers import DbtParser
-from lineagepilot_core.parsers.dbt_semantic import MAX_REFERENCES
+from lineagepilot_core.parsers.dbt_semantic import (
+    FUSION_NOTE,
+    MAX_REFERENCES,
+    without_semantic_layer,
+)
+from lineagepilot_core.readers.common.categories import UnknownCategory, explanation
 from lineagepilot_core.snapshot import from_dict, to_dict
 
 MODEL = "model.impact_shop.orders"
@@ -33,6 +41,14 @@ SEMANTIC = "semantic_model.impact_shop.orders"
 METRIC = "metric.impact_shop"
 QUERY = "saved_query.impact_shop.weekly_revenue"
 CATALOG = IMPACT_SHOP / "target" / "catalog.json"
+FILE = "models/marts/semantic.yml"
+NOT_LITERAL, SQL = UnknownCategory.NOT_LITERAL, UnknownCategory.SQL
+
+
+def said(reason: str, category: UnknownCategory, line: int | None = None) -> str:
+    """An unknown's reason: at its file, and its line when the file was read (LP-xv6)."""
+    where = FILE if line is None else f"{FILE}:{line}"
+    return f"{where}: {reason}. {explanation(category)}"
 
 
 @cache
@@ -48,7 +64,9 @@ def manifest() -> dict[str, Any]:
 
 @pytest.fixture
 def build(write_json):
-    def build(manifest: dict[str, Any] | None = None, catalog: bool = True) -> MetadataGraph:
+    def build(
+        manifest: dict[str, Any] | None = None, catalog: bool = True, root: Any = None
+    ) -> MetadataGraph:
         path = (
             write_json(manifest)
             if manifest is not None
@@ -59,7 +77,7 @@ def build(write_json):
             config["catalog_path"] = str(CATALOG)
         result = DbtParser().parse(config)
         assert not result.has_errors, result.errors
-        return build_dbt_graph(result)
+        return build_dbt_graph(result, project_root=root)
 
     return build
 
@@ -253,7 +271,8 @@ def test_an_expression_that_cannot_be_read_puts_the_semantic_model_at_model_leve
     field(manifest, "dimensions", "order_size")["expr"] = "case when ("
     graph = build(manifest)
     (reason,) = [r for (s, _), r in unknowns(graph).items() if s == f"{SEMANTIC}#order_size"]
-    assert reason.startswith("the expression could not be parsed: ParseError")
+    assert reason.startswith(f"{FILE}: the expression could not be parsed: ParseError")
+    assert reason.endswith(explanation(SQL))
     status = graph.consumer_lineage[SEMANTIC]
     assert status.state is LineageState.UNKNOWN
     assert status.reason == "the expression of order_size cannot be read"
@@ -267,18 +286,19 @@ def test_an_expression_that_cannot_be_read_puts_the_semantic_model_at_model_leve
 
 
 @pytest.mark.parametrize(
-    ("expr", "reason"),
+    ("expr", "reason", "category"),
     [
-        ("{{ var('size_column') }}", "the expression is templated"),
-        ("(select max(order_total) from orders)", "the expression has a subquery"),
-        ("x" * (MAX_EXPR_CHARS + 1), "over the 10,000 limit"),
+        ("{{ var('size_column') }}", "the expression is templated", UnknownCategory.JINJA),
+        ("(select max(order_total) from orders)", "the expression has a subquery", SQL),
+        ("x" * (MAX_EXPR_CHARS + 1), "over the 10,000 limit", UnknownCategory.LIMIT),
     ],
 )
-def test_what_an_expression_cannot_say_is_an_unknown(build, manifest, expr, reason):
+def test_what_an_expression_cannot_say_is_an_unknown(build, manifest, expr, reason, category):
     field(manifest, "dimensions", "order_size")["expr"] = expr
     graph = build(manifest)
     (found,) = [r for (s, _), r in unknowns(graph).items() if s == f"{SEMANTIC}#order_size"]
     assert reason in found
+    assert found.endswith(explanation(category))
     assert graph.consumer_lineage[SEMANTIC].state is LineageState.UNKNOWN
 
 
@@ -286,9 +306,10 @@ def test_a_column_the_model_does_not_list_is_unresolved(build, manifest):
     """Without the catalog, only the documented columns are known: ordered_at is not."""
     graph = build(catalog=False)
     assert unknowns(graph) == {
-        (f"{SEMANTIC}#ordered_at", "orders.ordered_at"): (
+        (f"{SEMANTIC}#ordered_at", "orders.ordered_at"): said(
             "model.impact_shop.orders has no column 'ordered_at' in the catalog or the docs; "
-            "run dbt docs generate"
+            "run dbt docs generate",
+            NOT_LITERAL,
         ),
     }
     status = graph.consumer_lineage[SEMANTIC]
@@ -305,7 +326,9 @@ def test_an_expr_written_as_a_number_reads_no_column(build, manifest):
 def test_a_semantic_model_with_no_model_is_unknown(build, manifest):
     semantic_model(manifest)["depends_on"]["nodes"] = []
     graph = build(manifest)
-    assert unknowns(graph) == {(SEMANTIC, "model"): "the manifest names no model for it"}
+    assert unknowns(graph) == {
+        (SEMANTIC, "model"): said("the manifest names no model for it", NOT_LITERAL)
+    }
     assert graph.consumer_lineage[SEMANTIC].reason == "its model is not in the graph"
     assert reads(graph, f"{SEMANTIC}#order_total") == {}
 
@@ -320,8 +343,12 @@ def test_names_no_semantic_model_has_are_unresolved(build, manifest):
     )
     graph = build(manifest)
     assert unknowns(graph) == {
-        (f"{METRIC}.large_orders", "order__nope"): "no semantic model has a dimension named 'nope'",
-        (f"{METRIC}.large_orders", "nobody"): "no semantic model has an entity named 'nobody'",
+        (f"{METRIC}.large_orders", "order__nope"): said(
+            "no semantic model has a dimension named 'nope'", NOT_LITERAL
+        ),
+        (f"{METRIC}.large_orders", "nobody"): said(
+            "no semantic model has an entity named 'nobody'", NOT_LITERAL
+        ),
     }
     status = graph.consumer_lineage[f"{METRIC}.large_orders"]
     assert (status.state, status.reason) == (LineageState.PARTIAL, "2 references did not resolve")
@@ -332,8 +359,8 @@ def test_a_reference_that_cannot_be_read_is_an_unknown(build, manifest):
     metric["filter"]["where_filters"][0]["where_sql_template"] = "{{ Dimension(size) }} = 'large'"
     graph = build(manifest)
     assert unknowns(graph) == {
-        (f"{METRIC}.large_orders", "{{ Dimension(size) }} = 'large'"): (
-            "a reference here cannot be read as a name"
+        (f"{METRIC}.large_orders", "{{ Dimension(size) }} = 'large'"): said(
+            "a reference here cannot be read as a name", NOT_LITERAL
         )
     }
     assert graph.consumer_lineage[f"{METRIC}.large_orders"].state is LineageState.UNKNOWN
@@ -441,3 +468,168 @@ def test_an_export_with_columns_keeps_a_metric_s_read_of_a_measure(shop):
     consumes = {(e.upstream, e.downstream) for e in view.edges if e.kind == "consumes"}
     assert (f"{METRIC}.revenue", f"{SEMANTIC}#order_total") in consumes
     assert (f"{METRIC}.revenue", SEMANTIC) in consumes
+
+
+# Lines, categories and acknowledged (LP-xv6)
+
+
+def hostile_layer(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Three unknowns: a field's templated expression, a metric's filter and a saved query's
+    group-by that name no dimension."""
+    field(manifest, "dimensions", "order_size")["expr"] = "{{ var('size_column') }}"
+    metric = manifest["metrics"][f"{METRIC}.large_orders"]
+    metric["filter"]["where_filters"][0]["where_sql_template"] = "{{ Dimension('order__nope') }}"
+    manifest["saved_queries"][QUERY]["query_params"]["group_by"] = ["Dimension('order__gone')"]
+    return manifest
+
+
+def places(graph: MetadataGraph) -> dict[str, tuple[int | None, str]]:
+    return {
+        u.subject: (u.evidence.location.start_line, u.reason)
+        for u in graph.unresolved
+        if u.evidence.location is not None
+    }
+
+
+def test_each_unknown_is_at_the_line_that_names_its_node_or_field(build, manifest):
+    graph = build(hostile_layer(manifest), root=IMPACT_SHOP)
+    # 0-based in the location, as in LSP; 1-based in the reason, as a reader's
+    assert places(graph) == {
+        f"{SEMANTIC}#order_size": (
+            27,
+            said("the expression is templated", UnknownCategory.JINJA, 28),
+        ),
+        f"{METRIC}.large_orders": (
+            52,
+            said("no semantic model has a dimension named 'nope'", NOT_LITERAL, 53),
+        ),
+        QUERY: (66, said("no semantic model has a dimension named 'gone'", NOT_LITERAL, 67)),
+    }
+
+
+def test_a_field_the_file_does_not_name_is_at_its_semantic_model(build, manifest):
+    renamed = field(manifest, "dimensions", "order_size")
+    renamed["name"], renamed["expr"] = "size_band", "{{ var('size_column') }}"
+    graph = build(manifest, root=IMPACT_SHOP)
+    assert places(graph)[f"{SEMANTIC}#size_band"][0] == 7
+    semantic_model(manifest)["depends_on"]["nodes"] = []
+    graph = build(manifest, root=IMPACT_SHOP)
+    assert places(graph)[SEMANTIC] == (
+        7,
+        said("the manifest names no model for it", NOT_LITERAL, 8),
+    )
+
+
+@pytest.mark.parametrize("make", ["missing", "not YAML", "alias bomb", "too large", "a link"])
+def test_a_file_that_cannot_be_read_gives_no_line(build, manifest, tmp_path, monkeypatch, make):
+    path = tmp_path / FILE
+    path.parent.mkdir(parents=True)
+    text = (IMPACT_SHOP / FILE).read_text()
+    if make == "not YAML":
+        path.write_text("semantic_models: [\n")
+    elif make == "alias bomb":
+        rows = ['a: &a ["x","x","x","x","x","x","x","x","x"]']
+        rows += [
+            f"{n}: &{n} [{','.join(['*' + p] * 9)}]"
+            for p, n in zip("abcdefgh", "bcdefghi", strict=True)
+        ]
+        path.write_text("\n".join(rows) + "\n" + text)
+    elif make == "too large":
+        monkeypatch.setattr("lineagepilot_core.graph.semantic.MAX_YAML_BYTES", len(text) - 1)
+        path.write_text(text)
+    elif make == "a link":
+        outside = tmp_path.parent / f"{tmp_path.name}-outside.yml"
+        outside.write_text(text)
+        try:
+            path.symlink_to(outside)
+        except OSError:
+            pytest.skip("this machine cannot make a link")
+    graph = build(hostile_layer(manifest), root=tmp_path)
+    assert {line for line, _ in places(graph).values()} == {None}
+    assert all(reason.startswith(f"{FILE}: ") for _, reason in places(graph).values())
+
+
+def test_acknowledged_answers_an_unknown_by_its_file_and_line(build, manifest):
+    graph = build(hostile_layer(manifest), root=IMPACT_SHOP)
+    every = list(graph.unresolved)
+    assert not answer_semantic_unknowns(graph, [])
+    assert graph.unresolved == every
+    assert answer_semantic_unknowns(graph, [{"file": FILE, "line": 28}])
+    assert set(places(graph)) == {f"{METRIC}.large_orders", QUERY}
+    assert not answer_semantic_unknowns(graph, [{"file": FILE, "line": 28}])
+    # A line that names none of them, or an entry about a DAG or a task, answers none
+    for entry in ({"file": FILE, "line": 29}, {"file": FILE, "dag_id": "d"}, {"file": "x.yml"}):
+        answer_semantic_unknowns(graph, [entry])
+        assert graph.unresolved == every, entry
+    # The file alone answers them all, and taking the entry out puts them back, in order
+    assert answer_semantic_unknowns(graph, [{"file": FILE}])
+    assert places(graph) == {}
+    assert answer_semantic_unknowns(graph, [])
+    assert graph.unresolved == every
+
+
+def test_acknowledged_names_the_file_from_the_workspace(build, manifest):
+    graph = build(hostile_layer(manifest), root=IMPACT_SHOP)
+    assert not answer_semantic_unknowns(graph, [{"file": FILE}], project="analytics")
+    assert answer_semantic_unknowns(graph, [{"file": f"analytics/{FILE}"}], project="analytics")
+    assert places(graph) == {}
+
+
+def test_an_answered_unknown_is_no_longer_in_the_impact(build, manifest):
+    graph = build(hostile_layer(manifest), root=IMPACT_SHOP)
+    target = [f"{MODEL}#order_total"]
+    assert f"{SEMANTIC}#order_size" in {u.subject for u in impact(graph, target).unknowns}
+    answer_semantic_unknowns(graph, [{"file": FILE, "line": 28}])
+    assert f"{SEMANTIC}#order_size" not in {u.subject for u in impact(graph, target).unknowns}
+    # What it reads is still not known: an answer is a person's, not the lineage's
+    assert graph.consumer_lineage[SEMANTIC].state is LineageState.UNKNOWN
+
+
+def test_the_unknowns_around_them_keep_their_places(build, manifest):
+    graph = build(hostile_layer(manifest), root=IMPACT_SHOP)
+    first, *_ = graph.unresolved
+    extra = Unresolved("model.impact_shop.orders", "x", "a reader's", first.evidence)
+    graph.add_unresolved(extra)
+    every = list(graph.unresolved)
+    answer_semantic_unknowns(graph, [{"file": FILE}])
+    assert graph.unresolved == [extra]
+    answer_semantic_unknowns(graph, [])
+    assert graph.unresolved == every
+
+
+def test_a_graph_from_a_snapshot_answers_them_the_same(build, manifest):
+    graph = from_dict(to_dict(build(hostile_layer(manifest), root=IMPACT_SHOP)))
+    assert graph.semantic_unknowns is None
+    assert answer_semantic_unknowns(graph, [{"file": FILE, "line": 53}])
+    assert set(places(graph)) == {f"{SEMANTIC}#order_size", QUERY}
+
+
+# dbt Fusion (LP-xv6)
+
+
+@pytest.mark.parametrize(
+    ("version", "nodes", "said_so"),
+    [("2.0.9", 0, True), ("2.1.0-beta", 0, True), ("2.0.9", 6, False), ("1.10.4", 0, False)]
+    + [(None, 0, False), ("", 0, False), ("fusion", 0, False)],
+)
+def test_a_fusion_manifest_with_no_semantic_layer_says_so(version, nodes, said_so):
+    assert without_semantic_layer(version, nodes) is said_so
+
+
+def test_the_parse_and_the_review_say_a_fusion_manifest_has_no_semantic_layer(
+    build, manifest, write_json
+):
+    manifest["metadata"]["dbt_version"] = "2.0.9"
+    for key in ("semantic_models", "metrics", "saved_queries"):
+        manifest[key] = {}
+    result = DbtParser().parse({"manifest_path": str(write_json(manifest))})
+    assert [(e.message, e.severity.value) for e in result.errors] == [(FUSION_NOTE, "warning")]
+    assert FUSION_NOTE in _notes(set(), "done", None, build_dbt_graph(result))
+    # dbt Core's manifest, or Fusion's once it has the layer, says nothing
+    assert FUSION_NOTE not in _notes(set(), "done", None, build())
+
+
+def test_the_categories_named_by_value_are_categories():
+    assert {semantic.NOT_LITERAL, semantic.SQL, semantic.JINJA, semantic.LIMIT} <= {
+        c.value for c in UnknownCategory
+    }

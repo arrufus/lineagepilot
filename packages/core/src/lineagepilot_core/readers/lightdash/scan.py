@@ -71,14 +71,17 @@ def scan_lightdash(
             None,
         )
     content = Content(space, unknown)
-    read = content.read(found.charts, found.dashboards, found.virtual_views)
+    read = content.read(found.charts, found.dashboards, found.virtual_views, found.loose)
+    files = found.to_json()
+    for relative, kind in content.loose.items():  # the loose files that were content (LP-jx5)
+        files[kind] = sorted([*files[kind], relative])
     problems = found.problems + content.problems
     dialect, sql = _sql(read["charts"], root, manifest, problems)
     return {
         "tool": LIGHTDASH,
         "project": to_posix(os.path.relpath(root, space)),
         "paths": found.paths,
-        "files": found.to_json(),
+        "files": files,
         "hashes": content.hashes,
         **read,
         "dialect": dialect,

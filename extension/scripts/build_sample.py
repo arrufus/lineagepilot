@@ -40,6 +40,10 @@ INCLUDE = [
     "resources",
     "src",
     ".github",
+    "load",
+    "meltano",
+    "openlineage",
+    "exports",
     "target/manifest.json",
     "target/catalog.json",
     "changes/rename-order-total",
@@ -93,7 +97,10 @@ def problems(files: dict[str, bytes]) -> list[str]:
         relative = path[len(CHANGE) + 1:]
         if not relative.startswith("target/") and relative not in files:
             found.append(f"the change edits {relative}, which is not in the sample")
-    for folder, what in (("dags/", "DAG files"), ("resources/", "Databricks jobs"), (".github/workflows/", "workflows")):
+    for folder, what in (
+        ("dags/", "DAG files"), ("resources/", "Databricks jobs"), (".github/workflows/", "workflows"),
+        ("load/", "dlt pipeline"), ("meltano/", "Meltano project"), ("openlineage/", "OpenLineage files"),
+    ):
         if not any(p.startswith(folder) for p in files):
             found.append(f"no {what}")
     return found

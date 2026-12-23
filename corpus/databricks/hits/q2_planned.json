@@ -1,0 +1,1146 @@
+{
+  "total_count": 95,
+  "incomplete_results": false,
+  "items": [
+    {
+      "repository": {
+        "full_name": "PrefectHQ/prefect",
+        "html_url": "https://github.com/PrefectHQ/prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/PrefectHQ/prefect/blob/210af4f7672349d0477cb1ccbb96f4c8bf43f2bd/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "PrefectHQ/prefect",
+        "html_url": "https://github.com/PrefectHQ/prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/PrefectHQ/prefect/blob/210af4f7672349d0477cb1ccbb96f4c8bf43f2bd/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "kiranskmr/workflows_automation",
+        "html_url": "https://github.com/kiranskmr/workflows_automation",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_dab_wf_job.yml",
+      "path": "dab_resources/dbt_dab_wf_job.yml",
+      "sha": "e92bb43f43a12bb1ebb7416a2421b0fe06cb784a",
+      "html_url": "https://github.com/kiranskmr/workflows_automation/blob/8c114ca0f76441ee66f4bdfa71776269bbd485e4/dab_resources/dbt_dab_wf_job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "syukrifadzil/spark-to-databricks-migration",
+        "html_url": "https://github.com/syukrifadzil/spark-to-databricks-migration",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks.yml",
+      "path": "databricks.yml",
+      "sha": "fdd8a75c69e350fdb6ef2978185ef23dbcfe7ca2",
+      "html_url": "https://github.com/syukrifadzil/spark-to-databricks-migration/blob/8cea040f6c471661671afdb114048c8fde03ac14/databricks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "alexeyban/databricks-lab",
+        "html_url": "https://github.com/alexeyban/databricks-lab",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks.yml",
+      "path": "orchestration/bundle/databricks.yml",
+      "sha": "3c6c28a700a00eaddb6cac2eeb6d339cc0d565bf",
+      "html_url": "https://github.com/alexeyban/databricks-lab/blob/f6fad797375679c8be58671fdba119841e798427/orchestration/bundle/databricks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "SanmariV/DE-agent-databricks-test2",
+        "html_url": "https://github.com/SanmariV/DE-agent-databricks-test2",
+        "fork": false,
+        "private": false
+      },
+      "name": "dbt_prod_job.yml",
+      "path": "resources/dbt_prod_job.yml",
+      "sha": "0fd35c311bbf86aee091a3b4d1a93a3e882c5ec6",
+      "html_url": "https://github.com/SanmariV/DE-agent-databricks-test2/blob/f0a88dcfc3a3d61fe2b846c233b86132038d9e06/resources/dbt_prod_job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "abdullahhasan42/northstar-logistics-dbx-dbt",
+        "html_url": "https://github.com/abdullahhasan42/northstar-logistics-dbx-dbt",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs.yml",
+      "path": "databricks/resources/jobs.yml",
+      "sha": "27df5f659544c20d5929be59e8bd886616fcf9a2",
+      "html_url": "https://github.com/abdullahhasan42/northstar-logistics-dbx-dbt/blob/fee8c3624270d08aba9fc57dfc5beaa90d128f5a/databricks/resources/jobs.yml"
+    },
+    {
+      "repository": {
+        "full_name": "ct-martin/databricks-museum-demo",
+        "html_url": "https://github.com/ct-martin/databricks-museum-demo",
+        "fork": false,
+        "private": false
+      },
+      "name": "pipeline.yml",
+      "path": "resources/pipeline.yml",
+      "sha": "2b9d8ca8ce4f48706dddf178f22454e052562702",
+      "html_url": "https://github.com/ct-martin/databricks-museum-demo/blob/83e37741c9b2560acaea48121ca7eff3bef14eee/resources/pipeline.yml"
+    },
+    {
+      "repository": {
+        "full_name": "JenspederM/kedro-databricks",
+        "html_url": "https://github.com/JenspederM/kedro-databricks",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks.yml",
+      "path": "examples/with_all_jobs_api_2.2_fields/databricks.yml",
+      "sha": "008eb80da7b00d2ed6a43f1a77addf0c7d255aeb",
+      "html_url": "https://github.com/JenspederM/kedro-databricks/blob/a9bc9f1b4ca02bd865f407ff0fc433e35ccf24c3/examples/with_all_jobs_api_2.2_fields/databricks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "MauricioGarcia98/Ruta-del-sur-",
+        "html_url": "https://github.com/MauricioGarcia98/Ruta-del-sur-",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs.yml",
+      "path": "resources/jobs.yml",
+      "sha": "6bfef0297db34e2f54f3de4e3f6e94be4f62a8f9",
+      "html_url": "https://github.com/MauricioGarcia98/Ruta-del-sur-/blob/e194440437c2292f3dc421e2456688de1d8e3c35/resources/jobs.yml"
+    },
+    {
+      "repository": {
+        "full_name": "databricks-solutions/databricks-agent-foundry",
+        "html_url": "https://github.com/databricks-solutions/databricks-agent-foundry",
+        "fork": false,
+        "private": false
+      },
+      "name": "job.yml",
+      "path": "bricks/job/_scaffold/job.yml",
+      "sha": "4d6031e57b8463042c0ce696f8379292017dedad",
+      "html_url": "https://github.com/databricks-solutions/databricks-agent-foundry/blob/afdb9fcaf4267fd7367211e622e5caf7cde86db0/bricks/job/_scaffold/job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Tahafurkhan/fingurad_fraudetection_streaming_project",
+        "html_url": "https://github.com/Tahafurkhan/fingurad_fraudetection_streaming_project",
+        "fork": false,
+        "private": false
+      },
+      "name": "finguard_job.yml",
+      "path": "resources/finguard_job.yml",
+      "sha": "2922a90a97eca06e69182c4c6b78308cc2b0bdc6",
+      "html_url": "https://github.com/Tahafurkhan/fingurad_fraudetection_streaming_project/blob/d888e93db5a0dc56a6dc0e264ff64ed85871eb23/resources/finguard_job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "codinnvrends/lakehouse-framework",
+        "html_url": "https://github.com/codinnvrends/lakehouse-framework",
+        "fork": false,
+        "private": false
+      },
+      "name": "workflow_silver_gold.yml",
+      "path": "pipelines/workflows/workflow_silver_gold.yml",
+      "sha": "c587beb6db0134925176501a9fa91eaf313f18cd",
+      "html_url": "https://github.com/codinnvrends/lakehouse-framework/blob/68a9fd20b7dbe04c2f5eef3907cfbd9a40e6088a/pipelines/workflows/workflow_silver_gold.yml"
+    },
+    {
+      "repository": {
+        "full_name": "JenspederM/kedro-databricks",
+        "html_url": "https://github.com/JenspederM/kedro-databricks",
+        "fork": false,
+        "private": false
+      },
+      "name": "result.yml",
+      "path": "examples/with_all_jobs_api_2.2_fields/result.yml",
+      "sha": "6fa7625a7fd6c6f979c3bd7c8fd664217f74418f",
+      "html_url": "https://github.com/JenspederM/kedro-databricks/blob/a9bc9f1b4ca02bd865f407ff0fc433e35ccf24c3/examples/with_all_jobs_api_2.2_fields/result.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Georgi-Petkov/healthkit-medallion-pipeline",
+        "html_url": "https://github.com/Georgi-Petkov/healthkit-medallion-pipeline",
+        "fork": false,
+        "private": false
+      },
+      "name": "healthkit_daily_job.yml",
+      "path": "databricks/healthkit_pipeline/resources/healthkit_daily_job.yml",
+      "sha": "b91c6877dbb237642bd4c97e3dc4ddd43ce30531",
+      "html_url": "https://github.com/Georgi-Petkov/healthkit-medallion-pipeline/blob/c787c275303a3c85acc8957c8c5fbf779e7c21cb/databricks/healthkit_pipeline/resources/healthkit_daily_job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "akhil-sajan/gridpulse",
+        "html_url": "https://github.com/akhil-sajan/gridpulse",
+        "fork": false,
+        "private": false
+      },
+      "name": "refresh.job.yml",
+      "path": "resources/refresh.job.yml",
+      "sha": "fe02fc2540dd9d077df7dd6b8fcb8c19a6b60028",
+      "html_url": "https://github.com/akhil-sajan/gridpulse/blob/af200e9d828351c52c1519baba3e1e4f6551ed17/resources/refresh.job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "swe-train/prefecthq__prefect",
+        "html_url": "https://github.com/swe-train/prefecthq__prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "44a445ead58f0c5329420272f28e8dc4c345e337",
+      "html_url": "https://github.com/swe-train/prefecthq__prefect/blob/8a9fc0411b53af1956e2c80397f8483e4f47010c/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "sadieleob/agentgateway",
+        "html_url": "https://github.com/sadieleob/agentgateway",
+        "fork": false,
+        "private": false
+      },
+      "name": "cm-databricks-statements-openapi-schema.yaml",
+      "path": "oas-to-mcp/cm-databricks-statements-openapi-schema.yaml",
+      "sha": "caa453d674d871652cda519bd876725c8ecb0058",
+      "html_url": "https://github.com/sadieleob/agentgateway/blob/4e00af033b9f8caed955f64bcab074dac59f6faf/oas-to-mcp/cm-databricks-statements-openapi-schema.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "swe-train/prefecthq__prefect",
+        "html_url": "https://github.com/swe-train/prefecthq__prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "40ac576503d9606917778bf6302a2550fd898e17",
+      "html_url": "https://github.com/swe-train/prefecthq__prefect/blob/8a9fc0411b53af1956e2c80397f8483e4f47010c/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "BlackRoad-OS-Inc/blackroad",
+        "html_url": "https://github.com/BlackRoad-OS-Inc/blackroad",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "orgs/enterprise/blackbox-prefect/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/BlackRoad-OS-Inc/blackroad/blob/3099993a9e079cd7d346e75503345f41cdd2ffb2/orgs/enterprise/blackbox-prefect/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "BlackRoad-OS-Inc/blackroad",
+        "html_url": "https://github.com/BlackRoad-OS-Inc/blackroad",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "orgs/enterprise/blackbox-prefect/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/BlackRoad-OS-Inc/blackroad/blob/3099993a9e079cd7d346e75503345f41cdd2ffb2/orgs/enterprise/blackbox-prefect/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "etalii-adp/etalii.adp.ide.standalone",
+        "html_url": "https://github.com/etalii-adp/etalii.adp.ide.standalone",
+        "fork": false,
+        "private": false
+      },
+      "name": "every-task-type.yml",
+      "path": "src/diagrams/databricks/backend/EtAlii.Adp.Diagram.Databricks.Tests/Fixtures/every-task-type.yml",
+      "sha": "15baadedaa0e57df92cdd3ec5b78d5231956ec3e",
+      "html_url": "https://github.com/etalii-adp/etalii.adp.ide.standalone/blob/967a6866644bfedf93b6a81bae27697e67f05579/src/diagrams/databricks/backend/EtAlii.Adp.Diagram.Databricks.Tests/Fixtures/every-task-type.yml"
+    },
+    {
+      "repository": {
+        "full_name": "Raj2arun/-Hackathon-13-Aug",
+        "html_url": "https://github.com/Raj2arun/-Hackathon-13-Aug",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks_workflow.yaml",
+      "path": ".github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml",
+      "sha": "1694111458e122e34fd0da69645e7cc789e711cb",
+      "html_url": "https://github.com/Raj2arun/-Hackathon-13-Aug/blob/75e0336aaad83bd10969620976b8fd7540b2d59c/.github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "uncoverthestack/databricks-bundle-inspector",
+        "html_url": "https://github.com/uncoverthestack/databricks-bundle-inspector",
+        "fork": false,
+        "private": false
+      },
+      "name": "job.yml",
+      "path": "src/test/fixtures/all-task-types/resources/job.yml",
+      "sha": "26a2ef14b837a6535b4aa6235e2fbfda9b4bd7bc",
+      "html_url": "https://github.com/uncoverthestack/databricks-bundle-inspector/blob/388123bd9acd3e58d81156c7e0f26591e7776d05/src/test/fixtures/all-task-types/resources/job.yml"
+    },
+    {
+      "repository": {
+        "full_name": "debaprasadnayak/platograph",
+        "html_url": "https://github.com/debaprasadnayak/platograph",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks.yml",
+      "path": "tests/fixtures/sample_databricks_bundle/databricks.yml",
+      "sha": "e033877563844f96d5adec5c88ac6b763450285d",
+      "html_url": "https://github.com/debaprasadnayak/platograph/blob/9b61a00ffc72e8bba6d1b8608a80cd7b3b495c04/tests/fixtures/sample_databricks_bundle/databricks.yml"
+    },
+    {
+      "repository": {
+        "full_name": "curento/prefect",
+        "html_url": "https://github.com/curento/prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/curento/prefect/blob/4f3f7325b6e2cd500f4977dc502746243b9cea5e/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_77b0b46a-f8e6-4691-9c7b-7165d34717b2",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_77b0b46a-f8e6-4691-9c7b-7165d34717b2",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_77b0b46a-f8e6-4691-9c7b-7165d34717b2/blob/5f0b4f6378849d15e5ca7c984ecc0119e99c42cc/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_9cd207d3-4410-4dba-8043-6b2259da0e3e",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_9cd207d3-4410-4dba-8043-6b2259da0e3e",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_9cd207d3-4410-4dba-8043-6b2259da0e3e/blob/400b08abf33da39b75400b98b055aef4d990eb1f/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17234_7d9084b8-cf32-4c3c-afaa-a65015140943",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17234_7d9084b8-cf32-4c3c-afaa-a65015140943",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17234_7d9084b8-cf32-4c3c-afaa-a65015140943/blob/7fcafc9c9bf7cdebdd2e52dc6160e588621acb76/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_3274ca09-3f5e-4be7-a742-c6337e1f6b29",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_3274ca09-3f5e-4be7-a742-c6337e1f6b29",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_3274ca09-3f5e-4be7-a742-c6337e1f6b29/blob/b1aad47353a395c9f33094229e8eb90bab69c98c/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_e6e2c2b1-7ec6-4a9a-92ce-19dfe2c55069",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_e6e2c2b1-7ec6-4a9a-92ce-19dfe2c55069",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_e6e2c2b1-7ec6-4a9a-92ce-19dfe2c55069/blob/2a11517be2a984390d68cbda5e591fbdcec03ab7/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "SusannnePalsson/susanne-palsson-prefect-workflows",
+        "html_url": "https://github.com/SusannnePalsson/susanne-palsson-prefect-workflows",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/SusannnePalsson/susanne-palsson-prefect-workflows/blob/f0b790e8d5b3dd705d6a631e6b44abc7f6db21d4/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_408af6d7-8d91-48dc-afcf-3218c9cc6e5e",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_408af6d7-8d91-48dc-afcf-3218c9cc6e5e",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_408af6d7-8d91-48dc-afcf-3218c9cc6e5e/blob/749106f065226e8cab34849edb13b1287a18cb74/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_8e18cf2d-b802-4530-9ac3-2e9abf902129",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_8e18cf2d-b802-4530-9ac3-2e9abf902129",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_8e18cf2d-b802-4530-9ac3-2e9abf902129/blob/d1867f20c3fae9e1996e16bf303ff9f1f71978dc/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_1f3c20c2-728e-4dc8-b22f-6f5f3ddfb1c6",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_1f3c20c2-728e-4dc8-b22f-6f5f3ddfb1c6",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_1f3c20c2-728e-4dc8-b22f-6f5f3ddfb1c6/blob/ccf13fcf5cecfb9d6d3b0caa6122dc1eff7b116c/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_76519352-3ce9-4f70-8235-0bf679db1755",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_76519352-3ce9-4f70-8235-0bf679db1755",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_76519352-3ce9-4f70-8235-0bf679db1755/blob/7f32bbbd69cd349ba3d20053949b96cebc433682/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_64c56b08-a23e-41e8-95c9-e677eda8ef25",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_64c56b08-a23e-41e8-95c9-e677eda8ef25",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_64c56b08-a23e-41e8-95c9-e677eda8ef25/blob/1b6a63bd70af04794214b38a3b62806315fc412b/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_27f932ac-7e87-4aa0-a364-45cf071a1819",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_27f932ac-7e87-4aa0-a364-45cf071a1819",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_27f932ac-7e87-4aa0-a364-45cf071a1819/blob/5efc56f87e853c012470eca2845684783f9d63e5/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_6d57cf1b-49f0-4145-8325-ac550dc63ac6",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_6d57cf1b-49f0-4145-8325-ac550dc63ac6",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_6d57cf1b-49f0-4145-8325-ac550dc63ac6/blob/5cb9922d28f26360d7873444e6db0ed57ba6358a/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_d342f395-001e-4db6-8353-e5e1390e496f",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_d342f395-001e-4db6-8353-e5e1390e496f",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_d342f395-001e-4db6-8353-e5e1390e496f/blob/f77160a86bf6a9dbafd7d826dba80880669b2fe0/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_116353c4-2e3e-48f9-8c6b-3da2bc66dd4a",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_116353c4-2e3e-48f9-8c6b-3da2bc66dd4a",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_116353c4-2e3e-48f9-8c6b-3da2bc66dd4a/blob/7e96d23b9e596cbe240657bfaf46f51635f15d70/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_758c420a-3bfb-4300-a865-33ad4365bcfe",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_758c420a-3bfb-4300-a865-33ad4365bcfe",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_758c420a-3bfb-4300-a865-33ad4365bcfe/blob/9995f6ef0079f3c4847e5b520aa415dde2be1892/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_c2d14e24-7118-47bb-8b45-4b3a4d4f4743",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_c2d14e24-7118-47bb-8b45-4b3a4d4f4743",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_c2d14e24-7118-47bb-8b45-4b3a4d4f4743/blob/2679f76b81fafccc06907b2f9f5ddc754fef96be/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_7660d500-58dd-4f6e-b30b-f15b4f6af8fc",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_7660d500-58dd-4f6e-b30b-f15b4f6af8fc",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_7660d500-58dd-4f6e-b30b-f15b4f6af8fc/blob/f1641242b472b4ad887c48c695cf2707f25f8e32/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_116a96b1-3a34-4cb3-ae05-e5a1ad1cf8e8",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_116a96b1-3a34-4cb3-ae05-e5a1ad1cf8e8",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_116a96b1-3a34-4cb3-ae05-e5a1ad1cf8e8/blob/80d2b45f742f18272495374e79cd946e49236146/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_649b6cec-ddf0-464d-9331-cf5f8f616a5e",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_649b6cec-ddf0-464d-9331-cf5f8f616a5e",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_649b6cec-ddf0-464d-9331-cf5f8f616a5e/blob/f98197b822c5029e5d04910f16cb05c6b31c8145/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_41e12323-06bf-444b-8af4-6af29e19771f",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_41e12323-06bf-444b-8af4-6af29e19771f",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_41e12323-06bf-444b-8af4-6af29e19771f/blob/07813a1efecfbd17ccc9a099c03ae419d26d71ac/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_ea21c623-b69d-467b-b67b-92407ebd8eef",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_ea21c623-b69d-467b-b67b-92407ebd8eef",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_ea21c623-b69d-467b-b67b-92407ebd8eef/blob/521ffed711d2cdc430cd83127e62cb577e2c275d/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/prefect_51ebaa99",
+        "html_url": "https://github.com/snorkel-marlin-repos/prefect_51ebaa99",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/prefect_51ebaa99/blob/547248f0443e16a443697f3b8a39bce5e6d79ea1/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/prefect_c44a2ab9",
+        "html_url": "https://github.com/snorkel-marlin-repos/prefect_c44a2ab9",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/prefect_c44a2ab9/blob/d7e3329f8455670f139198a718b86d046a8adb65/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/prefect_pr_18983_full",
+        "html_url": "https://github.com/snorkel-marlin-repos/prefect_pr_18983_full",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/prefect_pr_18983_full/blob/084b046c442e09cd8b38bf75f6f4f01f2ddea9da/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_ed4b3b15-6928-497d-975d-fad3b8a7bb26",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_ed4b3b15-6928-497d-975d-fad3b8a7bb26",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_ed4b3b15-6928-497d-975d-fad3b8a7bb26/blob/6bf8c73d0c363ebb496222489d796335d5962684/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_6d10763a-3911-47dc-b4c7-65f97e7839a0",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_6d10763a-3911-47dc-b4c7-65f97e7839a0",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_6d10763a-3911-47dc-b4c7-65f97e7839a0/blob/23a1261d332d691b4b1ae119216d41ff2e661d33/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_39187a23-8dec-4302-8bb1-6f85571984d0",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_39187a23-8dec-4302-8bb1-6f85571984d0",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_39187a23-8dec-4302-8bb1-6f85571984d0/blob/b4ece10417f8e68d22b29ec4dd622f7478a48932/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_8c8f3b0b-3292-497c-9fb0-45ca5d075f1a",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_8c8f3b0b-3292-497c-9fb0-45ca5d075f1a",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_8c8f3b0b-3292-497c-9fb0-45ca5d075f1a/blob/417bc99bd6982d85f8fac58dc700033ebca01631/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "sxarsky/eval-prefect",
+        "html_url": "https://github.com/sxarsky/eval-prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/sxarsky/eval-prefect/blob/1f9c28b8b72b8e4bc4bb650e502ed202ba7d8f41/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "beaconchain-horizon/prefect",
+        "html_url": "https://github.com/beaconchain-horizon/prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/beaconchain-horizon/prefect/blob/d61c13cd33831418f9d81b72e1639e72e06dc123/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "sxarsky/prefect-sutboot",
+        "html_url": "https://github.com/sxarsky/prefect-sutboot",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml",
+      "sha": "40e9a065391f8ffee92973d72edeed2df477364a",
+      "html_url": "https://github.com/sxarsky/prefect-sutboot/blob/fa264de9b13590147b6877376031797bb243b0c4/src/integrations/prefect-databricks/prefect_databricks/schemas/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "curento/prefect",
+        "html_url": "https://github.com/curento/prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/curento/prefect/blob/4f3f7325b6e2cd500f4977dc502746243b9cea5e/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_77b0b46a-f8e6-4691-9c7b-7165d34717b2",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_77b0b46a-f8e6-4691-9c7b-7165d34717b2",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_77b0b46a-f8e6-4691-9c7b-7165d34717b2/blob/5f0b4f6378849d15e5ca7c984ecc0119e99c42cc/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_9cd207d3-4410-4dba-8043-6b2259da0e3e",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_9cd207d3-4410-4dba-8043-6b2259da0e3e",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17385_9cd207d3-4410-4dba-8043-6b2259da0e3e/blob/400b08abf33da39b75400b98b055aef4d990eb1f/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17234_7d9084b8-cf32-4c3c-afaa-a65015140943",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17234_7d9084b8-cf32-4c3c-afaa-a65015140943",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17234_7d9084b8-cf32-4c3c-afaa-a65015140943/blob/7fcafc9c9bf7cdebdd2e52dc6160e588621acb76/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_3274ca09-3f5e-4be7-a742-c6337e1f6b29",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_3274ca09-3f5e-4be7-a742-c6337e1f6b29",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_3274ca09-3f5e-4be7-a742-c6337e1f6b29/blob/b1aad47353a395c9f33094229e8eb90bab69c98c/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_e6e2c2b1-7ec6-4a9a-92ce-19dfe2c55069",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_e6e2c2b1-7ec6-4a9a-92ce-19dfe2c55069",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17201_e6e2c2b1-7ec6-4a9a-92ce-19dfe2c55069/blob/2a11517be2a984390d68cbda5e591fbdcec03ab7/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "SusannnePalsson/susanne-palsson-prefect-workflows",
+        "html_url": "https://github.com/SusannnePalsson/susanne-palsson-prefect-workflows",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/SusannnePalsson/susanne-palsson-prefect-workflows/blob/f0b790e8d5b3dd705d6a631e6b44abc7f6db21d4/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_408af6d7-8d91-48dc-afcf-3218c9cc6e5e",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_408af6d7-8d91-48dc-afcf-3218c9cc6e5e",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_408af6d7-8d91-48dc-afcf-3218c9cc6e5e/blob/749106f065226e8cab34849edb13b1287a18cb74/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_8e18cf2d-b802-4530-9ac3-2e9abf902129",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_8e18cf2d-b802-4530-9ac3-2e9abf902129",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_8e18cf2d-b802-4530-9ac3-2e9abf902129/blob/d1867f20c3fae9e1996e16bf303ff9f1f71978dc/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_1f3c20c2-728e-4dc8-b22f-6f5f3ddfb1c6",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_1f3c20c2-728e-4dc8-b22f-6f5f3ddfb1c6",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18390_1f3c20c2-728e-4dc8-b22f-6f5f3ddfb1c6/blob/ccf13fcf5cecfb9d6d3b0caa6122dc1eff7b116c/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_76519352-3ce9-4f70-8235-0bf679db1755",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_76519352-3ce9-4f70-8235-0bf679db1755",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_76519352-3ce9-4f70-8235-0bf679db1755/blob/7f32bbbd69cd349ba3d20053949b96cebc433682/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_64c56b08-a23e-41e8-95c9-e677eda8ef25",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_64c56b08-a23e-41e8-95c9-e677eda8ef25",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18444_64c56b08-a23e-41e8-95c9-e677eda8ef25/blob/1b6a63bd70af04794214b38a3b62806315fc412b/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_27f932ac-7e87-4aa0-a364-45cf071a1819",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_27f932ac-7e87-4aa0-a364-45cf071a1819",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_27f932ac-7e87-4aa0-a364-45cf071a1819/blob/5efc56f87e853c012470eca2845684783f9d63e5/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_6d57cf1b-49f0-4145-8325-ac550dc63ac6",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_6d57cf1b-49f0-4145-8325-ac550dc63ac6",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18266_6d57cf1b-49f0-4145-8325-ac550dc63ac6/blob/5cb9922d28f26360d7873444e6db0ed57ba6358a/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_d342f395-001e-4db6-8353-e5e1390e496f",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_d342f395-001e-4db6-8353-e5e1390e496f",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18315_d342f395-001e-4db6-8353-e5e1390e496f/blob/f77160a86bf6a9dbafd7d826dba80880669b2fe0/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_116353c4-2e3e-48f9-8c6b-3da2bc66dd4a",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_116353c4-2e3e-48f9-8c6b-3da2bc66dd4a",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_116353c4-2e3e-48f9-8c6b-3da2bc66dd4a/blob/7e96d23b9e596cbe240657bfaf46f51635f15d70/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_758c420a-3bfb-4300-a865-33ad4365bcfe",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_758c420a-3bfb-4300-a865-33ad4365bcfe",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18003_758c420a-3bfb-4300-a865-33ad4365bcfe/blob/9995f6ef0079f3c4847e5b520aa415dde2be1892/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_c2d14e24-7118-47bb-8b45-4b3a4d4f4743",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_c2d14e24-7118-47bb-8b45-4b3a4d4f4743",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_c2d14e24-7118-47bb-8b45-4b3a4d4f4743/blob/2679f76b81fafccc06907b2f9f5ddc754fef96be/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_7660d500-58dd-4f6e-b30b-f15b4f6af8fc",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_7660d500-58dd-4f6e-b30b-f15b4f6af8fc",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17994_7660d500-58dd-4f6e-b30b-f15b4f6af8fc/blob/f1641242b472b4ad887c48c695cf2707f25f8e32/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_116a96b1-3a34-4cb3-ae05-e5a1ad1cf8e8",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_116a96b1-3a34-4cb3-ae05-e5a1ad1cf8e8",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_116a96b1-3a34-4cb3-ae05-e5a1ad1cf8e8/blob/80d2b45f742f18272495374e79cd946e49236146/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_649b6cec-ddf0-464d-9331-cf5f8f616a5e",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_649b6cec-ddf0-464d-9331-cf5f8f616a5e",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17466_649b6cec-ddf0-464d-9331-cf5f8f616a5e/blob/f98197b822c5029e5d04910f16cb05c6b31c8145/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_41e12323-06bf-444b-8af4-6af29e19771f",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_41e12323-06bf-444b-8af4-6af29e19771f",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_41e12323-06bf-444b-8af4-6af29e19771f/blob/07813a1efecfbd17ccc9a099c03ae419d26d71ac/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_ea21c623-b69d-467b-b67b-92407ebd8eef",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_ea21c623-b69d-467b-b67b-92407ebd8eef",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_17833_ea21c623-b69d-467b-b67b-92407ebd8eef/blob/521ffed711d2cdc430cd83127e62cb577e2c275d/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/prefect_51ebaa99",
+        "html_url": "https://github.com/snorkel-marlin-repos/prefect_51ebaa99",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/prefect_51ebaa99/blob/547248f0443e16a443697f3b8a39bce5e6d79ea1/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/prefect_c44a2ab9",
+        "html_url": "https://github.com/snorkel-marlin-repos/prefect_c44a2ab9",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/prefect_c44a2ab9/blob/d7e3329f8455670f139198a718b86d046a8adb65/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/prefect_pr_18983_full",
+        "html_url": "https://github.com/snorkel-marlin-repos/prefect_pr_18983_full",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/prefect_pr_18983_full/blob/084b046c442e09cd8b38bf75f6f4f01f2ddea9da/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_ed4b3b15-6928-497d-975d-fad3b8a7bb26",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_ed4b3b15-6928-497d-975d-fad3b8a7bb26",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_ed4b3b15-6928-497d-975d-fad3b8a7bb26/blob/6bf8c73d0c363ebb496222489d796335d5962684/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_6d10763a-3911-47dc-b4c7-65f97e7839a0",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_6d10763a-3911-47dc-b4c7-65f97e7839a0",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_6d10763a-3911-47dc-b4c7-65f97e7839a0/blob/23a1261d332d691b4b1ae119216d41ff2e661d33/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_39187a23-8dec-4302-8bb1-6f85571984d0",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_39187a23-8dec-4302-8bb1-6f85571984d0",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_pull_39187a23-8dec-4302-8bb1-6f85571984d0/blob/b4ece10417f8e68d22b29ec4dd622f7478a48932/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_8c8f3b0b-3292-497c-9fb0-45ca5d075f1a",
+        "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_8c8f3b0b-3292-497c-9fb0-45ca5d075f1a",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/snorkel-marlin-repos/PrefectHQ_prefect_pr_18983_8c8f3b0b-3292-497c-9fb0-45ca5d075f1a/blob/417bc99bd6982d85f8fac58dc700033ebca01631/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "sxarsky/eval-prefect",
+        "html_url": "https://github.com/sxarsky/eval-prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/sxarsky/eval-prefect/blob/1f9c28b8b72b8e4bc4bb650e502ed202ba7d8f41/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "beaconchain-horizon/prefect",
+        "html_url": "https://github.com/beaconchain-horizon/prefect",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/beaconchain-horizon/prefect/blob/d61c13cd33831418f9d81b72e1639e72e06dc123/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "sxarsky/prefect-sutboot",
+        "html_url": "https://github.com/sxarsky/prefect-sutboot",
+        "fork": false,
+        "private": false
+      },
+      "name": "jobs-2.1-aws.yaml",
+      "path": "src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml",
+      "sha": "be4e9097cbbb49385d0c6bc2fcebcd19b18a88c1",
+      "html_url": "https://github.com/sxarsky/prefect-sutboot/blob/fa264de9b13590147b6877376031797bb243b0c4/src/integrations/prefect-databricks/prefect_databricks/schemas/original/jobs-2.1-aws.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "Vishal-Bharath-Kumar/ContextIQ",
+        "html_url": "https://github.com/Vishal-Bharath-Kumar/ContextIQ",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks_workflow.yaml",
+      "path": ".github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml",
+      "sha": "1694111458e122e34fd0da69645e7cc789e711cb",
+      "html_url": "https://github.com/Vishal-Bharath-Kumar/ContextIQ/blob/ce475cbaa0fdaf3699324ea90a7774b94c018253/.github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "BILASHDAS6695/SmartHandoff",
+        "html_url": "https://github.com/BILASHDAS6695/SmartHandoff",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks_workflow.yaml",
+      "path": ".github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml",
+      "sha": "1694111458e122e34fd0da69645e7cc789e711cb",
+      "html_url": "https://github.com/BILASHDAS6695/SmartHandoff/blob/b871fec68c32fc4c7cf3c0423e792e25614916ac/.github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "sankarkrishnan-kanini/Patient-Health-Navigator-",
+        "html_url": "https://github.com/sankarkrishnan-kanini/Patient-Health-Navigator-",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks_workflow.yaml",
+      "path": ".github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml",
+      "sha": "1694111458e122e34fd0da69645e7cc789e711cb",
+      "html_url": "https://github.com/sankarkrishnan-kanini/Patient-Health-Navigator-/blob/3a9ae55ca1faaec0a5270694074d85a260b2e10c/.github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml"
+    },
+    {
+      "repository": {
+        "full_name": "aryankanini/AI-Powered-Clinical-Data-Integrity-Auditor",
+        "html_url": "https://github.com/aryankanini/AI-Powered-Clinical-Data-Integrity-Auditor",
+        "fork": false,
+        "private": false
+      },
+      "name": "databricks_workflow.yaml",
+      "path": ".github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml",
+      "sha": "1694111458e122e34fd0da69645e7cc789e711cb",
+      "html_url": "https://github.com/aryankanini/AI-Powered-Clinical-Data-Integrity-Auditor/blob/d92327ada3d60b2f3f7d54fd65114d7ef1704ac5/.github/skills/pipeline-generator/adapters/source/databricks_workflow.yaml"
+    }
+  ]
+}

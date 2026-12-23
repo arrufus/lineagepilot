@@ -1,10 +1,13 @@
 # Spike S1 (LineagePilot Phase 0): build one universal VSIX on Linux, then prove it starts the
 # bundled pygls server and returns a CodeLens on Linux, macOS and Windows with Python 3.10 and 3.13.
+# On a pull request the tests run on Linux only (LP-clc6).
 name: lineagepilot-s1
 
 on:
   workflow_dispatch:
   push:
+    # main only: a pull request runs this through pull_request (LP-2u2e)
+    branches: [main]
     paths:
       - "spikes/s1-packaging/**"
       - ".github/workflows/lineagepilot-s1.yml"
@@ -15,6 +18,14 @@ on:
 
 permissions:
   contents: read
+
+# A newer push to a pull request cancels the run for the one before it (LP-ehbd). Any other run
+# (main, a release, by hand) has a group of its own, so it never queues or cancels. The group
+# names this workflow, not github.workflow: in a run lineagepilot-release.yml calls, that is the
+# release's name, so the workflows it calls would share one group and cancel each other.
+concurrency:
+  group: lineagepilot-s1-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 env:
   VSCODE_VERSION: "1.144.0"
@@ -46,6 +57,8 @@ jobs:
           path: |
             spikes/s1-packaging/dist/lineagepilot-spike.vsix
             spikes/s1-packaging/bundled/libs
+          # Read only by the test jobs of the same run (LP-8xwp)
+          retention-days: 3
           if-no-files-found: error
 
   test:
@@ -53,7 +66,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # A pull request runs on Linux only; a push to main and a run by hand run every OS
+        # (LP-clc6). `gh workflow run <this file> --ref <branch>` runs them all on a branch.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:

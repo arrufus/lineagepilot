@@ -18,11 +18,18 @@ from lineagepilot_core.graph import (
     Origin,
     Unresolved,
 )
-from lineagepilot_core.graph.model import NO_ENTRIES, NO_ITEMS
+from lineagepilot_core.graph.model import (
+    CONFIDENCE_ORDER,
+    NO_ENTRIES,
+    NO_ITEMS,
+    strongest,
+    weakest,
+)
 
 MANIFEST = Evidence(Origin.MANIFEST, Confidence.DECLARED, ArtifactVersion("manifest.json", "abc"))
 PARSED = Evidence(Origin.COMPILED_SQL, Confidence.INFERRED, location=Location("models/b.sql", 3, 4))
 GUESSED = Evidence(Origin.DAG_STATIC, Confidence.HEURISTIC)
+RAN = Evidence(Origin.DAG_STATIC, Confidence.OBSERVED)  # as a record of a run would say
 
 
 @pytest.fixture
@@ -138,11 +145,87 @@ def test_records_hold_their_ends_own_ids(graph):
     assert graph.in_edges("model.p.c#id") == [edge]
 
 
+class TestEvidenceIsShared:
+    """LP-1uhu: a linker makes an artifact record and a location for each edge, and the next
+    edge's are mostly equal to them. At 5,000 models with every reader on, the copies took 19 MB,
+    so an edge takes the last one of its origin where it is equal."""
+
+    @staticmethod
+    def made(line: int | None = 7, origin: Origin = Origin.LOOKML) -> Evidence:
+        # A new object each time, as a linker makes one for each edge
+        path = "".join(["views/", "orders.view.lkml"])
+        return Evidence(
+            origin,
+            Confidence.INFERRED,
+            ArtifactVersion(path, "".join(["ab", "c"])),
+            Location(path, line, 0, line, 0) if line is not None else None,
+        )
+
+    def edges(self, graph, *pieces):
+        pairs = [("model.p.a", "model.p.b"), ("model.p.b", "model.p.c"), ("model.p.a", "model.p.c")]
+        return [
+            graph.add_edge(EdgeKind.CONSUMES, up, down, piece).evidence[-1]
+            for (up, down), piece in zip(pairs, pieces, strict=False)
+        ]
+
+    def test_equal_evidence_is_one_object(self, graph):
+        first, second = self.edges(graph, self.made(), self.made())
+        assert second is first
+
+    def test_an_equal_artifact_is_one_object_and_the_line_is_its_own(self, graph):
+        first, second = self.edges(graph, self.made(7), self.made(9))
+        assert second.artifact is first.artifact and second.location == Location(
+            "views/orders.view.lkml", 9, 0, 9, 0
+        )
+
+    def test_an_equal_location_is_one_object_whatever_the_artifact(self, graph):
+        made = self.made()
+        other = Evidence(made.origin, made.confidence, ArtifactVersion("x", "y"), made.location)
+        first, second = self.edges(graph, self.made(), other)
+        assert second.location is first.location and second.artifact == ArtifactVersion("x", "y")
+
+    def test_each_origin_keeps_its_own_last(self, graph):
+        first, between, second = self.edges(
+            graph, self.made(), self.made(origin=Origin.LIGHTDASH), self.made()
+        )
+        assert second is first and between is not first and between.origin is Origin.LIGHTDASH
+
+    def test_what_is_not_equal_is_kept_as_it_is(self, graph):
+        made = Evidence(Origin.LOOKML, Confidence.INFERRED, ArtifactVersion("x"), Location("x", 1))
+        first, second = self.edges(graph, self.made(), made)
+        assert second is made
+        empty = Evidence(Origin.LOOKML, Confidence.HEURISTIC)
+        assert self.edges(graph, empty, empty)[0] is empty
+
+    def test_edges_with_one_equal_piece_hold_one_tuple(self, graph):
+        up, down = "model.p.a", "model.p.c"
+        first = graph.add_edge(EdgeKind.CONSUMES, up, down, self.made())
+        second = graph.add_edge(EdgeKind.CONSUMES, "model.p.b", down, self.made())
+        assert first.evidence is second.evidence and isinstance(first.evidence, tuple)
+        graph.add_edge(EdgeKind.CONSUMES, up, down, self.made(9))
+        assert len(first.evidence) == 2 and len(second.evidence) == 1
+
+    def test_many_pieces_are_a_list_appended_to(self, graph):
+        edge = graph.add_edge(EdgeKind.CONSUMES, "model.p.a", "model.p.c", self.made(0))
+        for line in range(1, 20):
+            graph.add_edge(EdgeKind.CONSUMES, "model.p.a", "model.p.c", self.made(line))
+        assert isinstance(edge.evidence, list) and len(edge.evidence) == 20
+        held = edge.evidence
+        graph.add_edge(EdgeKind.CONSUMES, "model.p.a", "model.p.c", self.made(20))
+        assert edge.evidence is held and len(held) == 21
+
+    def test_evidence_shared_already_is_taken_as_it_is(self, graph):
+        first = self.edges(graph, self.made())[0]
+        made = self.made()
+        edge = graph.add_edge(EdgeKind.CONSUMES, "model.p.b", "model.p.c", made, shared=True)
+        assert edge.evidence[0] is made and made == first
+
+
 def test_the_same_edge_collects_evidence(graph):
     edge = graph.add_edge(EdgeKind.DEPENDS_ON, "model.p.a", "model.p.b", GUESSED)
     again = graph.add_edge(EdgeKind.DEPENDS_ON, "model.p.a", "model.p.b", MANIFEST)
     assert edge is again
-    assert edge.evidence == [MANIFEST, GUESSED]
+    assert edge.evidence == (MANIFEST, GUESSED)
     assert edge.transformation == "ref"
     assert len(graph.out_edges("model.p.a")) == 1
 
@@ -157,6 +240,47 @@ def test_confidence_is_the_strongest_evidence():
     assert edge.confidence is Confidence.INFERRED
     g.add_edge(EdgeKind.DEPENDS_ON, "a", "b", MANIFEST)
     assert edge.confidence is Confidence.DECLARED
+
+
+class TestTheOneOrder:
+    """How sure each confidence is, in one place (LP-sn4)."""
+
+    def test_it_holds_every_confidence_once_strongest_first(self):
+        assert CONFIDENCE_ORDER == (
+            Confidence.DECLARED,
+            Confidence.OBSERVED,
+            Confidence.INFERRED,
+            Confidence.HEURISTIC,
+        )
+        assert set(CONFIDENCE_ORDER) == set(Confidence)
+
+    def test_what_a_run_shows_is_below_what_is_declared_and_above_what_is_parsed(self):
+        g = MetadataGraph()
+        g.add_node(Node("a", NodeKind.MODEL, "a"))
+        g.add_node(Node("b", NodeKind.MODEL, "b"))
+        edge = g.add_edge(EdgeKind.LOADS, "a", "b", PARSED)
+        g.add_edge(EdgeKind.LOADS, "a", "b", RAN)
+        assert edge.confidence is Confidence.OBSERVED
+        g.add_edge(EdgeKind.LOADS, "a", "b", MANIFEST)
+        assert edge.confidence is Confidence.DECLARED
+
+    @pytest.mark.parametrize(
+        ("levels", "strong", "weak"),
+        [
+            (("observed", "declared"), "declared", "observed"),
+            (("inferred", "observed"), "observed", "inferred"),
+            (("observed", "heuristic"), "observed", "heuristic"),
+        ],
+    )
+    def test_strongest_and_weakest(self, levels, strong, weak):
+        """Of confidences, or of their values, as the evaluator gives them."""
+        sure = [Confidence(level) for level in levels]
+        assert (strongest(*sure), weakest(*sure)) == (Confidence(strong), Confidence(weak))
+        assert (strongest(*levels), weakest(*levels)) == (strong, weak)
+
+    def test_a_value_it_does_not_hold_is_an_error_not_the_weakest(self):
+        with pytest.raises(KeyError):
+            weakest(Confidence.DECLARED, "guessed")  # type: ignore[arg-type]
 
 
 def test_adjacency_by_kind(graph):
@@ -178,6 +302,21 @@ def test_files_map_to_nodes(graph):
     assert [n.id for n in graph.nodes_for_file("models/c.sql")] == ["model.p.c"]
     assert [n.id for n in graph.nodes_for_file("models\\c.sql")] == ["model.p.c"]
     assert graph.nodes_for_file("models/none.sql") == []
+
+
+def test_files_it_takes_settings_from_map_to_it_until_it_is_removed(graph):
+    settings = ["databricks.yml", "resources/variables.yml"]
+    job = graph.add_node(Node("databricks:b/job/j", NodeKind.PIPELINE, "j", config_paths=settings))
+    assert graph.nodes_for_file("./databricks.yml") == [job]
+    assert graph.nodes_for_file("resources\\variables.yml") == [job]
+    graph.remove_node(job.id)
+    assert graph.nodes_for_file("databricks.yml") == []
+    assert graph.nodes_for_file("resources/variables.yml") == []
+
+
+def test_a_node_with_no_settings_files_shares_the_empty_list():
+    graph = MetadataGraph()
+    assert graph.add_node(Node("model.p.x", NodeKind.MODEL, "x")).config_paths is NO_ITEMS
 
 
 def test_logical_nodes_for_a_relation(graph):

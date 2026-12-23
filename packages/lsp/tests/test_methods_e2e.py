@@ -240,6 +240,8 @@ async def test_export_formats(start):
     whole = await call(client, "lineage/export", {"format": "json"})
     assert whole["filename"] == "pilot_shop-lineage.json"
     assert len(json.loads(whole["content"])["nodes"]) == whole["nodes"] > 20
+    # Without its last line break, which the extension adds as it saves the file (LP-1uhu)
+    assert whole["content"].endswith("}")
 
     part = await call(
         client,

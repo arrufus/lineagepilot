@@ -67,7 +67,7 @@ from lineagepilot_core.readers.common.records import (
 )
 from lineagepilot_core.readers.common.references import References
 from lineagepilot_core.readers.common.scan_file import each, objects, strings
-from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.looker.ids import view_id
 from lineagepilot_core.readers.looker.link_content import Content, _Field, add_fields
@@ -172,7 +172,7 @@ def link_looker_in_steps(
         paths=paths,
         files=count,
         consumers=sum(n.kind is NodeKind.CONSUMER for n in ours),
-        links=sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours),
+        links=links_to_dbt(graph, ours),
         unknowns=sum(1 for u in graph.unresolved if u.evidence.origin in LOOKER_ORIGINS),
         problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
         unlinked=linker.unlinked + content.unlinked,

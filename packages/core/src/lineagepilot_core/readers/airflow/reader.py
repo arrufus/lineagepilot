@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from lineagepilot_core.graph.model import (
@@ -14,6 +14,7 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.readers.airflow.dag_static import (
     DEFAULT_DAG_FOLDERS,
+    default_dag_folders,
     in_dag_folder,
 )
 from lineagepilot_core.readers.airflow.link import (
@@ -25,7 +26,7 @@ from lineagepilot_core.readers.airflow.link import (
 )
 from lineagepilot_core.readers.airflow.scan import scan_airflow
 from lineagepilot_core.readers.airflow.view import reader_summary_json
-from lineagepilot_core.readers.common.folders import WORKSPACE, clean_paths
+from lineagepilot_core.readers.common.folders import SKIP_SCAN_DIRS, WORKSPACE, clean_paths
 from lineagepilot_core.readers.common.scan_file import keys
 from lineagepilot_core.steps import Steps
 
@@ -45,11 +46,23 @@ class AirflowReader:
         # The whole workspace is **, as for the other readers: ./**/*.py may match nothing
         return [
             ("**" if folder == WORKSPACE else f"{folder}/**") + "/*.py"
-            for folder in self.clean_paths(paths)
+            for folder in self._folders(paths)
         ]
 
     def owns(self, relative: str, paths: Sequence[str]) -> bool:
-        return relative.endswith(".py") and in_dag_folder(relative, self.clean_paths(paths))
+        # Not a file in a folder the scan never reads, such as an environment's packages
+        folders = PurePosixPath(relative).parts[:-1]
+        return (
+            relative.endswith(".py")
+            and not any(f in SKIP_SCAN_DIRS or f.startswith(".") for f in folders)
+            and "site-packages" not in folders
+            and in_dag_folder(relative, self._folders(paths))
+        )
+
+    def _folders(self, paths: Sequence[str]) -> list[str]:
+        """The folders watched: with the default, the workspace, since it is read when no folder
+        called dags holds a DAG file, and it holds what a DAG file imports (LP-nqk)."""
+        return [WORKSPACE] if default_dag_folders(paths) else self.clean_paths(paths)
 
     def files_read(self, scan: Mapping[str, Any]) -> list[str]:
         return keys(scan.get("files"))

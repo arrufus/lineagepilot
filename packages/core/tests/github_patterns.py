@@ -66,6 +66,12 @@ SUPPORTED: dict[str, Runs] = {
         ORDERS,
         needle="- name: Build",
     ),
+    "a retry of the job's own commands": one(
+        "- run: dbt run -s staging\n- run: dbt retry\n  if: failure()\n- run: dbt run -s orders\n",
+        STAGING,
+        [],
+        ORDERS,
+    ),
     "a dbt run through uv, poetry or python": one(
         """
         - run: uv run dbt run -s orders
@@ -102,6 +108,22 @@ SUPPORTED: dict[str, Runs] = {
         job="defaults: {run: {shell: bash}}\nenv: {DBT_PROJECT_DIR: dbt}\n",
         confidence="heuristic",
         note="project dir from env DBT_PROJECT_DIR",
+    ),
+    "which tests run, in env:": one(
+        "- run: dbt build -s orders\n- run: dbt test -s orders\n"
+        "- run: dbt test -s orders --indirect-selection eager\n",
+        ORDERS,
+        [],
+        ORDERS,
+        job="defaults: {run: {working-directory: dbt}}\nenv: {DBT_INDIRECT_SELECTION: empty}\n",
+        confidence="heuristic",
+        note="indirect selection from env",
+    ),
+    "which tests run, for a command that runs none": one(
+        "- run: dbt run -s orders --indirect-selection ${{ matrix.tests }}\n",
+        job="strategy: {matrix: {tests: [eager, cautious]}}\n"
+        "defaults: {run: {working-directory: dbt}}\n"
+        "env: {DBT_INDIRECT_SELECTION: '${{ vars.TESTS }}'}\n",
     ),
     "a target known only at run time": one(
         "- run: dbt run -s orders --target ${{ inputs.target }}\n",
@@ -179,6 +201,18 @@ UNKNOWN: dict[str, Unknown] = {
         "- run:",
         "GitHub Actions expression in --select",
     ),
+    "a selection that matches nothing": unknown(
+        "- run: dbt run -s order_count+ --project-dir dbt\n",
+        "selects nothing",
+        "- run:",
+        "order_count+ matches nothing dbt runs in this manifest: was a model renamed",
+    ),
+    "a retry of another run": unknown(
+        "- run: dbt retry --state previous\n",
+        "unsupported selector",
+        "- run:",
+        "dbt retry runs again what failed, or was skipped, in an earlier run of dbt",
+    ),
     "an expression as the arguments": unknown(
         "- run: dbt build ${{ vars.DBT_ARGS }}\n",
         "Jinja",
@@ -221,6 +255,20 @@ UNKNOWN: dict[str, Unknown] = {
         "Jinja",
         "- run:",
         "GitHub Actions expression in DBT_PROJECT_DIR: ${{ vars.PROJECT }}",
+    ),
+    "which tests run, from a variable": unknown(
+        "- run: dbt test -s orders\n  env: {DBT_INDIRECT_SELECTION: '${{ vars.TESTS }}'}\n",
+        "Jinja",
+        "- run:",
+        "GitHub Actions expression in DBT_INDIRECT_SELECTION: ${{ vars.TESTS }}",
+    ),
+    "which tests run, from a matrix": unknown(
+        "- run: dbt test -s orders --indirect-selection ${{ matrix.tests }}\n",
+        "loop or factory",
+        "- run:",
+        "GitHub Actions expression in --indirect-selection: ${{ matrix.tests }}",
+        LINE,
+        "strategy: {matrix: {tests: [eager, cautious]}}\n",
     ),
     "a variable an earlier step sets": unknown(
         """

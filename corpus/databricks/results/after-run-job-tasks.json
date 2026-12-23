@@ -1,0 +1,1523 @@
+{
+ "tool": "databricks",
+ "reader_sha256": "1d89a88390f0220758570af042e71d2cef998546088b4b85f4b4350feed0f962",
+ "commit": "99c9be2fc2991b03f63cd98fe17c1ec3a803179f",
+ "summary": {
+  "default_paths": {
+   "expected_links": 76,
+   "expected_resolvable": 41,
+   "expected_unknown": 35,
+   "correct": 55,
+   "misses": 18,
+   "legit_unknowns": 3,
+   "false_positives": 0,
+   "unexpected_unknown_links": 0,
+   "miss_rate": 0.2368,
+   "other_nodes_wrong": 0,
+   "confidence_of_correct": {
+    "inferred": 23,
+    "heuristic": 3
+   },
+   "without_unsure_labels": {
+    "expected_links": 58,
+    "expected_resolvable": 27,
+    "expected_unknown": 31,
+    "correct": 46,
+    "misses": 9,
+    "legit_unknowns": 3,
+    "false_positives": 0,
+    "unexpected_unknown_links": 0,
+    "miss_rate": 0.1552,
+    "other_nodes_wrong": 0,
+    "confidence_of_correct": {
+     "heuristic": 1,
+     "inferred": 18
+    }
+   },
+   "by_type": {
+    "dbt_task": {
+     "expected_links": 17,
+     "correct": 15,
+     "misses": 1,
+     "miss_rate": 0.0588
+    },
+    "notebook_task": {
+     "expected_links": 16,
+     "correct": 11,
+     "misses": 5,
+     "miss_rate": 0.3125
+    },
+    "pipeline_table": {
+     "expected_links": 26,
+     "correct": 26,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "pipeline_task": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "python_wheel_task": {
+     "expected_links": 5,
+     "correct": 0,
+     "misses": 5,
+     "miss_rate": 1.0
+    },
+    "spark_python_task": {
+     "expected_links": 11,
+     "correct": 2,
+     "misses": 7,
+     "miss_rate": 0.6364
+    }
+   },
+   "miss_reasons": {
+    "unknown": 8,
+    "its code is not read: counted only": 6,
+    "unknown where the label expects no link": 4
+   }
+  }
+ },
+ "repos": [
+  {
+   "repo": "AnselmoBorges/pocdabdbt",
+   "sha": "7a43245b16dd7842d3e1e529632c7821d7dc7b94",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dabdbt_job.dbt_seed",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 30,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dabdbt_job.dbt_silver",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 41,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 4,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dabdbt_job.dbt_gold",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 54,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 6,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dabdbt_job.dbt_docs",
+      "bundle": "dabdbt/databricks.yml",
+      "file": "dabdbt/resources/dabdbt.job.yml",
+      "line": 66,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 0,
+      "confidence": null,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 4,
+     "expected_resolvable": 4,
+     "expected_unknown": 0,
+     "correct": 4,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 3
+     },
+     "bundles": 1,
+     "units_read": 4,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 1,
+     "manifest_notes": [
+      "dabdbt: not literal, and not worked out: {{ apply_uc_tags(this, {'process': 'dbt', 'layer': 'gold', 'data_owner': 'rescue'}, model.columns, {'process': 'dbt', 'layer': 'gold', 'data_owner': 'rescue'}) }}",
+      "dabdbt: not literal, and not worked out: {{ apply_uc_tags(this, {'source': 'Azure SQL', 'process': 'dbt', 'layer': 'silver', 'data_owner': 'rescue'}, model.columns, {'source': 'Azure SQL', 'process': 'dbt', 'layer': 'silver', 'data_owner': '"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "DataGobes/jev-demos",
+   "sha": "645dccbd3985b717c95fa32d59803d3341a4927e",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:jev_semantic_tests.dbt_build",
+      "bundle": "05-dbt-databricks/databricks.yml",
+      "file": "05-dbt-databricks/databricks.yml",
+      "line": 31,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 10,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "../notebooks/jev_semantic_tests.py:223: the SQL it runs is not known: an f-string part is not resolvable (loop variable of the for-loop at line 222). How many tasks, assets or datasets are made is only known when the file runs. Declare what it runs in .lineagepilot/lineage.yml."
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 1,
+     "expected_resolvable": 1,
+     "expected_unknown": 0,
+     "correct": 0,
+     "misses": 1,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 1.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "bundles": 1,
+     "units_read": 1,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      "05-dbt-databricks/jaffle_shop: not literal, and not worked out: {{ jev_judge() }}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "GonzalezSanchez/iot-monitoring-platform",
+   "sha": "f4d2168c65a22a3423488d9628466b94bd521668",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:iot_pipeline.silver_wap",
+      "bundle": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "file": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "line": 79,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "heuristic",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:iot_pipeline.dbt_gold",
+      "bundle": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "file": "backend/project2c-lakehouse-dbt/databricks.yml",
+      "line": 92,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 5,
+      "confidence": "inferred",
+      "ephemeral": [
+       "int_sensor_events_with_stats"
+      ],
+      "other_nodes_match": true,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 2,
+     "expected_unknown": 0,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 1,
+      "inferred": 1
+     },
+     "bundles": 1,
+     "units_read": 3,
+     "units_linked_to_nothing_unlabelled": 1,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "ShamenParis/databricks-dabs-playbook",
+   "sha": "4ccad025797ce7c4561ba05785db4fb0bf2cf2a9",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dbt_orchestration_job.task_a_setup_data",
+      "bundle": "learning/11-run-dbt-on-databricks/databricks.yml",
+      "file": "learning/11-run-dbt-on-databricks/resources/jobs/dbt_job.yml",
+      "line": 8,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "../../resources/jobs/dbt_job.yml:10: the file learning/11-run-dbt-on-databricks/src/task_a_setup.py names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_orchestration_job.task_b_dbt_run",
+      "bundle": "learning/11-run-dbt-on-databricks/databricks.yml",
+      "file": "learning/11-run-dbt-on-databricks/resources/jobs/dbt_job.yml",
+      "line": 14,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dbt_orchestration_job.task_c_validate_output",
+      "bundle": "learning/11-run-dbt-on-databricks/databricks.yml",
+      "file": "learning/11-run-dbt-on-databricks/resources/jobs/dbt_job.yml",
+      "line": 28,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "also_unknown": "../../resources/jobs/dbt_job.yml:32: the file learning/11-run-dbt-on-databricks/src/task_c_validate.py names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml.",
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 3,
+     "expected_resolvable": 2,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 1,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.3333,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 2
+     },
+     "bundles": 16,
+     "units_read": 49,
+     "units_linked_to_nothing_unlabelled": 46,
+     "units_only_counted": 25,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "SteveRobbinson/next-station",
+   "sha": "f4753e29b93f256e0d03eaa85238805c1a91a5f0",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:etl_geo_job.preprocess_railway_stations",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 96,
+      "unit": "job_task",
+      "type": "python_wheel_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "its code is not read: counted only"
+     },
+     {
+      "id": "job_task:etl_geo_job.railway_stations_bronze",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 106,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 2,
+      "confidence": "heuristic",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:etl_geo_job.railway_stations_silver",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 120,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:etl_geo_job.preprocess_population_grid",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 144,
+      "unit": "job_task",
+      "type": "python_wheel_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "its code is not read: counted only"
+     },
+     {
+      "id": "job_task:etl_geo_job.population_grid_bronze",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 158,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 2,
+      "confidence": "heuristic",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:etl_geo_job.population_grid_silver",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 172,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:etl_geo_job.publish_data_to_s3",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 186,
+      "unit": "job_task",
+      "type": "python_wheel_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "its code is not read: counted only"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 7,
+     "expected_resolvable": 7,
+     "expected_unknown": 0,
+     "correct": 4,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.4286,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 2,
+      "inferred": 2
+     },
+     "bundles": 1,
+     "units_read": 9,
+     "units_linked_to_nothing_unlabelled": 2,
+     "units_only_counted": 5,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      "dbt_next_station: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': '>=1.3.0'}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "anirvandecodes/job-ready-dbt-databricks-data-engineering-project",
+   "sha": "e1c2a32823499b3efc6a0082a290bfaf168f45e9",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:shopflow_dbt_job.run_dbt_job",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_shopflow_job.yml",
+      "line": 6,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 13,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 1,
+     "expected_resolvable": 1,
+     "expected_unknown": 0,
+     "correct": 1,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 1
+     },
+     "bundles": 1,
+     "units_read": 1,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': '1.1.1'}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "datarootsio/databricks-training-trainees",
+   "sha": "39ddf5bc5081018b3f0b483fc66ca75f90b8b051",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dbt_olist_bundle_job.dbt_build",
+      "bundle": "day-04/dbt_olist_bundle/databricks.yml",
+      "file": "day-04/dbt_olist_bundle/resources/dbt_olist_bundle.job.yml",
+      "line": 13,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 14,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 1,
+     "expected_resolvable": 1,
+     "expected_unknown": 0,
+     "correct": 1,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 1
+     },
+     "bundles": 1,
+     "units_read": 1,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 1,
+     "manifest_notes": [
+      "day-03/examples/dbt_olist: not literal, and not worked out: {{ target.catalog }}",
+      "day-03/examples/dbt_olist: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.1.0', '<2.0.0']}",
+      "day-03/examples/dbt_olist: packages.yml installs a package whose models are not written: {'package': 'metaplane/dbt_expectations', 'version': ['>=0.10.0', '<0.11.0']}",
+      "day-03/exercises/dbt_olist: not literal, and not worked out: {{ target.catalog }}",
+      "day-03/exercises/dbt_olist: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.1.0', '<2.0.0']}",
+      "day-03/exercises/dbt_olist: packages.yml installs a package whose models are not written: {'package': 'metaplane/dbt_expectations', 'version': ['>=0.10.0', '<0.11.0']}",
+      "day-03/solutions/dbt_olist: not literal, and not worked out: {{ target.catalog }}",
+      "day-03/solutions/dbt_olist: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.1.0', '<2.0.0']}",
+      "day-03/solutions/dbt_olist: packages.yml installs a package whose models are not written: {'package': 'metaplane/dbt_expectations', 'version': ['>=0.10.0', '<0.11.0']}",
+      "day-04/dbt_olist_bundle: not literal, and not worked out: {{ target.catalog }}",
+      "day-04/dbt_olist_bundle: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.1.0', '<2.0.0']}",
+      "day-04/dbt_olist_bundle: packages.yml installs a package whose models are not written: {'package': 'metaplane/dbt_expectations', 'version': ['>=0.10.0', '<0.11.0']}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "getcommunityone/open-navigator",
+   "sha": "5137b37b973cafef63d8015e9cc78244e812d0a9",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:agent_analysis_sync.dbt_build",
+      "bundle": "apps/agent-analysis-sync/databricks.yml",
+      "file": "apps/agent-analysis-sync/resources/analysis.job.yml",
+      "line": 32,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 5,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:serving_sync.ingest_neon_to_uc",
+      "bundle": "apps/lakebase-serving-sync/databricks.yml",
+      "file": "apps/lakebase-serving-sync/resources/serving_sync.job.yml",
+      "line": 24,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:serving_sync.sync_uc_to_lakebase",
+      "bundle": "apps/lakebase-serving-sync/databricks.yml",
+      "file": "apps/lakebase-serving-sync/resources/serving_sync.job.yml",
+      "line": 35,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 3,
+     "expected_resolvable": 1,
+     "expected_unknown": 2,
+     "correct": 3,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 1
+     },
+     "bundles": 4,
+     "units_read": 3,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 2,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      ".: not literal, and not worked out: {{ [{'columns': ['word gin_trgm_ops'], 'type': 'gin'}] if target.name != 'neon' else [] }}",
+      ".: not literal, and not worked out: {{ [ {'columns': ['event_id'], 'type': 'btree'}, {'columns': ['document_type'], 'type': 'btree'}, {'columns': ['video_id'], 'type': 'btree'}, {'columns': ['state_code'], 'type': 'btree'}, {'columns': ",
+      ".: not literal, and not worked out: {{ [\"{{ swap_guard_check() }}\"] + ([\"{{ event_documents_sync() }}\"] if target.name != 'neon' else []) + ([{'sql': \"ANALYZE {{ this }}\", 'transaction': false}] if target.name != 'neon' else []) }}",
+      ".: not literal, and not worked out: {{ [ {'columns': ['event_meeting_id'], 'type': 'btree'}, {'columns': ['jurisdiction_id'], 'type': 'btree'}, {'columns': ['census_geoid'], 'type': 'btree'}, {'columns': ['document_type'], 'type': 'btre",
+      ".: not literal, and not worked out: {{ guard_no_shrink() }}",
+      "dbt_project: not literal, and not worked out: {{ [{'columns': ['word gin_trgm_ops'], 'type': 'gin'}] if target.name != 'neon' else [] }}",
+      "dbt_project: not literal, and not worked out: {{ [ {'columns': ['event_id'], 'type': 'btree'}, {'columns': ['document_type'], 'type': 'btree'}, {'columns': ['video_id'], 'type': 'btree'}, {'columns': ['state_code'], 'type': 'btree'}, {'columns': ",
+      "dbt_project: not literal, and not worked out: {{ [\"{{ swap_guard_check() }}\"] + ([\"{{ event_documents_sync() }}\"] if target.name != 'neon' else []) + ([{'sql': \"ANALYZE {{ this }}\", 'transaction': false}] if target.name != 'neon' else []) }}",
+      "dbt_project: not literal, and not worked out: {{ [ {'columns': ['event_meeting_id'], 'type': 'btree'}, {'columns': ['jurisdiction_id'], 'type': 'btree'}, {'columns': ['census_geoid'], 'type': 'btree'}, {'columns': ['document_type'], 'type': 'btre",
+      "dbt_project: not literal, and not worked out: {{ guard_no_shrink() }}",
+      "dbt_project: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': '1.1.1'}",
+      "dbt_project: packages.yml installs a package whose models are not written: {'package': 'calogica/dbt_expectations', 'version': '0.10.1'}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "kamalendubiswas-db/dbt-dss-demo",
+   "sha": "aad2d17ba2eb78b86ca46406f14f88051a4335f4",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dbt_dss_setup_job.notebook_task",
+      "bundle": "databricks.yml",
+      "file": "resources/setup_job.yml",
+      "line": 8,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 6,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "also_unknown": "resources/setup_job.yml:11: the notebook databricks_notebook/Databricks_Environment_Setup.py has cells in another language (%sh), not read. The task runs a script, and scripts are not analysed. Declare what it runs in .lineagepilot/lineage.yml.",
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dbt_dss_job.dbt_dss_job",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_dss_job.yml",
+      "line": 6,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 13,
+      "confidence": "inferred",
+      "ephemeral": [
+       "ephemeral_customer_count",
+       "ephemeral_supplier_count"
+      ],
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dbt_dss_job.dbt_retry",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_dss_job.yml",
+      "line": 19,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "unknown",
+      "unsure": false,
+      "outcome": "unknown_legit",
+      "detail": "resources/dbt_dss_job.yml:27: dbt retry runs again what failed, or was skipped, in an earlier run of dbt, which is known only when it runs. This selector needs state dbt has at run time, or a method the reader does not support. Declare what it runs in .lineagepilot/lineage.yml."
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 3,
+     "expected_resolvable": 2,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 1,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 2
+     },
+     "bundles": 1,
+     "units_read": 3,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      ".: not literal, and not worked out: OPTIMIZE {{ this }}",
+      ".: not literal, and not worked out: ANALYZE TABLE {{ this }} COMPUTE STATISTICS FOR ALL COLUMNS",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': '1.0.0'}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/spark_utils', 'version': '0.3.0'}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'calogica/dbt_expectations', 'version': '0.9.0'}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_external_tables', 'version': '0.8.7'}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'brooklyn-data/dbt_artifacts', 'version': '2.6.2'}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "kiranskmr/workflows_automation",
+   "sha": "8c114ca0f76441ee66f4bdfa71776269bbd485e4",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dbt_dss_job.Set-up-UC-Catalog-and-Schema",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 13,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "dab_resources/dbt_dab_wf_job.yml:24: the notebook is checked out from the job's Git source when the job runs. The manifest or the project is fetched from remote storage, which is not read offline. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_dss_job.DBT-Ingest-customer-data-and-transformation",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 27,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 16,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "dab_resources/dbt_dab_wf_job.yml:31: the dbt project is checked out from the job's Git source when the job runs. The manifest or the project is fetched from remote storage, which is not read offline. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_dss_job.Assigning-UC-masking-and-filtering-funtions",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 44,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "dab_resources/dbt_dab_wf_job.yml:55: the notebook is checked out from the job's Git source when the job runs. The manifest or the project is fetched from remote storage, which is not read offline. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_dss_job.DLT-Ingest-customer-data-and-transformation",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 57,
+      "unit": "job_task",
+      "type": "pipeline_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 8,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dbt_dss_job.VOLUME-Ingest-Data",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/dbt_dab_wf_job.yml",
+      "line": 64,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "dab_resources/dbt_dab_wf_job.yml:74: the notebook is checked out from the job's Git source when the job runs. The manifest or the project is fetched from remote storage, which is not read offline. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:batch_inference_job.batch_inference_job",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/batch-inference-workflow-resource.yml",
+      "line": 12,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:write_feature_table_job.PickupFeatures",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/feature-engineering-workflow-resource.yml",
+      "line": 7,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:write_feature_table_job.DropoffFeatures",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/feature-engineering-workflow-resource.yml",
+      "line": 23,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:model_training_job.Train",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/model-workflow-resource.yml",
+      "line": 8,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:model_training_job.ModelValidation",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/model-workflow-resource.yml",
+      "line": 22,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:model_training_job.ModelDeployment",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/model-workflow-resource.yml",
+      "line": 65,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:DABS_Serverless_Python_Script_w_Environment.whl_file_environment",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/serverless_wf.yml",
+      "line": 6,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:run-dabdemo-notebook.Run-Wheel-File-Dependency",
+      "bundle": "databricks.yml",
+      "file": "dab_resources/wheel_wf_job.yml",
+      "line": 12,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_customer",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 2,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_line_item",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 15,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_nation",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 36,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_orders",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 45,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_part_supplier",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 59,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_part",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 69,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_region",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 83,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.base_supplier",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-base_tables.sql",
+      "line": 91,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.customers",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 2,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.nations",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 17,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.orders_items",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 28,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.orders",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 75,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.parts_suppliers",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 91,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.parts",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 122,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.regions",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 138,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.suppliers",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-ODS_tables.sql",
+      "line": 148,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_customer",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 2,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_part_supplier_xrf",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 28,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_part",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 73,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.dim_supplier",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 89,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.fct_orders_items",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 112,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.order_item_summary",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 155,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.fct_orders",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 168,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.rpt_minimum_cost_suppliers_tmp",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 193,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.rpt_minimum_cost_suppliers",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 215,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:dlt_sales_pipeline.rpt_pricing_summary",
+      "bundle": "databricks.yml",
+      "file": "databricks_notebooks/DLT-WH_tables.sql",
+      "line": 228,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 39,
+     "expected_resolvable": 10,
+     "expected_unknown": 29,
+     "correct": 35,
+     "misses": 4,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.1026,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 9
+     },
+     "bundles": 1,
+     "units_read": 39,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 8,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 1,
+     "problems": 0,
+     "manifest_notes": [
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': '1.1.1'}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/spark_utils', 'version': '0.3.0'}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "randypitcherii/shareables",
+   "sha": "7fc64cce8ec4e6eb046c503598a2beb578ba3adb",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dbt_cd.dbt_cd",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_cd.job.yml",
+      "line": 44,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "unknown",
+      "unsure": false,
+      "outcome": "unknown_legit",
+      "detail": "resources/dbt_cd.job.yml:45: the task dbt_cd names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_ci.dbt_ci",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_ci.job.yml",
+      "line": 49,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "unknown",
+      "unsure": false,
+      "outcome": "unknown_legit",
+      "detail": "resources/dbt_ci.job.yml:50: the task dbt_ci names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_hourly.dbt_build_hourly",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_hourly.job.yml",
+      "line": 24,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 15,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "resources/dbt_hourly.job.yml:25: the task dbt_build_hourly names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_production_daily.dbt_source_freshness",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_production.job.yml",
+      "line": 31,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 0,
+      "confidence": null,
+      "other_nodes_match": true,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "resources/dbt_production.job.yml:32: the task dbt_source_freshness names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_production_daily.dbt_build_daily",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_production.job.yml",
+      "line": 41,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 55,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "resources/dbt_production.job.yml:44: the task dbt_build_daily names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_production_daily.dbt_generate_docs",
+      "bundle": "databricks/demos/dbt/databricks.yml",
+      "file": "databricks/demos/dbt/resources/dbt_production.job.yml",
+      "line": 54,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 0,
+      "confidence": null,
+      "other_nodes_match": true,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "resources/dbt_production.job.yml:58: the task dbt_generate_docs names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_v2_native_dbt_task.dbt",
+      "bundle": "experiments/dbt_v2_databricks_compat/databricks.yml",
+      "file": "experiments/dbt_v2_databricks_compat/resources/dbt_v2_jobs.yml",
+      "line": 9,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 23,
+      "confidence": "inferred",
+      "ephemeral": [
+       "r07_ephemeral_base"
+      ],
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dbt_v2_python_runner.dbt",
+      "bundle": "experiments/dbt_v2_databricks_compat/databricks.yml",
+      "file": "experiments/dbt_v2_databricks_compat/resources/dbt_v2_jobs.yml",
+      "line": 34,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 23,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "../resources/dbt_v2_jobs.yml:35: the task dbt names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:rpw_lakewatch_getting_started.setup_lakewatch",
+      "bundle": "databricks/demos/lakewatch-getting-started/databricks.yml",
+      "file": "databricks/demos/lakewatch-getting-started/resources/rpw_lakewatch_job.yml",
+      "line": 26,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 5,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "its code is not read: counted only"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 9,
+     "expected_resolvable": 7,
+     "expected_unknown": 2,
+     "correct": 1,
+     "misses": 6,
+     "legit_unknowns": 2,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.6667,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 1
+     },
+     "bundles": 17,
+     "units_read": 20,
+     "units_linked_to_nothing_unlabelled": 11,
+     "units_only_counted": 12,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 1,
+     "problems": 0,
+     "manifest_notes": [
+      "databricks/demos/dbt: not literal, and not worked out: {{ [env_var('DBT_AI_GATEWAY_READERS', '')] if (var('deployment_environment', env_var('DBT_DEPLOYMENT_ENVIRONMENT', 'development')) == 'production' and env_var('DBT_AI_GATEWAY_READERS', '') != '') else",
+      "databricks/demos/dbt: not literal, and not worked out: {{ ['account users'] if var('deployment_environment', env_var('DBT_DEPLOYMENT_ENVIRONMENT', 'development')) == 'production' else [] }}",
+      "databricks/demos/dbt: not literal, and not worked out: models:/{{ var('ai_ml_inference_model_name', env_var('DBT_AI_ML_INFERENCE_MODEL_NAME', 'system.ai.bge_small_en_v1_5')) }}/{{ var('ai_ml_inference_model_version', env_var('DBT_AI_ML_INFERENCE_MODEL_VER",
+      "databricks/demos/dbt: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': '1.4.1'}",
+      "databricks/demos/dbt: packages.yml installs a package whose models are not written: {'package': 'metaplane/dbt_expectations', 'version': '0.10.10'}",
+      "experiments/dbt_v2_databricks_compat/dbt_project: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.3.0', '<2.0.0']}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "thangbuiq/reversed-ats-platform",
+   "sha": "47e9c1da8f1e031f71cc4cbb2e60254026eb4b85",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:rats_kafka_consumer_confluent_to_delta.consume_confluent_to_delta",
+      "bundle": "rats-kafka-consumer/databricks.yml",
+      "file": "rats-kafka-consumer/resources/rats_kafka_consumer.job.yml",
+      "line": 13,
+      "unit": "job_task",
+      "type": "python_wheel_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 1,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "its code is not read: counted only"
+     },
+     {
+      "id": "job_task:dbt_transform_schedule.dbt_build",
+      "bundle": "rats-dbt-transformer/databricks.yml",
+      "file": "rats-dbt-transformer/deploy/databricks/resources/jobs.yml",
+      "line": 17,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "deploy/databricks/resources/jobs.yml:19: the task dbt_build names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:rats_vectordb_materializer.materialize_to_qdrant",
+      "bundle": "rats-vectordb-materializer/databricks.yml",
+      "file": "rats-vectordb-materializer/resources/rats_vectordb_materializer.job.yml",
+      "line": 13,
+      "unit": "job_task",
+      "type": "python_wheel_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 1,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "its code is not read: counted only"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 3,
+     "expected_resolvable": 3,
+     "expected_unknown": 0,
+     "correct": 0,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 1.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "bundles": 4,
+     "units_read": 4,
+     "units_linked_to_nothing_unlabelled": 1,
+     "units_only_counted": 3,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 1,
+     "problems": 0,
+     "manifest_notes": []
+    }
+   }
+  }
+ ]
+}

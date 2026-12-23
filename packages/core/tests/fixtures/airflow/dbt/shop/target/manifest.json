@@ -2,11 +2,14 @@
  "child_map": {
   "exposure.shop.weekly_report": [],
   "model.shop.customer_ltv": [
-   "model.shop.rpt_weekly"
+   "model.shop.rpt_weekly",
+   "test.shop.assert_every_customer_has_ltv",
+   "unit_test.shop.customer_ltv.ltv_adds_up_orders"
   ],
   "model.shop.dim_customers": [
    "model.shop.customer_ltv",
    "model.shop.py_scores",
+   "test.shop.assert_every_customer_has_ltv",
    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd"
   ],
@@ -18,11 +21,17 @@
    "model.shop.fct_revenue.v1",
    "model.shop.fct_revenue.v2",
    "model.shop.fin_daily_summary",
+   "test.shop.assert_orders_have_payments",
    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
-   "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4"
+   "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+   "unit_test.shop.fct_orders.orders_keep_their_amount"
   ],
-  "model.shop.fct_revenue.v1": [],
-  "model.shop.fct_revenue.v2": [],
+  "model.shop.fct_revenue.v1": [
+   "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1"
+  ],
+  "model.shop.fct_revenue.v2": [
+   "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+  ],
   "model.shop.fin_daily_summary": [
    "model.shop.rpt_weekly"
   ],
@@ -49,7 +58,8 @@
   ],
   "model.shop.stg_payments": [
    "model.shop.dim_customers",
-   "model.shop.fct_orders"
+   "model.shop.fct_orders",
+   "test.shop.assert_orders_have_payments"
   ],
   "model.shop.stg_products": [
    "model.shop.dim_products",
@@ -70,12 +80,18 @@
   "source.shop.raw.payments": [
    "model.shop.stg_payments"
   ],
+  "test.shop.assert_every_customer_has_ltv": [],
+  "test.shop.assert_orders_have_payments": [],
   "test.shop.not_null_fct_orders_order_id.4e687af8d0": [],
   "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa": [],
   "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4": [],
   "test.shop.unique_dim_customers_customer_id.15c9f1e2fd": [],
   "test.shop.unique_stg_customers_customer_id.c7614daada": [],
-  "test.shop.unique_stg_orders_order_id.e3b841c71a": []
+  "test.shop.unique_stg_orders_order_id.e3b841c71a": [],
+  "unit_test.shop.customer_ltv.ltv_adds_up_orders": [],
+  "unit_test.shop.fct_orders.orders_keep_their_amount": [],
+  "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1": [],
+  "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2": []
  },
  "disabled": {},
  "exposures": {
@@ -85,7 +101,7 @@
     "meta": {},
     "tags": []
    },
-   "created_at": 1797235471.624612,
+   "created_at": 1797417308.91194,
    "depends_on": {
     "macros": [],
     "nodes": [
@@ -166,9 +182,9 @@
   "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json",
   "dbt_version": "1.12.6",
   "env": {},
-  "generated_at": "2026-12-14T08:04:31.109944Z",
-  "invocation_id": "bef84e40-a12f-4e0e-9333-4c001d22edef",
-  "invocation_started_at": "2026-12-14T08:04:30.289099Z",
+  "generated_at": "2026-12-16T10:35:08.289581Z",
+  "invocation_id": "22054d77-badb-46b2-b6a0-ec1e373af720",
+  "invocation_started_at": "2026-12-16T10:35:08.054946Z",
   "project_id": "fb54f3c5992b96d001bb16e8e92d968d",
   "project_name": "shop",
   "quoting": {
@@ -177,7 +193,7 @@
    "identifier": true,
    "schema": true
   },
-  "run_started_at": "2026-12-14T08:04:30.289324+00:00",
+  "run_started_at": "2026-12-16T10:35:08.055172+00:00",
   "send_anonymous_usage_stats": false,
   "user_id": null
  },
@@ -244,7 +260,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.4759638,
+   "created_at": 1797417308.677978,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -387,7 +403,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.75998,
+   "created_at": 1797417309.0909948,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -515,7 +531,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.478029,
+   "created_at": 1797417308.6797838,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -671,7 +687,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.76143,
+   "created_at": 1797417309.092256,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -802,7 +818,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.763671,
+   "created_at": 1797417309.0943391,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -927,7 +943,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.7643268,
+   "created_at": 1797417309.094882,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1052,7 +1068,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.4819908,
+   "created_at": 1797417308.683313,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1172,7 +1188,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.482919,
+   "created_at": 1797417308.684139,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1289,7 +1305,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.483808,
+   "created_at": 1797417308.68496,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1409,7 +1425,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.456362,
+   "created_at": 1797417308.6585321,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1530,7 +1546,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.470408,
+   "created_at": 1797417308.6734452,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1649,7 +1665,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.4689002,
+   "created_at": 1797417308.670987,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1791,7 +1807,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.685608,
+   "created_at": 1797417308.9907231,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -1928,7 +1944,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.686035,
+   "created_at": 1797417308.9911292,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2048,7 +2064,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.474014,
+   "created_at": 1797417308.676159,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2166,7 +2182,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.472086,
+   "created_at": 1797417308.6744041,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2269,7 +2285,7 @@
     "tags": [],
     "unique_key": null
    },
-   "created_at": 1797235471.610513,
+   "created_at": 1797417308.8999932,
    "database": "memory",
    "depends_on": {
     "macros": []
@@ -2294,7 +2310,7 @@
    "raw_code": "",
    "relation_name": "\"memory\".\"main\".\"country_codes\"",
    "resource_type": "seed",
-   "root_path": "/private/tmp/claude-501/s/474638708574/scratchpad/shop-parse/shop",
+   "root_path": "/shop",
    "schema": "main",
    "tags": [],
    "unique_id": "seed.shop.country_codes",
@@ -2346,7 +2362,7 @@
     "tags": [],
     "unique_key": null
    },
-   "created_at": 1797235471.6095622,
+   "created_at": 1797417308.899141,
    "database": "memory",
    "depends_on": {
     "macros": []
@@ -2371,7 +2387,7 @@
    "raw_code": "",
    "relation_name": "\"memory\".\"main\".\"products\"",
    "resource_type": "seed",
-   "root_path": "/private/tmp/claude-501/s/474638708574/scratchpad/shop-parse/shop",
+   "root_path": "/shop",
    "schema": "main",
    "tags": [],
    "unique_id": "seed.shop.products",
@@ -2440,7 +2456,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.5515141,
+   "created_at": 1797417308.77423,
    "database": "memory",
    "depends_on": {
     "macros": [],
@@ -2489,6 +2505,182 @@
     "unique_key": "id"
    }
   },
+  "test.shop.assert_every_customer_has_ltv": {
+   "alias": "assert_every_customer_has_ltv",
+   "build_path": null,
+   "checksum": {
+    "checksum": "96c58f8c78f2a8a3cf0ab4d7524750e7405623bd4cb0ca74037c02fe06e04d17",
+    "name": "sha256"
+   },
+   "columns": {},
+   "compiled_path": null,
+   "config": {
+    "alias": null,
+    "database": null,
+    "enabled": true,
+    "error_if": "!= 0",
+    "fail_calc": "count(*)",
+    "group": null,
+    "limit": null,
+    "materialized": "test",
+    "meta": {},
+    "schema": "dbt_test__audit",
+    "severity": "warn",
+    "sql_header": null,
+    "static_analysis": null,
+    "store_failures": null,
+    "store_failures_as": null,
+    "tags": [
+     "nightly_checks"
+    ],
+    "warn_if": "!= 0",
+    "where": null
+   },
+   "contract": {
+    "alias_types": true,
+    "checksum": null,
+    "enforced": false
+   },
+   "created_at": 1797417308.825854,
+   "database": "memory",
+   "depends_on": {
+    "macros": [],
+    "nodes": [
+     "model.shop.dim_customers",
+     "model.shop.customer_ltv"
+    ]
+   },
+   "description": "",
+   "doc_blocks": [],
+   "docs": {
+    "node_color": null,
+    "show": true
+   },
+   "fqn": [
+    "shop",
+    "assert_every_customer_has_ltv"
+   ],
+   "functions": [],
+   "group": null,
+   "language": "sql",
+   "meta": {},
+   "metrics": [],
+   "name": "assert_every_customer_has_ltv",
+   "original_file_path": "tests/assert_every_customer_has_ltv.sql",
+   "package_name": "shop",
+   "patch_path": null,
+   "path": "assert_every_customer_has_ltv.sql",
+   "raw_code": "{{ config(tags=['nightly_checks'], severity='warn') }}\nselect d.customer_id\nfrom {{ ref('dim_customers') }} d left join {{ ref('customer_ltv') }} l using (customer_id)\nwhere l.customer_id is null",
+   "refs": [
+    {
+     "name": "dim_customers",
+     "package": null,
+     "version": null
+    },
+    {
+     "name": "customer_ltv",
+     "package": null,
+     "version": null
+    }
+   ],
+   "relation_name": null,
+   "resource_type": "test",
+   "schema": "main_dbt_test__audit",
+   "sources": [],
+   "tags": [
+    "nightly_checks"
+   ],
+   "unique_id": "test.shop.assert_every_customer_has_ltv",
+   "unrendered_config": {
+    "severity": "warn",
+    "tags": "['nightly_checks']"
+   }
+  },
+  "test.shop.assert_orders_have_payments": {
+   "alias": "assert_orders_have_payments",
+   "build_path": null,
+   "checksum": {
+    "checksum": "8b17f312854df50ec1158b663a7c71ac00efa41be574fa29794046af7e349051",
+    "name": "sha256"
+   },
+   "columns": {},
+   "compiled_path": null,
+   "config": {
+    "alias": null,
+    "database": null,
+    "enabled": true,
+    "error_if": "!= 0",
+    "fail_calc": "count(*)",
+    "group": null,
+    "limit": null,
+    "materialized": "test",
+    "meta": {},
+    "schema": "dbt_test__audit",
+    "severity": "ERROR",
+    "sql_header": null,
+    "static_analysis": null,
+    "store_failures": null,
+    "store_failures_as": null,
+    "tags": [],
+    "warn_if": "!= 0",
+    "where": null
+   },
+   "contract": {
+    "alias_types": true,
+    "checksum": null,
+    "enforced": false
+   },
+   "created_at": 1797417308.829362,
+   "database": "memory",
+   "depends_on": {
+    "macros": [],
+    "nodes": [
+     "model.shop.fct_orders",
+     "model.shop.stg_payments"
+    ]
+   },
+   "description": "",
+   "doc_blocks": [],
+   "docs": {
+    "node_color": null,
+    "show": true
+   },
+   "fqn": [
+    "shop",
+    "finance",
+    "assert_orders_have_payments"
+   ],
+   "functions": [],
+   "group": null,
+   "language": "sql",
+   "meta": {},
+   "metrics": [],
+   "name": "assert_orders_have_payments",
+   "original_file_path": "tests/finance/assert_orders_have_payments.sql",
+   "package_name": "shop",
+   "patch_path": null,
+   "path": "finance/assert_orders_have_payments.sql",
+   "raw_code": "select o.order_id\nfrom {{ ref('fct_orders') }} o left join {{ ref('stg_payments') }} p using (order_id)\nwhere p.order_id is null",
+   "refs": [
+    {
+     "name": "fct_orders",
+     "package": null,
+     "version": null
+    },
+    {
+     "name": "stg_payments",
+     "package": null,
+     "version": null
+    }
+   ],
+   "relation_name": null,
+   "resource_type": "test",
+   "schema": "main_dbt_test__audit",
+   "sources": [],
+   "tags": [],
+   "unique_id": "test.shop.assert_orders_have_payments",
+   "unrendered_config": {}
+  },
   "test.shop.not_null_fct_orders_order_id.4e687af8d0": {
    "alias": "not_null_fct_orders_order_id",
    "attached_node": "model.shop.fct_orders",
@@ -2525,7 +2717,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.765235,
+   "created_at": 1797417309.095725,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2618,7 +2810,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.7243001,
+   "created_at": 1797417309.031144,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2710,7 +2902,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.766252,
+   "created_at": 1797417309.096645,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2814,7 +3006,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.760324,
+   "created_at": 1797417309.0913348,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2907,7 +3099,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.723418,
+   "created_at": 1797417309.030348,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -2999,7 +3191,7 @@
     "checksum": null,
     "enforced": false
    },
-   "created_at": 1797235471.724947,
+   "created_at": 1797417309.0319612,
    "database": "memory",
    "depends_on": {
     "macros": [
@@ -3122,6 +3314,14 @@
   "source.shop.raw.customers": [],
   "source.shop.raw.orders": [],
   "source.shop.raw.payments": [],
+  "test.shop.assert_every_customer_has_ltv": [
+   "model.shop.customer_ltv",
+   "model.shop.dim_customers"
+  ],
+  "test.shop.assert_orders_have_payments": [
+   "model.shop.fct_orders",
+   "model.shop.stg_payments"
+  ],
   "test.shop.not_null_fct_orders_order_id.4e687af8d0": [
    "model.shop.fct_orders"
   ],
@@ -3140,10 +3340,83 @@
   ],
   "test.shop.unique_stg_orders_order_id.e3b841c71a": [
    "model.shop.stg_orders"
+  ],
+  "unit_test.shop.customer_ltv.ltv_adds_up_orders": [
+   "model.shop.customer_ltv"
+  ],
+  "unit_test.shop.fct_orders.orders_keep_their_amount": [
+   "model.shop.fct_orders"
+  ],
+  "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1": [
+   "model.shop.fct_revenue.v1"
+  ],
+  "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2": [
+   "model.shop.fct_revenue.v2"
   ]
  },
  "saved_queries": {},
  "selectors": {
+  "buildable_and_empty": {
+   "definition": {
+    "union": [
+     {
+      "indirect_selection": "buildable",
+      "method": "fqn",
+      "value": "customer_ltv"
+     },
+     {
+      "indirect_selection": "empty",
+      "method": "fqn",
+      "value": "stg_orders"
+     },
+     {
+      "method": "fqn",
+      "value": "stg_customers"
+     }
+    ]
+   },
+   "name": "buildable_and_empty"
+  },
+  "cautious_orders": {
+   "definition": {
+    "indirect_selection": "cautious",
+    "method": "fqn",
+    "value": "fct_orders"
+   },
+   "name": "cautious_orders"
+  },
+  "cautious_orders_and_products": {
+   "definition": {
+    "union": [
+     {
+      "method": "selector",
+      "value": "cautious_orders"
+     },
+     {
+      "method": "fqn",
+      "value": "dim_products"
+     }
+    ]
+   },
+   "name": "cautious_orders_and_products"
+  },
+  "cautious_parts": {
+   "definition": {
+    "union": [
+     {
+      "indirect_selection": "cautious",
+      "method": "fqn",
+      "value": "fct_orders"
+     },
+     {
+      "indirect_selection": "cautious",
+      "method": "fqn",
+      "value": "dim_customers"
+     }
+    ]
+   },
+   "name": "cautious_parts"
+  },
   "core_not_python": {
    "definition": {
     "intersection": [
@@ -3166,6 +3439,39 @@
     "value": "fct_orders"
    },
    "name": "finance_and_children"
+  },
+  "finance_but_orders_alone": {
+   "definition": {
+    "exclude": [
+     {
+      "indirect_selection": "empty",
+      "method": "fqn",
+      "value": "fct_orders"
+     }
+    ],
+    "method": "tag",
+    "value": "finance"
+   },
+   "name": "finance_but_orders_alone"
+  },
+  "finance_but_unit_tests": {
+   "definition": {
+    "union": [
+     {
+      "method": "tag",
+      "value": "finance"
+     },
+     {
+      "exclude": [
+       {
+        "method": "test_type",
+        "value": "unit"
+       }
+      ]
+     }
+    ]
+   },
+   "name": "finance_but_unit_tests"
   },
   "finance_group_public": {
    "definition": {
@@ -3241,7 +3547,7 @@
      "raw_data"
     ]
    },
-   "created_at": 1797235471.783711,
+   "created_at": 1797417309.115598,
    "database": "memory",
    "description": "",
    "doc_blocks": [],
@@ -3324,7 +3630,7 @@
      "raw_data"
     ]
    },
-   "created_at": 1797235471.784294,
+   "created_at": 1797417309.116199,
    "database": "memory",
    "description": "",
    "doc_blocks": [],
@@ -3407,7 +3713,7 @@
      "raw_data"
     ]
    },
-   "created_at": 1797235471.7844858,
+   "created_at": 1797417309.116686,
    "database": "memory",
    "description": "",
    "doc_blocks": [],
@@ -3467,5 +3773,220 @@
    "unrendered_schema": "raw"
   }
  },
- "unit_tests": {}
+ "unit_tests": {
+  "unit_test.shop.customer_ltv.ltv_adds_up_orders": {
+   "checksum": "f2428f8c712bed418dca274f16ee281ce6cb0107497f797fc42b0bb6060cfb60",
+   "config": {
+    "enabled": true,
+    "meta": {},
+    "static_analysis": null,
+    "tags": []
+   },
+   "created_at": 1797417309.0892491,
+   "depends_on": {
+    "macros": [],
+    "nodes": [
+     "model.shop.customer_ltv"
+    ]
+   },
+   "description": "",
+   "expect": {
+    "fixture": null,
+    "format": "dict",
+    "rows": [
+     {
+      "customer_id": 1,
+      "ltv": 5
+     }
+    ]
+   },
+   "fqn": [
+    "shop",
+    "marts",
+    "customer_ltv",
+    "ltv_adds_up_orders"
+   ],
+   "given": [
+    {
+     "fixture": null,
+     "format": "dict",
+     "input": "ref('dim_customers')",
+     "rows": [
+      {
+       "customer_id": 1
+      }
+     ]
+    },
+    {
+     "fixture": null,
+     "format": "dict",
+     "input": "ref('fct_orders')",
+     "rows": [
+      {
+       "amount": 2,
+       "customer_id": 1
+      },
+      {
+       "amount": 3,
+       "customer_id": 1
+      }
+     ]
+    }
+   ],
+   "model": "customer_ltv",
+   "name": "ltv_adds_up_orders",
+   "original_file_path": "models/marts/unit_tests.yml",
+   "overrides": null,
+   "package_name": "shop",
+   "path": "marts/unit_tests.yml",
+   "resource_type": "unit_test",
+   "schema": "main",
+   "unique_id": "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+   "version": null,
+   "versions": null
+  },
+  "unit_test.shop.fct_orders.orders_keep_their_amount": {
+   "checksum": "ee4e28757cb1ae30cc359a564ae928ca4d792ac45fdbac0f5e6af0255468c058",
+   "config": {
+    "enabled": true,
+    "meta": {},
+    "static_analysis": null,
+    "tags": [
+     "nightly_checks"
+    ]
+   },
+   "created_at": 1797417309.089803,
+   "depends_on": {
+    "macros": [],
+    "nodes": [
+     "model.shop.fct_orders"
+    ]
+   },
+   "description": "",
+   "expect": {
+    "fixture": null,
+    "format": "dict",
+    "rows": []
+   },
+   "fqn": [
+    "shop",
+    "marts",
+    "fct_orders",
+    "orders_keep_their_amount"
+   ],
+   "given": [
+    {
+     "fixture": null,
+     "format": "dict",
+     "input": "ref('int_order_items')",
+     "rows": []
+    }
+   ],
+   "model": "fct_orders",
+   "name": "orders_keep_their_amount",
+   "original_file_path": "models/marts/unit_tests.yml",
+   "overrides": null,
+   "package_name": "shop",
+   "path": "marts/unit_tests.yml",
+   "resource_type": "unit_test",
+   "schema": "main",
+   "unique_id": "unit_test.shop.fct_orders.orders_keep_their_amount",
+   "version": null,
+   "versions": null
+  },
+  "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1": {
+   "checksum": "4bd19b0f5dd1c9297e9bcff245b91b76cbed3e851fdbe68ce5161732327cc9e8",
+   "config": {
+    "enabled": true,
+    "meta": {},
+    "static_analysis": null,
+    "tags": []
+   },
+   "created_at": 1797417309.090125,
+   "depends_on": {
+    "macros": [],
+    "nodes": [
+     "model.shop.fct_revenue.v1"
+    ]
+   },
+   "description": "",
+   "expect": {
+    "fixture": null,
+    "format": "dict",
+    "rows": []
+   },
+   "fqn": [
+    "shop",
+    "marts",
+    "fct_revenue",
+    "revenue_has_one_row_per_day"
+   ],
+   "given": [
+    {
+     "fixture": null,
+     "format": "dict",
+     "input": "ref('fct_orders')",
+     "rows": []
+    }
+   ],
+   "model": "fct_revenue",
+   "name": "revenue_has_one_row_per_day",
+   "original_file_path": "models/marts/unit_tests.yml",
+   "overrides": null,
+   "package_name": "shop",
+   "path": "marts/unit_tests.yml",
+   "resource_type": "unit_test",
+   "schema": "main",
+   "unique_id": "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+   "version": 1,
+   "versions": null
+  },
+  "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2": {
+   "checksum": "4bd19b0f5dd1c9297e9bcff245b91b76cbed3e851fdbe68ce5161732327cc9e8",
+   "config": {
+    "enabled": true,
+    "meta": {},
+    "static_analysis": null,
+    "tags": []
+   },
+   "created_at": 1797417309.090125,
+   "depends_on": {
+    "macros": [],
+    "nodes": [
+     "model.shop.fct_revenue.v2"
+    ]
+   },
+   "description": "",
+   "expect": {
+    "fixture": null,
+    "format": "dict",
+    "rows": []
+   },
+   "fqn": [
+    "shop",
+    "marts",
+    "fct_revenue",
+    "revenue_has_one_row_per_day"
+   ],
+   "given": [
+    {
+     "fixture": null,
+     "format": "dict",
+     "input": "ref('fct_orders')",
+     "rows": []
+    }
+   ],
+   "model": "fct_revenue",
+   "name": "revenue_has_one_row_per_day",
+   "original_file_path": "models/marts/unit_tests.yml",
+   "overrides": null,
+   "package_name": "shop",
+   "path": "marts/unit_tests.yml",
+   "resource_type": "unit_test",
+   "schema": "main",
+   "unique_id": "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2",
+   "version": 2,
+   "versions": null
+  }
+ }
 }

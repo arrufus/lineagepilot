@@ -190,7 +190,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Lineag
     if (!target) {
       return undefined;
     }
-    await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(result.content));
+    // A JSON export comes without its last line break: the server would copy the whole text to
+    // add it (LP-1uhu)
+    const content = result.content.endsWith('\n') ? result.content : `${result.content}\n`;
+    await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(content));
     void vscode.window.showInformationMessage(`Exported ${result.nodes} nodes to ${vscode.workspace.asRelativePath(target)}`, 'Open')
       .then((choice) => choice && vscode.window.showTextDocument(target!));
     return target;

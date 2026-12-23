@@ -9,11 +9,9 @@ from lineagepilot_core.analysis.pii import (
     PIIBasis,
     PIISeverity,
     is_masked,
-    pii_exposure,
     pii_index,
     pii_index_in_steps,
     severity_of,
-    trace_pii,
 )
 from lineagepilot_core.graph import (
     Column,
@@ -147,47 +145,6 @@ def test_severity():
     assert severity_of([]) is PIISeverity.MEDIUM
 
 
-def test_exposure_report(graph):
-    report = pii_exposure(graph)
-    (exposure,) = report.exposures
-    assert exposure.indicator.column == "d#contact"
-    assert exposure.layer == "gold"
-    assert exposure.reason == (
-        "unmasked email, phone PII indicator in the gold layer (derived from a#email, a#phone)"
-    )
-    assert exposure.recommendation.startswith("Mask, hash or encrypt contact")
-    assert report.severity_breakdown() == {"critical": 0, "high": 1, "medium": 0, "low": 0}
-    assert report.consumers == {"d": ["airflow:dag.t", "e"]}
-
-
-def test_exposure_in_chosen_layers_with_each_basis(graph):
-    report = pii_exposure(graph, layers=["Silver"])
-    reasons = {e.indicator.column: e.reason for e in report.exposures}
-    assert reasons["a#email"].endswith("(declared)")
-    assert reasons["a#phone"].endswith("(suggested by the column name)")
-    assert set(reasons) == {"a#email", "a#phone", "b#x", "c#y"}
-
-
-def test_trace_follows_every_path(graph):
-    trace = trace_pii(graph, "d#contact")
-    assert trace.origins == ["a#email", "a#phone"]
-    assert set(trace.upstream.found()) == {"b#x", "c#y", "a#email", "a#phone"}
-    assert trace.downstream == [] and trace.terminals == []
-
-    trace = trace_pii(graph, "a#email")
-    assert trace.downstream == ["b#x", "d#contact"]
-    assert trace.masked_at == ["b#email_hash"]
-    assert trace.terminals == ["d#contact"]
-    assert trace.unknown == {}
-
-
-def test_trace_reports_unknown_downstream(graph):
-    del graph.column_lineage["d"]
-    assert trace_pii(graph, "a#email").unknown == {"d": "column lineage not computed"}
-    with pytest.raises(KeyError, match="unknown column"):
-        trace_pii(graph, "nope#x")
-
-
 def test_pilot_seed_pii_reaches_the_mart_through_the_source(write_json, manifest_of):
     """A tag on the seed's column flows across the physical table to the source."""
     manifest = manifest_of("pilot-1.12")
@@ -204,10 +161,6 @@ def test_pilot_seed_pii_reaches_the_mart_through_the_source(write_json, manifest
     assert (source.basis, source.origins) == (PIIBasis.LINEAGE, (origin,))
     mart = index.indicators["model.pilot_shop.customers#customer_name"]
     assert origin in mart.origins and mart.basis is PIIBasis.PATTERN
-    assert trace_pii(graph, "model.pilot_shop.customers#customer_name").origins == [
-        "model.pilot_shop.stg_customers#customer_name",
-        origin,
-    ]
 
 
 def test_the_index_a_step_at_a_time(graph):

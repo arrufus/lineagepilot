@@ -1,0 +1,30 @@
+{
+  "eventTime": "2026-12-18T09:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/JobEvent",
+  "job": {
+    "namespace": "finance",
+    "name": "export_orders",
+    "facets": {
+      "jobType": {
+        "_producer": "https://example.com/lineagepilot/tests",
+        "_schemaURL": "https://openlineage.io/spec/facets/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
+        "processingType": "BATCH",
+        "integration": "PYTHON",
+        "jobType": "JOB"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "namespace": "postgres://warehouse:5432",
+      "name": "impact_shop.main.orders"
+    }
+  ],
+  "outputs": [
+    {
+      "namespace": "gs://finance-exports",
+      "name": "orders/daily.csv"
+    }
+  ]
+}

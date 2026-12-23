@@ -8,7 +8,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from lineagepilot_core.graph.model import ReaderSummary
+from lineagepilot_core.graph.model import (
+    Column,
+    Confidence,
+    EdgeKind,
+    Evidence,
+    MetadataGraph,
+    Node,
+    NodeKind,
+    Origin,
+    ReaderSummary,
+)
 from lineagepilot_core.readers.common.folders import MAX_PATHS, clean_paths, files_under
 from lineagepilot_core.readers.common.records import (
     MAX_NAME,
@@ -19,7 +29,12 @@ from lineagepilot_core.readers.common.records import (
 )
 from lineagepilot_core.readers.common.safe_io import Budget
 from lineagepilot_core.readers.common.scan_file import objects, strings
-from lineagepilot_core.readers.common.summary import TEXT_LIMIT, clip, reader_summary_json
+from lineagepilot_core.readers.common.summary import (
+    TEXT_LIMIT,
+    clip,
+    links_to_dbt,
+    reader_summary_json,
+)
 
 UNKNOWN = {"category": "jinja", "reason": "a macro", "file": "views/a.lkml", "line": 3}
 
@@ -113,6 +128,54 @@ def test_a_readers_summary_in_the_protocols_shape():
         "links", "unknowns", "opaqueTasks", "unlinked", "problems", "export",
     }  # fmt: skip
     assert found["export"] is None
+
+
+def _links_graph() -> MetadataGraph:
+    graph = MetadataGraph()
+    graph.add_node(Node("model.p.orders", NodeKind.MODEL, "orders"))
+    graph.add_node(Node("source.p.raw.orders", NodeKind.SOURCE, "orders"))
+    graph.add_node(Node("relation:db.s.orders", NodeKind.RELATION, "orders"))
+    graph.add_column(Column("model.p.orders#id", "model.p.orders", "id"))
+    graph.add_node(Node("metric.p.revenue", NodeKind.CONSUMER, "revenue", tool="dbt_semantic"))
+    for id_, kind in (("tool:job", NodeKind.PIPELINE), ("tool:a", NodeKind.TASK)):
+        graph.add_node(Node(id_, kind, id_, tool="tool"))
+    graph.add_node(Node("tool:b", NodeKind.TASK, "b", tool="tool"))
+    graph.add_node(Node("other:chart", NodeKind.CONSUMER, "chart", tool="other"))
+    graph.add_column(Column("other:chart#x", "other:chart", "x"))
+    return graph
+
+
+def test_a_summarys_links_are_the_edges_by_which_its_nodes_run_load_or_read_dbts():
+    """The same edges for every reader (LP-q4c8): Airflow's left out loads, and Dagster's
+    counted what its tasks ran alone."""
+    graph = _links_graph()
+    ran = Evidence(Origin.DAG_STATIC, Confidence.INFERRED)
+    edges = [
+        (EdgeKind.ORCHESTRATES, "tool:a", "model.p.orders"),
+        (EdgeKind.LOADS, "tool:a", "source.p.raw.orders"),
+        (EdgeKind.LOADS, "tool:b", "relation:db.s.orders"),
+        (EdgeKind.CONSUMES, "tool:b", "model.p.orders#id"),  # a column of dbt's
+        (EdgeKind.CONSUMES, "tool:b", "metric.p.revenue"),  # the semantic layer is dbt's
+    ]
+    for kind, upstream, downstream in edges:
+        graph.add_edge(kind, upstream, downstream, ran)
+    ours = [n for n in graph.nodes.values() if n.tool == "tool"]
+    assert links_to_dbt(graph, ours) == 5
+
+
+def test_an_edge_to_a_tools_node_or_of_another_kind_is_no_link():
+    graph = _links_graph()
+    ran = Evidence(Origin.DAG_STATIC, Confidence.INFERRED)
+    graph.add_edge(EdgeKind.ORCHESTRATES, "tool:job", "tool:a", ran)  # its own task
+    graph.add_edge(EdgeKind.CONSUMES, "tool:b", "tool:a", ran)  # a dataset another one reads
+    graph.add_edge(EdgeKind.CONSUMES, "tool:b", "other:chart", ran)  # another tool's
+    graph.add_edge(EdgeKind.CONSUMES, "tool:b", "other:chart#x", ran)  # and its column
+    graph.add_edge(EdgeKind.TASK_DEPENDS_ON, "tool:b", "tool:a", ran)
+    graph.add_edge(EdgeKind.PART_OF, "tool:a", "tool:job", ran)
+    ours = [n for n in graph.nodes.values() if n.tool == "tool"]
+    assert links_to_dbt(graph, ours) == 0
+    graph.add_edge(EdgeKind.CONSUMES, "other:chart", "model.p.orders", ran)
+    assert links_to_dbt(graph, ours) == 0  # another reader's link is not this one's
 
 
 def test_a_reader_with_no_summary_was_not_analysed():

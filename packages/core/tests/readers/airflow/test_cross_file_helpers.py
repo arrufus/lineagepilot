@@ -290,3 +290,43 @@ def test_a_sql_template_is_found_next_to_the_dag_file(ws):
     (sql,) = res["sql"]
     assert sql["location"]["file"] == "dags/pipeline.py" and sql["location"]["line"] == 5
     assert [r[-1] for r in sql["reads"]] == ["orders"]
+
+
+def test_a_helper_that_trims_dbt_off_the_command(ws):
+    """dms-snowpipe's ``build_dbt_task(task_id, "dbt run --select ...")`` runs the command in a dbt
+    image with ``dbt `` cut off, ``trimmed[len("dbt ") :]``, unless an environment variable
+    chooses ECS (LP-249)."""
+    write(
+        ws,
+        "dags/trim_utils.py",
+        """
+        import os
+        from airflow.providers.docker.operators.docker import DockerOperator
+
+        MODE = os.getenv("DBT_EXECUTION_MODE", "local").lower()
+
+        def _normalize(command, add_prefix):
+            trimmed = command.strip()
+            if add_prefix:
+                return trimmed if trimmed.startswith("dbt ") else f"dbt {trimmed}"
+            return trimmed[len("dbt ") :] if trimmed.startswith("dbt ") else trimmed
+
+        def build_dbt_task(task_id, command):
+            if MODE == "ecs":
+                from airflow.providers.amazon.aws.operators.ecs import EcsRunTaskOperator
+                return EcsRunTaskOperator(task_id=task_id, overrides=_normalize(command, True))
+            return DockerOperator(task_id=task_id, image="dbt", command=_normalize(command, False))
+        """,
+    )
+    res = scan_dag(
+        ws,
+        """
+        from airflow import DAG
+        from trim_utils import build_dbt_task
+        with DAG("d") as dag:
+            build_dbt_task("t", "dbt run --select stg_orders")
+        """,
+    )
+    (link,) = res["links"]
+    assert link["status"] == "resolved", link["unknown_reasons"]
+    assert models(link) == ["stg_orders"] and link["confidence"] == "heuristic"

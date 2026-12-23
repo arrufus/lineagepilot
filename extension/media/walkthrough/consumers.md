@@ -11,4 +11,4 @@ LookML, Lightdash charts and Power BI Projects are read as text. LineagePilot ne
 
 A table is matched to your dbt relations by its name. A field reads a dbt column only when the manifest's docs or the catalog have it, so run `dbt docs generate` for column-level links. What cannot be read, such as Liquid in LookML or a Power Query table chosen when the query runs, is listed as an unknown at the line that caused it.
 
-Only what is in your files is shown: Looks and dashboards saved in Looker, charts not downloaded from Lightdash, and reports in the Power BI service are not. Declare those in `.lineagepilot/lineage.yml`; the extension's README shows the format.
+Only what is in your files is shown: Looks and dashboards saved in Looker, charts not downloaded from Lightdash, and reports in the Power BI service are not. Declare those in `.lineagepilot/lineage.yml`; the [user guide](https://github.com/arrufus/lineagepilot/blob/main/docs/guide.md#the-annotation-file) shows the format.

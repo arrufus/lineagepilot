@@ -1,0 +1,173 @@
+{
+ "repo": "archiewood/analytics_monorepo",
+ "url": "https://github.com/archiewood/analytics_monorepo",
+ "sha": "a130e83e7040de187686f016eb7935aa1c49a996",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), the fallback, because the repository pins no Meltano version: no requirements file, lock file, container image or install command in it names a Meltano version. Read at v4.4.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir), and docs concepts/plugins.mdx",
+  "plugin_definitions": "plugins/utilities/dbt-duckdb--jwills.lock",
+  "dbt-ext": "main at 9940ff5 (2026-10-20), the fallback: the utility's pip_url and lock file name the branch git+https://github.com/meltano/dbt-ext.git@main, not a version. dbt runs in DBT_PROJECT_DIR, after dbt deps unless DBT_EXT_SKIP_PRE_INVOKE",
+  "dbt": "dbt-core~=1.3.0 dbt-duckdb~=1.3.0 (the utility's pip_url)"
+ },
+ "dbt_projects": [
+  "."
+ ],
+ "meltano_projects": {
+  "meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": null,
+     "env": null
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {
+    "full-build": [
+     "dbt-duckdb:seed",
+     "dbt-duckdb:run",
+     "evidence:install",
+     "evidence:dev"
+    ]
+   },
+   "schedules": {},
+   "notes": "No extractors or loaders. dbt-duckdb's config: project_dir $MELTANO_PROJECT_ROOT (the repository root), profiles_dir $MELTANO_PROJECT_ROOT/profiles, path $MELTANO_PROJECT_ROOT/reports/duckdb-local.db, read by the profile as env_var('DBT_DUCKDB_PATH'). The profile's dev, staging and prod outputs are the same."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.analytics_monorepo.needful_things.orders",
+   "relation": "duckdb-local.main.orders",
+   "from": "database: the target's, the DuckDB file reports/duckdb-local.db, whose catalog dbt-duckdb names duckdb-local; schema: main, written in models/schema.yml; identifier: the table's name. The seed orders builds this relation"
+  },
+  {
+   "id": "source.analytics_monorepo.needful_things.reviews",
+   "relation": "duckdb-local.main.reviews",
+   "from": "as orders; the seed reviews builds it"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "seed.analytics_monorepo.orders",
+   "relation": "duckdb-local.main.orders",
+   "from": "target schema: none in the profile, so dbt-duckdb's main; seeds/orders.csv"
+  },
+  {
+   "id": "seed.analytics_monorepo.reviews",
+   "relation": "duckdb-local.main.reviews",
+   "from": "as orders"
+  },
+  {
+   "id": "model.analytics_monorepo.customers",
+   "relation": "duckdb-local.main.customers",
+   "from": "schema main; config materialized table (dbt_project.yml's view for customers is overridden by config())"
+  },
+  {
+   "id": "model.analytics_monorepo.channels",
+   "relation": "duckdb-local.main.channels",
+   "from": "schema main; table"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "meltano.yml",
+   "what": "job tasks evidence:install and evidence:dev: npm commands of the Evidence utility, which reads the DuckDB file; BI, not dbt"
+  },
+  {
+   "file": "reports",
+   "what": "the Evidence project and the committed DuckDB file reports/duckdb-local.db"
+  },
+  {
+   "file": ".devcontainer",
+   "what": "development container"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_dbt:full-build.dbt-duckdb:seed",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 37,
+   "job": "full-build",
+   "task_index": 0,
+   "schedules": [],
+   "task_as_written": "dbt-duckdb:seed",
+   "plugin": "dbt-duckdb",
+   "plugin_type": "utilities",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 10,
+   "command": "seed",
+   "command_args": "seed",
+   "command_from": "plugins/utilities/dbt-duckdb--jwills.lock commands",
+   "dbt_command": "dbt seed (dbt-ext's dbt_invoker runs dbt deps first, as skip_pre_invoke is false)",
+   "project_dir": ".",
+   "project_dir_from": "config project_dir: $MELTANO_PROJECT_ROOT",
+   "profiles_dir": "profiles",
+   "profile_target": "dev (env_var('MELTANO_ENVIRONMENT', 'dev'))",
+   "resolved_under_environment": "dev",
+   "project_path": ".",
+   "package": "analytics_monorepo",
+   "runs": [
+    "seed.analytics_monorepo.orders",
+    "seed.analytics_monorepo.reviews"
+   ],
+   "reads": [],
+   "writes": [
+    "source.analytics_monorepo.needful_things.orders",
+    "source.analytics_monorepo.needful_things.reviews"
+   ],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt seed builds the two seeds, main.orders and main.reviews, which are the tables of the sources needful_things.orders and needful_things.reviews, so it writes them."
+  },
+  {
+   "id": "meltano_dbt:full-build.dbt-duckdb:run",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 38,
+   "job": "full-build",
+   "task_index": 1,
+   "schedules": [],
+   "task_as_written": "dbt-duckdb:run",
+   "plugin": "dbt-duckdb",
+   "plugin_type": "utilities",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 10,
+   "command": "run",
+   "command_args": "run",
+   "command_from": "plugins/utilities/dbt-duckdb--jwills.lock commands",
+   "dbt_command": "dbt run (dbt-ext's dbt_invoker runs dbt deps first, as skip_pre_invoke is false)",
+   "project_dir": ".",
+   "project_dir_from": "config project_dir: $MELTANO_PROJECT_ROOT",
+   "profiles_dir": "profiles",
+   "profile_target": "dev (env_var('MELTANO_ENVIRONMENT', 'dev'))",
+   "resolved_under_environment": "dev",
+   "project_path": ".",
+   "package": "analytics_monorepo",
+   "runs": [
+    "model.analytics_monorepo.channels",
+    "model.analytics_monorepo.customers"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt run builds both models."
+  }
+ ]
+}

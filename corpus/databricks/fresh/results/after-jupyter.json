@@ -1,0 +1,1589 @@
+{
+ "tool": "databricks",
+ "reader_sha256": "d31a5fba1dbe4d869464dbfa4172646df845bae6801f25dda1df50d2d6b8d82b",
+ "commit": "88fa0ab19ba97f26a0003ba554c4f27c8fcf1181",
+ "summary": {
+  "default_paths": {
+   "expected_links": 100,
+   "expected_resolvable": 34,
+   "expected_unknown": 66,
+   "correct": 81,
+   "misses": 18,
+   "legit_unknowns": 1,
+   "false_positives": 0,
+   "unexpected_unknown_links": 0,
+   "miss_rate": 0.18,
+   "other_nodes_wrong": 3,
+   "confidence_of_correct": {
+    "inferred": 20
+   },
+   "without_unsure_labels": {
+    "expected_links": 77,
+    "expected_resolvable": 28,
+    "expected_unknown": 49,
+    "correct": 63,
+    "misses": 13,
+    "legit_unknowns": 1,
+    "false_positives": 0,
+    "unexpected_unknown_links": 0,
+    "miss_rate": 0.1688,
+    "other_nodes_wrong": 1,
+    "confidence_of_correct": {
+     "inferred": 18
+    }
+   },
+   "by_type": {
+    "condition_task": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "dashboard_task": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "dbt_task": {
+     "expected_links": 6,
+     "correct": 5,
+     "misses": 1,
+     "miss_rate": 0.1667
+    },
+    "for_each_task": {
+     "expected_links": 1,
+     "correct": 0,
+     "misses": 1,
+     "miss_rate": 1.0
+    },
+    "notebook_task": {
+     "expected_links": 20,
+     "correct": 18,
+     "misses": 2,
+     "miss_rate": 0.1
+    },
+    "pipeline_table": {
+     "expected_links": 54,
+     "correct": 46,
+     "misses": 8,
+     "miss_rate": 0.1481
+    },
+    "pipeline_task": {
+     "expected_links": 5,
+     "correct": 3,
+     "misses": 1,
+     "miss_rate": 0.2
+    },
+    "run_job_task": {
+     "expected_links": 3,
+     "correct": 2,
+     "misses": 1,
+     "miss_rate": 0.3333
+    },
+    "spark_python_task": {
+     "expected_links": 2,
+     "correct": 0,
+     "misses": 2,
+     "miss_rate": 1.0
+    },
+    "sql_task": {
+     "expected_links": 7,
+     "correct": 5,
+     "misses": 2,
+     "miss_rate": 0.2857
+    }
+   },
+   "miss_reasons": {
+    "wrong node set": 5,
+    "not found: no record": 5,
+    "unknown where the label expects no link": 4,
+    "unknown": 3,
+    "linked to nothing, and no unknown": 1
+   }
+  }
+ },
+ "repos": [
+  {
+   "repo": "SanmariV/DE-agent-databricks-test2",
+   "sha": "f0a88dcfc3a3d61fe2b846c233b86132038d9e06",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dbt_prod.ingest_bronze",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_prod_job.yml",
+      "line": 12,
+      "unit": "job_task",
+      "type": "pipeline_task",
+      "expect": "unknown",
+      "unsure": false,
+      "outcome": "unknown_legit",
+      "detail": "resources/dbt_prod_job.yml:14: it runs the pipeline ${var.bronze_pipeline_id}, defined in the Databricks workspace rather than in the bundle. It reads something defined in the tool's service, not in the workspace's files. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_prod.dbt_build",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_prod_job.yml",
+      "line": 15,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 27,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "resources/dbt_prod_job.yml:18: the dbt project is checked out from the job's Git source when the job runs. The manifest or the project is fetched from remote storage, which is not read offline. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:dbt_prod.publish_dbt_state",
+      "bundle": "databricks.yml",
+      "file": "resources/dbt_prod_job.yml",
+      "line": 28,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "resources/dbt_prod_job.yml:32: the task publish_dbt_state names dbt, and the code a spark_python_task runs is not analysed. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 3,
+     "expected_resolvable": 1,
+     "expected_unknown": 2,
+     "correct": 0,
+     "misses": 2,
+     "legit_unknowns": 1,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.6667,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "bundles": 1,
+     "units_read": 3,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.3.0', '<2.0.0']}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'calogica/dbt_expectations', 'version': ['>=0.10.0', '<0.11.0']}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_project_evaluator', 'version': ['>=1.0.0', '<2.0.0']}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/codegen', 'version': ['>=0.12.0', '<1.0.0']}",
+      ".: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/audit_helper', 'version': ['>=0.12.0', '<1.0.0']}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "abdullahhasan42/northstar-logistics-dbx-dbt",
+   "sha": "fee8c3624270d08aba9fc57dfc5beaa90d128f5a",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:northstar_main.setup",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 32,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_main.ingest_autoloader",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 38,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 6,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "also_unknown": "../databricks/src/ingest/autoloader_bronze.py:38: the SQL it runs is not known: an f-string part is not resolvable (an f-string part is not resolvable (loop variable of the comprehension at line 72)). How many tasks, assets or datasets are made is only known when the file runs. Declare what it runs ",
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "wrong": {
+       "writes": {
+        "missing": [
+         "source:bronze.customers",
+         "source:bronze.drivers",
+         "source:bronze.fuel_transactions",
+         "source:bronze.shipments",
+         "source:bronze.tracking_events",
+         "source:bronze.vehicles"
+        ],
+        "extra": [
+         "source:bronze.facilities"
+        ]
+       }
+      }
+     },
+     {
+      "id": "job_task:northstar_main.ingest_facilities",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 48,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_main.row_count_checks",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 60,
+      "unit": "job_task",
+      "type": "for_each_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 7,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "../databricks/resources/jobs.yml:62: it runs its notebook_task once for each of its inputs, known only when the job runs. How many tasks, assets or datasets are made is only known when the file runs. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "job_task:northstar_main.native_pipeline",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 74,
+      "unit": "job_task",
+      "type": "pipeline_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 7,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_main.dbt_build",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 80,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 23,
+      "confidence": "inferred",
+      "ephemeral": [
+       "int_shipments_enriched"
+      ],
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_main.parity",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 96,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 11,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "also_unknown": "../databricks/resources/jobs.yml:99: the file databricks/src/ops/parity.py names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml.",
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_main.parity_passed",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 104,
+      "unit": "job_task",
+      "type": "condition_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_main.serving_switch",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 111,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 20,
+      "confidence": "inferred",
+      "other_nodes_match": false,
+      "other_nodes_diff": {
+       "reads": {
+        "missing": [
+         "seed.decision_assumptions"
+        ],
+        "extra": []
+       }
+      },
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "wrong": {
+       "reads": {
+        "missing": [
+         "dec_carrier_mix",
+         "dec_driver_coaching_queue",
+         "dec_fuel_policy",
+         "dec_leadership_scorecard",
+         "dec_winter_lane_buffer",
+         "fct_shipments",
+         "fct_tracking_events",
+         "int_quarantine_records",
+         "rpt_driver_scorecard",
+         "rpt_fuel_cost_per_mile",
+         "rpt_lane_delay_percentiles",
+         "rpt_on_time_performance.v2"
+        ],
+        "extra": []
+       }
+      }
+     },
+     {
+      "id": "job_task:northstar_main.dashboard_refresh",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 121,
+      "unit": "job_task",
+      "type": "dashboard_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_rebuild.setup",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 166,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_rebuild.ingest_autoloader",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 171,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 7,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "also_unknown": "../databricks/src/ingest/autoloader_bronze.py:38: the SQL it runs is not known: an f-string part is not resolvable (an f-string part is not resolvable (loop variable of the comprehension at line 72)). How many tasks, assets or datasets are made is only known when the file runs. Declare what it runs ",
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "wrong": {
+       "writes": {
+        "missing": [
+         "source:bronze.customers",
+         "source:bronze.drivers",
+         "source:bronze.fuel_transactions",
+         "source:bronze.shipments",
+         "source:bronze.tracking_events",
+         "source:bronze.vehicles"
+        ],
+        "extra": []
+       }
+      }
+     },
+     {
+      "id": "job_task:northstar_rebuild.ingest_facilities",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 178,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_rebuild.native_pipeline",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 184,
+      "unit": "job_task",
+      "type": "pipeline_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 7,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_rebuild.dbt_build",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 189,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 23,
+      "confidence": "inferred",
+      "ephemeral": [
+       "int_shipments_enriched"
+      ],
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_rebuild.parity",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 201,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 11,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "also_unknown": "../databricks/resources/jobs.yml:204: the file databricks/src/ops/parity.py names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml.",
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_nightly.run_main",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 138,
+      "unit": "job_task",
+      "type": "run_job_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 50,
+      "confidence": "inferred",
+      "ephemeral": [
+       "int_shipments_enriched"
+      ],
+      "other_nodes_match": false,
+      "other_nodes_diff": {
+       "reads": {
+        "missing": [
+         "seed.decision_assumptions"
+        ],
+        "extra": []
+       }
+      },
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "wrong": {
+       "reads": {
+        "missing": [
+         "int_quarantine_records"
+        ],
+        "extra": []
+       },
+       "writes": {
+        "missing": [
+         "source:bronze.customers",
+         "source:bronze.drivers",
+         "source:bronze.fuel_transactions",
+         "source:bronze.shipments",
+         "source:bronze.tracking_events",
+         "source:bronze.vehicles"
+        ],
+        "extra": []
+       }
+      }
+     },
+     {
+      "id": "job_task:northstar_nightly.delta_maintenance",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 143,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 2,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:northstar_serving_switch.serving_switch",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/resources/jobs.yml",
+      "line": 226,
+      "unit": "job_task",
+      "type": "sql_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 20,
+      "confidence": "inferred",
+      "other_nodes_match": false,
+      "other_nodes_diff": {
+       "reads": {
+        "missing": [
+         "seed.decision_assumptions"
+        ],
+        "extra": []
+       }
+      },
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "wrong": {
+       "reads": {
+        "missing": [
+         "dec_carrier_mix",
+         "dec_driver_coaching_queue",
+         "dec_fuel_policy",
+         "dec_leadership_scorecard",
+         "dec_winter_lane_buffer",
+         "fct_shipments",
+         "fct_tracking_events",
+         "int_quarantine_records",
+         "rpt_driver_scorecard",
+         "rpt_fuel_cost_per_mile",
+         "rpt_lane_delay_percentiles",
+         "rpt_on_time_performance.v2"
+        ],
+        "extra": []
+       }
+      }
+     },
+     {
+      "id": "pipeline_table:northstar_native.shipments_versions",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 14,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.shipments",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 69,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "../databricks/src/pipeline/silver.sql:74: CREATE FLOW into shipments is not read: only the query after a dataset's AS is. The SQL cannot be parsed, is of a kind not read, or names a table only when it runs. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "pipeline_table:northstar_native.tracking_events",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 82,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.quarantine",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 147,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "../databricks/src/pipeline/silver.sql:156: CREATE FLOW into quarantine is not read: only the query after a dataset's AS is. The SQL cannot be parsed, is of a kind not read, or names a table only when it runs. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "pipeline_table:northstar_native.customers_changes",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 188,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.customers_history",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 207,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "unknown where the label expects no link",
+      "detail": "../databricks/src/pipeline/silver.sql:210: CREATE FLOW into customers_history is not read: only the query after a dataset's AS is. The SQL cannot be parsed, is of a kind not read, or names a table only when it runs. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "pipeline_table:northstar_native.drivers",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 218,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.vehicles",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 226,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.facilities",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 235,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.carriers",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 242,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.decision_assumptions",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 246,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.fuel_transactions",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/silver.sql",
+      "line": 250,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.fct_shipments",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 6,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.fct_tracking_events",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 57,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.rpt_on_time_performance",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 66,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.rpt_driver_scorecard",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 87,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.rpt_fuel_cost_per_mile",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 105,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.rpt_lane_delay_percentiles",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 137,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.dec_leadership_scorecard",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 157,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.dec_carrier_mix",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 222,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.dec_driver_coaching_queue",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 307,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.dec_winter_lane_buffer",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 389,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:northstar_native.northstar.gold.dec_fuel_policy",
+      "bundle": "databricks/databricks.yml",
+      "file": "databricks/src/pipeline/gold.sql",
+      "line": 486,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 42,
+     "expected_resolvable": 22,
+     "expected_unknown": 20,
+     "correct": 33,
+     "misses": 9,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.2143,
+     "other_nodes_wrong": 3,
+     "confidence_of_correct": {
+      "inferred": 16
+     },
+     "bundles": 1,
+     "units_read": 42,
+     "units_linked_to_nothing_unlabelled": 0,
+     "units_only_counted": 1,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      "dbt: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.3.0', '<2.0.0']}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "alexeyban/databricks-lab",
+   "sha": "f6fad797375679c8be58671fdba119841e798427",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:dvdrental-silver.silver_actor",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 54,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_address",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 60,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_category",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 66,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_city",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 72,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_country",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 78,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_customer",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 84,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_film",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 90,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_film_actor",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 96,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_film_category",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 102,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_inventory",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 108,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_language",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 114,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_payment",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 120,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_rental",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 126,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_staff",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 132,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-silver.silver_store",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 138,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-vault-gold.dbt_vault",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 156,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 58,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-vault-gold.dbt_gold",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 165,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 7,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-orchestrator.run_silver",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 187,
+      "unit": "job_task",
+      "type": "run_job_task",
+      "expect": "none",
+      "unsure": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:dvdrental-orchestrator.run_vault_gold",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 190,
+      "unit": "job_task",
+      "type": "run_job_task",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 65,
+      "confidence": "inferred",
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:pumpfun-bronze.run_pumpapi_lakehouse",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 221,
+      "unit": "job_task",
+      "type": "pipeline_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:pumpfun-bronze.run_gold_pump_token_risk",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "orchestration/bundle/databricks.yml",
+      "line": 224,
+      "unit": "job_task",
+      "type": "notebook_task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:pumpapi-lakehouse.workspace.bronze.pump_events_raw",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "pumpapi-lakehouse/transformations/bronze_pump_events.py",
+      "line": 90,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:pumpapi-lakehouse.pump_events",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "pumpapi-lakehouse/transformations/silver_pump_events.py",
+      "line": 37,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:pumpapi-lakehouse.pump_pools",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "pumpapi-lakehouse/transformations/silver_pump_pools.py",
+      "line": 6,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:pumpapi-lakehouse.pump_tokens",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "pumpapi-lakehouse/transformations/silver_pump_tokens.py",
+      "line": 6,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:pumpapi-lakehouse.pump_trades",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "pumpapi-lakehouse/transformations/silver_pump_trades.py",
+      "line": 28,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:pumpapi-lakehouse.pump_transfers",
+      "bundle": "orchestration/bundle/databricks.yml",
+      "file": "pumpapi-lakehouse/transformations/silver_pump_transfers.py",
+      "line": 31,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 27,
+     "expected_resolvable": 3,
+     "expected_unknown": 24,
+     "correct": 27,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 3
+     },
+     "bundles": 1,
+     "units_read": 28,
+     "units_linked_to_nothing_unlabelled": 1,
+     "units_only_counted": 16,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      "transformation/dbt_project: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.0.0', '<2.0.0']}",
+      "transformation/dbt_project: packages.yml installs a package whose models are not written: {'package': 'calogica/dbt_expectations', 'version': ['>=0.10.0', '<1.0.0']}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "syukrifadzil/spark-to-databricks-migration",
+   "sha": "8cea040f6c471661671afdb114048c8fde03ac14",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "job_task:retail_nightly.bronze_silver",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 54,
+      "unit": "job_task",
+      "type": "pipeline_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 5,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "linked to nothing, and no unknown"
+     },
+     {
+      "id": "job_task:retail_nightly.gold",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 57,
+      "unit": "job_task",
+      "type": "dbt_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 8,
+      "confidence": "inferred",
+      "ephemeral": [
+       "int_order_balances"
+      ],
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "job_task:retail_nightly.reconciliation",
+      "bundle": "databricks.yml",
+      "file": "databricks.yml",
+      "line": 68,
+      "unit": "job_task",
+      "type": "spark_python_task",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "confidence": null,
+      "outcome": "miss",
+      "reason": "unknown",
+      "detail": "../databricks.yml:73: the file reconciliation/reconcile.py names dbt, and how its Python runs dbt is not read. dbt is run from Python code inside a task or an asset, which is not analysed. Declare what it runs in .lineagepilot/lineage.yml."
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_bronze.customers",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 33,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.customers_quarantine",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 47,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.customers_valid",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 54,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.customers_typed",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 59,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.customers",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 63,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "not found: no record"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_bronze.products",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 33,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.products_quarantine",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 47,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.products_valid",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 54,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.products_typed",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 59,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.products",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 63,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "not found: no record"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_bronze.orders",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 33,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.orders_quarantine",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 47,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.orders_valid",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 54,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.orders_typed",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 59,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.orders",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 63,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "not found: no record"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_bronze.order_items",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 33,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.order_items_quarantine",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 47,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.order_items_valid",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 54,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.order_items_typed",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 59,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.order_items",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 63,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "not found: no record"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_bronze.payments",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 33,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.payments_quarantine",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 47,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.payments_valid",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 54,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.payments_typed",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 59,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "pipeline_table:retail_bronze_silver.retail_silver.payments",
+      "bundle": "databricks.yml",
+      "file": "lakeflow/transformations/retail_pipeline.py",
+      "line": 63,
+      "unit": "pipeline_table",
+      "type": "pipeline_table",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "not found: no record"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 28,
+     "expected_resolvable": 8,
+     "expected_unknown": 20,
+     "correct": 21,
+     "misses": 7,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.25,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 1
+     },
+     "bundles": 1,
+     "units_read": 8,
+     "units_linked_to_nothing_unlabelled": 5,
+     "units_only_counted": 0,
+     "units_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": []
+    }
+   }
+  }
+ ],
+ "corpus": "fresh"
+}

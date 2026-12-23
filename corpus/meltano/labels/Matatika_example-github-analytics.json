@@ -1,0 +1,410 @@
+{
+ "repo": "Matatika/example-github-analytics",
+ "url": "https://github.com/Matatika/example-github-analytics",
+ "sha": "427c874da84827ceac3ca883a833a41012e3cd9d",
+ "license": "AGPL-3.0",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), the fallback, because the repository pins no Meltano version: no requirements file, lock file, container image or install command in it names a Meltano version. Read at v4.4.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir), and docs concepts/plugins.mdx",
+  "plugin_definitions": "the repository's lock files under plugins/ (tap-github matatika, target-postgres transferwise, dbt dbt-labs, dbt-tap-github matatika)",
+  "tap-github": "v1.20.0, pinned by meltano.yml's pip_url (the lock file's pip_url is unpinned, and meltano.yml's wins), and used: repository_streams.py at v1.20.0 names the streams issues, repositories, pull_requests and commits that select: names",
+  "target-postgres": "Matatika's fork of pipelinewise-target-postgres at v0.1.0, pinned by pip_url and its lock file, and used (db_sync.py at v0.1.0: naming as pipelinewise's 2.1.2). Its latest tag, v0.2.2, names tables the same way",
+  "dbt": "dbt-core~=1.3.0 dbt-postgres~=1.3.0 dbt-snowflake~=1.3.0 (the transformer's pip_url)"
+ },
+ "dbt_projects": [
+  "transform"
+ ],
+ "meltano_projects": {
+  "meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": null,
+     "env": null
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {
+    "github-job": [
+     "tap-github",
+     "target-postgres",
+     "dbt:deps",
+     "dbt:snapshot",
+     "dbt:run"
+    ]
+   },
+   "schedules": {
+    "GitHub": {
+     "interval": "0 0 * * * *",
+     "job": "github-job"
+    }
+   },
+   "notes": "The environments set nothing. meltano run flattens the job's tasks, so tap-github and target-postgres form one extract-load block. Connection settings come from the Matatika platform (annotations, workspace.yml), not the files."
+  }
+ },
+ "dbt_sources": [],
+ "dbt_nodes": [],
+ "out_of_scope": [
+  {
+   "file": "transform/packages.yml",
+   "what": "the dbt package dbt-tap-github, fetched from Git by dbt deps; its models and sources are not in the repository"
+  },
+  {
+   "file": "meltano.yml",
+   "what": "transform dbt-tap-github, file bundle analyze-github and utility matatika: no job runs them as dbt commands"
+  },
+  {
+   "file": "workspace.yml",
+   "what": "Matatika workspace definitions (also workspace-dev.yml); not Meltano units"
+  },
+  {
+   "file": "analyze/datasets/tap-github",
+   "what": "Matatika datasets that query the package's models; BI, not Meltano"
+  },
+  {
+   "file": "azure-pipelines.yml",
+   "what": "CI"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-github.issues@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 10,
+   "extractor": "tap-github",
+   "extractor_variant": "matatika",
+   "inherit_from": null,
+   "namespace": "tap_github",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 20,
+   "stream": "issues",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "github-job",
+     "file": "meltano.yml",
+     "line": 43
+    },
+    {
+     "kind": "schedule",
+     "name": "GitHub",
+     "file": "meltano.yml",
+     "line": 51,
+     "job": "github-job"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": [
+    "*!.*",
+    "issues.*",
+    "repositories.*",
+    "pull_requests.*",
+    "commits.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: names issues, repositories, pull_requests and commits; '*!.*' is a stream pattern '*!' (names ending in '!'), which matches no stream",
+   "load_schema": "tap_github",
+   "load_schema_from": "namespace tap_github in plugins/extractors/tap-github--matatika.lock (not used: the loader's schema is not $MELTANO_EXTRACT__LOAD_SCHEMA here)",
+   "loader_schema_as_written": "default_target_schema: analytics, the default in plugins/loaders/target-postgres--transferwise.lock; meltano.yml sets none",
+   "resolved_under_environment": "dev",
+   "database": null,
+   "database_from": "the loader's dbname is not set in the files (the Matatika platform supplies it: annotations properties_from_datastore: Warehouse)",
+   "table": "analytics.issues",
+   "table_naming": "pipelinewise-target-postgres (Matatika's fork v0.1.0): the stream name lower-cased",
+   "writes": [],
+   "reads": [],
+   "expect": "none",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "No dbt node of the repository reads this table. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  },
+  {
+   "id": "meltano_stream:tap-github.repositories@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 10,
+   "extractor": "tap-github",
+   "extractor_variant": "matatika",
+   "inherit_from": null,
+   "namespace": "tap_github",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 20,
+   "stream": "repositories",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "github-job",
+     "file": "meltano.yml",
+     "line": 43
+    },
+    {
+     "kind": "schedule",
+     "name": "GitHub",
+     "file": "meltano.yml",
+     "line": 51,
+     "job": "github-job"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": [
+    "*!.*",
+    "issues.*",
+    "repositories.*",
+    "pull_requests.*",
+    "commits.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: names issues, repositories, pull_requests and commits; '*!.*' is a stream pattern '*!' (names ending in '!'), which matches no stream",
+   "load_schema": "tap_github",
+   "load_schema_from": "namespace tap_github in plugins/extractors/tap-github--matatika.lock (not used: the loader's schema is not $MELTANO_EXTRACT__LOAD_SCHEMA here)",
+   "loader_schema_as_written": "default_target_schema: analytics, the default in plugins/loaders/target-postgres--transferwise.lock; meltano.yml sets none",
+   "resolved_under_environment": "dev",
+   "database": null,
+   "database_from": "the loader's dbname is not set in the files (the Matatika platform supplies it: annotations properties_from_datastore: Warehouse)",
+   "table": "analytics.repositories",
+   "table_naming": "pipelinewise-target-postgres (Matatika's fork v0.1.0): the stream name lower-cased",
+   "writes": [],
+   "reads": [],
+   "expect": "none",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "No dbt node of the repository reads this table. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  },
+  {
+   "id": "meltano_stream:tap-github.pull_requests@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 10,
+   "extractor": "tap-github",
+   "extractor_variant": "matatika",
+   "inherit_from": null,
+   "namespace": "tap_github",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 20,
+   "stream": "pull_requests",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "github-job",
+     "file": "meltano.yml",
+     "line": 43
+    },
+    {
+     "kind": "schedule",
+     "name": "GitHub",
+     "file": "meltano.yml",
+     "line": 51,
+     "job": "github-job"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": [
+    "*!.*",
+    "issues.*",
+    "repositories.*",
+    "pull_requests.*",
+    "commits.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: names issues, repositories, pull_requests and commits; '*!.*' is a stream pattern '*!' (names ending in '!'), which matches no stream",
+   "load_schema": "tap_github",
+   "load_schema_from": "namespace tap_github in plugins/extractors/tap-github--matatika.lock (not used: the loader's schema is not $MELTANO_EXTRACT__LOAD_SCHEMA here)",
+   "loader_schema_as_written": "default_target_schema: analytics, the default in plugins/loaders/target-postgres--transferwise.lock; meltano.yml sets none",
+   "resolved_under_environment": "dev",
+   "database": null,
+   "database_from": "the loader's dbname is not set in the files (the Matatika platform supplies it: annotations properties_from_datastore: Warehouse)",
+   "table": "analytics.pull_requests",
+   "table_naming": "pipelinewise-target-postgres (Matatika's fork v0.1.0): the stream name lower-cased",
+   "writes": [],
+   "reads": [],
+   "expect": "none",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "No dbt node of the repository reads this table. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  },
+  {
+   "id": "meltano_stream:tap-github.commits@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 10,
+   "extractor": "tap-github",
+   "extractor_variant": "matatika",
+   "inherit_from": null,
+   "namespace": "tap_github",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 20,
+   "stream": "commits",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "github-job",
+     "file": "meltano.yml",
+     "line": 43
+    },
+    {
+     "kind": "schedule",
+     "name": "GitHub",
+     "file": "meltano.yml",
+     "line": 51,
+     "job": "github-job"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": [
+    "*!.*",
+    "issues.*",
+    "repositories.*",
+    "pull_requests.*",
+    "commits.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: names issues, repositories, pull_requests and commits; '*!.*' is a stream pattern '*!' (names ending in '!'), which matches no stream",
+   "load_schema": "tap_github",
+   "load_schema_from": "namespace tap_github in plugins/extractors/tap-github--matatika.lock (not used: the loader's schema is not $MELTANO_EXTRACT__LOAD_SCHEMA here)",
+   "loader_schema_as_written": "default_target_schema: analytics, the default in plugins/loaders/target-postgres--transferwise.lock; meltano.yml sets none",
+   "resolved_under_environment": "dev",
+   "database": null,
+   "database_from": "the loader's dbname is not set in the files (the Matatika platform supplies it: annotations properties_from_datastore: Warehouse)",
+   "table": "analytics.commits",
+   "table_naming": "pipelinewise-target-postgres (Matatika's fork v0.1.0): the stream name lower-cased",
+   "writes": [],
+   "reads": [],
+   "expect": "none",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "No dbt node of the repository reads this table. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  },
+  {
+   "id": "meltano_dbt:github-job.dbt:deps",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 47,
+   "job": "github-job",
+   "task_index": 2,
+   "schedules": [
+    "GitHub"
+   ],
+   "task_as_written": "dbt:deps",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 31,
+   "command": "deps",
+   "command_args": "deps",
+   "command_from": "plugins/transformers/dbt--dbt-labs.lock commands",
+   "dbt_command": "dbt deps",
+   "project_dir": "transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "env_var('DBT_TARGET'), the transformer's target setting, $MELTANO_LOAD__DIALECT by default",
+   "resolved_under_environment": "dev",
+   "project_path": "transform",
+   "package": "my_meltano_project",
+   "runs": [],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt deps installs packages and builds no node. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  },
+  {
+   "id": "meltano_dbt:github-job.dbt:snapshot",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 48,
+   "job": "github-job",
+   "task_index": 3,
+   "schedules": [
+    "GitHub"
+   ],
+   "task_as_written": "dbt:snapshot",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 31,
+   "command": "snapshot",
+   "command_args": "snapshot",
+   "command_from": "plugins/transformers/dbt--dbt-labs.lock commands",
+   "dbt_command": "dbt snapshot",
+   "project_dir": "transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "env_var('DBT_TARGET'), the transformer's target setting, $MELTANO_LOAD__DIALECT by default",
+   "resolved_under_environment": "dev",
+   "project_path": "transform",
+   "package": "my_meltano_project",
+   "runs": [],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt snapshot builds the project's snapshots: the repository has none. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  },
+  {
+   "id": "meltano_dbt:github-job.dbt:run",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 49,
+   "job": "github-job",
+   "task_index": 4,
+   "schedules": [
+    "GitHub"
+   ],
+   "task_as_written": "dbt:run",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 31,
+   "command": "run",
+   "command_args": "run",
+   "command_from": "plugins/transformers/dbt--dbt-labs.lock commands",
+   "dbt_command": "dbt run",
+   "project_dir": "transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "env_var('DBT_TARGET'), the transformer's target setting, $MELTANO_LOAD__DIALECT by default",
+   "resolved_under_environment": "dev",
+   "project_path": "transform",
+   "package": "my_meltano_project",
+   "runs": [],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt run builds every model of the project and its packages: the repository has none of its own. The repository's dbt project has no models, seeds, snapshots or sources of its own: dbt_project.yml configures the package tap_github (transform/packages.yml: git https://github.com/Matatika/dbt-tap-github, no revision, so its default branch when dbt deps runs), whose nodes are not in the repository and are not listed."
+  }
+ ]
+}

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lineagepilot_core.analysis.sql_compare import relation_names
 from lineagepilot_core.graph.build import build_dbt_graph
 from lineagepilot_core.graph.column_lineage import catalog_schema
 from lineagepilot_core.graph.ids import normalise_identifier
@@ -37,6 +38,11 @@ class BaselineNode:
     # Column types the baseline states, by name folded to the adapter's case rules
     types: dict[str, str] = field(default_factory=dict)
     reason: str | None = None
+    # Its compiled SQL, its settings' fingerprint, and the relations it reads or is, by name,
+    # with the node each is: to compare how each column is computed (LP-85e)
+    sql: str | None = None
+    settings: str | None = None
+    relations: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -65,6 +71,9 @@ class ManifestBaseline:
                     "columns": None if node.columns is None else list(node.columns),
                     "types": node.types,
                     "reason": node.reason,
+                    "sql": node.sql,
+                    "settings": node.settings,
+                    "relations": node.relations,
                 }
                 for node in self.nodes.values()
             },
@@ -88,6 +97,9 @@ class ManifestBaseline:
                     columns=None if node["columns"] is None else tuple(node["columns"]),
                     types=node["types"],
                     reason=node["reason"],
+                    sql=node.get("sql"),
+                    settings=node.get("settings"),
+                    relations=node.get("relations") or {},
                 )
                 for node_id, node in data["nodes"].items()
             },
@@ -181,4 +193,7 @@ def _read_node(graph: MetadataGraph, node_id: str, sql: str | None) -> BaselineN
             if c.data_type
         },
         reason=reason,
+        sql=sql,
+        settings=node.settings_sha256,
+        relations=relation_names(graph, node_id),
     )

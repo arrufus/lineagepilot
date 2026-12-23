@@ -62,9 +62,12 @@ def request(
     output: str | Path,
     max_artifact_bytes: int = DEFAULT_MAX_ARTIFACT_BYTES,
     settings: Mapping[str, str] | None = None,
+    views: str | Path | None = None,
 ) -> dict[str, Any]:
     """What the child is asked: ``max_artifact_bytes`` sets its memory limit, as the indexer's,
-    and ``settings`` are the reader's other settings, sent as they came (task 9.3)."""
+    and ``settings`` are the reader's other settings, sent as they came (task 9.3). ``views`` is
+    a folder the readers' children share, where each manifest is decoded once
+    (``common.manifest_views``, LP-dbg)."""
     return {
         "tool": reader.tool,
         "projectDir": str(project_dir),
@@ -74,6 +77,7 @@ def request(
         "output": str(output),
         "maxArtifactBytes": max_artifact_bytes,
         **({"settings": dict(settings)} if settings else {}),
+        **({"manifestViews": str(views)} if views is not None else {}),
     }
 
 
@@ -114,8 +118,10 @@ def main(body: dict[str, Any], out: TextIO | None = None) -> int:
 
 def write_scan_for(body: dict[str, Any]) -> None:
     """Read, and write the scan to the request's ``output``."""
+    from lineagepilot_core.readers.common import manifest_views
     from lineagepilot_core.readers.registry import reader  # the registry imports the readers
 
+    manifest_views.keep_in(body.get("manifestViews"))
     chosen = reader(body["tool"])
     arguments = (body["projectDir"], body["workspace"], body["paths"])
     settings = body.get("settings")
@@ -197,9 +203,11 @@ def read(
     settings: Mapping[str, str] | None = None,
     python: str | None = None,
     on_stderr: Callable[[str], None] | None = None,
+    views: str | Path | None = None,
 ) -> ScanFile:
     """Run a reader in a child and return its scan, for the CLI: ``ReadFailed`` if it gave none.
-    The language server runs the same child on its event loop (``lineagepilot_lsp.readers``)."""
+    The language server runs the same child on its event loop (``lineagepilot_lsp.readers``).
+    ``views``, shared by the readers read together, has each manifest decoded once."""
     # On Windows a child just killed may still hold its scan for a moment: what is left is the
     # system's to clean, and the read's failure is said, not an error deleting it
     with tempfile.TemporaryDirectory(
@@ -207,7 +215,15 @@ def read(
     ) as directory:
         output = Path(directory) / "scan.json"
         body = request(
-            reader, project_dir, workspace, paths, manifest, output, max_artifact_bytes, settings
+            reader,
+            project_dir,
+            workspace,
+            paths,
+            manifest,
+            output,
+            max_artifact_bytes,
+            settings,
+            views,
         )
         try:
             ended, events = children.run(

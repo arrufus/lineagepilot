@@ -7,6 +7,11 @@ reads. ``graph/semantic.py`` then adds their fields and column-level reads.
 
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
 from lineagepilot_core.graph.ids import column_id, relation_id
 from lineagepilot_core.graph.model import (
     ArtifactVersion,
@@ -16,6 +21,7 @@ from lineagepilot_core.graph.model import (
     Evidence,
     GraphError,
     Location,
+    Macro,
     MetadataGraph,
     Node,
     NodeKind,
@@ -23,7 +29,12 @@ from lineagepilot_core.graph.model import (
     Unresolved,
 )
 from lineagepilot_core.graph.semantic import add_semantic_layer
-from lineagepilot_core.parsers.base import ParseErrorSeverity, ParseResult, RawNode
+from lineagepilot_core.parsers.base import (
+    ParseErrorSeverity,
+    ParseResult,
+    RawNode,
+    source_sha256,
+)
 from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_KEYS, SEMANTIC_TOOL
 
 
@@ -34,11 +45,16 @@ class UntrustedParseResult(GraphError):
     """
 
 
-def build_dbt_graph(result: ParseResult, graph: MetadataGraph | None = None) -> MetadataGraph:
+def build_dbt_graph(
+    result: ParseResult,
+    graph: MetadataGraph | None = None,
+    project_root: str | Path | None = None,
+) -> MetadataGraph:
     """Add the dbt nodes, columns, relations, edges and unresolved records of a parse.
 
     Every manifest fact gets ``manifest`` / ``declared`` evidence pointing at the manifest
-    version and at the file of the node it concerns.
+    version and at the file of the node it concerns. With the project's folder, the semantic
+    layer's unknowns are at their lines of their properties files.
     """
     if result.has_errors:
         messages = "; ".join(
@@ -147,7 +163,14 @@ def build_dbt_graph(result: ParseResult, graph: MetadataGraph | None = None) -> 
             )
         )
 
-    add_semantic_layer(graph, result)
+    graph.macros = {
+        m.unique_id: Macro(m.name, m.package_name, m.original_file_path, m.calls)
+        for m in result.macros
+    }
+    graph.node_macros = {
+        node_id: calls for node_id, calls in result.node_macros.items() if node_id in graph.nodes
+    }
+    add_semantic_layer(graph, result, project_root)
     return graph
 
 
@@ -182,6 +205,22 @@ def _node(raw: RawNode, relation: str | None) -> Node:
         language=raw.language,
         compiled_path=raw.compiled_path,
         source_sha256=raw.source_sha256,
+        settings_sha256=settings_sha256(raw.config),
+        compiled_sha256=source_sha256(raw.compiled_code) if raw.compiled_code else None,
         in_catalog=raw.in_catalog,
         primary_key=raw.primary_key,
     )
+
+
+# A node's settings that document it and change nothing it builds
+_DOCUMENTATION = frozenset({"docs", "group", "meta", "persist_docs", "tags"})
+
+
+def settings_sha256(config: dict[str, Any]) -> str | None:
+    """A fingerprint of a node's settings, but for those that only document it: two nodes
+    with the same SQL and the same fingerprint build the same (LP-85e). None for no settings."""
+    kept = {k: v for k, v in config.items() if k not in _DOCUMENTATION}
+    if not kept:
+        return None
+    text = json.dumps(kept, sort_keys=True, default=str, ensure_ascii=True)
+    return hashlib.sha256(text.encode()).hexdigest()

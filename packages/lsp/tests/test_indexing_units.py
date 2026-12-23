@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import FIXTURE
+from lineagepilot_core import children
 from lineagepilot_core.graph.model import MetadataGraph, Node, NodeKind
 from lineagepilot_core.snapshot import SnapshotError, save_snapshot
 from pygls.protocol.json_rpc import JsonRPCNotification, JsonRPCRequestMessage
@@ -203,7 +204,9 @@ def test_worker_command_restores_the_server_path():
 
 
 def python_cmd(code: str) -> list[str]:
-    return [sys.executable, "-I", "-c", code]
+    # The interpreter the server starts its children with: on Windows not the uv launcher, whose
+    # kill leaves the real interpreter running (LP-7t7)
+    return [children.interpreter(), "-I", "-c", code]
 
 
 async def test_run_worker_passes_events_and_skips_noise():
@@ -225,6 +228,32 @@ async def test_run_worker_passes_events_and_skips_noise():
 async def test_cancelling_run_worker_kills_the_process(tmp_path):
     marker = tmp_path / "alive"
     code = f"import time; open({str(marker)!r}, 'w').close(); time.sleep(60)"
+
+    async def ignore(event):
+        pass
+
+    task = asyncio.create_task(run_worker(python_cmd(code), ignore))
+    deadline = time.monotonic() + 20
+    while not marker.exists():
+        assert time.monotonic() < deadline
+        await asyncio.sleep(0.05)
+    started = time.monotonic()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert time.monotonic() - started < 10
+
+
+async def test_a_killed_child_is_not_waited_for_past_what_it_started(tmp_path, monkeypatch):
+    # A process the child started holds its output open until it ends; on Windows, the uv
+    # launcher's real interpreter is one. A kill does not wait for it (LP-7t7)
+    monkeypatch.setattr(children, "KILL_WAIT_S", 0.5)
+    marker = tmp_path / "alive"
+    code = (
+        "import subprocess, sys, time; "
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+        f"open({str(marker)!r}, 'w').close(); time.sleep(60)"
+    )
 
     async def ignore(event):
         pass
@@ -307,6 +336,30 @@ async def test_unknown_events_are_ignored(tmp_path, monkeypatch):
     index.start()
     await index.wait()
     assert index.message == "the indexer stopped without a result"
+
+
+def test_the_indexers_time_limit_grows_with_its_artifacts(tmp_path):
+    """10 minutes, or 2 s a megabyte when that is longer (LP-16z)."""
+    assert indexing.index_timeout([None, tmp_path / "missing.json"]) == 600.0
+    manifest, catalog = tmp_path / "manifest.json", tmp_path / "catalog.json"
+    for path, megabytes in ((manifest, 250), (catalog, 150)):
+        with path.open("wb") as out:
+            out.truncate(megabytes * 2**20)  # sparse: no disk is written
+    assert indexing.index_timeout([manifest]) == 600.0
+    assert indexing.index_timeout([manifest, catalog]) == 800.0
+
+
+async def test_an_indexer_past_its_time_limit_is_stopped(tmp_path, monkeypatch):
+    fake_worker(monkeypatch, "import time; time.sleep(60)")
+    monkeypatch.setattr(indexing, "INDEX_TIMEOUT_S", 1.0)
+    index, calls = make_index(tmp_path)
+    started = time.monotonic()
+    index.start()
+    await index.wait()
+    assert time.monotonic() - started < 20
+    assert index.state is IndexState.FAILED and index.graph is None and not index.indexing
+    assert index.message == "the indexer took longer than 1 s and was stopped"
+    assert "graph" not in calls
 
 
 async def test_stop_cancels_the_run_and_the_timer(tmp_path, monkeypatch):

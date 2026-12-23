@@ -1,6 +1,6 @@
 // A column in the column-level graph (task 3.2), ported from the dashboard's ColumnNode: the
 // column, its model, and the transformation it was derived through, with that edge's
-// confidence (declared, inferred, heuristic) instead of the old percentage.
+// confidence (declared, observed, inferred, heuristic) instead of the old percentage.
 
 import { memo } from 'react';
 import { Handle, type NodeProps, Position } from '@xyflow/react';

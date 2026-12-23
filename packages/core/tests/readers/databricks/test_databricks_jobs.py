@@ -5,6 +5,8 @@ Each unknown with the lineage.yml entry that answers it is in test_databricks_un
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from databricks_support import (
     JOB,
@@ -24,12 +26,20 @@ from databricks_support import (
     write,
 )
 
+from lineagepilot_core.analysis.impact import impact
 from lineagepilot_core.analysis.review import ChangedFile, FileStatus, review_changes
 from lineagepilot_core.graph.model import DATABRICKS, Confidence, EdgeKind, NodeKind, Origin
 from lineagepilot_core.project import read_project
 from lineagepilot_core.readers.databricks import jobs as jobs_module
 from lineagepilot_core.readers.databricks import resources
-from lineagepilot_core.readers.databricks.link import HOW, READS, RUNS_JOB, WRITES
+from lineagepilot_core.readers.databricks.link import (
+    BUILDS,
+    HOW,
+    READS,
+    RUNS_IN,
+    RUNS_JOB,
+    WRITES,
+)
 
 DOWNSTREAM_OF_ORDERS = {
     f"{S}.{name}"
@@ -196,6 +206,45 @@ class TestDbtTask:
         assert [(c, r) for c, r, _ in reasons(record)] == [("not_literal", reason)]
         assert record["runs"] == []
 
+    @pytest.mark.parametrize(
+        "commands",
+        [
+            "[dbt run --select orders, dbt retry]",
+            "['dbt run --select orders || dbt retry']",
+        ],
+    )
+    def test_a_retry_of_its_own_commands(self, repo, commands):
+        """What it runs again, the task is linked to already."""
+        text = nightly(
+            f"- task_key: build\n  dbt_task:\n    project_directory: ../dbt\n"
+            f"    commands: {commands}\n"
+        )
+        graph, scan = linked(repo, {JOBS: text})
+        assert [r["dbt_command"] for r in task(scan, "build")["runs"]] == ["run", "retry"]
+        assert runs(graph, f"{JOB}.build") == {f"{S}.orders"} and unknowns(graph) == []
+
+    @pytest.mark.parametrize(
+        "command", ["dbtf run --select orders", "python -m dbt.cli.main run --select orders"]
+    )
+    def test_another_name_for_dbt(self, repo, command):
+        """dbt Fusion's ``dbtf``, and dbt run as a Python module (LP-s0tz)."""
+        text = nightly(
+            f"- task_key: build\n  dbt_task:\n    project_directory: ../dbt\n"
+            f"    commands: ['{command}']\n"
+        )
+        graph, _ = linked(repo, {JOBS: text})
+        assert runs(graph, f"{JOB}.build") == {f"{S}.orders"} and unknowns(graph) == []
+
+    def test_a_build_of_seeds_runs_no_model(self, repo):
+        """--resource-type cuts what dbt build runs (LP-tsrw)."""
+        text = nightly(
+            "- task_key: build\n  dbt_task:\n    project_directory: ../dbt\n"
+            "    commands: ['dbt build --resource-type seed --select orders']\n"
+        )
+        graph, scan = linked(repo, {JOBS: text})
+        assert [r["resolved_nodes"] for r in task(scan, "build")["runs"]] == [[]]
+        assert unknowns(graph) == []
+
     def test_a_dbt_command_known_only_when_the_job_runs(self, repo):
         text = nightly(
             "- task_key: build\n  dbt_task:\n    project_directory: ../dbt\n"
@@ -221,6 +270,134 @@ class TestDbtTask:
             f"../{JOBS}:{line_of(text, 'dbt run')}: Databricks dynamic value reference in "
             "--select: {{job.parameters.models}}."
         )
+
+
+WAREHOUSE = """
+- task_key: build
+  dbt_task:
+    project_directory: ../dbt
+    warehouse_id: abc123
+    catalog: {catalog}
+    schema: {schema}
+    commands: [dbt run --select orders]
+"""
+BRONZE = "source.impact_shop.bronze.orders"
+
+
+def manifest(repo, change) -> None:
+    """The copy's manifest, changed in place by ``change``."""
+    path = repo / "dbt" / "target" / "manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    change(data)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def a_source(database: str, schema: str, table: str = "orders"):
+    """A source of the project that reads ``database.schema.table``, as bronze.orders."""
+
+    def change(data):
+        raw = data["sources"]["source.impact_shop.shop.raw_orders"]
+        data["sources"][BRONZE] = {
+            **raw,
+            "unique_id": BRONZE,
+            "source_name": "bronze",
+            "name": table,
+            "identifier": table,
+            "database": database,
+            "schema": schema,
+            "relation_name": f'"{database}"."{schema}"."{table}"',
+            "fqn": ["impact_shop", "bronze", table],
+        }
+
+    return change
+
+
+class TestTheTasksProfile:
+    """With a warehouse_id, Databricks makes the task's profile from its catalog and schema, so
+    what it builds is there: a source that reads that table is loaded by the task (LP-uf2r)."""
+
+    def test_a_source_that_reads_what_it_builds_is_loaded(self, repo):
+        manifest(repo, a_source("main", "bronze"))
+        graph, scan = linked(
+            repo, {JOBS: nightly(WAREHOUSE.format(catalog="main", schema="bronze"))}
+        )
+        build = f"{JOB}.build"
+        edges = out(graph, build)
+        assert (EdgeKind.ORCHESTRATES, f"{S}.orders") in edges
+        loads = edges[(EdgeKind.LOADS, BRONZE)]
+        assert loads.confidence is Confidence.HEURISTIC and loads.transformation == BUILDS
+        assert any(
+            "the catalog main and the schema bronze, it builds main.bronze.orders" in note
+            for note in graph.nodes[build].properties["notes"]
+        )
+        [link] = task(scan, "build")["runs"]
+        assert link["builds"] == [{"node": f"{S}.orders", "table": ["main", "bronze", "orders"]}]
+
+    def test_one_with_no_database_of_its_own_reads_the_catalog(self, repo):
+        """Its database is the target's in the manifest, and the profile's catalog in the run."""
+        manifest(repo, a_source("impact_shop", "bronze"))
+        graph, _ = linked(repo, {JOBS: nightly(WAREHOUSE.format(catalog="main", schema="bronze"))})
+        assert (EdgeKind.LOADS, BRONZE) in out(graph, f"{JOB}.build")
+
+    def test_a_custom_schema_is_put_after_the_tasks(self, repo):
+        def custom(data):
+            data["nodes"][f"{S}.orders"]["config"]["schema"] = "marts"
+
+        manifest(repo, a_source("main", "bronze_marts"))
+        manifest(repo, custom)
+        graph, scan = linked(
+            repo, {JOBS: nightly(WAREHOUSE.format(catalog="main", schema="bronze"))}
+        )
+        [link] = task(scan, "build")["runs"]
+        assert link["builds"][0]["table"] == ["main", "bronze_marts", "orders"]
+        assert (EdgeKind.LOADS, BRONZE) in out(graph, f"{JOB}.build")
+
+    def test_a_source_elsewhere_is_not(self, repo):
+        manifest(repo, a_source("main", "silver"))
+        graph, _ = linked(repo, {JOBS: nightly(WAREHOUSE.format(catalog="main", schema="bronze"))})
+        assert not [k for k in out(graph, f"{JOB}.build") if k[0] is EdgeKind.LOADS]
+
+    def test_the_catalog_and_schema_may_be_variables(self, repo):
+        manifest(repo, a_source("impact_shop", "bronze"))
+        text = nightly(WAREHOUSE.format(catalog="${var.catalog}", schema="bronze"))
+        graph, scan = linked(repo, {JOBS: text})
+        [link] = task(scan, "build")["runs"]
+        assert link["builds"][0]["table"] == ["impact_shop", "bronze", "orders"]
+        assert (EdgeKind.LOADS, BRONZE) in out(graph, f"{JOB}.build")
+
+    @pytest.mark.parametrize(
+        "task_text",
+        [
+            # No warehouse: the profile is the project's own
+            BUILD,
+            WAREHOUSE.replace("    catalog: {catalog}\n", "").format(schema="bronze"),
+            WAREHOUSE.replace("    schema: {schema}\n", "").format(catalog="main"),
+            WAREHOUSE.format(catalog="${var.nowhere}", schema="bronze"),
+            WAREHOUSE.format(catalog="main", schema="'  '"),
+        ],
+    )
+    def test_without_both_known_nothing_is_built_elsewhere(self, repo, task_text):
+        manifest(repo, a_source("main", "bronze"))
+        graph, scan = linked(repo, {JOBS: nightly(task_text)})
+        assert all("builds" not in link for link in task(scan, "build")["runs"])
+        assert not [k for k in out(graph, f"{JOB}.build") if k[0] is EdgeKind.LOADS]
+
+    def test_not_where_the_project_names_its_own_schemas(self, repo):
+        def macro(data):
+            data.setdefault("macros", {})["macro.impact_shop.generate_schema_name"] = {
+                "unique_id": "macro.impact_shop.generate_schema_name",
+                "name": "generate_schema_name",
+                "package_name": "impact_shop",
+                "original_file_path": "macros/generate_schema_name.sql",
+                "depends_on": {"macros": []},
+            }
+
+        manifest(repo, a_source("main", "bronze"))
+        manifest(repo, macro)
+        graph, _ = linked(repo, {JOBS: nightly(WAREHOUSE.format(catalog="main", schema="bronze"))})
+        build = f"{JOB}.build"
+        assert not [k for k in out(graph, build) if k[0] is EdgeKind.LOADS]
+        assert any("names its own schemas" in n for n in graph.nodes[build].properties["notes"])
 
 
 class TestSqlTask:
@@ -274,6 +451,17 @@ class TestSqlTask:
             "COPY INTO main_raw.raw_orders FROM 's3://landing/orders/' FILEFORMAT = CSV",
         )
         assert set(out(graph, f"{JOB}.land")) == {(EdgeKind.LOADS, RAW_ORDERS)}
+
+    def test_truncating_a_sources_table_loads_it_and_a_grant_reads_nothing(self, repo):
+        """A task that empties a source's table and grants on it is upstream of the source, not
+        downstream of it (LP-zhmh)."""
+        graph, scan = self.sql_tasks(
+            repo,
+            reset="TRUNCATE TABLE impact_shop.main_raw.raw_orders;\n"
+            "GRANT SELECT ON TABLE impact_shop.main.orders TO `analysts`",
+        )
+        assert task(scan, "reset")["sql"]["reads"] == []
+        assert set(out(graph, f"{JOB}.reset")) == {(EdgeKind.LOADS, RAW_ORDERS)}
 
     def test_writing_a_models_table_runs_it(self, repo):
         graph, _ = self.sql_tasks(repo, fix="UPDATE impact_shop.main.orders SET status = 'x'")
@@ -468,11 +656,12 @@ class TestNotebookTask:
         ]
 
     def test_a_notebook_in_another_language(self, repo):
-        text, (graph, scan) = self.notebook(repo, "../src/report.py", {"src/report.py": "x = 1"})
+        files = {"src/report.scala": "val x = 1"}
+        text, (graph, scan) = self.notebook(repo, "../src/report.scala", files)
         assert reasons(task(scan, "report")) == [
             (
                 "shell_script",
-                "the notebook src/report.py is not a SQL notebook, and only SQL notebooks are read",
+                "the notebook src/report.scala is not in SQL or Python, and only those are read",
                 line_of(text, "notebook_path"),
             )
         ]
@@ -663,8 +852,8 @@ class TestWhatATaskRuns:
     )
     def test_a_for_each_task(self, repo, inner, dbt):
         text = nightly(
-            f"- task_key: each\n  for_each_task:\n    inputs: '[1, 2]'\n    task:\n"
-            f"      task_key: inner\n      {inner}\n"
+            "- task_key: each\n  for_each_task:\n    inputs: '{{job.parameters.ids}}'\n"
+            f"    task:\n      task_key: inner\n      {inner}\n"
         )
         scan = read(repo, {JOBS: text})
         record = task(scan, "each")
@@ -781,13 +970,13 @@ class TestWhatATaskRuns:
         graph, scan = linked(repo, {JOBS: text})
         [record] = [t for job in scan["jobs"] for t in job["tasks"]]
         runs = record["type"]
-        assert reasons(record) == [
-            (
-                category,
-                f"{named} names dbt, and the code a {runs} runs is not analysed",
-                line_of(text, line),
-            )
-        ]
+        # A Python file that is read runs dbt in a way that is not
+        how = (
+            "how its Python runs dbt is not read"
+            if record["python"] is not None
+            else f"the code a {runs} runs is not analysed"
+        )
+        assert reasons(record) == [(category, f"{named} names dbt, and {how}", line_of(text, line))]
         assert record["opaque"] is False
         [found] = unknowns(graph)
         assert found.subject == f"{JOB}.{record['key']}"
@@ -795,26 +984,32 @@ class TestWhatATaskRuns:
         assert (summary.pipelines, summary.unlinked, summary.opaque_tasks) == (1, 0, 0)
 
     @pytest.mark.parametrize(
-        ("path", "text"),
+        ("path", "text", "reference"),
         [
-            ("src/scores.py", "# Databricks notebook source\n# MAGIC %sh dbt build\n"),
-            ("src/scores.py", "from dbt.cli.main import dbtRunner\n"),
-            ("src/scores.ipynb", '{"cells": [{"source": ["!dbt run"]}]}'),
-            ("src/scores.sql", "-- Databricks notebook source\n-- MAGIC %sh dbt build\n"),
+            # A cell that is not read says so, and once
+            ("src/scores.py",
+             "# Databricks notebook source\n# MAGIC %sh dbt build\n", "shell script"),
+            ("src/scores.py", "from dbt.cli.main import dbtRunner\n", "dbt from Python"),
+            # Read as Python (LP-ux23): its shell command is the cell that is not read
+            ("src/scores.ipynb",
+             '{"nbformat": 4, "cells": [{"cell_type": "code", "source": ["!dbt run"]}]}',
+             "shell script"),
+            ("src/scores.sql",
+             "-- Databricks notebook source\n-- MAGIC %sh dbt build\n", "shell script"),
         ],
-    )
-    def test_a_notebook_that_is_not_read_and_names_dbt_is_in_the_graph(self, repo, path, text):
+    )  # fmt: skip
+    def test_a_notebook_that_names_dbt_is_in_the_graph(self, repo, path, text, reference):
         write(repo, {path: text})
         tasks = f"- task_key: t\n  notebook_task: {{notebook_path: ../{path}}}\n"
         graph, _ = linked(repo, {JOBS: nightly(tasks)})
         [found] = unknowns(graph)
-        assert (found.subject, found.reference) == (f"{JOB}.t", "shell script")
+        assert (found.subject, found.reference) == (f"{JOB}.t", reference)
         assert graph.readers[DATABRICKS].opaque_tasks == 0
 
     def test_a_loop_over_a_python_file_that_names_dbt(self, repo):
         write(repo, {"src/run.py": "run('dbt build')\n"})
         tasks = (
-            "- task_key: t\n  for_each_task:\n    inputs: '[1, 2]'\n    task:\n"
+            "- task_key: t\n  for_each_task:\n    inputs: '{{job.parameters.ids}}'\n    task:\n"
             "      task_key: one\n      spark_python_task: {python_file: ../src/run.py}\n"
         )
         graph, _ = linked(repo, {JOBS: nightly(tasks)})
@@ -822,12 +1017,17 @@ class TestWhatATaskRuns:
         assert (found.subject, found.reference) == (f"{JOB}.t", "loop or factory")
 
     def test_what_is_not_read_in_a_job_that_is_left_out_is_counted(self, repo):
-        """None of these names dbt: not in a folder's name, a comment, or a word that holds it."""
+        """None of these names dbt: not in a folder's name, a comment, a Markdown cell, or a word
+        that holds it. The Python file and the notebook are read, and name no table, so they are
+        counted too."""
         write(
             repo,
             {
                 "dbt/load.py": "# runs before dbt\nprint('xdbtx')\n",
-                "src/scores.py": "# Databricks notebook source\nprint(1)\n",
+                "src/scores.py": (
+                    "# Databricks notebook source\n# MAGIC %md\n# MAGIC Runs after dbt\n"
+                    "# COMMAND ----------\nprint(1)\n"
+                ),
                 "src/binary.py": b"\xff\xfe dbt",
             },
         )
@@ -856,7 +1056,7 @@ class TestWhatATaskRuns:
         assert out(graph, f"{JOB}.dbt_build") and unknowns(graph) == []
         assert graph.readers[DATABRICKS].opaque_tasks == 1
 
-    def test_a_file_that_many_tasks_run_is_searched_once(self, repo, monkeypatch):
+    def test_a_file_that_many_tasks_run_is_read_once(self, repo, monkeypatch):
         monkeypatch.setattr(jobs_module, "MAX_TOTAL", 10)
         write(repo, {"src/run.py": "print('nothing to see')\n"})
         tasks = "".join(
@@ -865,7 +1065,9 @@ class TestWhatATaskRuns:
         )
         graph, scan = linked(repo, {JOBS: nightly(tasks)})
         assert scan["problems"] == []  # a second read would be past the budget
+        # And read for each: it names no table, so each task is counted
         assert graph.readers[DATABRICKS].opaque_tasks == 3
+        assert all(t["python"] is not None for job in scan["jobs"] for t in job["tasks"])
 
     def test_a_task_the_annotation_file_declares_is_not_counted(self, repo):
         annotations = (
@@ -1191,7 +1393,7 @@ class TestReviewingTheFileATaskRuns:
         [
             ("sql_task: {file: {path: ../src/t.sql}}", "src/t.sql", "SELEC * FORM ("),
             ("sql_task: {file: {path: ../src/t.sql}}", "src/t.sql", None),
-            ("notebook_task: {notebook_path: ../src/t.py}", "src/t.py", "print(1)"),
+            ("notebook_task: {notebook_path: ../src/t.scala}", "src/t.scala", "println(1)"),
         ],
     )
     def test_one_that_is_not_read_is_still_the_tasks(self, repo, spec, file, text):
@@ -1216,3 +1418,140 @@ class TestReviewingTheFileATaskRuns:
     def test_one_with_no_file_in_the_bundle_has_only_its_yaml(self, repo, spec):
         graph, _ = linked(repo, {JOBS: nightly(BUILD + f"- task_key: t\n  {spec}\n")})
         assert graph.nodes[f"{JOB}.t"].patch_path is None
+
+
+class TestATaskThatRunsAJob:
+    """LP-yn14: each task of the job a ``run_job_task`` runs is part of it, so impact and the review
+    reach it, with no data flowing between those tasks; and the job's file is the file it runs."""
+
+    WEEKLY = "resources/weekly.yml"
+    LOAD = "INSERT INTO impact_shop.main_raw.raw_orders SELECT * FROM landing.orders"
+    REPORT = "CREATE OR REPLACE TABLE reporting.revenue AS SELECT * FROM impact_shop.main.orders"
+    TASKS = (
+        "- task_key: load\n  sql_task: {file: {path: ../src/load.sql}}\n"
+        "- task_key: report\n  sql_task: {file: {path: ../src/report.sql}}\n" + BUILD
+    )
+    WEEKLY_ID, MONTHLY_ID = "databricks:shop/job/weekly", "databricks:shop/job/monthly"
+    INNER = tuple(f"{JOB}.{key}" for key in ("load", "report", "build"))
+
+    def linked(self, repo, given: str = ""):
+        weekly = jobs(
+            f"""
+            weekly:
+              tasks:
+                - task_key: nightly
+                  run_job_task: {{job_id: "${{resources.jobs.nightly.id}}"{given}}}
+                - task_key: after
+                  depends_on: [{{task_key: nightly}}]
+                  spark_python_task: {{python_file: ../src/script.py}}
+            monthly:
+              tasks:
+                - task_key: weekly
+                  run_job_task: {{job_id: "${{resources.jobs.weekly.id}}"}}
+            """
+        )
+        files = {JOBS: nightly(self.TASKS), self.WEEKLY: weekly}
+        return linked(repo, {**files, "src/load.sql": self.LOAD, "src/report.sql": self.REPORT})
+
+    def test_the_tasks_of_the_job_it_runs_are_part_of_it(self, repo):
+        graph, scan = self.linked(repo)
+        weekly, monthly = f"{self.WEEKLY_ID}.nightly", f"{self.MONTHLY_ID}.weekly"
+        for parts, whole in ((self.INNER, weekly), ((weekly, f"{self.WEEKLY_ID}.after"), monthly)):
+            for part in parts:
+                edge = graph.edge(EdgeKind.PART_OF, part, whole)
+                [evidence] = edge.evidence
+                assert (edge.transformation, evidence.confidence) == (RUNS_IN, Confidence.DECLARED)
+                assert evidence.location.path == f"../{self.WEEKLY}"
+        # It does nothing itself: it runs the job, and what runs after it
+        assert set(out(graph, weekly)) == {
+            (EdgeKind.TASK_DEPENDS_ON, JOB),
+            (EdgeKind.TASK_DEPENDS_ON, f"{self.WEEKLY_ID}.after"),
+            (EdgeKind.PART_OF, monthly),
+        }
+        # So a change to what the job builds or reads reaches the tasks that run it, and what runs
+        # after them
+        reached = set(impact(graph, [f"{S}.orders"]).nodes)
+        assert {weekly, f"{self.WEEKLY_ID}.after", monthly} <= reached
+        # And no data flows from what one task reads to what another writes
+        assert RAW_ORDERS not in reached and f"{S}.stg_orders" not in reached
+        reached = set(impact(graph, [RAW_ORDERS]).nodes)
+        assert {f"{S}.stg_orders", weekly, monthly} <= reached
+        # Linked twice, it is the same
+        before, summary = graph.stats(), graph.readers[DATABRICKS]
+        assert READER.link(graph, scan) == summary and graph.stats() == before
+
+    def test_the_jobs_file_is_the_file_it_runs(self, repo):
+        """One level, as a GitHub Actions job's reusable workflow: the task that runs a job that
+        runs this one has its own job's file."""
+        graph, scan = self.linked(repo)
+        assert task(scan, "nightly", job="weekly")["code"] == JOBS
+        assert task(scan, "weekly", job="monthly")["code"] == self.WEEKLY
+        result = review_changes(
+            graph, [ChangedFile(f"../{JOBS}", FileStatus.MODIFIED)], read_project(repo / "dbt")
+        )
+        changed = {n["id"] for n in result["changedNodes"]}
+        assert f"{self.WEEKLY_ID}.nightly" in changed
+        assert f"{self.MONTHLY_ID}.weekly" not in changed
+        assert graph.nodes[f"{self.WEEKLY_ID}.nightly"].file_path == f"../{self.WEEKLY}"
+
+    @pytest.mark.parametrize(
+        ("given", "named"),
+        [
+            (", job_parameters: {env: prod}", ["job_parameters"]),
+            (", notebook_params: {a: b}, python_params: [x]", ["notebook_params", "python_params"]),
+            (", job_parameters: {}", []),
+            (", pipeline_params: {full_refresh: true}", []),
+        ],
+    )
+    def test_what_it_gives_the_job_is_named_and_not_read(self, repo, given, named):
+        graph, scan = self.linked(repo, given)
+        record = task(scan, "nightly", job="weekly")
+        assert record.get("parameters", []) == named
+        node = graph.nodes[f"{self.WEEKLY_ID}.nightly"]
+        notes = [f"runs the job {JOB}"]
+        if named:
+            notes.insert(
+                0,
+                f"it gives the job it runs parameters of its own ({', '.join(named)}), and what "
+                "the job does is read with the job's own",
+            )
+        assert node.properties["notes"] == notes
+        # What the job does with its own is so in it at most inferred
+        expected = Confidence.INFERRED if named else Confidence.DECLARED
+        for part in self.INNER:
+            [evidence] = graph.edge(EdgeKind.PART_OF, part, node.id).evidence
+            assert evidence.confidence is expected
+        # A task that runs the job that gives it them is not told
+        assert len(graph.nodes[f"{self.MONTHLY_ID}.weekly"].properties["notes"]) == 1
+
+    def test_a_job_that_runs_itself_ends(self, repo):
+        again = '- task_key: again\n  run_job_task: {job_id: "${resources.jobs.nightly.id}"}\n'
+        loop = jobs(
+            """
+            ping:
+              tasks:
+                - task_key: pong
+                  run_job_task: {job_id: "${resources.jobs.pong.id}"}
+            pang:
+              tasks:
+                - task_key: ping
+                  run_job_task: {job_id: "${resources.jobs.ping.id}"}
+            pong:
+              tasks:
+                - task_key: ping
+                  run_job_task: {job_id: "${resources.jobs.ping.id}"}
+                - task_key: build
+                  dbt_task:
+                    project_directory: ../dbt
+                    commands: [dbt run --select orders]
+            """
+        )
+        graph, _ = linked(repo, {JOBS: nightly(BUILD + again), self.WEEKLY: loop})
+        assert graph.edge(EdgeKind.PART_OF, f"{JOB}.build", f"{JOB}.again") is not None
+        assert graph.edge(EdgeKind.PART_OF, f"{JOB}.again", f"{JOB}.again") is None
+        ping, pong, pang = (f"databricks:shop/job/{key}" for key in ("ping", "pong", "pang"))
+        assert graph.edge(EdgeKind.PART_OF, f"{pong}.ping", f"{ping}.pong") is not None
+        assert graph.edge(EdgeKind.PART_OF, f"{ping}.pong", f"{pong}.ping") is not None
+        assert graph.edge(EdgeKind.PART_OF, f"{ping}.pong", f"{pang}.ping") is not None
+        reached = set(impact(graph, [f"{S}.orders"]).nodes)
+        assert {f"{JOB}.again", f"{ping}.pong", f"{pong}.ping", f"{pang}.ping"} <= reached

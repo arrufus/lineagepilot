@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "31c644a4-e488-5a3a-8080-245a6da9676d"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_databricks_unity_catalog"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "unitycatalog://adb-1234567890.12.azuredatabricks.net",
+      "name": "impact_shop.main_raw.raw_orders"
+    }
+  ]
+}

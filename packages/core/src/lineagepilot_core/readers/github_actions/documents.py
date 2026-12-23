@@ -54,12 +54,30 @@ class Documents:
         self.budget = Budget(MAX_TOTAL)
         self.hashes: dict[str, str] = {}
         self._read: dict[str, Document] = {}
+        self._code: dict[str, bytes | None] = {}
 
     def read(self, file: str) -> Document:
         """``file``, relative to the workspace, read the first time it is asked for."""
         if file not in self._read:
             self._read[file] = self._document(file)
         return self._read[file]
+
+    def code(self, file: str) -> bytes | None:
+        """A file a step runs, ``file`` relative to the workspace, as it is, read the first time it
+        is asked for: None when it is not a regular file in the workspace, or is over the cap or
+        the budget (LP-xc0w). Its hash is kept, so a change to it is a change to the scan."""
+        if file not in self._code:
+            self._code[file] = self._bytes(file)
+        return self._code[file]
+
+    def _bytes(self, file: str) -> bytes | None:
+        if not self.budget.allows():
+            return None
+        data, _ = read_small(os.path.join(self.space, *file.split("/")), FILE_SIZE_CAP, self.space)
+        if data is not None:
+            self.budget.spend(len(data))
+            self.hashes[file] = hashlib.sha256(data).hexdigest()
+        return data
 
     def _document(self, file: str) -> Document:
         if not self.budget.allows():

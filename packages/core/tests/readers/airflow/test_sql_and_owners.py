@@ -151,7 +151,49 @@ class TestSqlOperators:
         assert tables_of("  ", None) == "the SQL is empty"
 
     def test_a_statement_of_another_kind_reads_its_tables(self):
-        assert tables_of("TRUNCATE TABLE a.b", "databricks") == ([[None, "a", "b"]], [])
+        assert tables_of("ANALYZE TABLE a.b COMPUTE STATISTICS", "databricks") == (
+            [[None, "a", "b"]],
+            [],
+        )
+
+    @pytest.mark.parametrize(
+        "sql",
+        [
+            "GRANT SELECT ON TABLE a.b TO analysts",
+            "GRANT ALL PRIVILEGES ON SCHEMA c.bronze TO `data-team`",
+            "REVOKE SELECT ON TABLE a.b FROM analysts",
+        ],
+    )
+    def test_a_privilege_reads_and_writes_no_table(self, sql):
+        # A privilege names a table, or a schema, and reads none of its data (LP-zhmh)
+        assert tables_of(sql, "databricks") == ([], [])
+        assert tables_of(f"{sql}; select * from a.c", "databricks") == ([[None, "a", "c"]], [])
+
+    @pytest.mark.parametrize("dialect", ["databricks", "postgres", "snowflake", None])
+    def test_truncate_writes_its_tables_and_reads_none(self, dialect):
+        assert tables_of("TRUNCATE TABLE a.b", dialect) == ([], [[None, "a", "b"]])
+        assert tables_of("TRUNCATE TABLE c.a.b, d", dialect) == (
+            [],
+            [["c", "a", "b"], [None, None, "d"]],
+        )
+
+    def test_truncate_then_fill_is_a_write_and_a_read(self):
+        sql = "TRUNCATE TABLE raw.users; INSERT INTO raw.users SELECT * FROM landing.users"
+        assert tables_of(sql, "databricks") == (
+            [[None, "landing", "users"]],
+            [[None, "raw", "users"], [None, "raw", "users"]],
+        )
+
+    def test_a_truncated_table_named_by_a_template(self):
+        assert tables_of("TRUNCATE TABLE a.{{ params.t }}", "databricks") == (
+            "a table name is a template: a.{{ ... }}"
+        )
+
+    def test_truncating_a_database_is_not_read(self):
+        # Its tables are not named, so what it empties is not known
+        assert tables_of("TRUNCATE DATABASE shop", "databricks") == (
+            "the SQL truncates the database shop, whose tables are not named"
+        )
 
     def test_a_statement_sqlglot_cannot_read_back(self, monkeypatch):
         from lineagepilot_core.parsers.sql_parser import SqlParseResult

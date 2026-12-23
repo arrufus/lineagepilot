@@ -1,0 +1,138 @@
+{
+  "repo": "AndrewStaus/data-platform",
+  "url": "https://github.com/AndrewStaus/data-platform",
+  "sha": "e3f535adc85889c694fbf733a0de5e2fe90d0475",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "no direct requirement; dlt 1.17.1 in uv.lock, through dagster-dlt==0.27.15 (packages/data_foundation/pyproject.toml)",
+    "dlt_labelled_against": "1.17.1",
+    "dlt_why": "the repository locks it: uv.lock settles dlt at 1.17.1, which dagster-dlt==0.27.15 (packages/data_foundation/pyproject.toml) brings in; its naming (snake_case, table names broken on '__' and normalised part by part, child tables <parent>__<field>), default dataset and dev_mode suffix, read from dlt's source at that tag, are those of 1.33.0, so no name in this label differs",
+    "dbt": "dbt-core>=1.10.11 and dbt-snowflake>=1.10.2 (packages/data_foundation/pyproject.toml)"
+  },
+  "dbt_projects": [
+    "packages/data_foundation/dbt"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.dbt_foundation.accounts_db.accounts",
+      "relation": "_dev_raw.accounts_db__<DESTINATION__USER>.accounts",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.adobe_experience.web_hits",
+      "relation": "_dev_raw.adobe_experience__<DESTINATION__USER>.web_hits",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.adobe_experience.app_hits",
+      "relation": "_dev_raw.adobe_experience__<DESTINATION__USER>.app_hits",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.entity_resolution.individual_party_keys",
+      "relation": "_dev_raw.entity_resolution__<DESTINATION__USER>.individual_party_keys",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.exchange_rate.cad",
+      "relation": "_dev_raw.exchange_rate__<DESTINATION__USER>.cad",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.exchange_rate.usd",
+      "relation": "_dev_raw.exchange_rate__<DESTINATION__USER>.usd",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.facebook_ads.campaigns",
+      "relation": "_dev_raw.facebook_ads__<DESTINATION__USER>.campaigns",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.google_ads.campaigns",
+      "relation": "_dev_raw.google_ads__<DESTINATION__USER>.campaigns",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.google_ads.dlt_loads",
+      "relation": "_dev_raw.google_ads__<DESTINATION__USER>.dlt_loads",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.google_ads.criteria",
+      "relation": "_dev_raw.google_ads__<DESTINATION__USER>.criteria",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.google_ads.campaigns__criteria",
+      "relation": "_dev_raw.google_ads__<DESTINATION__USER>.campaigns__criteria",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.inventory_db.products",
+      "relation": "_dev_raw.inventory_db__<DESTINATION__USER>.products",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.open_data.titanic",
+      "relation": "_dev_raw.open_data__<DESTINATION__USER>.titanic",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    },
+    {
+      "id": "source.dbt_foundation.transaction_db.transactions",
+      "relation": "_dev_raw.transaction_db__<DESTINATION__USER>.transactions",
+      "from": "default target dev (profiles.yml target env_var('TARGET', 'dev')): database '_dev_raw' and schema '<source>__<target.user>' from the Jinja in each _sources.yml, target.user being env DESTINATION__USER; under target prod they are raw and <source>. identifier = table name"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "packages/data_foundation/src/data_foundation/defs/sling",
+      "what": "Sling replications (the database sources), not dlt"
+    },
+    {
+      "file": "packages/data_foundation/src/data_foundation/defs/dbt",
+      "what": "Dagster's dbt assets (dagster-dbt), not dlt's dbt runner"
+    },
+    {
+      "file": "packages/data_foundation/src/data_foundation/defs/powerbi",
+      "what": "Power BI definitions"
+    },
+    {
+      "file": "packages/data_foundation/src/data_foundation/defs/dlthub/dlthub/",
+      "what": "the sources.yaml files and data.py generators the factory reads at run time; the unit is the factory's pipeline run"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_table:*.*.*@packages/data_foundation/src/data_foundation/defs/dlthub/factory.py:358",
+      "unit": "dlt_table",
+      "dlt_version": "1.17.1",
+      "file": "packages/data_foundation/src/data_foundation/defs/dlthub/factory.py",
+      "line": 153,
+      "resource": "<from YAML>",
+      "resource_kind": "dlt.resource() call in a factory",
+      "table_name_as_written": "config.get('name', '').split('.')[-1] or config['table_name']",
+      "table_name": "<from YAML>",
+      "pipeline_name": "<from YAML>",
+      "pipeline_name_from": "config['name'].replace('.', '__') in Factory._build_assets_definition()",
+      "dataset_name": "<from YAML>",
+      "dataset_name_from": "get_schema_name(config['name'].split('.')[0]): the YAML name's first part, with '__' + DESTINATION__USER when TARGET is dev, upper-cased",
+      "destination": "snowflake",
+      "destination_from": "destination='snowflake' in dlt.pipeline(); credentials, the database among them, from an Azure key vault (set_dlt_credentials)",
+      "relation": null,
+      "write_disposition": "<from YAML>",
+      "write_disposition_from": "each YAML resource's write_disposition",
+      "pipeline_file": "packages/data_foundation/src/data_foundation/defs/dlthub/factory.py",
+      "pipeline_line": 325,
+      "run_file": "packages/data_foundation/src/data_foundation/defs/dlthub/factory.py",
+      "run_line": 358,
+      "other_runs": [],
+      "writes": [],
+      "reads": [],
+      "expect": "unknown",
+      "unknown_reason": "Factory.build_definitions() globs **/*.yaml and **/*.yml under defs/dlthub/dlthub at run time and builds every resource, source, pipeline and @dlt_assets from them, so pipeline, dataset and table names are read from files at run time; the destination database is a key-vault secret.",
+      "notes": "One unit for the factory's pipeline run (DagsterDltResource.run in the @dlt_assets body). The committed YAML names resources exchange_rate.usd, exchange_rate.cad, open_data.titanic and others in facebook_ads and google_ads, and the dbt project declares sources of the same names, but the names are read from those files when the code runs."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "70b71e39-dd16-5c0d-96f4-1c1d7286a495"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_trino"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "trino://trino.internal:8080",
+      "name": "impact_shop.main_raw.raw_orders"
+    }
+  ]
+}

@@ -1,0 +1,2217 @@
+{
+ "repo": "abdullahhasan42/northstar-logistics-dbx-dbt",
+ "url": "https://github.com/abdullahhasan42/northstar-logistics-dbx-dbt",
+ "sha": "fee8c3624270d08aba9fc57dfc5beaa90d128f5a",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "databricks_cli_version": null,
+  "pipelines": "channel CURRENT, serverless, photon",
+  "dbt": "dbt-databricks==1.13.1 (the jobs' environment dbt_env); require-dbt-version >=1.10.0,<2.0.0; package dbt_utils >=1.3.0,<2.0.0",
+  "labelled_against": "Databricks CLI v1.32.0 bundle rules (latest release on 2026-12-21); dbt-core 1.12 selection and model-version rules"
+ },
+ "dbt_projects": [
+  "dbt"
+ ],
+ "targets": {
+  "databricks/databricks.yml": {
+   "bundle_name": "northstar_logistics",
+   "include": [
+    "resources/*.yml"
+   ],
+   "targets": {
+    "dev": {
+     "default": true,
+     "mode": "development",
+     "variables": null,
+     "overrides_resources": null,
+     "presets": null
+    },
+    "prod": {
+     "default": null,
+     "mode": "production",
+     "variables": null,
+     "overrides_resources": null,
+     "presets": null
+    }
+   },
+   "chosen_without_t": "dev",
+   "why": "default: true",
+   "variables_that_matter": {
+    "catalog": {
+     "value": "northstar",
+     "from": "default"
+    },
+    "model_source": {
+     "value": "dbt",
+     "from": "default"
+    },
+    "warehouse_id": {
+     "value": null,
+     "from": "lookup"
+    }
+   },
+   "notes": "Two targets: dev (default: true, mode development) and prod (production, with its own root_path and permissions). Neither sets a variable, so no link differs by target. include resources/*.yml matches dashboard.yml, genie.yml, jobs.yml and pipeline.yml (paths relative to databricks/resources). The bundle syncs . and ../dbt, so ${workspace.file_path}/dbt is the repository's dbt/ folder. warehouse_id is a lookup of 'Serverless Starter Warehouse', resolved at deploy time. The triggers and the schedule are written PAUSED, as development mode would set them."
+  }
+ },
+ "out_of_scope": [
+  {
+   "file": "databricks/resources/dashboard.yml, databricks/resources/genie.yml",
+   "what": "an AI/BI dashboard and a Genie space reading northstar.serving views: bundle resources, but not job tasks or pipelines"
+  },
+  {
+   "file": "data/generator, data/simulate_drops.py, databricks/src/dashboards/build_dashboard.py, databricks/src/genie/build_genie_space.py, docs/src",
+   "what": "laptop scripts that generate data, drop files and write the dashboard and Genie JSON; not bundle units"
+  },
+  {
+   "file": ".github/workflows/ci.yml, .github/workflows/pages.yml",
+   "what": "CI that parses the dbt project offline, and the Pages site; not bundle units"
+  }
+ ],
+ "links": [
+  {
+   "id": "job_task:northstar_main.setup",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 32,
+   "job": "northstar_main",
+   "task_key": "setup",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/setup.sql"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/setup.sql"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ops/setup.sql creates the schemas landing, bronze, silver, gold, serving and ops and the volume landing.raw_files, creates and seeds ops.serving_config, ops.parity_results and ops.ingest_audit, and grants USE and SELECT. It creates no dbt relation and no dbt source's table (only their schema), so it touches no dbt node."
+  },
+  {
+   "id": "job_task:northstar_main.ingest_autoloader",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 38,
+   "job": "northstar_main",
+   "task_key": "ingest_autoloader",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../src/ingest/autoloader_bronze.py",
+    "base_parameters": {
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "setup"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../src/ingest/autoloader_bronze.py",
+    "base_parameters": {
+     "catalog": "northstar"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ingest/autoloader_bronze.py, with catalog northstar (base_parameters) and the entities widget at its default (shipments, tracking_events, customers, drivers, vehicles, fuel_transactions), streams each landing folder with Auto Loader toTable(northstar.bronze.<entity>), the table of dbt source bronze.<entity> (database northstar, schema bronze), and comments on the table. full_refresh is false, so nothing is dropped. It reads only landing files."
+  },
+  {
+   "id": "job_task:northstar_main.ingest_facilities",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 48,
+   "job": "northstar_main",
+   "task_key": "ingest_facilities",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ingest/copy_into_facilities.sql"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "setup"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ingest/copy_into_facilities.sql"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": [
+     "bronze.facilities"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ingest/copy_into_facilities.sql creates northstar.bronze.facilities if needed and COPY INTOs the landing facilities CSV files into it: the table of dbt source bronze.facilities (database northstar, schema bronze). It reads only files."
+  },
+  {
+   "id": "job_task:northstar_main.row_count_checks",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 60,
+   "job": "northstar_main",
+   "task_key": "row_count_checks",
+   "task_type": "for_each_task",
+   "task_as_written": {
+    "inputs": "[\"shipments\", \"tracking_events\", \"customers\", \"drivers\", \"vehicles\", \"fuel_transactions\", \"facilities\"]",
+    "concurrency": 3,
+    "task": {
+     "task_key": "row_count_check",
+     "notebook_task": {
+      "notebook_path": "../src/ingest/check_entity.py",
+      "base_parameters": {
+       "catalog": "${var.catalog}",
+       "entity": "{{input}}",
+       "run_id": "{{job.run_id}}"
+      }
+     }
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "ingest_autoloader",
+    "ingest_facilities"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "inputs": "[\"shipments\", \"tracking_events\", \"customers\", \"drivers\", \"vehicles\", \"fuel_transactions\", \"facilities\"]",
+    "concurrency": 3,
+    "task": {
+     "task_key": "row_count_check",
+     "notebook_task": {
+      "notebook_path": "../src/ingest/check_entity.py",
+      "base_parameters": {
+       "catalog": "northstar",
+       "entity": "{{input}}",
+       "run_id": "{{job.run_id}}"
+      }
+     }
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A for_each_task, labelled as one unit (an added convention): its nested task row_count_check runs databricks/src/ingest/check_entity.py once for each input (shipments, tracking_events, customers, drivers, vehicles, fuel_transactions, facilities) with catalog northstar. Each counts the landing CSV records and SELECTs count(*) FROM northstar.bronze.<entity>, the table of dbt source bronze.<entity> (database northstar, schema bronze), and inserts the result into northstar.ops.ingest_audit, no dbt node. So it reads the seven sources."
+  },
+  {
+   "id": "job_task:northstar_main.native_pipeline",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 74,
+   "job": "northstar_main",
+   "task_key": "native_pipeline",
+   "task_type": "pipeline_task",
+   "task_as_written": {
+    "pipeline_id": "${resources.pipelines.northstar_native.id}",
+    "full_refresh": false
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "row_count_checks"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "pipeline_id": "${resources.pipelines.northstar_native.id}",
+    "full_refresh": false
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A pipeline_task refreshing ${resources.pipelines.northstar_native.id}, this bundle's northstar_native. Taken from that pipeline's datasets: shipments_versions, tracking_events, customers_changes, drivers, vehicles, facilities and fuel_transactions read northstar.bronze.shipments, tracking_events, customers, drivers, vehicles, facilities and fuel_transactions, the tables of the seven dbt sources bronze.*. It publishes northstar.silver.* and northstar.gold.*, where no dbt node is (dbt builds in dbt_marts), so it writes none."
+  },
+  {
+   "id": "job_task:northstar_main.dbt_build",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 80,
+   "job": "northstar_main",
+   "task_key": "dbt_build",
+   "task_type": "dbt_task",
+   "task_as_written": {
+    "source": "WORKSPACE",
+    "project_directory": "${workspace.file_path}/dbt",
+    "warehouse_id": "${var.warehouse_id}",
+    "catalog": "${var.catalog}",
+    "schema": "dbt",
+    "commands": [
+     "dbt deps",
+     "dbt build",
+     "dbt source freshness"
+    ]
+   },
+   "commands_as_written": [
+    "dbt deps",
+    "dbt build",
+    "dbt source freshness"
+   ],
+   "commands_derived": null,
+   "project_directory": "${workspace.file_path}/dbt",
+   "profiles_directory": null,
+   "source": "WORKSPACE",
+   "depends_on": [
+    "row_count_checks"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "source": "WORKSPACE",
+    "project_directory": "${workspace.file_path}/dbt",
+    "warehouse_id": "${var.warehouse_id}",
+    "catalog": "northstar",
+    "schema": "dbt",
+    "commands": [
+     "dbt deps",
+     "dbt build",
+     "dbt source freshness"
+    ]
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "int_quarantine_records",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v1",
+     "rpt_on_time_performance.v2",
+     "stg_customers",
+     "stg_drivers",
+     "stg_facilities",
+     "stg_fuel_transactions",
+     "stg_shipments",
+     "stg_tracking_events",
+     "stg_vehicles"
+    ],
+    "other_nodes": [
+     "seed.carriers",
+     "seed.decision_assumptions",
+     "snapshot.snp_customers"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "source WORKSPACE; project_directory ${workspace.file_path}/dbt is where the bundle deploys the repository's dbt/ folder (sync.paths . and ../dbt, so the deployed files mirror the repository), so the project is dbt (northstar_logistics). 'dbt deps' builds no node; 'dbt source freshness' builds no node. 'dbt build' selects everything (selectors.yml has no default selector): 20 models (7 staging views, int_quarantine_records, the two incremental facts, the reporting and decision tables, both versions of rpt_on_time_performance, named here <name>.v<version>), the 2 seeds and the snapshot snp_customers; int_shipments_enriched is ephemeral and is left out; the tests and unit tests run too. warehouse_id is set (a lookup), so the profile is generated from catalog northstar (${var.catalog}) and schema dbt; the project's generate_schema_name gives dbt_staging, dbt_marts, dbt_seeds and dbt_snapshots, none of which holds a dbt source's table."
+  },
+  {
+   "id": "job_task:northstar_main.parity",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 96,
+   "job": "northstar_main",
+   "task_key": "parity",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../src/ops/parity.py",
+    "base_parameters": {
+     "catalog": "${var.catalog}",
+     "run_id": "{{job.run_id}}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "native_pipeline",
+    "dbt_build"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../src/ops/parity.py",
+    "base_parameters": {
+     "catalog": "northstar",
+     "run_id": "{{job.run_id}}"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v2"
+    ],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ops/parity.py, with catalog northstar, SELECTs row counts and key sums FROM northstar.dbt_marts.<mart> and northstar.gold.<mart> for the 11 marts of CHECKS, and appends the results to northstar.ops.parity_results. northstar.dbt_marts.<mart> is the relation of the dbt models fct_shipments, fct_tracking_events, rpt_on_time_performance (v2's relation, aliased rpt_on_time_performance), rpt_driver_scorecard, rpt_fuel_cost_per_mile, rpt_lane_delay_percentiles and the five dec_* models; northstar.gold.* are the pipeline's datasets."
+  },
+  {
+   "id": "job_task:northstar_main.parity_passed",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 104,
+   "job": "northstar_main",
+   "task_key": "parity_passed",
+   "task_type": "condition_task",
+   "task_as_written": {
+    "op": "EQUAL_TO",
+    "left": "{{tasks.parity.values.failed_checks}}",
+    "right": "0"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "parity"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "op": "EQUAL_TO",
+    "left": "{{tasks.parity.values.failed_checks}}",
+    "right": "0"
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A condition_task comparing the task value {{tasks.parity.values.failed_checks}} with 0. It reads and writes no table, so it touches no dbt node."
+  },
+  {
+   "id": "job_task:northstar_main.serving_switch",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 111,
+   "job": "northstar_main",
+   "task_key": "serving_switch",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/serving_switch.sql"
+    },
+    "parameters": {
+     "model_source": "{{job.parameters.model_source}}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "parity_passed"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/serving_switch.sql"
+    },
+    "parameters": {
+     "model_source": "{{job.parameters.model_source}}"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "int_quarantine_records",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v2"
+    ],
+    "other_nodes": [
+     "seed.decision_assumptions"
+    ],
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ops/serving_switch.sql recreates the views of northstar.serving from the track in ops.serving_config. Its parameter model_source is {{job.parameters.model_source}}, whose default is ${var.model_source} = dbt, so it sets the switch to dbt and chosen is dbt. It runs only when parity_passed's outcome is true. With model_source dbt, source_schema is dbt_marts, so the views read northstar.dbt_marts.<mart> for the 11 marts (rpt_on_time_performance is v2's relation, aliased rpt_on_time_performance), northstar.dbt_seeds.decision_assumptions (the seed) and northstar.dbt_staging.int_quarantine_records (a table by its config()). health_late_corrections and health_freshness read northstar.bronze.shipments and the seven bronze tables, the tables of the dbt sources bronze.*. The views themselves and ops.serving_config are no dbt nodes, so it writes none."
+  },
+  {
+   "id": "job_task:northstar_main.dashboard_refresh",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 121,
+   "job": "northstar_main",
+   "task_key": "dashboard_refresh",
+   "task_type": "dashboard_task",
+   "task_as_written": {
+    "dashboard_id": "${resources.dashboards.northstar_ops.id}",
+    "warehouse_id": "${var.warehouse_id}"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "serving_switch"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "file_arrival": {
+      "url": "/Volumes/${var.catalog}/landing/raw_files/shipments/",
+      "min_time_between_triggers_seconds": 60,
+      "wait_after_last_change_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "dashboard_id": "${resources.dashboards.northstar_ops.id}",
+    "warehouse_id": "${var.warehouse_id}"
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A dashboard_task refreshing ${resources.dashboards.northstar_ops.id}, this bundle's dashboard (databricks/src/dashboards/northstar_ops.lvdash.json). Its queries read only northstar.serving.* views, which are no dbt nodes, so it touches no dbt node directly."
+  },
+  {
+   "id": "job_task:northstar_rebuild.setup",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 166,
+   "job": "northstar_rebuild",
+   "task_key": "setup",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/setup.sql"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/setup.sql"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ops/setup.sql creates the schemas landing, bronze, silver, gold, serving and ops and the volume landing.raw_files, creates and seeds ops.serving_config, ops.parity_results and ops.ingest_audit, and grants USE and SELECT. It creates no dbt relation and no dbt source's table (only their schema), so it touches no dbt node."
+  },
+  {
+   "id": "job_task:northstar_rebuild.ingest_autoloader",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 171,
+   "job": "northstar_rebuild",
+   "task_key": "ingest_autoloader",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../src/ingest/autoloader_bronze.py",
+    "base_parameters": {
+     "catalog": "${var.catalog}",
+     "full_refresh": "true"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "setup"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../src/ingest/autoloader_bronze.py",
+    "base_parameters": {
+     "catalog": "northstar",
+     "full_refresh": "true"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: databricks/src/ingest/autoloader_bronze.py with catalog northstar and full_refresh 'true': for each entity at the widget's default (shipments, tracking_events, customers, drivers, vehicles, fuel_transactions) it drops northstar.bronze.<entity> and its Auto Loader state and streams the landing folder back into it, the table of dbt source bronze.<entity> (database northstar, schema bronze). It also runs DROP TABLE IF EXISTS northstar.bronze.facilities, the table of source bronze.facilities, which the next task reloads; the drop is counted as a write, which is the unsure part."
+  },
+  {
+   "id": "job_task:northstar_rebuild.ingest_facilities",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 178,
+   "job": "northstar_rebuild",
+   "task_key": "ingest_facilities",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ingest/copy_into_facilities.sql"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "ingest_autoloader"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ingest/copy_into_facilities.sql"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": [
+     "bronze.facilities"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ingest/copy_into_facilities.sql creates northstar.bronze.facilities if needed and COPY INTOs the landing facilities CSV files into it: the table of dbt source bronze.facilities (database northstar, schema bronze). It reads only files."
+  },
+  {
+   "id": "job_task:northstar_rebuild.native_pipeline",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 184,
+   "job": "northstar_rebuild",
+   "task_key": "native_pipeline",
+   "task_type": "pipeline_task",
+   "task_as_written": {
+    "pipeline_id": "${resources.pipelines.northstar_native.id}",
+    "full_refresh": true
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "ingest_facilities"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "pipeline_id": "${resources.pipelines.northstar_native.id}",
+    "full_refresh": true
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A pipeline_task refreshing ${resources.pipelines.northstar_native.id}, this bundle's northstar_native with a full refresh. Taken from that pipeline's datasets: shipments_versions, tracking_events, customers_changes, drivers, vehicles, facilities and fuel_transactions read northstar.bronze.shipments, tracking_events, customers, drivers, vehicles, facilities and fuel_transactions, the tables of the seven dbt sources bronze.*. It publishes northstar.silver.* and northstar.gold.*, where no dbt node is (dbt builds in dbt_marts), so it writes none."
+  },
+  {
+   "id": "job_task:northstar_rebuild.dbt_build",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 189,
+   "job": "northstar_rebuild",
+   "task_key": "dbt_build",
+   "task_type": "dbt_task",
+   "task_as_written": {
+    "source": "WORKSPACE",
+    "project_directory": "${workspace.file_path}/dbt",
+    "warehouse_id": "${var.warehouse_id}",
+    "catalog": "${var.catalog}",
+    "schema": "dbt",
+    "commands": [
+     "dbt deps",
+     "dbt build --full-refresh"
+    ]
+   },
+   "commands_as_written": [
+    "dbt deps",
+    "dbt build --full-refresh"
+   ],
+   "commands_derived": null,
+   "project_directory": "${workspace.file_path}/dbt",
+   "profiles_directory": null,
+   "source": "WORKSPACE",
+   "depends_on": [
+    "ingest_facilities"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "source": "WORKSPACE",
+    "project_directory": "${workspace.file_path}/dbt",
+    "warehouse_id": "${var.warehouse_id}",
+    "catalog": "northstar",
+    "schema": "dbt",
+    "commands": [
+     "dbt deps",
+     "dbt build --full-refresh"
+    ]
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "int_quarantine_records",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v1",
+     "rpt_on_time_performance.v2",
+     "stg_customers",
+     "stg_drivers",
+     "stg_facilities",
+     "stg_fuel_transactions",
+     "stg_shipments",
+     "stg_tracking_events",
+     "stg_vehicles"
+    ],
+    "other_nodes": [
+     "seed.carriers",
+     "seed.decision_assumptions",
+     "snapshot.snp_customers"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "source WORKSPACE; project_directory ${workspace.file_path}/dbt is where the bundle deploys the repository's dbt/ folder (sync.paths . and ../dbt, so the deployed files mirror the repository), so the project is dbt (northstar_logistics). 'dbt deps' builds no node. 'dbt build --full-refresh' rebuilds the incremental models from scratch and selects the same nodes. 'dbt build' selects everything (selectors.yml has no default selector): 20 models (7 staging views, int_quarantine_records, the two incremental facts, the reporting and decision tables, both versions of rpt_on_time_performance, named here <name>.v<version>), the 2 seeds and the snapshot snp_customers; int_shipments_enriched is ephemeral and is left out; the tests and unit tests run too. warehouse_id is set (a lookup), so the profile is generated from catalog northstar (${var.catalog}) and schema dbt; the project's generate_schema_name gives dbt_staging, dbt_marts, dbt_seeds and dbt_snapshots, none of which holds a dbt source's table."
+  },
+  {
+   "id": "job_task:northstar_rebuild.parity",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 201,
+   "job": "northstar_rebuild",
+   "task_key": "parity",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../src/ops/parity.py",
+    "base_parameters": {
+     "catalog": "${var.catalog}",
+     "run_id": "{{job.run_id}}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "native_pipeline",
+    "dbt_build"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../src/ops/parity.py",
+    "base_parameters": {
+     "catalog": "northstar",
+     "run_id": "{{job.run_id}}"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v2"
+    ],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "databricks/src/ops/parity.py, with catalog northstar, SELECTs row counts and key sums FROM northstar.dbt_marts.<mart> and northstar.gold.<mart> for the 11 marts of CHECKS, and appends the results to northstar.ops.parity_results. northstar.dbt_marts.<mart> is the relation of the dbt models fct_shipments, fct_tracking_events, rpt_on_time_performance (v2's relation, aliased rpt_on_time_performance), rpt_driver_scorecard, rpt_fuel_cost_per_mile, rpt_lane_delay_percentiles and the five dec_* models; northstar.gold.* are the pipeline's datasets."
+  },
+  {
+   "id": "job_task:northstar_nightly.run_main",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 138,
+   "job": "northstar_nightly",
+   "task_key": "run_main",
+   "task_type": "run_job_task",
+   "task_as_written": {
+    "job_id": "${resources.jobs.northstar_main.id}",
+    "job_parameters": {
+     "model_source": "${var.model_source}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": {
+    "quartz_cron_expression": "0 30 4 * * ?",
+    "timezone_id": "America/Denver",
+    "pause_status": "PAUSED"
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "job_id": "${resources.jobs.northstar_main.id}",
+    "job_parameters": {
+     "model_source": "dbt"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "int_quarantine_records",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v1",
+     "rpt_on_time_performance.v2",
+     "stg_customers",
+     "stg_drivers",
+     "stg_facilities",
+     "stg_fuel_transactions",
+     "stg_shipments",
+     "stg_tracking_events",
+     "stg_vehicles"
+    ],
+    "other_nodes": [
+     "seed.carriers",
+     "seed.decision_assumptions",
+     "snapshot.snp_customers"
+    ]
+   },
+   "reads": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "int_quarantine_records",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v2"
+    ],
+    "other_nodes": [
+     "seed.decision_assumptions"
+    ],
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "writes": {
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: a run_job_task, which the original conventions do not cover; it is labelled, as a pipeline_task is, from what the job it runs does (an added convention): the union of that job's tasks' lists. It runs ${resources.jobs.northstar_main.id} with model_source ${var.model_source} = dbt, so: runs, dbt_build's 20 models, 2 seeds and snapshot; reads, the 11 marts, int_quarantine_records, seed decision_assumptions and the seven bronze sources (row_count_checks, native_pipeline, parity, serving_switch); writes, the seven bronze sources (ingest_autoloader's six and ingest_facilities' facilities)."
+  },
+  {
+   "id": "job_task:northstar_nightly.delta_maintenance",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 143,
+   "job": "northstar_nightly",
+   "task_key": "delta_maintenance",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/delta_maintenance.sql"
+    },
+    "parameters": {
+     "run_id": "{{job.run_id}}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "run_main"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "quartz_cron_expression": "0 30 4 * * ?",
+    "timezone_id": "America/Denver",
+    "pause_status": "PAUSED"
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/delta_maintenance.sql"
+    },
+    "parameters": {
+     "run_id": "{{job.run_id}}"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [
+     "fct_shipments",
+     "fct_tracking_events"
+    ],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: databricks/src/ops/delta_maintenance.sql OPTIMIZEs northstar.dbt_marts.fct_tracking_events and fct_shipments, counts fct_shipments now and at its previous version, copies both tables' DESCRIBE HISTORY into northstar.ops.table_history, and DEEP CLONEs fct_shipments into ops.restore_drill_shipments for a RESTORE drill. Both are dbt models' relations (dbt_marts). fct_shipments is read; fct_tracking_events is only OPTIMIZEd and its history described, which is counted as a read, the unsure part. OPTIMIZE rewrites files, not rows, so neither is a write; the ops tables are no dbt nodes."
+  },
+  {
+   "id": "job_task:northstar_serving_switch.serving_switch",
+   "unit": "job_task",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/resources/jobs.yml",
+   "line": 226,
+   "job": "northstar_serving_switch",
+   "task_key": "serving_switch",
+   "task_type": "sql_task",
+   "task_as_written": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/serving_switch.sql"
+    },
+    "parameters": {
+     "model_source": "{{job.parameters.model_source}}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": {
+    "trigger": {
+     "pause_status": "PAUSED",
+     "table_update": {
+      "table_names": [
+       "${var.catalog}.ops.serving_config"
+      ],
+      "condition": "ANY_UPDATED",
+      "min_time_between_triggers_seconds": 60
+     }
+    }
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "warehouse_id": "${var.warehouse_id}",
+    "file": {
+     "path": "../src/ops/serving_switch.sql"
+    },
+    "parameters": {
+     "model_source": "{{job.parameters.model_source}}"
+    }
+   },
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [
+     "dec_carrier_mix",
+     "dec_driver_coaching_queue",
+     "dec_fuel_policy",
+     "dec_leadership_scorecard",
+     "dec_winter_lane_buffer",
+     "fct_shipments",
+     "fct_tracking_events",
+     "int_quarantine_records",
+     "rpt_driver_scorecard",
+     "rpt_fuel_cost_per_mile",
+     "rpt_lane_delay_percentiles",
+     "rpt_on_time_performance.v2"
+    ],
+    "other_nodes": [
+     "seed.decision_assumptions"
+    ],
+    "sources": [
+     "bronze.customers",
+     "bronze.drivers",
+     "bronze.facilities",
+     "bronze.fuel_transactions",
+     "bronze.shipments",
+     "bronze.tracking_events",
+     "bronze.vehicles"
+    ]
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: databricks/src/ops/serving_switch.sql recreates the views of northstar.serving from the track in ops.serving_config. Its parameter model_source is {{job.parameters.model_source}}, whose default is keep, so it changes nothing and rebuilds the views from the value in ops.serving_config at run time. setup.sql seeds that value as dbt and northstar_main sets it to ${var.model_source} = dbt, so the label takes dbt; a manual switch to native would make the views read northstar.gold.* and silver.* instead of the dbt relations (the bronze reads stay). With model_source dbt, source_schema is dbt_marts, so the views read northstar.dbt_marts.<mart> for the 11 marts (rpt_on_time_performance is v2's relation, aliased rpt_on_time_performance), northstar.dbt_seeds.decision_assumptions (the seed) and northstar.dbt_staging.int_quarantine_records (a table by its config()). health_late_corrections and health_freshness read northstar.bronze.shipments and the seven bronze tables, the tables of the dbt sources bronze.*. The views themselves and ops.serving_config are no dbt nodes, so it writes none."
+  },
+  {
+   "id": "pipeline_table:northstar_native.shipments_versions",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 14,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "shipments_versions",
+   "dataset_type": "streaming table (CREATE OR REFRESH STREAMING TABLE)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.shipments_versions",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.shipments"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.shipments_versions (pipeline catalog northstar, schema silver). It reads STREAM(northstar.bronze.shipments), the table of dbt source bronze.shipments. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.shipments",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 69,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "shipments",
+   "dataset_type": "streaming table (CREATE OR REFRESH STREAMING TABLE)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.shipments",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.shipments (pipeline catalog northstar, schema silver). Filled by the AUTO CDC flow shipments_latest from this pipeline's shipments_versions; it reads no dbt node. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.tracking_events",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 82,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "tracking_events",
+   "dataset_type": "streaming table (CREATE OR REFRESH STREAMING TABLE)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.tracking_events",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.tracking_events"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.tracking_events (pipeline catalog northstar, schema silver). It reads STREAM(northstar.bronze.tracking_events), the table of dbt source bronze.tracking_events. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.quarantine",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 147,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "quarantine",
+   "dataset_type": "streaming table (CREATE OR REFRESH STREAMING TABLE)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.quarantine",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.quarantine (pipeline catalog northstar, schema silver). Filled by the flows quarantine_shipments and quarantine_events from this pipeline's shipments_versions and tracking_events; it reads no dbt node. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.customers_changes",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 188,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "customers_changes",
+   "dataset_type": "temporary view (CREATE TEMPORARY VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.customers"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "A temporary view, so it is not published. It reads STREAM(northstar.bronze.customers), the table of dbt source bronze.customers. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.customers_history",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 207,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "customers_history",
+   "dataset_type": "streaming table (CREATE OR REFRESH STREAMING TABLE)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.customers_history",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.customers_history (pipeline catalog northstar, schema silver). Filled by the AUTO CDC flow customers_scd2 (SCD type 2) from this pipeline's customers_changes; it reads no dbt node. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.drivers",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 218,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "drivers",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.drivers",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.drivers"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.drivers (pipeline catalog northstar, schema silver). It reads northstar.bronze.drivers, the table of dbt source bronze.drivers. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.vehicles",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 226,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "vehicles",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.vehicles",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.vehicles"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.vehicles (pipeline catalog northstar, schema silver). It reads northstar.bronze.vehicles, the table of dbt source bronze.vehicles. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.facilities",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 235,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "facilities",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.facilities",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.facilities"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.facilities (pipeline catalog northstar, schema silver). It reads northstar.bronze.facilities, the table of dbt source bronze.facilities. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.carriers",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 242,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "carriers",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.carriers",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.carriers (pipeline catalog northstar, schema silver). It reads read_files() of /Volumes/northstar/landing/raw_files/reference/carriers.csv, a file, not the dbt seed's relation; it reads no dbt node. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.decision_assumptions",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 246,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "decision_assumptions",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.decision_assumptions",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.decision_assumptions (pipeline catalog northstar, schema silver). It reads read_files() of /Volumes/northstar/landing/raw_files/reference/decision_assumptions.csv, a file, not the dbt seed's relation (dbt_seeds.decision_assumptions); it reads no dbt node. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.fuel_transactions",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/silver.sql",
+   "line": 250,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "fuel_transactions",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.silver.fuel_transactions",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": [
+     "bronze.fuel_transactions"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "Published as northstar.silver.fuel_transactions (pipeline catalog northstar, schema silver). It reads northstar.bronze.fuel_transactions, the table of dbt source bronze.fuel_transactions. It is not the table of any dbt source (they are in northstar.bronze) and no dbt node is in northstar.silver."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.fct_shipments",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 6,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.fct_shipments",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.fct_shipments",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.fct_shipments. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.fct_shipments. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.fct_tracking_events",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 57,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.fct_tracking_events",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.fct_tracking_events",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.fct_tracking_events. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.fct_tracking_events. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.rpt_on_time_performance",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 66,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.rpt_on_time_performance",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.rpt_on_time_performance",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.rpt_on_time_performance. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.rpt_on_time_performance. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.rpt_driver_scorecard",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 87,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.rpt_driver_scorecard",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.rpt_driver_scorecard",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.rpt_driver_scorecard. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.rpt_driver_scorecard. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.rpt_fuel_cost_per_mile",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 105,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.rpt_fuel_cost_per_mile",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.rpt_fuel_cost_per_mile",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.rpt_fuel_cost_per_mile. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.rpt_fuel_cost_per_mile. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.rpt_lane_delay_percentiles",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 137,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.rpt_lane_delay_percentiles",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.rpt_lane_delay_percentiles",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.rpt_lane_delay_percentiles. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.rpt_lane_delay_percentiles. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.dec_leadership_scorecard",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 157,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.dec_leadership_scorecard",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.dec_leadership_scorecard",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.dec_leadership_scorecard. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.dec_leadership_scorecard. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.dec_carrier_mix",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 222,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.dec_carrier_mix",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.dec_carrier_mix",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.dec_carrier_mix. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.dec_carrier_mix. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.dec_driver_coaching_queue",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 307,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.dec_driver_coaching_queue",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.dec_driver_coaching_queue",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.dec_driver_coaching_queue. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.dec_driver_coaching_queue. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.dec_winter_lane_buffer",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 389,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.dec_winter_lane_buffer",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.dec_winter_lane_buffer",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.dec_winter_lane_buffer. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.dec_winter_lane_buffer. It is not the table of any dbt source and reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:northstar_native.northstar.gold.dec_fuel_policy",
+   "unit": "pipeline_table",
+   "bundle": "databricks/databricks.yml",
+   "file": "databricks/src/pipeline/gold.sql",
+   "line": 486,
+   "pipeline": "northstar_native",
+   "pipeline_file": "databricks/resources/pipeline.yml",
+   "pipeline_line": 3,
+   "dataset": "northstar.gold.dec_fuel_policy",
+   "dataset_type": "materialized view (CREATE OR REFRESH MATERIALIZED VIEW)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "northstar",
+   "pipeline_schema": "silver",
+   "full_name": "northstar.gold.dec_fuel_policy",
+   "project_path": "dbt",
+   "package": "northstar_logistics",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full: northstar.gold.dec_fuel_policy. It reads only this pipeline's own datasets (northstar.silver.* and northstar.gold.*, named in full). It has the name of a dbt model but is in schema gold; the dbt model's relation is northstar.dbt_marts.dec_fuel_policy. It is not the table of any dbt source and reads no dbt relation."
+  }
+ ]
+}

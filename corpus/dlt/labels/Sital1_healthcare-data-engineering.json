@@ -1,0 +1,314 @@
+{
+  "repo": "Sital1/healthcare-data-engineering",
+  "url": "https://github.com/Sital1/healthcare-data-engineering",
+  "sha": "a714792f1129f292e584cba4b75a36bd818315d1",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "dlt[postgres]==1.30.0 (healthcare_dbtpipeline/airflow/Dockerfile)",
+    "dlt_labelled_against": "1.30.0",
+    "dlt_why": "the repository pins it: its Airflow image installs dlt[postgres]==1.30.0 in the ingest venv (healthcare_dbtpipeline/airflow/Dockerfile); its naming (snake_case, table names broken on '__' and normalised part by part, child tables <parent>__<field>), default dataset and dev_mode suffix, read from dlt's source at that tag, are those of 1.33.0, so no name in this label differs",
+    "dbt": "dbt-core and dbt-postgres, unpinned (healthcare_dbtpipeline/airflow/Dockerfile)"
+  },
+  "dbt_projects": [
+    "healthcare_dbtpipeline/healthcare_dbt"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.enrollment",
+      "relation": "healthcare.raw.enrollment",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.members",
+      "relation": "healthcare.raw.members",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.pcp_assignment",
+      "relation": "healthcare.raw.pcp_assignment",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.premium_billing",
+      "relation": "healthcare.raw.premium_billing",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.groups",
+      "relation": "healthcare.raw.groups",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.plans",
+      "relation": "healthcare.raw.plans",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw.pcp_reference",
+      "relation": "healthcare.raw.pcp_reference",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    },
+    {
+      "id": "source.healthcare_dbt.healthcare_raw._dlt_loads",
+      "relation": "healthcare.raw._dlt_loads",
+      "from": "database healthcare (source database:), schema raw (source schema:), identifier = table name; the dbt profile is not committed: airflow/docker-compose.yaml mounts it from the host's .dbt folder"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "what": "healthcare_api_source() (Phase B), a dlt source that no pipeline runs: cmd_load refuses --source api"
+    },
+    {
+      "file": "healthcare_dbtpipeline/healthcare_dbt/models/staging/sources.yml",
+      "what": "source table healthcare_raw._dlt_loads is dlt's own loads table, which is not a unit"
+    },
+    {
+      "file": "healthcare_dbtpipeline/scripts/ingest/postgres_io.py",
+      "what": "psycopg2 reads of raw counts and _dlt_loads, and the etl_control rewind; not dlt"
+    },
+    {
+      "file": "healthcare_dbtpipeline/scripts/load_to_postgres.py",
+      "what": "a deprecated shim that runs python -m ingest load"
+    },
+    {
+      "file": "healthcare_dbtpipeline/airflow/dags/",
+      "what": "Airflow DAGs that run the ingest CLI and dbt through BashOperators; not dlt units"
+    },
+    {
+      "file": "healthcare_dbtpipeline/airflow/docker-compose.yaml",
+      "what": "Airflow services; sets DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT for dlt"
+    },
+    {
+      "file": "healthcare_sqlpipeline/",
+      "what": "an earlier pipeline loading Postgres with pandas and SQLAlchemy; no dlt, no dbt"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.members",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "members",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "members",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.members",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.members"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    },
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.groups",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "groups",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "groups",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.groups",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.groups"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    },
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.plans",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "plans",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "plans",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.plans",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.plans"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    },
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.enrollment",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "enrollment",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "enrollment",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.enrollment",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.enrollment"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    },
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.premium_billing",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "premium_billing",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "premium_billing",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.premium_billing",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.premium_billing"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    },
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.pcp_reference",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "pcp_reference",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "pcp_reference",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.pcp_reference",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.pcp_reference"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    },
+    {
+      "id": "dlt_table:healthcare_raw_load.raw.pcp_assignment",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "healthcare_dbtpipeline/scripts/ingest/sources.py",
+      "line": 41,
+      "resource": "pcp_assignment",
+      "resource_kind": "dlt.resource() call in a loop",
+      "table_name_as_written": null,
+      "table_name": "pcp_assignment",
+      "pipeline_name": "healthcare_raw_load",
+      "pipeline_name_from": "PIPELINE_NAME in scripts/ingest/pipeline.py",
+      "dataset_name": "raw",
+      "dataset_name_from": "DATASET in scripts/ingest/pipeline.py",
+      "destination": "postgres",
+      "destination_from": "destination='postgres'; credentials from .dlt/secrets.toml (not committed) with host and port overridden by DESTINATION__POSTGRES__CREDENTIALS__HOST/PORT in airflow/docker-compose.yaml; the warehouse service's database is healthcare (POSTGRES_DB, HEALTHCARE_PG_DB, config.HEALTHCARE_DB)",
+      "relation": "healthcare.raw.pcp_assignment",
+      "write_disposition": "append",
+      "write_disposition_from": "run_load(mode=...) passes it to the source: append by default and for every delta batch, replace with --mode replace, merge only with --allow-merge",
+      "pipeline_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "pipeline_line": 63,
+      "run_file": "healthcare_dbtpipeline/scripts/ingest/pipeline.py",
+      "run_line": 83,
+      "other_runs": [],
+      "writes": [
+        "source.healthcare_dbt.healthcare_raw.pcp_assignment"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "healthcare_raw() yields dlt.resource(rows, name=t) for each t in its tables argument. Every caller passes config.parse_tables(--tables, default 'all'), which is config.TABLES, a literal list of seven, or a subset of it (a data scenario loads the tables its batch builds), so each table is one unit at this line. The dlt database comes from an uncommitted secrets.toml; the compose file and postgres_io.py say it is the warehouse's healthcare database."
+    }
+  ]
+}

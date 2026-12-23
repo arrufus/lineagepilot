@@ -14,6 +14,7 @@ import pytest
 from support import REAL_PROJECTS, project_config, raw_manifest
 
 from lineagepilot_core.parsers import DbtParser, ParseResult, SchemaSupport
+from lineagepilot_core.parsers.dbt_semantic import FUSION_NOTE
 
 INDEXED_NODE_TYPES = {"model", "seed", "snapshot"}
 # Read from their own keys, as sources and exposures are (task 7.8)
@@ -46,7 +47,9 @@ def entry_of(manifest: dict[str, Any], uid: str) -> dict[str, Any]:
 
 def test_parses_cleanly_as_a_supported_schema(project):
     name, manifest, result = project
-    assert result.errors == []
+    # Fusion leaves the semantic layer out of its manifest, and the parse says so (LP-xv6)
+    expected = [FUSION_NOTE] if name.startswith("pilot-fusion") else []
+    assert [e.message for e in result.errors] == expected
     assert result.schema_version == 12
     assert result.schema_support is SchemaSupport.SUPPORTED
     assert result.dbt_version == manifest["metadata"]["dbt_version"]

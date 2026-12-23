@@ -1,7 +1,8 @@
-"""The selector methods Phase 10's readers need (task 10.3, S2, LP-nrk): ``group:``, ``access:`` and
-``version:``, which the manifest answers, and ``state:modified``, the usual selection in CI, which
-is what changed. Real dbt's answers on the shop fixture are in test_selector.py, from
-scripts/selector_conformance.py; these cover what that project has no example of."""
+"""The selector methods Phase 10's readers need (task 10.3, S2, LP-nrk): ``group:``, ``access:``,
+``version:`` and ``test_type:`` (LP-9329), which the manifest answers, and ``state:modified``, the
+usual selection in CI, which is what changed. Real dbt's answers on the shop fixture are in
+test_selector.py, from scripts/selector_conformance.py; these cover what that project has no
+example of."""
 
 from __future__ import annotations
 
@@ -108,6 +109,156 @@ class TestVersion:
     def test_a_kind_dbt_does_not_have(self, manifest):
         got = select(manifest, ["version:newest"])
         assert got.unknown and "latest, prerelease, old or none" in (got.reason or "")
+
+
+class TestTestType:
+    """What the manifest's dbt says each type is, and the tests of a selection (LP-9329)."""
+
+    def manifest(self, schema="v12", selectors=None):
+        generic = {"test_metadata": {"name": "not_null", "kwargs": {}}}
+        nodes = [
+            node("model.p.a"),
+            node("model.p.b", parents=["model.p.a"]),
+            node("test.p.g", parents=["model.p.a"], **generic),
+            node("test.p.shared", parents=["model.p.a", "model.p.b"], **generic),
+            node("test.p.s", parents=["model.p.b"]),
+            node("test.p.of_a_source", parents=["source.p.raw.t"], **generic),
+        ]
+        raw = {
+            "metadata": {
+                "project_name": "p",
+                "dbt_schema_version": f"https://schemas.getdbt.com/dbt/manifest/{schema}.json",
+            },
+            "nodes": {n["unique_id"]: n for n in nodes},
+            "sources": {"source.p.raw.t": node("source.p.raw.t")},
+            "unit_tests": {"unit_test.p.a.u": node("unit_test.p.a.u", parents=["model.p.a"])},
+            "selectors": selectors or {},
+        }
+        return manifest_from_dict(raw)
+
+    def picked(self, manifest, *chosen, **more) -> set[str]:
+        got = select(manifest, list(chosen), tests=True, **more)
+        assert got.reason is None
+        return {uid.rsplit(".", 1)[-1] for uid in got.tests}
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("generic", {"g", "shared", "of_a_source"}),
+            ("schema", {"g", "shared", "of_a_source"}),
+            ("singular", {"s"}),
+            ("data", {"g", "shared", "of_a_source", "s"}),
+            ("unit", {"u"}),
+        ],
+    )
+    def test_each_type(self, name, expected):
+        assert self.picked(self.manifest(), f"test_type:{name}") == expected
+
+    def test_before_dbt_1_8_data_was_singular_and_there_was_no_unit(self):
+        older = self.manifest("v11")
+        assert self.picked(older, "test_type:data") == {"s"}
+        assert self.picked(older, "test_type:generic") == {"g", "shared", "of_a_source"}
+        got = select(older, ["test_type:unit"])
+        assert got.unknown and "takes data, generic, schema, singular" in (got.reason or "")
+
+    @pytest.mark.parametrize("name", ["units", "Unit", "*", "dat", ""])
+    def test_a_type_dbt_does_not_have(self, name):
+        got = select(self.manifest(), [f"test_type:{name}"])
+        assert got.unknown and "invalid test type" in (got.reason or "")
+
+    def test_the_tests_are_added_before_the_parts_are_combined(self):
+        manifest = self.manifest()
+        assert self.picked(manifest, "a,test_type:unit") == {"u"}
+        assert self.picked(manifest, "a", exclude=["b"]) == {"g", "u"}
+        assert self.picked(manifest, "a", exclude=["test_type:data"]) == {"u"}
+        assert self.picked(manifest, "state:modified", changed=["model.p.b"]) == {"shared", "s"}
+
+    def test_those_selected_without_a_node_they_test(self):
+        def alone(*chosen, **more):
+            return select(self.manifest(), list(chosen), tests=True, **more).alone
+
+        assert alone("test_type:unit") == {"unit_test.p.a.u"}
+        assert alone("a", "test_type:data") == {"test.p.s", "test.p.of_a_source"}
+        assert alone("a") == alone() == set()
+        # A source is a node too, though no command builds it
+        assert alone("source:raw") == set()
+
+    def test_a_yaml_selector_keeps_out_the_tests_it_excludes(self):
+        """dbt 1.12 adds no tests to what ``selector:`` picks, as they are there already."""
+        manifest = self.manifest(
+            selectors={
+                "no_units": {
+                    "definition": {
+                        "union": [
+                            {"method": "fqn", "value": "a"},
+                            {"exclude": [{"method": "test_type", "value": "unit"}]},
+                        ]
+                    }
+                }
+            }
+        )
+        assert self.picked(manifest, "selector:no_units") == {"g", "shared"}
+        assert self.picked(manifest, selector="no_units") == {"g", "shared"}
+
+    def test_a_yaml_selector_that_names_itself_is_unknown(self):
+        manifest = self.manifest(selectors={"loop": {"definition": "selector:loop"}})
+        for asked in ({"select": ["selector:loop"]}, {"selector": "loop"}):
+            got = select(manifest, **asked)
+            assert got.unknown and "names itself" in (got.reason or "")
+
+    def test_a_yaml_selector_named_in_a_selection_is_given_what_changed(self, manifest):
+        got = select(manifest, ["selector:ci"], changed=["model.p.b"])
+        assert got.ids == {"model.p.b", "model.p.c"}
+        assert select(manifest, ["selector:ci"]).state
+
+
+class TestIndirectSelection:
+    """What ``scripts/selector_conformance.py`` does not ask dbt for (LP-ishc)."""
+
+    @pytest.fixture
+    def manifest(self):
+        return TestTestType().manifest(
+            selectors={
+                "odd": {"definition": {**_FQN_A, "indirect_selection": "Cautious"}},
+                "listed": {"definition": {**_FQN_A, "indirect_selection": ["cautious"]}},
+                "both": {
+                    "definition": {
+                        "union": [
+                            {**_FQN_A, "indirect_selection": "cautious"},
+                            {"method": "fqn", "value": "b", "indirect_selection": "cautious"},
+                        ]
+                    }
+                },
+            }
+        )
+
+    def run_by(self, manifest, *chosen, **more) -> set[str]:
+        return TestTestType().picked(manifest, *chosen, **more)
+
+    def test_a_test_waits_for_the_part_that_selects_its_other_parent(self, manifest):
+        assert self.run_by(manifest, "a", indirect="cautious") == {"g", "u"}
+        assert self.run_by(manifest, "a", "b", indirect="cautious") == {"g", "u", "s", "shared"}
+        assert self.run_by(manifest, "b", indirect="buildable") == {"s", "shared"}  # a is above b
+        # A YAML selector's parts do not wait for each other: dbt takes no second look there
+        assert self.run_by(manifest, selector="both", indirect="eager") == {"g", "u", "s"}
+
+    def test_what_it_waits_for_decides_nothing_when_no_test_is_asked_for(self, manifest):
+        for kind in ("eager", "cautious", "buildable", "empty"):
+            got = select(manifest, ["a"], indirect=kind)
+            assert got.ids == {"model.p.a"} and got.tests == set()
+
+    def test_a_kind_dbt_does_not_have(self, manifest):
+        got = select(manifest, ["a"], tests=True, indirect="none")
+        assert got.unknown and got.reason == (
+            "invalid indirect selection 'none': dbt takes eager, cautious, buildable, empty"
+        )
+        # A YAML selector's is read as it is written, and dbt fails on one it does not have
+        for name in ("odd", "listed"):
+            got = select(manifest, selector=name)
+            assert got.unknown and "invalid indirect selection" in (got.reason or "")
+
+
+_FQN_A = {"method": "fqn", "value": "a"}
 
 
 class TestAStandIn:

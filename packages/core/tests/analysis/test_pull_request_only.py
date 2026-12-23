@@ -69,6 +69,13 @@ class TestImpact:
         assert found.checks == Checks({"github_actions:checks.yml"}, {"github_actions:maybe.yml"})
         assert found.checks.to_json() == {"runs": 1, "mayRun": 1}
 
+    def test_without_unknowns_only_what_is_reached_is_counted(self, shop):
+        """What one with an unknown may run is known only from the unknowns (LP-y3w)."""
+        _, graph = shop
+        found = impact(graph, [ORDERS], unknowns=False)
+        assert pipelines_in(found) == {NOW} and not found.unknowns
+        assert found.checks == Checks({"github_actions:checks.yml"})
+
     def test_nor_are_its_unknowns(self, shop):
         _, graph = shop
         assert [u.subject for u in graph.unresolved if "maybe" in u.subject]

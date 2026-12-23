@@ -15,7 +15,7 @@ from pygls.protocol.json_rpc import JsonRPCProtocol
 
 from lineagepilot_lsp import stdio
 from lineagepilot_lsp.server import LineagePilotServer
-from lineagepilot_lsp.stdio import MessageReader, message_pieces, write_message
+from lineagepilot_lsp.stdio import Escaped, MessageReader, message_pieces, write_message
 
 
 def message(body: dict, content_type: bool = True) -> bytes:
@@ -147,10 +147,22 @@ class TestPieces:
     def test_a_long_string_is_escaped_a_piece_at_a_time(self, short_pieces):
         message = reply(format="json", content=AWKWARD * 7, other=AWKWARD * 3, nodes=3)
         pieces = message_pieces(message, None)
-        assert "".join(pieces) == json.dumps(message)
-        # What is before each string, and its quotes; then the rest; then each string's slices
-        # of 5 characters, escaped
-        assert len(pieces) == 3 + 3 + 1 + -(-len(AWKWARD) * 7 // 5) + -(-len(AWKWARD) * 3 // 5)
+        assert "".join(map(str, pieces)) == json.dumps(message)
+        # What is before each string, its quotes and the string itself; then the rest
+        assert len(pieces) == 4 + 4 + 1
+        long = [p for p in pieces if isinstance(p, Escaped)]
+        # Each is escaped in slices of 5 characters, only as it is written (LP-1uhu)
+        assert [len(list(p.pieces())) for p in long] == [
+            -(-len(AWKWARD) * 7 // 5),
+            -(-len(AWKWARD) * 3 // 5),
+        ]
+        assert [len(p) for p in long] == [len(json.dumps(AWKWARD * n)) - 2 for n in (7, 3)]
+
+    def test_a_long_string_is_kept_once_and_escaped_only_as_it_is_written(self, short_pieces):
+        content = AWKWARD * 7
+        pieces = message_pieces(reply(content=content), None)
+        [piece] = [p for p in pieces if isinstance(p, Escaped)]
+        assert piece.value is content and not hasattr(piece, "__dict__")
 
     def test_only_a_replys_result_is_split(self, short_pieces):
         for message in (
@@ -168,7 +180,7 @@ class TestPieces:
     def test_what_json_cannot_write_is_given_to_default(self, short_pieces):
         message = reply(content=AWKWARD * 3, when=object())
         pieces = message_pieces(message, lambda value: "then")
-        assert "".join(pieces) == json.dumps(message, default=lambda value: "then")
+        assert "".join(map(str, pieces)) == json.dumps(message, default=lambda value: "then")
 
 
 class TestWrite:

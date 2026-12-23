@@ -1,4 +1,4 @@
-"""Metadata parsers: dbt artifacts, SQL, data flow annotations and dbt selectors."""
+"""Metadata parsers: dbt artifacts, SQL and data flow annotations."""
 
 from lineagepilot_core.parsers.base import (
     MetadataParser,
@@ -6,10 +6,8 @@ from lineagepilot_core.parsers.base import (
     ParseErrorSeverity,
     ParseResult,
     RawColumn,
-    RawDomain,
     RawEdge,
     RawNode,
-    RawTag,
     RawUnresolved,
     SchemaSupport,
 )
@@ -27,10 +25,8 @@ __all__ = [
     "ParseErrorSeverity",
     "ParseResult",
     "RawColumn",
-    "RawDomain",
     "RawEdge",
     "RawNode",
-    "RawTag",
     "RawUnresolved",
     "SchemaSupport",
 ]

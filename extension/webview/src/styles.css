@@ -77,8 +77,10 @@
 .lp-expand { padding: 1px; background: transparent; border: 1px solid var(--lp-border); }
 .react-flow__handle { background: var(--lp-muted); border: none; width: 6px; height: 6px; }
 
-/* Edges: solid when the artifact declares it, dashed when parsing inferred it, dotted when a
-   pattern suggested it. The style carries the meaning, not only the colour. */
+/* Edges: solid when the artifact declares it, dash-dot when a record of a run shows it, dashed
+   when parsing inferred it, dotted when a pattern suggested it (CONFIDENCE_LINES in labels.ts).
+   The style carries the meaning, not only the colour. */
+.lp-edge-observed .react-flow__edge-path { stroke-dasharray: 8 3 2 3; }
 .lp-edge-inferred .react-flow__edge-path { stroke-dasharray: 6 4; }
 .lp-edge-heuristic .react-flow__edge-path { stroke-dasharray: 2 3; }
 

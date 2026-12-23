@@ -1,0 +1,1206 @@
+{
+ "total_count": 933,
+ "incomplete_results": false,
+ "items": [
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "example_outlets.py",
+   "path": "dev/dags/example_outlets.py",
+   "sha": "34b41b5415b64bc1c921dda973a38ce5975b82f5",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/dev/dags/example_outlets.py"
+  },
+  {
+   "repository": {
+    "full_name": "datahub-project/datahub",
+    "html_url": "https://github.com/datahub-project/datahub",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_common.py",
+   "path": "metadata-ingestion/src/datahub/ingestion/source/dbt/dbt_common.py",
+   "sha": "ea34df474a16da12474b7f442e2da2d60bbcba70",
+   "html_url": "https://github.com/datahub-project/datahub/blob/68d1cb4bd37fad76287dd5de3bde3c7ebc4fa7de/metadata-ingestion/src/datahub/ingestion/source/dbt/dbt_common.py"
+  },
+  {
+   "repository": {
+    "full_name": "stailer37/impacta-labs",
+    "html_url": "https://github.com/stailer37/impacta-labs",
+    "fork": false,
+    "private": false
+   },
+   "name": "sales_lakehouse_dag.py",
+   "path": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+   "sha": "dcfc4242d498064ab9001d19879879a2bae90be3",
+   "html_url": "https://github.com/stailer37/impacta-labs/blob/2de76a8fea7f5187b8075b01222d2fdbfb96b0ae/modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "calvinchengx/contoso-data-product-fabric-airflow-builtin",
+    "html_url": "https://github.com/calvinchengx/contoso-data-product-fabric-airflow-builtin",
+    "fork": false,
+    "private": false
+   },
+   "name": "contoso_slice.py",
+   "path": "dags/contoso_slice.py",
+   "sha": "45bcdc344dd53beaa7b6c0abc42377ded9affcea",
+   "html_url": "https://github.com/calvinchengx/contoso-data-product-fabric-airflow-builtin/blob/9ae027e0c75e0737d1d550ce9dfbe8f72a1470f0/dags/contoso_slice.py"
+  },
+  {
+   "repository": {
+    "full_name": "wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+    "html_url": "https://github.com/wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dag.py",
+   "path": "airflow/dags/dbt_dag.py",
+   "sha": "5efdaf09bde44adfabadebc3f6b1ae8864ac42ab",
+   "html_url": "https://github.com/wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform/blob/be63d720b5b3ddba9e6f0692e25f97e59b3b199a/airflow/dags/dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "Swagatd/gcphandson",
+    "html_url": "https://github.com/Swagatd/gcphandson",
+    "fork": false,
+    "private": false
+   },
+   "name": "gcs_bq_dbt.py",
+   "path": "dbt_bq_airflow/dags/gcs_bq_dbt.py",
+   "sha": "57c55a244b3e2756b4b93549084fd7b7688e8c73",
+   "html_url": "https://github.com/Swagatd/gcphandson/blob/391d0f1ace7751f83d1c42a7a0f78833c2378a56/dbt_bq_airflow/dags/gcs_bq_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "DanhTrannn/dk-ecommerce-data-platform",
+    "html_url": "https://github.com/DanhTrannn/dk-ecommerce-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "airflow/tasks/dbt.py",
+   "sha": "75c18ad1aa42afccf91ea1e20d48a3459df85857",
+   "html_url": "https://github.com/DanhTrannn/dk-ecommerce-data-platform/blob/dd7ab5c868106bb66800d43433050b2f3a6bbf28/airflow/tasks/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "wyang10/airflow_dbt_demo",
+    "html_url": "https://github.com/wyang10/airflow_dbt_demo",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_daily.py",
+   "path": "airflow/dags/dbt_daily.py",
+   "sha": "0dd0f15ee7cb05f2e458facaba99ee6bc94be61a",
+   "html_url": "https://github.com/wyang10/airflow_dbt_demo/blob/fa5320af41c629799e177523a24d0185aa27e599/airflow/dags/dbt_daily.py"
+  },
+  {
+   "repository": {
+    "full_name": "YanTingChen/youbike-data-platform",
+    "html_url": "https://github.com/YanTingChen/youbike-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "youbike_dbt.py",
+   "path": "src/dags/youbike_dbt.py",
+   "sha": "8b67eaec32fd88a39d270839f81ddebaa2ec22a6",
+   "html_url": "https://github.com/YanTingChen/youbike-data-platform/blob/a000ba5359b302ed358c683bf581f18c19e45635/src/dags/youbike_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "Nitinx12/Fleet-dbt-warehouse",
+    "html_url": "https://github.com/Nitinx12/Fleet-dbt-warehouse",
+    "fork": false,
+    "private": false
+   },
+   "name": "fleet_dbt_daily.py",
+   "path": "airflow/dags/fleet_dbt_daily.py",
+   "sha": "c29a106fbbc8242598921c335c646b11b44f3f26",
+   "html_url": "https://github.com/Nitinx12/Fleet-dbt-warehouse/blob/f35eb208d747ba5edf9bd8c4d2386364c6dfd033/airflow/dags/fleet_dbt_daily.py"
+  },
+  {
+   "repository": {
+    "full_name": "faizankhan-truthics/pp-datapipelines",
+    "html_url": "https://github.com/faizankhan-truthics/pp-datapipelines",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dag.py",
+   "path": "dags/dbt/dbt_dag.py",
+   "sha": "ebce372485c2587177c5726dc8cfe98016bd7e45",
+   "html_url": "https://github.com/faizankhan-truthics/pp-datapipelines/blob/084d6450a022e7a8914e6a7a60f0dd12150dcce0/dags/dbt/dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "linsleymichira/airflow-dag-patterns",
+    "html_url": "https://github.com/linsleymichira/airflow-dag-patterns",
+    "fork": false,
+    "private": false
+   },
+   "name": "nyc_311_dbt.py",
+   "path": "dags/nyc_311_dbt.py",
+   "sha": "d50576c1cb5b804a3beb601ee4051384c5e57e4e",
+   "html_url": "https://github.com/linsleymichira/airflow-dag-patterns/blob/a0f29904027e1be3ad3ccf9c5c27bc3042fb4a5c/dags/nyc_311_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "wyang10/airflow_dbt_demo",
+    "html_url": "https://github.com/wyang10/airflow_dbt_demo",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_groups.py",
+   "path": "airflow/dags/lib/dbt_groups.py",
+   "sha": "32a5df4103bfef0d2da1792f5e6cad20ac3c41d7",
+   "html_url": "https://github.com/wyang10/airflow_dbt_demo/blob/fa5320af41c629799e177523a24d0185aa27e599/airflow/dags/lib/dbt_groups.py"
+  },
+  {
+   "repository": {
+    "full_name": "VishvaSabeshkar/denguewatch-lk",
+    "html_url": "https://github.com/VishvaSabeshkar/denguewatch-lk",
+    "fork": false,
+    "private": false
+   },
+   "name": "transform_dbt.py",
+   "path": "airflow/dags/transform_dbt.py",
+   "sha": "ef4aa9d7a9ab6d8d0c69e8548cc927b7a9844721",
+   "html_url": "https://github.com/VishvaSabeshkar/denguewatch-lk/blob/4f895cdc1f133a230953595e51e7643da90d06b6/airflow/dags/transform_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "gkhnelbstn/airflow3-elt-pipeline",
+    "html_url": "https://github.com/gkhnelbstn/airflow3-elt-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_warehouse.py",
+   "path": "dags/dbt_warehouse.py",
+   "sha": "a12a6aa582965ebb350a7022a73d85cfc0af6f94",
+   "html_url": "https://github.com/gkhnelbstn/airflow3-elt-pipeline/blob/f073a5d8b7c335a55566de606db94a0ea113563a/dags/dbt_warehouse.py"
+  },
+  {
+   "repository": {
+    "full_name": "MinhTuan0305/Training-DBT",
+    "html_url": "https://github.com/MinhTuan0305/Training-DBT",
+    "fork": false,
+    "private": false
+   },
+   "name": "simple_dbt_dag.py",
+   "path": "dags/simple_dbt_dag.py",
+   "sha": "5e053924b1664d7287673771370b2a169cd385b3",
+   "html_url": "https://github.com/MinhTuan0305/Training-DBT/blob/41174f1b5b52efd6782cadb64b7c64e020f2d440/dags/simple_dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "wyang10/airflow_dbt_demo",
+    "html_url": "https://github.com/wyang10/airflow_dbt_demo",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_pipeline_dag.py",
+   "path": "airflow/dags/dbt_pipeline_dag.py",
+   "sha": "5a5a4d2118a6b846d5378460e806715105bf95d1",
+   "html_url": "https://github.com/wyang10/airflow_dbt_demo/blob/fa5320af41c629799e177523a24d0185aa27e599/airflow/dags/dbt_pipeline_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "AhmedIkram05/w3c-etl-pipeline",
+    "html_url": "https://github.com/AhmedIkram05/w3c-etl-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_marts_azure.py",
+   "path": "pipeline/dags/w3c/dbt_marts_azure.py",
+   "sha": "7a5594ac6f35346c28c57f6f7ee15fcdfd27a41b",
+   "html_url": "https://github.com/AhmedIkram05/w3c-etl-pipeline/blob/e063a726441c44d209cf854a532799e582712d8f/pipeline/dags/w3c/dbt_marts_azure.py"
+  },
+  {
+   "repository": {
+    "full_name": "H1406/lakehouse_for_financial_data",
+    "html_url": "https://github.com/H1406/lakehouse_for_financial_data",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_build.py",
+   "path": "dags/dbt_build.py",
+   "sha": "56fc50855d802871b8a64a5eb0e15027d3b44d3c",
+   "html_url": "https://github.com/H1406/lakehouse_for_financial_data/blob/8d44e7dc0cb5db2f04d2b8b175b90c1c826e41e9/dags/dbt_build.py"
+  },
+  {
+   "repository": {
+    "full_name": "Haongg/NYC-Taxi-Datawarehouse",
+    "html_url": "https://github.com/Haongg/NYC-Taxi-Datawarehouse",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_marts_dag.py",
+   "path": "src/dags/dbt_marts_dag.py",
+   "sha": "1d909bfe91078147f7423a0a4f37274435d3314b",
+   "html_url": "https://github.com/Haongg/NYC-Taxi-Datawarehouse/blob/5f6b2b18ee528679b7d35848fd6b44f3b6907c0e/src/dags/dbt_marts_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "karimtarek4/fraud-pipeline-patrol",
+    "html_url": "https://github.com/karimtarek4/fraud-pipeline-patrol",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_dbt_dag.py",
+   "path": "airflow/dags/run_dbt_dag.py",
+   "sha": "ea7a082fc11c673d9bb28c4053f9dfc86dfc4a2c",
+   "html_url": "https://github.com/karimtarek4/fraud-pipeline-patrol/blob/680d153c5b85e6af799fd859630ecdc9590e96f6/airflow/dags/run_dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "harrytandata/airflow_course",
+    "html_url": "https://github.com/harrytandata/airflow_course",
+    "fork": false,
+    "private": false
+   },
+   "name": "__init__.py",
+   "path": "plugins/dbt/__init__.py",
+   "sha": "fb7cb749b842c7f16f8d409c8c3de2fb07303ddd",
+   "html_url": "https://github.com/harrytandata/airflow_course/blob/4fa091287c89a6b4a07e9ca5841df92d83eca5aa/plugins/dbt/__init__.py"
+  },
+  {
+   "repository": {
+    "full_name": "Kkas457/auto-etl-airflow-dbt",
+    "html_url": "https://github.com/Kkas457/auto-etl-airflow-dbt",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dbt_country.py",
+   "path": "dags/dbt_dbt_country.py",
+   "sha": "f974af20935e323c73804a478156ea6d070c0515",
+   "html_url": "https://github.com/Kkas457/auto-etl-airflow-dbt/blob/4fce79cd9104e3afbd88230c8e5bcaf36eb6caf8/dags/dbt_dbt_country.py"
+  },
+  {
+   "repository": {
+    "full_name": "Kkas457/auto-etl-airflow-dbt",
+    "html_url": "https://github.com/Kkas457/auto-etl-airflow-dbt",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_stg_payments.py",
+   "path": "dags/dbt_stg_payments.py",
+   "sha": "196566804331d7bff0ce7ded5710408b741613b0",
+   "html_url": "https://github.com/Kkas457/auto-etl-airflow-dbt/blob/4fce79cd9104e3afbd88230c8e5bcaf36eb6caf8/dags/dbt_stg_payments.py"
+  },
+  {
+   "repository": {
+    "full_name": "IBoss47/Music-Analytics-MDS-Pipeline",
+    "html_url": "https://github.com/IBoss47/Music-Analytics-MDS-Pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "streamify_dbt_process.py",
+   "path": "airflow/dags/streamify_dbt_process.py",
+   "sha": "e39564a95a98c46a3920d904322538ee6eda9adb",
+   "html_url": "https://github.com/IBoss47/Music-Analytics-MDS-Pipeline/blob/e8182c47f339e532318f3573ed024edcaf94bea3/airflow/dags/streamify_dbt_process.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_seed_dag.py",
+   "path": "dev/dags/cosmos_seed_dag.py",
+   "sha": "6af5e5168ce285b8640797e82af51b96c3e23327",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/dev/dags/cosmos_seed_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "gomespgp/medallion-data-lakehouse",
+    "html_url": "https://github.com/gomespgp/medallion-data-lakehouse",
+    "fork": false,
+    "private": false
+   },
+   "name": "_dag_dbt_run.py",
+   "path": "airflow/dags/dbt_run/_dag_dbt_run.py",
+   "sha": "9c2591dc0b21d9ea88c838a3dcdcaa3f8733c259",
+   "html_url": "https://github.com/gomespgp/medallion-data-lakehouse/blob/d42ed4a6fd1d6a483718a203f8338c783b649a5b/airflow/dags/dbt_run/_dag_dbt_run.py"
+  },
+  {
+   "repository": {
+    "full_name": "wyang10/airflow_dbt_demo",
+    "html_url": "https://github.com/wyang10/airflow_dbt_demo",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_layered_pipeline.py",
+   "path": "airflow/dags/dbt_layered_pipeline.py",
+   "sha": "1c79b01e187dbe7542fd7a72b468bc7fcd29a2ae",
+   "html_url": "https://github.com/wyang10/airflow_dbt_demo/blob/fa5320af41c629799e177523a24d0185aa27e599/airflow/dags/dbt_layered_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "alekseevpavel04/ru-it-jobs-radar",
+    "html_url": "https://github.com/alekseevpavel04/ru-it-jobs-radar",
+    "fork": false,
+    "private": false
+   },
+   "name": "radar_dbt.py",
+   "path": "airflow/dags/radar_dbt.py",
+   "sha": "d8d792fca927fdf364a1da7a9bee5f6691cf8d5e",
+   "html_url": "https://github.com/alekseevpavel04/ru-it-jobs-radar/blob/a2cb5395e5065c90f1fb7a4a12b1341939a836d6/airflow/dags/radar_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "angelariasus/public-spend-pipeline",
+    "html_url": "https://github.com/angelariasus/public-spend-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_build.py",
+   "path": "airflow/dags/dbt_build.py",
+   "sha": "91670b05cad2689e2ff7759ba1fc128782a64a2b",
+   "html_url": "https://github.com/angelariasus/public-spend-pipeline/blob/78269c229e70d43861eb55512bba2d7b91879d14/airflow/dags/dbt_build.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "dataset.py",
+   "path": "cosmos/dataset.py",
+   "sha": "0e1c356f5ef38a25231823453959bd7024b9132e",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/dataset.py"
+  },
+  {
+   "repository": {
+    "full_name": "1cadumagalhaes/airsql",
+    "html_url": "https://github.com/1cadumagalhaes/airsql",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_compiled_models_dag.py",
+   "path": "examples/dbt_compiled_models_dag.py",
+   "sha": "20e8ea4e6fe7b1ebb71faa88581593e7605c8b95",
+   "html_url": "https://github.com/1cadumagalhaes/airsql/blob/b1fce1044e1a7bbb19c55457e93b10874097269e/examples/dbt_compiled_models_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "haitchebri-dev/Project_GitOpsfordatapipelinesAirflowonKubernetes",
+    "html_url": "https://github.com/haitchebri-dev/Project_GitOpsfordatapipelinesAirflowonKubernetes",
+    "fork": false,
+    "private": false
+   },
+   "name": "nyc_taxi_dbt.py",
+   "path": "dags/nyc_taxi_dbt.py",
+   "sha": "c505a9590eceba694d117e627167c5bfb1c19cc1",
+   "html_url": "https://github.com/haitchebri-dev/Project_GitOpsfordatapipelinesAirflowonKubernetes/blob/4df947f89d6e58217f4175f9031fad1dc3ae8433/dags/nyc_taxi_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "Kkas457/auto-etl-airflow-dbt",
+    "html_url": "https://github.com/Kkas457/auto-etl-airflow-dbt",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_bussiness_flow.py",
+   "path": "dags/dbt_bussiness_flow.py",
+   "sha": "44fd36cfafb123d9d34c0f9cf2f4b03cd15856b4",
+   "html_url": "https://github.com/Kkas457/auto-etl-airflow-dbt/blob/4fce79cd9104e3afbd88230c8e5bcaf36eb6caf8/dags/dbt_bussiness_flow.py"
+  },
+  {
+   "repository": {
+    "full_name": "4lcatrust/deso-query",
+    "html_url": "https://github.com/4lcatrust/deso-query",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dag.py",
+   "path": "dags/module/dbt_dag.py",
+   "sha": "d3ef3c6796e866382958733ce1db9379a5604b95",
+   "html_url": "https://github.com/4lcatrust/deso-query/blob/185f49835f42302bc040afd906082d09e2939b09/dags/module/dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "coolaries26/90_day_python_de_plan",
+    "html_url": "https://github.com/coolaries26/90_day_python_de_plan",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt_pipeline.py",
+   "path": "airflow/dags/dag_dbt_pipeline.py",
+   "sha": "f22dc7bc16db13260c75d868d9278b709faf568d",
+   "html_url": "https://github.com/coolaries26/90_day_python_de_plan/blob/cfaa1594d42bf377d05dcd4eadf3882862ca65f8/airflow/dags/dag_dbt_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "dat-a-ish/data-gov",
+    "html_url": "https://github.com/dat-a-ish/data-gov",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dags.py",
+   "path": "airflow/dags/dbt_dags.py",
+   "sha": "b2cbc6a73eac1a5d19b355df187dab216cd868a7",
+   "html_url": "https://github.com/dat-a-ish/data-gov/blob/c0c2ef5c8eb511b92248f655ff4f0055d017ad9d/airflow/dags/dbt_dags.py"
+  },
+  {
+   "repository": {
+    "full_name": "Zetrach-Solution/power-demand-digital-twin",
+    "html_url": "https://github.com/Zetrach-Solution/power-demand-digital-twin",
+    "fork": false,
+    "private": false
+   },
+   "name": "pgdt_dbt.py",
+   "path": "orchestration/dags/pgdt_dbt.py",
+   "sha": "ab3d76ea3e7eaecee240f62cba85d967c3f18cdd",
+   "html_url": "https://github.com/Zetrach-Solution/power-demand-digital-twin/blob/4bd5880f195eaa375f2d04c9c138ca6c5caf153e/orchestration/dags/pgdt_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "wndrlxx/ca-trademarks-data-pipeline",
+    "html_url": "https://github.com/wndrlxx/ca-trademarks-data-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "6_dbt_cosmos_task_group.py",
+   "path": "dags/6_dbt_cosmos_task_group.py",
+   "sha": "e2de4f572429ac419028b68ce91b698e20d88ff3",
+   "html_url": "https://github.com/wndrlxx/ca-trademarks-data-pipeline/blob/3951464e29d48d1d97e67134b386ae2285586c62/dags/6_dbt_cosmos_task_group.py"
+  },
+  {
+   "repository": {
+    "full_name": "NamanSudan/weather-prediction-analytics",
+    "html_url": "https://github.com/NamanSudan/weather-prediction-analytics",
+    "fork": false,
+    "private": false
+   },
+   "name": "weather_elt_dbt.py",
+   "path": "dags/weather_elt_dbt.py",
+   "sha": "dbd26831e9a266cd2055fd53fb746507ff810543",
+   "html_url": "https://github.com/NamanSudan/weather-prediction-analytics/blob/8656ddbb34c326e123edd8717996b3309f15d4c6/dags/weather_elt_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "1Ash0/tributary",
+    "html_url": "https://github.com/1Ash0/tributary",
+    "fork": false,
+    "private": false
+   },
+   "name": "estate_dbt_build.py",
+   "path": "airflow/dags/estate_dbt_build.py",
+   "sha": "9f41bda0e91869e1dd15a54b97823ba212484f1d",
+   "html_url": "https://github.com/1Ash0/tributary/blob/65e8461c1dde9a1c737f849d7b12aae6462f33ef/airflow/dags/estate_dbt_build.py"
+  },
+  {
+   "repository": {
+    "full_name": "RealElvince/astro_project",
+    "html_url": "https://github.com/RealElvince/astro_project",
+    "fork": false,
+    "private": false
+   },
+   "name": "import_dbt_seeds.py",
+   "path": "dags/import_dbt_seeds.py",
+   "sha": "eda89a9981813504d6072c1dbcea98cb58739bc8",
+   "html_url": "https://github.com/RealElvince/astro_project/blob/3a3d164f96e248c17215adfb998aabc3b482c07c/dags/import_dbt_seeds.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "base.py",
+   "path": "cosmos/operators/base.py",
+   "sha": "a9b16c86d7b0a1d94ad674e95a7510533471c3f2",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/base.py"
+  },
+  {
+   "repository": {
+    "full_name": "LogicAL007/AWS-data-pipeline",
+    "html_url": "https://github.com/LogicAL007/AWS-data-pipeline",
+    "fork": false,
+    "private": false
+   },
+   "name": "fleet_dbt_transform.py",
+   "path": "airflow/dags/fleet_dbt_transform.py",
+   "sha": "19524a64ac7edbe053750c3b2b3c4acef7ef1e5b",
+   "html_url": "https://github.com/LogicAL007/AWS-data-pipeline/blob/a9f2ab3d7bf9e23c04660d5b8499e9cc2c92bfef/airflow/dags/fleet_dbt_transform.py"
+  },
+  {
+   "repository": {
+    "full_name": "fadliahmad/venue-pipeline-project",
+    "html_url": "https://github.com/fadliahmad/venue-pipeline-project",
+    "fork": false,
+    "private": false
+   },
+   "name": "clubtech_dbt.py",
+   "path": "dags/dbt_dags/clubtech_dbt.py",
+   "sha": "a8a7b2e10e1708de2854f4e3b926d471c1e4c56e",
+   "html_url": "https://github.com/fadliahmad/venue-pipeline-project/blob/ae8944cc4befca709df56862ef95f6f4659ffddf/dags/dbt_dags/clubtech_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "GeenccMustafa/bundestag-lakehouse",
+    "html_url": "https://github.com/GeenccMustafa/bundestag-lakehouse",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_lakehouse.py",
+   "path": "airflow/dags/dbt_lakehouse.py",
+   "sha": "37d8eab968b9eae382dfd96b3ec570d439b8c22b",
+   "html_url": "https://github.com/GeenccMustafa/bundestag-lakehouse/blob/be98bc1b98815c27e6dcfaeee957d813e75f3f33/airflow/dags/dbt_lakehouse.py"
+  },
+  {
+   "repository": {
+    "full_name": "bbsbllmn/olist-pipeline-airflow",
+    "html_url": "https://github.com/bbsbllmn/olist-pipeline-airflow",
+    "fork": false,
+    "private": false
+   },
+   "name": "olist_dbt_transform_dag.py",
+   "path": "dags/olist_dbt_transform_dag.py",
+   "sha": "bfd46b8f6b26f16b6def73876a8e00889f09a1a7",
+   "html_url": "https://github.com/bbsbllmn/olist-pipeline-airflow/blob/8166d81d52a8e8a6cfc10e15b1294428fb42e751/dags/olist_dbt_transform_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "hemza1/platform-data",
+    "html_url": "https://github.com/hemza1/platform-data",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_platform_dag.py",
+   "path": "airflow/dags/dbt_platform_dag.py",
+   "sha": "381bdaba535231b0c6592fc8ae3913ed95b202d3",
+   "html_url": "https://github.com/hemza1/platform-data/blob/19e8a3ae6185dd662fe2cb4f6464e47f30feb0ca/airflow/dags/dbt_platform_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "paulfvt/finance-data-platform",
+    "html_url": "https://github.com/paulfvt/finance-data-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_build_dag.py",
+   "path": "dags/dbt_build_dag.py",
+   "sha": "74d12f5087e24fff684c107b16ef3d6c39027082",
+   "html_url": "https://github.com/paulfvt/finance-data-platform/blob/200e81b91a3e7cfa9af44642e3a657355adde282/dags/dbt_build_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "simcetin/DWH",
+    "html_url": "https://github.com/simcetin/DWH",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dags.py",
+   "path": "dags/dbt_dags.py",
+   "sha": "1159a5825fb6123153a816b1b13a765b01aa1d51",
+   "html_url": "https://github.com/simcetin/DWH/blob/2fc43c8c2eb97b9b6b44c52cf11ff750dd85a18c/dags/dbt_dags.py"
+  },
+  {
+   "repository": {
+    "full_name": "PaulKov/dpone",
+    "html_url": "https://github.com/PaulKov/dpone",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_publish_model_compiler.py",
+   "path": "src/dpone/services/dbt_publish_model_compiler.py",
+   "sha": "b922c58e16f9aa2816cea08c0220d99848513e84",
+   "html_url": "https://github.com/PaulKov/dpone/blob/cf583c79996a12857ecd66f96ee8561ee01fca7e/src/dpone/services/dbt_publish_model_compiler.py"
+  },
+  {
+   "repository": {
+    "full_name": "shanicohen1902/tikal-data-engineering-workshop",
+    "html_url": "https://github.com/shanicohen1902/tikal-data-engineering-workshop",
+    "fork": false,
+    "private": false
+   },
+   "name": "run_dbt_dag.py",
+   "path": "apache_airflow/dags/run_dbt_dag.py",
+   "sha": "c86f6bec8117dee8722f879c98759160d40d052b",
+   "html_url": "https://github.com/shanicohen1902/tikal-data-engineering-workshop/blob/54a2f1f96700616446903ca3dae519a536ec6c4a/apache_airflow/dags/run_dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "RichardFellows/reporting-platform-local",
+    "html_url": "https://github.com/RichardFellows/reporting-platform-local",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_builds.py",
+   "path": "airflow/dags/dbt_builds.py",
+   "sha": "a43f25ad60d6c54d064457cff29bede0a7c2b362",
+   "html_url": "https://github.com/RichardFellows/reporting-platform-local/blob/f88796c666b2ed050a3cab36b498620555cc27eb/airflow/dags/dbt_builds.py"
+  },
+  {
+   "repository": {
+    "full_name": "data-engineer-vishnu/airflow_dbt_etl_tool",
+    "html_url": "https://github.com/data-engineer-vishnu/airflow_dbt_etl_tool",
+    "fork": false,
+    "private": false
+   },
+   "name": "example_dbt_transformation_dag.py",
+   "path": "dags/example_dbt_transformation_dag.py",
+   "sha": "858e2359f10484c3176f46aa8810dab21cf57d11",
+   "html_url": "https://github.com/data-engineer-vishnu/airflow_dbt_etl_tool/blob/9f35ad4ffd3ff99f2ee888b0166da9d1a0337ca4/dags/example_dbt_transformation_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "Toloka/dbt-af",
+    "html_url": "https://github.com/Toloka/dbt-af",
+    "fork": false,
+    "private": false
+   },
+   "name": "run.py",
+   "path": "dbt_af/operators/run.py",
+   "sha": "1bcafe3697670ea728bd9c577a1b4f6309e8281e",
+   "html_url": "https://github.com/Toloka/dbt-af/blob/ab888ffaad6e6a945b2690186a011f5d9fb412f0/dbt_af/operators/run.py"
+  },
+  {
+   "repository": {
+    "full_name": "unicon520/BitByBit2",
+    "html_url": "https://github.com/unicon520/BitByBit2",
+    "fork": false,
+    "private": false
+   },
+   "name": "2_dbt_transform_pipeline.py",
+   "path": "airflow/dags/2_dbt_transform_pipeline.py",
+   "sha": "d29c6b13a597cf20e370b99252c11c4309474ec4",
+   "html_url": "https://github.com/unicon520/BitByBit2/blob/7274c9a3a2490d9333e610d27255b004e4135563/airflow/dags/2_dbt_transform_pipeline.py"
+  },
+  {
+   "repository": {
+    "full_name": "hoanghiepvn/Ticket-Project",
+    "html_url": "https://github.com/hoanghiepvn/Ticket-Project",
+    "fork": false,
+    "private": false
+   },
+   "name": "dataset_dbt.py",
+   "path": "Airflow/plugins/ticketing/dataset_dbt.py",
+   "sha": "147aba48beb38ffbf206d99ccdbae789d1357f3e",
+   "html_url": "https://github.com/hoanghiepvn/Ticket-Project/blob/7fdd49e8728ec43f5d5815285e35c73d2b2134db/Airflow/plugins/ticketing/dataset_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "PoChun-Hsu/MacShop",
+    "html_url": "https://github.com/PoChun-Hsu/MacShop",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_build.py",
+   "path": "airflow3-docker/dags/dbt_build.py",
+   "sha": "eccf0054c360b287377b3ed4be54d7b1c5d92632",
+   "html_url": "https://github.com/PoChun-Hsu/MacShop/blob/6abf622d2a36f83418452f2282d0003f5b34a9b2/airflow3-docker/dags/dbt_build.py"
+  },
+  {
+   "repository": {
+    "full_name": "davehasacat/catincloud-stocks-options-mwaa",
+    "html_url": "https://github.com/davehasacat/catincloud-stocks-options-mwaa",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_build.py",
+   "path": "dags/dbt/dbt_build.py",
+   "sha": "4d15ec6f6e29bb7d2aa466e5526fa0d500361490",
+   "html_url": "https://github.com/davehasacat/catincloud-stocks-options-mwaa/blob/70c6df149047b9db08b581d711b6d7b97a982ee4/dags/dbt/dbt_build.py"
+  },
+  {
+   "repository": {
+    "full_name": "nhahub/NHA-5-053",
+    "html_url": "https://github.com/nhahub/NHA-5-053",
+    "fork": false,
+    "private": false
+   },
+   "name": "iot_dbt_full_refresh.py",
+   "path": "airflow/dags/iot_dbt_full_refresh.py",
+   "sha": "2c2e4248b64fd2ab99d8a969ce2ee52e2e57d469",
+   "html_url": "https://github.com/nhahub/NHA-5-053/blob/5f0ac6397dfba8cdb1cdfb949f8b13d1e208c8a0/airflow/dags/iot_dbt_full_refresh.py"
+  },
+  {
+   "repository": {
+    "full_name": "VICIWUOHA/airflow-dbt-magic",
+    "html_url": "https://github.com/VICIWUOHA/airflow-dbt-magic",
+    "fork": false,
+    "private": false
+   },
+   "name": "airflow_dbt_dag_1.py",
+   "path": "dags/airflow_dbt_dag_1.py",
+   "sha": "449074ef101394127ddb7d1376c1de7277758f68",
+   "html_url": "https://github.com/VICIWUOHA/airflow-dbt-magic/blob/2ab0628e61eba83f478bf6c7ccdb78cae22f6f40/dags/airflow_dbt_dag_1.py"
+  },
+  {
+   "repository": {
+    "full_name": "hainguyenle89/airflow-dags",
+    "html_url": "https://github.com/hainguyenle89/airflow-dags",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos-dbt-import-seeds-dag.py",
+   "path": "cosmos-dbt-import-seeds-dag.py",
+   "sha": "9375319e19a8ce057d1d8420a843d034a71eba49",
+   "html_url": "https://github.com/hainguyenle89/airflow-dags/blob/8be4907aa8e83e77e33e9922ec831582ab3142f8/cosmos-dbt-import-seeds-dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "PaulKov/dpone",
+    "html_url": "https://github.com/PaulKov/dpone",
+    "fork": false,
+    "private": false
+   },
+   "name": "airflow_compact_pack_logical_outlets.py",
+   "path": "src/dpone/gitops/airflow_compact_pack_logical_outlets.py",
+   "sha": "c5a71071477ddfb8e2007372d6ed68f5c634dd08",
+   "html_url": "https://github.com/PaulKov/dpone/blob/cf583c79996a12857ecd66f96ee8561ee01fca7e/src/dpone/gitops/airflow_compact_pack_logical_outlets.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "watcher_gcp_gke.py",
+   "path": "cosmos/operators/watcher_gcp_gke.py",
+   "sha": "760e87685473619053acf9110f974f7f39c37dde",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/watcher_gcp_gke.py"
+  },
+  {
+   "repository": {
+    "full_name": "hemza1/platform-data",
+    "html_url": "https://github.com/hemza1/platform-data",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_platform_snowflake_dag.py",
+   "path": "airflow/dags/dbt_platform_snowflake_dag.py",
+   "sha": "ffee6629c74161bc3a501d0e2a05eebf81258548",
+   "html_url": "https://github.com/hemza1/platform-data/blob/19e8a3ae6185dd662fe2cb4f6464e47f30feb0ca/airflow/dags/dbt_platform_snowflake_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "apache/airflow",
+    "html_url": "https://github.com/apache/airflow",
+    "fork": false,
+    "private": false
+   },
+   "name": "databricks.py",
+   "path": "providers/databricks/src/airflow/providers/databricks/operators/databricks.py",
+   "sha": "561ccca2b694a1279ea247ae32114fd6b5d61963",
+   "html_url": "https://github.com/apache/airflow/blob/0c8cd4d06ad91118f7a8a03767bf73e8ba7fc1c4/providers/databricks/src/airflow/providers/databricks/operators/databricks.py"
+  },
+  {
+   "repository": {
+    "full_name": "hainguyenle89/airflow-dags",
+    "html_url": "https://github.com/hainguyenle89/airflow-dags",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos-dbt-impala-import-seeds-dag.py",
+   "path": "cosmos-dbt-impala-import-seeds-dag.py",
+   "sha": "a5586df8728a5282d9cb7d674d46d610a06d92d8",
+   "html_url": "https://github.com/hainguyenle89/airflow-dags/blob/8be4907aa8e83e77e33e9922ec831582ab3142f8/cosmos-dbt-impala-import-seeds-dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "bigdatapassionpl/lakehouse-analytics",
+    "html_url": "https://github.com/bigdatapassionpl/lakehouse-analytics",
+    "fork": false,
+    "private": false
+   },
+   "name": "cosmos_dbt_cloudrun_dag.py",
+   "path": "dbt/dags/cosmos_dbt_cloudrun_dag.py",
+   "sha": "8bfa8a6c453c61d9d5bfc68fcafa250027500f79",
+   "html_url": "https://github.com/bigdatapassionpl/lakehouse-analytics/blob/999dc7d0a2af4f7a029d81f69c32dbfcb249a7cb/dbt/dags/cosmos_dbt_cloudrun_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "watcher_kubernetes.py",
+   "path": "cosmos/operators/watcher_kubernetes.py",
+   "sha": "6d5ac98e30fe2ba1ffbad485225132beb4d0c23a",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/watcher_kubernetes.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "example_virtualenv.py",
+   "path": "dev/dags/example_virtualenv.py",
+   "sha": "59ceda339f785094450724b97cdf81fb93484bb5",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/dev/dags/example_virtualenv.py"
+  },
+  {
+   "repository": {
+    "full_name": "vedant44-cyber/Blastradius",
+    "html_url": "https://github.com/vedant44-cyber/Blastradius",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_runs.py",
+   "path": "src/blastradius/ingest/dbt_runs.py",
+   "sha": "b45de4c72624f3fae6bb638f33a98ad18544b7d0",
+   "html_url": "https://github.com/vedant44-cyber/Blastradius/blob/35d109cea4925a48cea4acdef56247c83c58bf76/src/blastradius/ingest/dbt_runs.py"
+  },
+  {
+   "repository": {
+    "full_name": "engrodrigoa/datalabs",
+    "html_url": "https://github.com/engrodrigoa/datalabs",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt_anp.py",
+   "path": "airflow/dags/dag_dbt_anp.py",
+   "sha": "b34c1659edf4fbd7eca085bf30568a28b7905b73",
+   "html_url": "https://github.com/engrodrigoa/datalabs/blob/b446b377f79b7d14d4858bf862acca119ab9946f/airflow/dags/dag_dbt_anp.py"
+  },
+  {
+   "repository": {
+    "full_name": "jaisato/streamhouse",
+    "html_url": "https://github.com/jaisato/streamhouse",
+    "fork": false,
+    "private": false
+   },
+   "name": "silver_to_gold_dbt.py",
+   "path": "airflow/dags/silver_to_gold_dbt.py",
+   "sha": "a46d4c331a49943acad4dda903a2574a0951b48c",
+   "html_url": "https://github.com/jaisato/streamhouse/blob/2caeaaa82547bf07ef2c18f490ffa280742b6dca/airflow/dags/silver_to_gold_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "PaulKov/dpone",
+    "html_url": "https://github.com/PaulKov/dpone",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_airflow_pack_adapter.py",
+   "path": "src/dpone/readiness/dbt_airflow_pack_adapter.py",
+   "sha": "1bac085c8dd5960f883d4ecd7a92989b738abb40",
+   "html_url": "https://github.com/PaulKov/dpone/blob/cf583c79996a12857ecd66f96ee8561ee01fca7e/src/dpone/readiness/dbt_airflow_pack_adapter.py"
+  },
+  {
+   "repository": {
+    "full_name": "PaulKov/dpone",
+    "html_url": "https://github.com/PaulKov/dpone",
+    "fork": false,
+    "private": false
+   },
+   "name": "asset_outlets.py",
+   "path": "packages/dpone-airflow-pack/src/dpone_airflow_pack/asset_outlets.py",
+   "sha": "54841c3f4a82accd7d9cea4fac505ce8fa10d6aa",
+   "html_url": "https://github.com/PaulKov/dpone/blob/cf583c79996a12857ecd66f96ee8561ee01fca7e/packages/dpone-airflow-pack/src/dpone_airflow_pack/asset_outlets.py"
+  },
+  {
+   "repository": {
+    "full_name": "fridayqq/airflow-depgraph",
+    "html_url": "https://github.com/fridayqq/airflow-depgraph",
+    "fork": false,
+    "private": false
+   },
+   "name": "outlets.py",
+   "path": "src/airflow_depgraph/outlets.py",
+   "sha": "b9751c7913cbfe20a2a9172dada7b9d59d18e37f",
+   "html_url": "https://github.com/fridayqq/airflow-depgraph/blob/d921e2457846c703336a3133c69d30b376f88bfe/src/airflow_depgraph/outlets.py"
+  },
+  {
+   "repository": {
+    "full_name": "HOJOON07/devworld-airflow",
+    "html_url": "https://github.com/HOJOON07/devworld-airflow",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_silver_dag.py",
+   "path": "dags/dbt_silver_dag.py",
+   "sha": "61b33f3d301343b49c6efbb684ea603af8916748",
+   "html_url": "https://github.com/HOJOON07/devworld-airflow/blob/342517d93cd116badecf8bac78661e4b9f02b4c3/dags/dbt_silver_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "kmbeyond/km_py",
+    "html_url": "https://github.com/kmbeyond/km_py",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_km_dbt_job_run.py",
+   "path": "af/dag_km_dbt_job_run.py",
+   "sha": "4b9cec814e276dda00d1ef9d2284fa90216f132a",
+   "html_url": "https://github.com/kmbeyond/km_py/blob/83eeb0575db178a935dd8dbfc1cd673b1c619bc9/af/dag_km_dbt_job_run.py"
+  },
+  {
+   "repository": {
+    "full_name": "andresbrocco/rideshare-simulation-platform",
+    "html_url": "https://github.com/andresbrocco/rideshare-simulation-platform",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_transformation_dag.py",
+   "path": "services/airflow/dags/dbt_transformation_dag.py",
+   "sha": "319c471a477192dd5b4c9c24e85cf227d8524e55",
+   "html_url": "https://github.com/andresbrocco/rideshare-simulation-platform/blob/b0299976d2ab94bd03427b08185c4c4f337f18df/services/airflow/dags/dbt_transformation_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "Abhishek3102/ETL_Pipeline_Weather-Data",
+    "html_url": "https://github.com/Abhishek3102/ETL_Pipeline_Weather-Data",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt.py",
+   "path": "retailpilot/dags/dag_dbt.py",
+   "sha": "3245b4569edb6afce902b8cf7393d1a9a4464b14",
+   "html_url": "https://github.com/Abhishek3102/ETL_Pipeline_Weather-Data/blob/ee06f7b3e7aa71ed7f6ebc599d61062778fa53cc/retailpilot/dags/dag_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "CarlosGitto/nasa-space-apps-2026-modis-viirs-harmonization",
+    "html_url": "https://github.com/CarlosGitto/nasa-space-apps-2026-modis-viirs-harmonization",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt.py",
+   "path": "etl/include/firms/dbt.py",
+   "sha": "5efd010aedc624ad065496e05f349bf7c40d93da",
+   "html_url": "https://github.com/CarlosGitto/nasa-space-apps-2026-modis-viirs-harmonization/blob/5fe87c67ea59ab3724ac84bd8df02d93095b80c6/etl/include/firms/dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "HOJOON07/devworld-airflow",
+    "html_url": "https://github.com/HOJOON07/devworld-airflow",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_gold_dag.py",
+   "path": "dags/dbt_gold_dag.py",
+   "sha": "ea3af10342cdc98d09a5cffa5177e142ef638a4c",
+   "html_url": "https://github.com/HOJOON07/devworld-airflow/blob/342517d93cd116badecf8bac78661e4b9f02b4c3/dags/dbt_gold_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "Dolaptruongvu/ETL-Pipeline-Using-AirFlow-ES-Dbt-Kafka",
+    "html_url": "https://github.com/Dolaptruongvu/ETL-Pipeline-Using-AirFlow-ES-Dbt-Kafka",
+    "fork": false,
+    "private": false
+   },
+   "name": "auto_dbt.py",
+   "path": "airflow/dags/auto_dbt.py",
+   "sha": "c79ac0b0e67461e08c19f8aa1a6c1c9535935075",
+   "html_url": "https://github.com/Dolaptruongvu/ETL-Pipeline-Using-AirFlow-ES-Dbt-Kafka/blob/1b50470cfcb163a64b8407792dd9354ed0541efd/airflow/dags/auto_dbt.py"
+  },
+  {
+   "repository": {
+    "full_name": "astronomer/astronomer-cosmos",
+    "html_url": "https://github.com/astronomer/astronomer-cosmos",
+    "fork": false,
+    "private": false
+   },
+   "name": "bigquery.py",
+   "path": "cosmos/operators/_asynchronous/bigquery.py",
+   "sha": "f63404a2d04954cd27a31840ee46954bc9dc49d4",
+   "html_url": "https://github.com/astronomer/astronomer-cosmos/blob/c8e637e9e6c5c6c04f8be72dac263ede4bb17dd5/cosmos/operators/_asynchronous/bigquery.py"
+  },
+  {
+   "repository": {
+    "full_name": "HOJOON07/devworld-airflow",
+    "html_url": "https://github.com/HOJOON07/devworld-airflow",
+    "fork": false,
+    "private": false
+   },
+   "name": "github_dbt_gold_dag.py",
+   "path": "dags/github_dbt_gold_dag.py",
+   "sha": "d2cae4f4c781210e32a97f21725be09a2e6d7d96",
+   "html_url": "https://github.com/HOJOON07/devworld-airflow/blob/342517d93cd116badecf8bac78661e4b9f02b4c3/dags/github_dbt_gold_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "takaden/airflow-sample",
+    "html_url": "https://github.com/takaden/airflow-sample",
+    "fork": false,
+    "private": false
+   },
+   "name": "gcs_to_bronze_dag.py",
+   "path": "dags/dbt_dags/gcs_to_bronze_dag.py",
+   "sha": "809229448fe23dd492b509b84bdb74c04982d804",
+   "html_url": "https://github.com/takaden/airflow-sample/blob/594ff6bbfce045f77a39c9af1ca23c290fef5611/dags/dbt_dags/gcs_to_bronze_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "takaden/airflow-sample",
+    "html_url": "https://github.com/takaden/airflow-sample",
+    "fork": false,
+    "private": false
+   },
+   "name": "silver_to_gold_dag.py",
+   "path": "dags/dbt_dags/silver_to_gold_dag.py",
+   "sha": "c32f28db4b7c3617b0bbc66525f18a03eefa5403",
+   "html_url": "https://github.com/takaden/airflow-sample/blob/594ff6bbfce045f77a39c9af1ca23c290fef5611/dags/dbt_dags/silver_to_gold_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "yovinasilvia/ELT-1-Pipeline-with-Snowflake",
+    "html_url": "https://github.com/yovinasilvia/ELT-1-Pipeline-with-Snowflake",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_dag.py",
+   "path": "dbt-dag/dags/dbt_dag.py",
+   "sha": "edb709ca701c63b5941fbe0f4a394dc6c09957f1",
+   "html_url": "https://github.com/yovinasilvia/ELT-1-Pipeline-with-Snowflake/blob/816c3399408a65042982e799a2e5d3e65ca791cb/dbt-dag/dags/dbt_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "takaden/airflow-sample",
+    "html_url": "https://github.com/takaden/airflow-sample",
+    "fork": false,
+    "private": false
+   },
+   "name": "bronze_to_silver_dag.py",
+   "path": "dags/dbt_dags/bronze_to_silver_dag.py",
+   "sha": "6ed5e90907f3602b56642027c222609b6cb202c6",
+   "html_url": "https://github.com/takaden/airflow-sample/blob/594ff6bbfce045f77a39c9af1ca23c290fef5611/dags/dbt_dags/bronze_to_silver_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "beauschwab/airflow-dbt-datahub",
+    "html_url": "https://github.com/beauschwab/airflow-dbt-datahub",
+    "fork": false,
+    "private": false
+   },
+   "name": "partitioned_dbt_spark_iceberg_dag.py",
+   "path": "dags/partitioned_dbt_spark_iceberg_dag.py",
+   "sha": "cde53f7c06353651c90c945c5998af75a5d1104e",
+   "html_url": "https://github.com/beauschwab/airflow-dbt-datahub/blob/0a82eedc8c5ed05c1faf96baca2234099dac8ab5/dags/partitioned_dbt_spark_iceberg_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "chaw1/datakeel",
+    "html_url": "https://github.com/chaw1/datakeel",
+    "fork": false,
+    "private": false
+   },
+   "name": "metadata_service.py",
+   "path": "datakeel/catalog/metadata_service.py",
+   "sha": "19f646c3aeb1f198327f2a80a84bf272a3b03dbf",
+   "html_url": "https://github.com/chaw1/datakeel/blob/6420f6a2c77b9ee5dc6f1ac08bfc4c990e8965fb/datakeel/catalog/metadata_service.py"
+  },
+  {
+   "repository": {
+    "full_name": "PaulKov/dpone",
+    "html_url": "https://github.com/PaulKov/dpone",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_airflow_execution_pack.py",
+   "path": "src/dpone/readiness/dbt_airflow_execution_pack.py",
+   "sha": "afbc48658c187c78b3908fa3a5bae04d0bba6393",
+   "html_url": "https://github.com/PaulKov/dpone/blob/cf583c79996a12857ecd66f96ee8561ee01fca7e/src/dpone/readiness/dbt_airflow_execution_pack.py"
+  },
+  {
+   "repository": {
+    "full_name": "vecten/vecten-open",
+    "html_url": "https://github.com/vecten/vecten-open",
+    "fork": false,
+    "private": false
+   },
+   "name": "airflow_dag.py",
+   "path": "packages/vecten-platform/src/vecten_platform/dbt/airflow_dag.py",
+   "sha": "e6d2e14e343a3cfcff3421bf7fa7f74dbd00a3a7",
+   "html_url": "https://github.com/vecten/vecten-open/blob/d831152c48aea6feb738c56e53c442d46779a515/packages/vecten-platform/src/vecten_platform/dbt/airflow_dag.py"
+  },
+  {
+   "repository": {
+    "full_name": "nbngoc123/Lab",
+    "html_url": "https://github.com/nbngoc123/Lab",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt_mart_bi.py",
+   "path": "football-lake/orchestration/dags/transformation/dag_dbt_mart_bi.py",
+   "sha": "30f623727d820fdb67e11e587a699fcd9c7815f5",
+   "html_url": "https://github.com/nbngoc123/Lab/blob/c7b252aea5ff858f4cef9a859265bf59ed41aef2/football-lake/orchestration/dags/transformation/dag_dbt_mart_bi.py"
+  },
+  {
+   "repository": {
+    "full_name": "jimvekemans/dbt-workshop",
+    "html_url": "https://github.com/jimvekemans/dbt-workshop",
+    "fork": false,
+    "private": false
+   },
+   "name": "dbt_daily_load.py",
+   "path": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py",
+   "sha": "a6293eee796c733ec352168512f373ad81d1c27f",
+   "html_url": "https://github.com/jimvekemans/dbt-workshop/blob/c052d1e7c13bf52bd1fb0b1acf02e0dc536ff867/dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py"
+  },
+  {
+   "repository": {
+    "full_name": "nbngoc123/Lab",
+    "html_url": "https://github.com/nbngoc123/Lab",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt_core.py",
+   "path": "football-lake/orchestration/dags/transformation/dag_dbt_core.py",
+   "sha": "1cdde0a6b5e03f766bfcde449521032e88e218e0",
+   "html_url": "https://github.com/nbngoc123/Lab/blob/c7b252aea5ff858f4cef9a859265bf59ed41aef2/football-lake/orchestration/dags/transformation/dag_dbt_core.py"
+  },
+  {
+   "repository": {
+    "full_name": "nbngoc123/Lab",
+    "html_url": "https://github.com/nbngoc123/Lab",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt_staging.py",
+   "path": "football-lake/orchestration/dags/transformation/dag_dbt_staging.py",
+   "sha": "3bbfb02366a76689d35f9af3423c452c9159ca5f",
+   "html_url": "https://github.com/nbngoc123/Lab/blob/c7b252aea5ff858f4cef9a859265bf59ed41aef2/football-lake/orchestration/dags/transformation/dag_dbt_staging.py"
+  },
+  {
+   "repository": {
+    "full_name": "nbngoc123/Lab",
+    "html_url": "https://github.com/nbngoc123/Lab",
+    "fork": false,
+    "private": false
+   },
+   "name": "dag_dbt_mart_ml.py",
+   "path": "football-lake/orchestration/dags/transformation/dag_dbt_mart_ml.py",
+   "sha": "9740ee3d28778977633daeb7c29749786c441358",
+   "html_url": "https://github.com/nbngoc123/Lab/blob/c7b252aea5ff858f4cef9a859265bf59ed41aef2/football-lake/orchestration/dags/transformation/dag_dbt_mart_ml.py"
+  },
+  {
+   "repository": {
+    "full_name": "1cadumagalhaes/airsql",
+    "html_url": "https://github.com/1cadumagalhaes/airsql",
+    "fork": false,
+    "private": false
+   },
+   "name": "builder.py",
+   "path": "src/airsql/dbt/builder.py",
+   "sha": "6d31888ca6e0771d2ce4a30dd9b4839c655af948",
+   "html_url": "https://github.com/1cadumagalhaes/airsql/blob/b1fce1044e1a7bbb19c55457e93b10874097269e/src/airsql/dbt/builder.py"
+  },
+  {
+   "repository": {
+    "full_name": "rammi-dev/de-playground",
+    "html_url": "https://github.com/rammi-dev/de-playground",
+    "fork": false,
+    "private": false
+   },
+   "name": "termial_kpi_dag.py",
+   "path": "airflow-dags/dbt/termial_kpi_dag.py",
+   "sha": "be1502a5edd7d43f42e85ce5fb57c568b149ca5f",
+   "html_url": "https://github.com/rammi-dev/de-playground/blob/2d424d373b7529128ef03c6cec8c87ed4e987a20/airflow-dags/dbt/termial_kpi_dag.py"
+  }
+ ]
+}

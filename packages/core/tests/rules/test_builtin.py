@@ -19,9 +19,11 @@ from lineagepilot_core.graph import (
 )
 from lineagepilot_core.parsers import DbtParser
 from lineagepilot_core.rules import Result, builtin_rules, evaluate
+from lineagepilot_core.rules.model import Scope
 
 RULES = {rule.id: rule for rule in builtin_rules()}
 DECLARED = Evidence(Origin.MANIFEST, Confidence.DECLARED)
+RAN = Evidence(Origin.DAG_STATIC, Confidence.OBSERVED)  # as a record of a run would say
 
 
 def model(graph: MetadataGraph, node_id: str, **fields) -> Node:
@@ -56,6 +58,45 @@ def test_eighteen_rules_with_the_design_ids():
     }
 
 
+def _verdicts(dependency: Evidence | None) -> dict[tuple[str, str], tuple]:
+    """Each rule's outcome on each model and column of a small medallion, whose dependencies are
+    all ``dependency``, or none."""
+    g = MetadataGraph()
+    model(g, "m.fct", layer="gold", layer_source="meta", description="d", test_count=1)
+    model(g, "m.int", layer="silver", layer_source="meta")
+    model(g, "m.raw", layer="bronze", layer_source="meta")
+    model(g, "m.mart", layer="gold", layer_source="meta")
+    column(g, "m.fct", "email", pii_type="email", pii_detected_by="tag")
+    if dependency is not None:
+        pairs = (("m.raw", "m.fct"), ("m.int", "m.fct"), ("m.raw", "m.int"), ("m.mart", "m.int"))
+        for up, down in pairs:
+            g.add_edge(EdgeKind.DEPENDS_ON, up, down, dependency)
+    out = {}
+    for rule in RULES.values():
+        for node in list(g.nodes.values()):
+            for col in g.columns_of(node.id) if rule.scope is Scope.COLUMN else [None]:
+                outcome = rule.check(g, node, col)
+                out[rule.id, col.id if col else node.id] = (
+                    outcome.result,
+                    outcome.message,
+                    outcome.confidence,
+                )
+    return out
+
+
+def test_no_rule_is_declared_on_what_only_a_run_shows():
+    """D-11: where a rule's verdict rests on the dependencies, one that only a record of a run
+    shows gives the same verdict, no surer than observed."""
+    alone, declared, observed = _verdicts(None), _verdicts(DECLARED), _verdicts(RAN)
+    resting = [key for key in declared if declared[key][:2] != alone[key][:2]]
+    assert {rule for rule, _ in resting} == {"MED_001", "MED_002"}
+    for key in resting:
+        assert observed[key][:2] == declared[key][:2], key
+        assert observed[key][2] is not Confidence.DECLARED, key
+    for key in set(declared) - set(resting):
+        assert observed[key] == declared[key], key
+
+
 class TestMedallion:
     @pytest.fixture
     def graph(self):
@@ -70,6 +111,14 @@ class TestMedallion:
         graph.add_edge(EdgeKind.DEPENDS_ON, "m.int", "m.fct", DECLARED)
         outcome = check("MED_001", graph, "m.fct")
         assert (outcome.result, outcome.confidence) == (Result.PASS, Confidence.DECLARED)
+
+    def test_a_dependency_that_only_a_run_shows_is_observed_not_declared(self, graph):
+        """D-11: no rule passes on observed alone as if it were declared."""
+        graph.add_edge(EdgeKind.DEPENDS_ON, "m.int", "m.fct", RAN)
+        outcome = check("MED_001", graph, "m.fct")
+        assert (outcome.result, outcome.confidence) == (Result.PASS, Confidence.OBSERVED)
+        graph.add_edge(EdgeKind.DEPENDS_ON, "m.int", "m.fct", DECLARED)  # and the manifest says so
+        assert check("MED_001", graph, "m.fct").confidence is Confidence.DECLARED
 
     def test_gold_from_bronze_fails_heuristically_when_a_layer_was_guessed(self, graph):
         graph.add_edge(EdgeKind.DEPENDS_ON, "m.raw", "m.fct", DECLARED)

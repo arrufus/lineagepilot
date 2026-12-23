@@ -223,6 +223,12 @@ def test_the_frozen_hash_is_the_one_tool_py_records(lightdash):
     needs a new freeze and a new run, not an edit of the old one's result."""
     recorded = re.search(r"reader_sha256 ([0-9a-f]{64})", lightdash.__doc__ or "")
     assert recorded is not None
-    for result in (CORPUS / "lightdash" / "results").glob("*.json"):
-        found = json.loads(result.read_text(encoding="utf-8"))["reader_sha256"]
-        assert found == recorded.group(1)
+    of = {
+        result.name: json.loads(result.read_text(encoding="utf-8"))["reader_sha256"]
+        for result in (CORPUS / "lightdash" / "results").glob("*.json")
+    }
+    # Those named for what came after the freeze are a changed reader's, on seen repositories
+    frozen = {name: sha for name, sha in of.items() if not name.startswith("after-")}
+    assert {"first.json", "rescored.json"} <= set(frozen)
+    assert set(frozen.values()) == {recorded.group(1)}
+    assert recorded.group(1) not in {sha for name, sha in of.items() if name not in frozen}

@@ -477,6 +477,7 @@ class TestScan:
                 "folder": "shop",
                 "file": "shop/databricks.yml",
                 "files": ["shop/databricks.yml", "shop/resources/jobs.yml"],
+                "settings": [],  # jobs.yml defines its job alone (LP-07ti)
                 "name": "shop",
                 "id_name": "shop",
                 "named_by_folder": None,

@@ -84,6 +84,29 @@ class TestReadSql:
         assert found["sql"] == sql and found["category"] == "sql"
         assert found["reason"].startswith(reason) and "reads" not in found
 
+    @pytest.mark.parametrize("dialect", [None, "bigquery", "snowflake", "duckdb", "postgres"])
+    @pytest.mark.parametrize(
+        ("sql", "names"),
+        [
+            (
+                "CASE WHEN ${ld.parameters.fct_tasks.count_grain} = 'day' THEN ${TABLE}.done_day "
+                "ELSE ${TABLE}.done_week END",
+                [{"column": "done_week"}, {"column": "done_day"}],
+            ),
+            ("COALESCE(${created}, ${lightdash.parameters.since})", [{"field": "created"}]),
+            ("${ld.parameters.limit}", []),
+            ("COUNT(CASE WHEN ${lightdash.attributes.region} = region THEN id END)", None),
+        ],
+    )
+    def test_lightdash_s_own_values_are_values_not_reads(self, sql, names, dialect):
+        """A parameter or a user attribute is a quoted string in the SQL Lightdash runs, so it
+        names no column, in any dialect (LP-l76)."""
+        found = read_sql(sql, dialect)
+        if names is None:  # in the order the dialect's tree gives them
+            assert sorted(r["column"] for r in found["reads"]) == ["id", "region"]
+        else:
+            assert found["reads"] == names
+
     def test_in_the_dialect_given(self):
         # BigQuery quotes names with backticks; the generic dialect does not
         assert read_sql("`a b`.c", "bigquery")["reads"] == [

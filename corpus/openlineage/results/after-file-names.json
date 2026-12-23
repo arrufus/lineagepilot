@@ -1,0 +1,2635 @@
+{
+ "tool": "openlineage",
+ "reader_sha256": "a8e8c521fe424eaad932503af21d241ecb498aaa5e7190a072c1e36757defd26",
+ "commit": "f0dfda96e75dc1d78957345eaa08017adb2d3bf2",
+ "summary": {
+  "default_paths": {
+   "expected_links": 165,
+   "expected_resolvable": 40,
+   "expected_unknown": 125,
+   "correct": 128,
+   "misses": 37,
+   "legit_unknowns": 0,
+   "false_positives": 0,
+   "unexpected_unknown_links": 0,
+   "miss_rate": 0.2242,
+   "other_nodes_wrong": 0,
+   "confidence_of_correct": {
+    "observed": 3
+   },
+   "without_unsure_labels": {
+    "expected_links": 162,
+    "expected_resolvable": 37,
+    "expected_unknown": 125,
+    "correct": 128,
+    "misses": 34,
+    "legit_unknowns": 0,
+    "false_positives": 0,
+    "unexpected_unknown_links": 0,
+    "miss_rate": 0.2099,
+    "other_nodes_wrong": 0,
+    "confidence_of_correct": {
+     "observed": 3
+    }
+   },
+   "by_kind": {
+    "case study data, hand-written": {
+     "expected_links": 8,
+     "correct": 8,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "e2e test fixture, hand-written": {
+     "expected_links": 3,
+     "correct": 3,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "example, hand-written": {
+     "expected_links": 5,
+     "correct": 5,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "hand-written events for the e2e test's naming cases": {
+     "expected_links": 4,
+     "correct": 4,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "run output, committed": {
+     "expected_links": 18,
+     "correct": 0,
+     "misses": 18,
+     "miss_rate": 1.0
+    },
+    "test fixture": {
+     "expected_links": 7,
+     "correct": 3,
+     "misses": 4,
+     "miss_rate": 0.5714
+    },
+    "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)": {
+     "expected_links": 13,
+     "correct": 11,
+     "misses": 2,
+     "miss_rate": 0.1538
+    },
+    "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)": {
+     "expected_links": 29,
+     "correct": 24,
+     "misses": 5,
+     "miss_rate": 0.1724
+    },
+    "test fixture captured from a real producer (duck_lineage 0.2.2)": {
+     "expected_links": 14,
+     "correct": 14,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)": {
+     "expected_links": 9,
+     "correct": 1,
+     "misses": 8,
+     "miss_rate": 0.8889
+    },
+    "test fixture captured from a real producer (openlineage-spark 1.55.0)": {
+     "expected_links": 8,
+     "correct": 8,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "test fixture, hand-written": {
+     "expected_links": 16,
+     "correct": 16,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "test fixture, hand-written (python/tests/test_openlineage.py reads it)": {
+     "expected_links": 2,
+     "correct": 2,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "vendored, unchanged copy of OpenLineage's spec/tests/example_full_event.json (same blob, 2e31297)": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)": {
+     "expected_links": 28,
+     "correct": 28,
+     "misses": 0,
+     "miss_rate": 0.0
+    }
+   },
+   "miss_reasons": {
+    "a job of OpenLineage's dbt integration: counted, not read (D-ai)": 26,
+    "unlinked: a file's path, with no symlink to a table; a namespace that names no table dbt reads (duckdb)": 4,
+    "unknown: table dbt builds": 4,
+    "unlinked: a namespace that names no table dbt reads (duckdb)": 3
+   }
+  }
+ },
+ "repos": [
+  {
+   "repo": "AlexanderNenninger/sverify",
+   "sha": "4cfc7cb37b7f79162f736f7211926feb241d105b",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_test.test_model",
+      "file": "python/tests/openlineage_events/dbt-catalog-bigquery.json",
+      "line": 23,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_test.test_model",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model",
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "line": 23,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model",
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "line": 48,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model",
+      "file": "python/tests/openlineage_events/dbt-fail-bigquery.json",
+      "line": 71,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/dbt-run-jaffle_shop",
+      "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+      "line": 22,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "dbt-run-jaffle_shop",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/model.jaffle_shop.stg_locations",
+      "file": "python/tests/openlineage_events/dbt-run-bigquery.json",
+      "line": 64,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "model.jaffle_shop.stg_locations",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/model.jaffle_shop.orders",
+      "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+      "line": 64,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "model.jaffle_shop.orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/model.jaffle_shop.orders.sql.1",
+      "file": "python/tests/openlineage_events/dbt-run-snowflake.json",
+      "line": 215,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "model.jaffle_shop.orders.sql.1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_customers.build.run",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 13,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_customers.build.run",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_orders.build.run",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 88,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_orders.build.run",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_payments.build.run",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 167,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_payments.build.run",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.customers.build.run",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 333,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.customers.build.run",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.orders.build.run",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 485,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.orders.build.run",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.orders.build.test",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 653,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.orders.build.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_customers.build.test",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 716,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_customers.build.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_payments.build.test",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 784,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_payments.build.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.stg_orders.build.test",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 846,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.stg_orders.build.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:job-namespace/default.jaffle_shop.customers.build.test",
+      "file": "python/tests/openlineage_events/dbt-spark-thrift.json",
+      "line": 909,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "job-namespace",
+      "name": "default.jaffle_shop.customers.build.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_third_dbt_model.test",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 12,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_third_dbt_model.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model.test",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 61,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_parallel_dbt_model.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model.test",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 110,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model.test",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 159,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-test-namespace/random-gcp-project.dbt_test2.source.dbt_bigquery_test.dbt_test2.source_table.test",
+      "file": "python/tests/openlineage_events/dbt-test-bigquery.json",
+      "line": 208,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "dbt-test-namespace",
+      "name": "random-gcp-project.dbt_test2.source.dbt_bigquery_test.dbt_test2.source_table.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/dbt-run-shop",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "dbt-run-shop",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 2,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders.sql.1",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 3,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders.sql.2",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 5,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders.sql.3",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 7,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.3",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders.sql.4",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 9,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.4",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders.sql.5",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 11,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.5",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/seed.shop.orders.sql.6",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 13,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "seed.shop.orders.sql.6",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 16,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.1",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 17,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.2",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 19,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.3",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 21,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.3",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.4",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 23,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.4",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.5",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 25,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.5",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.big_orders.sql.6",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 27,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.big_orders.sql.6",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 30,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend.sql.1",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 31,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend.sql.2",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 33,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend.sql.3",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 35,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.3",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend.sql.4",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 37,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.4",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend.sql.5",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 39,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.5",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/model.shop.spend.sql.6",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 41,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "model.shop.spend.sql.6",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 44,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3.sql.1",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 45,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3.sql.1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3.sql.2",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 47,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3.sql.2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.not_null_spend_customer.0015496dd3.sql.3",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 49,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.not_null_spend_customer.0015496dd3.sql.3",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.unique_spend_customer.c7ac0da72a",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 52,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.unique_spend_customer.c7ac0da72a",
+      "project_path": "python/tests/openlineage_events/dbt_duckdb_project",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.unique_spend_customer.c7ac0da72a.sql.1",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 53,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.unique_spend_customer.c7ac0da72a.sql.1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt/test.shop.unique_spend_customer.c7ac0da72a.sql.2",
+      "file": "python/tests/openlineage_events/dbt_duckdb_project/events.jsonl",
+      "line": 55,
+      "kind": "test fixture captured from a real producer (dbt-ol build on the repository's own dbt project)",
+      "namespace": "dbt",
+      "name": "test.shop.unique_spend_customer.c7ac0da72a.sql.2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:flink_job_namespace/flink_failed_job",
+      "file": "python/tests/openlineage_events/flink-failed.json",
+      "line": 5,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "flink_job_namespace",
+      "name": "flink_failed_job",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:flink_job_namespace/flink_examples_iceberg",
+      "file": "python/tests/openlineage_events/flink-iceberg.json",
+      "line": 5,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "flink_job_namespace",
+      "name": "flink_examples_iceberg",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:flink_job_namespace/flink_examples_stateful",
+      "file": "python/tests/openlineage_events/flink-kafka.json",
+      "line": 6,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "flink_job_namespace",
+      "name": "flink_examples_stateful",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:default/cli_test_application.execute_create_hive_table_as_select_command.default_t2",
+      "file": "python/tests/openlineage_events/spark-cli-simple-complete.json",
+      "line": 27,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "default",
+      "name": "cli_test_application.execute_create_hive_table_as_select_command.default_t2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:namespace/jobName",
+      "file": "python/tests/openlineage_events/spark-serde-event.json",
+      "line": 31,
+      "kind": "vendored, unchanged copy of an OpenLineage 1.55.0 test fixture (python/tests/openlineage_events/SOURCE; same blob checked through gh api)",
+      "namespace": "namespace",
+      "name": "jobName",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-prod/analytics.orders",
+      "file": "python/tests/standards/dbt-run-events.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written (python/tests/test_openlineage.py reads it)",
+      "namespace": "dbt-prod",
+      "name": "analytics.orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-prod/analytics.orders.test",
+      "file": "python/tests/standards/dbt-run-events.jsonl",
+      "line": 3,
+      "kind": "test fixture, hand-written (python/tests/test_openlineage.py reads it)",
+      "namespace": "dbt-prod",
+      "name": "analytics.orders.test",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 59,
+     "expected_resolvable": 5,
+     "expected_unknown": 54,
+     "correct": 54,
+     "misses": 5,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0847,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "candidate_files": 32,
+     "files_read": 1,
+     "jobs_read": 0,
+     "dbt_jobs_counted": 29,
+     "jobs_in_a_graph": 0,
+     "jobs_on_airflow_tasks": 0,
+     "job_states_opaque": 0,
+     "reader_summaries": {
+      "dbt/examples/shop": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 0
+      },
+      "dbt/tests/dbt_constraints": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 0
+      },
+      "python/tests/openlineage_events/dbt_duckdb_project": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 0
+      }
+     },
+     "files_with_unknowns": 0,
+     "problems": [
+      "29 jobs are of OpenLineage's dbt integration, counted, not read: the manifest says what dbt builds"
+     ],
+     "manifest_notes": [
+      "dbt/examples/shop: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.3.0', '<2.0.0']}",
+      "dbt/examples/shop: packages.yml installs a package whose models are not written: {'package': 'metaplane/dbt_expectations', 'version': ['>=0.10.0', '<0.11.0']}"
+     ]
+    }
+   }
+  },
+  {
+   "repo": "Ayycc/data-science-transformation-30",
+   "sha": "9fcb119eab3f3d34ed9e40c3bed2a6df6ab186ba",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "ol_job:data-mesh/orders.ingest_raw",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 1,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "orders.ingest_raw",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/orders",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "unlinked: a file's path, with no symlink to a table; a namespace that names no table dbt reads (duckdb)",
+      "detail": "1 of its datasets is a file's path, with no symlink to a table, so it names no table dbt reads; 1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     },
+     {
+      "id": "ol_job:data-mesh/payments.ingest_raw",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 3,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "payments.ingest_raw",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/payments",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "unlinked: a file's path, with no symlink to a table; a namespace that names no table dbt reads (duckdb)",
+      "detail": "1 of its datasets is a file's path, with no symlink to a table, so it names no table dbt reads; 1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     },
+     {
+      "id": "ol_job:data-mesh/logistics.ingest_raw",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 5,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "logistics.ingest_raw",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/logistics",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "unlinked: a file's path, with no symlink to a table; a namespace that names no table dbt reads (duckdb)",
+      "detail": "1 of its datasets is a file's path, with no symlink to a table, so it names no table dbt reads; 1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     },
+     {
+      "id": "ol_job:data-mesh/orders.stg_orders",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 7,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "orders.stg_orders",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/orders",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/orders.fct_orders.v2",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 9,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "orders.fct_orders.v2",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/orders.fct_orders.v1",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 11,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "orders.fct_orders.v1",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 5,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/payments.stg_payments",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 13,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "payments.stg_payments",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/payments",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/payments.fct_payments.v1",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 15,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "payments.fct_payments.v1",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/logistics.stg_shipments",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 17,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "logistics.stg_shipments",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/logistics",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/logistics.fct_shipments.v1",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 19,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "logistics.fct_shipments.v1",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/logistics"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/analytics.int_order_fulfilment",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 21,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "analytics.int_order_fulfilment",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/logistics"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/analytics.int_order_payments",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 23,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "analytics.int_order_payments",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/analytics.mart_daily_kpis",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 25,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "analytics.mart_daily_kpis",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 6,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/analytics.rpt_legacy_revenue",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 27,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "analytics.rpt_legacy_revenue",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:data-mesh/orders.slo_check",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 29,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "orders.slo_check",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "unlinked: a namespace that names no table dbt reads (duckdb)",
+      "detail": "1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     },
+     {
+      "id": "ol_job:data-mesh/payments.slo_check",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 31,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "payments.slo_check",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "unlinked: a namespace that names no table dbt reads (duckdb)",
+      "detail": "1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     },
+     {
+      "id": "ol_job:data-mesh/logistics.slo_check",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 33,
+      "kind": "run output, committed",
+      "namespace": "data-mesh",
+      "name": "logistics.slo_check",
+      "project_path": [
+       "day-19-data-mesh-contracts-lineage/dbt/analytics",
+       "day-19-data-mesh-contracts-lineage/dbt/logistics"
+      ],
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "unlinked: a namespace that names no table dbt reads (duckdb)",
+      "detail": "1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 17,
+     "expected_resolvable": 17,
+     "expected_unknown": 0,
+     "correct": 0,
+     "misses": 17,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 1.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "candidate_files": 1,
+     "files_read": 1,
+     "jobs_read": 6,
+     "dbt_jobs_counted": 11,
+     "jobs_in_a_graph": 0,
+     "jobs_on_airflow_tasks": 0,
+     "job_states_opaque": 0,
+     "reader_summaries": {
+      "day-01-retail-medallion-lakehouse/dbt": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 6
+      },
+      "day-19-data-mesh-contracts-lineage/dbt/analytics": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 6
+      },
+      "day-19-data-mesh-contracts-lineage/dbt/logistics": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 6
+      },
+      "day-19-data-mesh-contracts-lineage/dbt/orders": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 6
+      },
+      "day-19-data-mesh-contracts-lineage/dbt/payments": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 6
+      }
+     },
+     "files_with_unknowns": 0,
+     "problems": [
+      "11 jobs are of OpenLineage's dbt integration, counted, not read: the manifest says what dbt builds"
+     ],
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "Kart-rc/lineage-collection-plan",
+   "sha": "9e61bd8ca294dc6fc20585bab152c363eb9e5ce0",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "ol_job:spark://analytics/all_subtypes_v120",
+      "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+      "line": 6,
+      "kind": "test fixture",
+      "namespace": "spark://analytics",
+      "name": "all_subtypes_v120",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "confidence": "observed",
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark://analytics/legacy_v100_indirect_in_fields",
+      "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+      "line": 55,
+      "kind": "test fixture",
+      "namespace": "spark://analytics",
+      "name": "legacy_v100_indirect_in_fields",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "confidence": "observed",
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.stg_orders",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 10,
+      "kind": "test fixture",
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.stg_orders",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "confidence": "observed",
+      "outcome": "miss",
+      "reason": "unknown: table dbt builds",
+      "wrong": {
+       "writes": {
+        "missing": [
+         "model.otel_orders.stg_orders"
+        ],
+        "extra": []
+       },
+       "same_as": {
+        "missing": [
+         "model.otel_orders.stg_orders"
+        ],
+        "extra": []
+       }
+      },
+      "also_unknown": "../../openlineage/dbt_ol_orders.json:4: its output, astronomy_db.analytics_staging.stg_orders, is the table dbt builds for model.otel_orders.stg_orders, so the job writes over it. Two tools write this table, so which of them its readers get is not known. Declare what it runs in .lineagepilot/lineage"
+     },
+     {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.stg_order_items",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 55,
+      "kind": "test fixture",
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.stg_order_items",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "confidence": "observed",
+      "outcome": "miss",
+      "reason": "unknown: table dbt builds",
+      "wrong": {
+       "writes": {
+        "missing": [
+         "model.otel_orders.stg_order_items"
+        ],
+        "extra": []
+       },
+       "same_as": {
+        "missing": [
+         "model.otel_orders.stg_order_items"
+        ],
+        "extra": []
+       }
+      },
+      "also_unknown": "../../openlineage/dbt_ol_orders.json:49: its output, astronomy_db.analytics_staging.stg_order_items, is the table dbt builds for model.otel_orders.stg_order_items, so the job writes over it. Two tools write this table, so which of them its readers get is not known. Declare what it runs in .lineagepi"
+     },
+     {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.stg_shipping",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 176,
+      "kind": "test fixture",
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.stg_shipping",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "confidence": "observed",
+      "outcome": "miss",
+      "reason": "unknown: table dbt builds",
+      "wrong": {
+       "writes": {
+        "missing": [
+         "model.otel_orders.stg_shipping"
+        ],
+        "extra": []
+       },
+       "same_as": {
+        "missing": [
+         "model.otel_orders.stg_shipping"
+        ],
+        "extra": []
+       }
+      },
+      "also_unknown": "../../openlineage/dbt_ol_orders.json:170: its output, astronomy_db.analytics_staging.stg_shipping, is the table dbt builds for model.otel_orders.stg_shipping, so the job writes over it. Two tools write this table, so which of them its readers get is not known. Declare what it runs in .lineagepilot/l"
+     },
+     {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.fct_order_value",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 219,
+      "kind": "test fixture",
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.fct_order_value",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 5,
+      "confidence": "observed",
+      "outcome": "miss",
+      "reason": "unknown: table dbt builds",
+      "wrong": {
+       "writes": {
+        "missing": [
+         "model.otel_orders.fct_order_value"
+        ],
+        "extra": []
+       },
+       "same_as": {
+        "missing": [
+         "model.otel_orders.fct_order_value"
+        ],
+        "extra": []
+       }
+      },
+      "also_unknown": "../../openlineage/dbt_ol_orders.json:213: its output, astronomy_db.analytics_marts.fct_order_value, is the table dbt builds for model.otel_orders.fct_order_value, so the job writes over it. Two tools write this table, so which of them its readers get is not known. Declare what it runs in .lineagepil"
+     },
+     {
+      "id": "ol_job:feast://fraud-detection/materialize_transaction_features",
+      "file": "fixtures/openlineage/feast_materialization.json",
+      "line": 9,
+      "kind": "test fixture",
+      "namespace": "feast://fraud-detection",
+      "name": "materialize_transaction_features",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 7,
+     "expected_resolvable": 6,
+     "expected_unknown": 1,
+     "correct": 3,
+     "misses": 4,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.5714,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "observed": 2
+     },
+     "candidate_files": 3,
+     "files_read": 3,
+     "jobs_read": 7,
+     "dbt_jobs_counted": 0,
+     "jobs_in_a_graph": 6,
+     "jobs_on_airflow_tasks": 0,
+     "job_states_opaque": 0,
+     "reader_summaries": {
+      "fixtures/otel-demo-3.1.0/dbt": {
+       "files": 3,
+       "pipelines": 6,
+       "tasks": 6,
+       "links": 9,
+       "unknowns": 4,
+       "opaque_tasks": 0,
+       "unlinked": 1
+      }
+     },
+     "files_with_unknowns": 0,
+     "problems": [],
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "Vdtry-06/origin-trace",
+   "sha": "fd31cf204e7da999aa191332b17366150b889b4d",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "ol_job:case-study/preprocess_a",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 1,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "preprocess_a",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/preprocess_b",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 3,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "preprocess_b",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/train_base_a",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 5,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "train_base_a",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/train_base_b",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 7,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "train_base_b",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/finetune_a",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 9,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "finetune_a",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/merge",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 11,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "merge",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/distill",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 13,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "distill",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:case-study/build_app",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 15,
+      "kind": "case study data, hand-written",
+      "namespace": "case-study",
+      "name": "build_app",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:jobs/job-r1",
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/first/events.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written",
+      "namespace": "jobs",
+      "name": "job-r1",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:jobs/job-r2",
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/second/events.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written",
+      "namespace": "jobs",
+      "name": "job-r2",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:jobs/job-r3",
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/second/events.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written",
+      "namespace": "jobs",
+      "name": "job-r3",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_handwritten/no_port",
+      "file": "e2e/events/off-convention.jsonl",
+      "line": 1,
+      "kind": "hand-written events for the e2e test's naming cases",
+      "namespace": "e2e_handwritten",
+      "name": "no_port",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_handwritten/postgresql_scheme",
+      "file": "e2e/events/off-convention.jsonl",
+      "line": 3,
+      "kind": "hand-written events for the e2e test's naming cases",
+      "namespace": "e2e_handwritten",
+      "name": "postgresql_scheme",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_handwritten/two_part_name",
+      "file": "e2e/events/off-convention.jsonl",
+      "line": 5,
+      "kind": "hand-written events for the e2e test's naming cases",
+      "namespace": "e2e_handwritten",
+      "name": "two_part_name",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_handwritten/read_shared",
+      "file": "e2e/events/shared-file.jsonl",
+      "line": 1,
+      "kind": "hand-written events for the e2e test's naming cases",
+      "namespace": "e2e_handwritten",
+      "name": "read_shared",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow://scheduler.example.com/orders.daily_merge",
+      "file": "examples/openlineage-versions/events.jsonl",
+      "line": 1,
+      "kind": "example, hand-written",
+      "namespace": "airflow://scheduler.example.com",
+      "name": "orders.daily_merge",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow://scheduler.example.com/ml.train_churn",
+      "file": "examples/openlineage-versions/events.jsonl",
+      "line": 5,
+      "kind": "example, hand-written",
+      "namespace": "airflow://scheduler.example.com",
+      "name": "ml.train_churn",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow://scheduler.example.com/bi.weekly_report",
+      "file": "examples/openlineage-versions/events.jsonl",
+      "line": 6,
+      "kind": "example, hand-written",
+      "namespace": "airflow://scheduler.example.com",
+      "name": "bi.weekly_report",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow://scheduler.example.com/photos.export_uploads",
+      "file": "examples/openlineage/events.jsonl",
+      "line": 1,
+      "kind": "example, hand-written",
+      "namespace": "airflow://scheduler.example.com",
+      "name": "photos.export_uploads",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow://scheduler.example.com/shop.load_orders",
+      "file": "examples/warehouse-join/events.jsonl",
+      "line": 1,
+      "kind": "example, hand-written",
+      "namespace": "airflow://scheduler.example.com",
+      "name": "shop.load_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.extract",
+      "file": "pkg/ingest/openlineage/testdata/bad-digest.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.extract",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.load",
+      "file": "pkg/ingest/openlineage/testdata/chain.jsonl",
+      "line": 3,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.load",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.x",
+      "file": "pkg/ingest/openlineage/testdata/control-char.json",
+      "line": 11,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.x",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.forward",
+      "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.forward",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.backfill",
+      "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+      "line": 2,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.backfill",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.broken",
+      "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+      "line": 1,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.broken",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.stopped",
+      "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+      "line": 3,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.stopped",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.design",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 17,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.design",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.open",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 42,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.open",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.stream",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 67,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.stream",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.both",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 101,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.both",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.merge",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 139,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.merge",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:airflow/etl.check",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 168,
+      "kind": "test fixture, hand-written",
+      "namespace": "airflow",
+      "name": "etl.check",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/load_orders.load",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+      "line": 1,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "load_orders.load",
+      "project_path": "e2e/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "on_airflow_task": true,
+      "expected_nodes": 1,
+      "confidence": "observed",
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/load_orders",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+      "line": 3,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "load_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.dot",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 1,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.dot",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.dollar",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 3,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.dollar",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.space",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 5,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.space",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.unquoted_mixed",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 7,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.unquoted_mixed",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.non_ascii",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 9,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.non_ascii",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.quoted_upper",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 11,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.quoted_upper",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names.hyphen",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 13,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names.hyphen",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_airflow/special_names",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 15,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_airflow",
+      "name": "special_names",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_dbt/dbt-run-e2e",
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "line": 1,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_dbt",
+      "name": "dbt-run-e2e",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:e2e_dbt/shop.analytics.e2e.stg_orders",
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "line": 2,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_dbt",
+      "name": "shop.analytics.e2e.stg_orders",
+      "project_path": "e2e/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:e2e_dbt/shop.analytics.e2e.features",
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "line": 3,
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "namespace": "e2e_dbt",
+      "name": "shop.analytics.e2e.features",
+      "project_path": "e2e/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 46,
+     "expected_resolvable": 3,
+     "expected_unknown": 43,
+     "correct": 44,
+     "misses": 2,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0435,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "observed": 1
+     },
+     "candidate_files": 27,
+     "files_read": 16,
+     "jobs_read": 27,
+     "dbt_jobs_counted": 3,
+     "jobs_in_a_graph": 1,
+     "jobs_on_airflow_tasks": 1,
+     "job_states_opaque": 1,
+     "reader_summaries": {
+      "e2e/dbt": {
+       "files": 16,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 1,
+       "unknowns": 0,
+       "opaque_tasks": 1,
+       "unlinked": 18
+      }
+     },
+     "files_with_unknowns": 0,
+     "problems": [
+      "3 jobs are of OpenLineage's dbt integration, counted, not read: the manifest says what dbt builds"
+     ],
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "marmotdata/marmot",
+   "sha": "dead7a698c948c827fc4548a048876554c0d642d",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "ol_job:dbt-shop/dbt-run-shop",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/01-seed-parent-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "dbt-run-shop",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_customers",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/04-stg_customers-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_customers",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 2,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/05-stg_orders-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_orders",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.customer_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/06-customer_orders-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.customer_orders",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 4,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.customer_orders.test",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/12-customer_orders-test-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.customer_orders.test",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_orders.test",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/13-stg_orders-test-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_orders.test",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_customers.test",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/14-stg_customers-test-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_customers.test",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.raw.source.shop.raw.orders.test",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/15-source-raw-orders-test-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.raw.source.shop.raw.orders.test",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:dbt-shop/shop.main.shop.broken_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/22-broken_orders-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.broken_orders",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "expect": "resolved",
+      "unsure": true,
+      "expected_nodes": 3,
+      "outcome": "miss",
+      "reason": "a job of OpenLineage's dbt integration: counted, not read (D-ai)"
+     },
+     {
+      "id": "ol_job:duckdb/COPY_orders_8aff966c",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/01-copy_orders-start.json",
+      "line": 62,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "COPY_orders_8aff966c",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_orders_orders_80b43dc7",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/03-create_table_orders_orders-start.json",
+      "line": 62,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_orders_orders_80b43dc7",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_customers_customers_4a7e8f3f",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/05-create_table_customers_customers-start.json",
+      "line": 58,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_customers_customers_4a7e8f3f",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_regions_bcdfbfd7",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/07-create_table_regions-start.json",
+      "line": 38,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_regions_bcdfbfd7",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_revenue_by_region_orders_customers_dd011b2b",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/09-create_table_revenue_by_region_orders_customers-start.json",
+      "line": 153,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_revenue_by_region_orders_customers_dd011b2b",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/INSERT_orders_7bdd2724",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/11-insert_orders-start.json",
+      "line": 42,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "INSERT_orders_7bdd2724",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_top_regions_revenue_by_region_07987a7e",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/13-create_table_top_regions_revenue_by_region-start.json",
+      "line": 63,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_top_regions_revenue_by_region_07987a7e",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/ALTER_70dd2edf",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/15-alter-start.json",
+      "line": 12,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "ALTER_70dd2edf",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_scratch_c9fd686f",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/17-create_table_scratch-start.json",
+      "line": 12,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_scratch_c9fd686f",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/DROP_20e736a5",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/19-drop-start.json",
+      "line": 12,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "DROP_20e736a5",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_VIEW_bf84bdbb",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/21-create_view-start.json",
+      "line": 41,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_VIEW_bf84bdbb",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/SELECT_orders_fe7db00f",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/23-select_orders-start.json",
+      "line": 63,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "SELECT_orders_fe7db00f",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/CREATE_TABLE_uniq_e002db6f",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/25-create_table_uniq-start.json",
+      "line": 12,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_uniq_e002db6f",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:duckdb/INSERT_uniq_orders_orders_1da94a62",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/27-insert_uniq_orders_orders-start.json",
+      "line": 63,
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "namespace": "duckdb",
+      "name": "INSERT_uniq_orders_orders_1da94a62",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/01-app-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.execute_insert_into_hadoop_fs_relation_command.raw_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/02-write-raw-orders-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.execute_insert_into_hadoop_fs_relation_command.raw_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.map_partitions_parallel_collection",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/06-read-raw-orders-schema-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.map_partitions_parallel_collection",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.adaptive_spark_plan.marts_customer_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/07-join-customer-orders-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.adaptive_spark_plan.marts_customer_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.drop_table",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/14-drop-table-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.drop_table",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.execute_create_data_source_table_as_select_command.shop_revenue_by_country",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/16-ctas-revenue-by-country-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.execute_create_data_source_table_as_select_command.shop_revenue_by_country",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.adaptive_spark_plan.shop_db_revenue_by_country",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/17-ctas-plan-revenue-by-country-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.adaptive_spark_plan.shop_db_revenue_by_country",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:spark-shop/shop_orders.execute_insert_into_hadoop_fs_relation_command.marts_negative_orders",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/23-write-negative-orders-start.json",
+      "line": 1,
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "namespace": "spark-shop",
+      "name": "shop_orders.execute_insert_into_hadoop_fs_relation_command.marts_negative_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:food_delivery/dbt",
+      "file": "internal/core/lineage/testdata/openlineage/spec/facet-examples/example_full_event.json",
+      "line": 13,
+      "kind": "vendored, unchanged copy of OpenLineage's spec/tests/example_full_event.json (same blob, 2e31297)",
+      "namespace": "food_delivery",
+      "name": "dbt",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:shop-etl/orders_dag.build_order_summary",
+      "file": "test/e2e/plugins/marquez/fixture/break.json",
+      "line": 3,
+      "kind": "e2e test fixture, hand-written",
+      "namespace": "shop-etl",
+      "name": "orders_dag.build_order_summary",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:shop-etl/orders_stream",
+      "file": "test/e2e/plugins/marquez/fixture/events.json",
+      "line": 191,
+      "kind": "e2e test fixture, hand-written",
+      "namespace": "shop-etl",
+      "name": "orders_stream",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "ol_job:shop-etl/nightly_app.compact_orders",
+      "file": "test/e2e/plugins/marquez/fixture/events.json",
+      "line": 254,
+      "kind": "e2e test fixture, hand-written",
+      "namespace": "shop-etl",
+      "name": "nightly_app.compact_orders",
+      "project_path": null,
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 35,
+     "expected_resolvable": 8,
+     "expected_unknown": 27,
+     "correct": 27,
+     "misses": 8,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.2286,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "candidate_files": 166,
+     "files_read": 80,
+     "jobs_read": 23,
+     "dbt_jobs_counted": 9,
+     "jobs_in_a_graph": 0,
+     "jobs_on_airflow_tasks": 0,
+     "job_states_opaque": 0,
+     "reader_summaries": {
+      "test/e2e/suites/openlineage/dbt": {
+       "files": 80,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 15
+      }
+     },
+     "files_with_unknowns": 0,
+     "problems": [
+      "9 jobs are of OpenLineage's dbt integration, counted, not read: the manifest says what dbt builds"
+     ],
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "tunguyenn99/generative-analytical-insights",
+   "sha": "dbc2f43654f1ba68e87818a58eed0f0d30f2a277",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "ol_job:zomato_data_engineering/zomato_medallion_pipeline_observability",
+      "file": "data/observability/openlineage_events.json",
+      "line": 8,
+      "kind": "run output, committed",
+      "namespace": "zomato_data_engineering",
+      "name": "zomato_medallion_pipeline_observability",
+      "project_path": "zomato_dbt",
+      "expect": "resolved",
+      "unsure": false,
+      "expected_nodes": 1,
+      "outcome": "miss",
+      "reason": "unlinked: a file's path, with no symlink to a table; a namespace that names no table dbt reads (duckdb)",
+      "detail": "2 of its datasets are files' paths, with no symlinks to tables, so they name no table dbt reads; 1 of its datasets is in a namespace that names no table dbt reads (duckdb), so it is not matched"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 1,
+     "expected_resolvable": 1,
+     "expected_unknown": 0,
+     "correct": 0,
+     "misses": 1,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 1.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "candidate_files": 1,
+     "files_read": 1,
+     "jobs_read": 1,
+     "dbt_jobs_counted": 0,
+     "jobs_in_a_graph": 0,
+     "jobs_on_airflow_tasks": 0,
+     "job_states_opaque": 0,
+     "reader_summaries": {
+      "zomato_dbt": {
+       "files": 1,
+       "pipelines": 0,
+       "tasks": 0,
+       "links": 0,
+       "unknowns": 0,
+       "opaque_tasks": 0,
+       "unlinked": 1
+      }
+     },
+     "files_with_unknowns": 0,
+     "problems": [],
+     "manifest_notes": []
+    }
+   }
+  }
+ ]
+}

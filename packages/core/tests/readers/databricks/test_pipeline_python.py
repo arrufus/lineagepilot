@@ -611,23 +611,6 @@ def b(): return spark.range(1)
         [(_, why, _)] = reasons(dataset(of(repo, body("yield 1")), "d"))
         assert why == "what its function gives is not known: generator function d()"
 
-    def test_datasets_made_in_a_loop(self, repo):
-        """One unknown each, with what is known of them all the same."""
-        code = f"""{DLT}
-for region in ["eu", "us"]:
-    @dlt.table(name=f"orders_{{region}}")
-    def rows(region=region):
-        return spark.table(f"a.{{region}}.orders").join(spark.table("main.customers"))
-"""
-        scan = of(repo, code)
-        assert tables(scan, "orders_{region}") == ["impact_shop.main.customers"]
-        [(category, why, line)] = reasons(dataset(scan, "orders_{region}"))
-        assert (category, line) == (LOOP, line_of(code, "@dlt.table"))
-        assert why == (
-            "its name=f'orders_{region}' is not known: an f-string part is not resolvable (loop "
-            "variable of the for-loop at line 3); nor is all that it reads"
-        )
-
     def test_a_function_that_makes_datasets(self, repo):
         """Read at each call. One that nothing calls may be called by what is not read."""
         code = f"""{DLT}

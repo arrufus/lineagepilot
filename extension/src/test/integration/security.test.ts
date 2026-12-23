@@ -11,7 +11,9 @@ import * as vscode from 'vscode';
 import type { RefreshOutcome } from '../../dbt';
 import { PROBE_SCRIPT, pathCandidates } from '../../interpreter';
 import { inWorkspace } from '../../panel';
-import { api, codeOf, expectTrusted, label, ran, readDone, readerOf, readyServer, root, until, uri } from './helpers';
+import {
+  api, codeOf, expectTrusted, label, ran, readDone, readerOf, readersSettled, readyServer, root, until, uri,
+} from './helpers';
 
 const expectedSource = process.env.LP_EXPECT_SOURCE;
 const expectedVersion = process.env.LP_EXPECT_PYTHON_VERSION;
@@ -121,6 +123,37 @@ suite('pipeline files', () => {
     await until('the Dagster files to be read', 100_000, () => readDone(server.status, 'dagster'));
     assert.ok(readerOf(server.status, 'dagster')!.summary.files >= 1, 'no Dagster file was read');
     assert.equal(ran('planted-dagster-ran'), undefined, 'a Dagster definitions file was imported or run');
+  });
+});
+
+suite('reader paths', () => {
+  // The workspace sets each reader's paths to its default and thousands of others outside it, or
+  // not text, and the Databricks reader's to thousands of folders that are not there (LP-lny)
+  test('a workspace cannot point a reader outside it, nor at thousands of folders', async function () {
+    this.timeout(120_000);
+    const server = await readyServer();
+    await until('every reader to finish', 100_000, () => readDone(server.status) && readersSettled(server.status));
+    const readers = server.status.readers ?? [];
+    assert.ok(readers.length >= 7, `only ${readers.length} readers`);
+    for (const { tool, summary } of readers) {
+      assert.ok(summary.paths.length <= 50, `${tool} kept ${summary.paths.length} paths`);
+      for (const folder of summary.paths) {
+        const outside = folder.split(/[\\/]/).includes('..') || path.posix.isAbsolute(folder)
+          || path.win32.isAbsolute(folder) || folder.includes(':');
+        assert.ok(!outside, `${tool} kept ${folder}`);
+      }
+    }
+    // What the readers read is their defaults'
+    assert.deepEqual(readerOf(server.status)!.summary.paths, ['**/dags']);
+    for (const tool of ['dagster', 'dlt', 'looker', 'lightdash', 'powerbi', 'github_actions', 'meltano',
+      'openlineage']) {
+      assert.deepEqual(readerOf(server.status, tool)?.summary.paths, ['.'], tool);
+    }
+    assert.deepEqual(readerOf(server.status, 'databricks')!.summary.paths,
+      Array.from({ length: 50 }, (_, i) => `nowhere/${i}`));
+    // And nothing beside the workspace, where those paths point: only the planted files
+    assert.equal(readerOf(server.status)!.summary.files, 1, 'a DAG file outside the workspace was read');
+    assert.equal(readerOf(server.status, 'dagster')!.summary.files, 1, 'a Dagster file outside the workspace was read');
   });
 });
 

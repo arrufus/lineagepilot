@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from lineagepilot_core.analysis.baseline import ManifestBaseline
-from lineagepilot_core.analysis.impact import weakest
 from lineagepilot_core.analysis.review import BaseRef, ChangedFile, FileStatus, review_changes
 from lineagepilot_core.analysis.traversal import Direction, Granularity, Step, steps, traverse
 from lineagepilot_core.export import (
@@ -26,7 +25,8 @@ from lineagepilot_core.export import (
     pii_inventory_markdown,
     safe_filename,
 )
-from lineagepilot_core.graph.model import NodeKind
+from lineagepilot_core.export.graph import to_json
+from lineagepilot_core.graph.model import NodeKind, weakest
 from lineagepilot_core.readers.airflow.view import airflow_view
 from lineagepilot_core.readers.registry import CONSUMER_READERS, PIPELINE_READERS
 from lineagepilot_core.readers.views import consumers_view, pipelines_view
@@ -54,6 +54,11 @@ def _batched(handler: _Handler) -> _Handler:
     return placed  # type: ignore[return-value]
 
 
+# The pauses taken and not yet ended, and whether the collector was on before the first
+_pauses = 0
+_was_enabled = False
+
+
 @contextlib.contextmanager
 def collector_paused() -> Iterator[None]:
     """The garbage collector off while a request builds its answer, and on again after if it was
@@ -63,13 +68,22 @@ def collector_paused() -> Iterator[None]:
     dicts and lists. The collector ran again and again over the rows built so far, and took 0.1 s
     of the review's 0.36 s. The answer is plain JSON, which reference counting frees once it is
     sent; a cycle made meanwhile is collected once the collector is on again.
+
+    The pauses are counted, and the collector is on again when the last ends. So one may end
+    before another that began after it: a reader's link keeps the collector paused across the
+    event loop's turns, while requests take and end their own (LP-5lr). What is made while a link
+    runs is frozen with what the link made. Only the event loop's thread takes them.
     """
-    was_enabled = gc.isenabled()
-    gc.disable()
+    global _pauses, _was_enabled
+    if _pauses == 0:
+        _was_enabled = gc.isenabled()
+        gc.disable()
+    _pauses += 1
     try:
         yield
     finally:
-        if was_enabled:
+        _pauses -= 1
+        if _pauses == 0 and _was_enabled:
             gc.enable()
 
 
@@ -210,10 +224,13 @@ def export(ctx: GraphContext, params: protocol.ExportParams) -> dict[str, Any]:
     view = graph_view(ctx.graph, node_ids)
     fmt = ExportFormat(params.format)
     stem = f"{project}-{ctx.graph.nodes[params.root].name}" if params.root else f"{project}-lineage"
+    # JSON without its last line break, which the extension adds as it saves the file: adding it
+    # here would copy the whole text, 21 MB at 5,000 models with every reader on (LP-1uhu)
+    content = to_json(view, end="") if fmt is ExportFormat.JSON else export_graph(view, fmt)
     return {
         "format": params.format,
         "filename": safe_filename(stem, fmt.extension),
-        "content": export_graph(view, fmt),
+        "content": content,
         "nodes": len(view.nodes),
         "edges": len(view.edges),
     }

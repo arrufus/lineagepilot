@@ -1,0 +1,197 @@
+{
+ "repo": "danthelion/airtag-locator",
+ "url": "https://github.com/danthelion/airtag-locator",
+ "sha": "26c046f7e9bb4040af6d8ca8de0074c6fc694b80",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), the fallback, because the repository pins no Meltano version: no requirements file, lock file, container image or install command in it names a Meltano version (tap-findmy/README.md installs it with pipx, unpinned). Read at v4.4.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir), and docs concepts/plugins.mdx",
+  "plugin_definitions": "the repository's lock files: findmyairtag/plugins/loaders/target-postgres--transferwise.lock, findmyairtag/plugins/transformers/dbt-postgres--dbt-labs.lock",
+  "target-postgres": "2.1.2 (2023-01-17), the fallback, its latest release: pip_url pipelinewise-target-postgres is unpinned, in meltano.yml and the lock file (db_sync.py: stream_name_to_dict, table_name, the default_target_schema / schema_mapping rule)",
+  "tap-findmy": "the tap in the repository, tap-findmy/, read at the pinned commit",
+  "dbt": "dbt-core~=1.0.0 dbt-postgres~=1.0.0 (the dbt-postgres transformer's pip_url)"
+ },
+ "dbt_projects": [
+  "findmyairtag/transform"
+ ],
+ "meltano_projects": {
+  "findmyairtag/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": "dbt-postgres: host localhost, user meltano, port 5432, dbname warehouse, schema public; tap-findmy listed with no config",
+     "env": "DBT_POSTGRES_HOST localhost, DBT_POSTGRES_USER meltano, DBT_POSTGRES_PASSWORD (set), DBT_POSTGRES_DBNAME warehouse, DBT_POSTGRES_PORT 5432"
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {
+    "load-item-location-from-cache": [
+     "tap-findmy",
+     "target-postgres",
+     "sqlfluff:lint",
+     "dbt-postgres:item"
+    ]
+   },
+   "schedules": {
+    "daily-findmy-load": {
+     "interval": "@daily",
+     "job": "load-item-location-from-cache"
+    }
+   },
+   "notes": "meltano run flattens a job's tasks into one argument list, so the separate tasks tap-findmy and target-postgres form one extract-load block, followed by sqlfluff:lint and dbt-postgres:item. target-jsonl is declared but no job or schedule runs it. Under staging and prod the dbt profile's target is staging or prod (MELTANO_ENVIRONMENT), whose schema is env_var('DBT_POSTGRES_SCHEMA'), which no environment sets there; no link's lists change."
+  },
+  "tap-findmy/meltano.yml": {
+   "notes": "the custom tap's own development project (the Singer SDK cookiecutter's): tap-findmy and target-jsonl, no job, no schedule, no dbt; out of scope"
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.findmyairtag_analysis.tap_findmy.item",
+   "relation": "warehouse.tap_findmy.item",
+   "from": "database: the target's dbname, env_var('DBT_POSTGRES_DBNAME') in transform/profiles/postgres/profiles.yml (output dev), which Meltano sets to warehouse from the dev environment's dbt-postgres config (and its env); schema: tap_findmy, as written in transform/models/source.yml; identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.findmyairtag_analysis.stg_item",
+   "relation": "warehouse.findmyairtag_analysis.stg_item",
+   "from": "target dev: dbname warehouse, schema findmyairtag (written in the profile); +schema: analysis on the whole project, dbt's default generate_schema_name gives findmyairtag_analysis; materialized table"
+  },
+  {
+   "id": "model.findmyairtag_analysis.item_location_1d",
+   "relation": "warehouse.findmyairtag_analysis.item_location_1d",
+   "from": "as stg_item"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "findmyairtag/meltano.yml",
+   "what": "job task sqlfluff:lint: the sqlfluff utility lints the SQL; not a dbt plugin command"
+  },
+  {
+   "file": "findmyairtag/meltano.yml",
+   "what": "utility superset and orchestrator airflow: no job task runs them"
+  },
+  {
+   "file": "findmyairtag/orchestrate/dags/meltano.py",
+   "what": "the files-airflow DAG generator: Airflow DAGs built from Meltano's schedules at run time; Airflow, not a Meltano unit"
+  },
+  {
+   "file": "tap-findmy/meltano.yml",
+   "what": "the custom tap's development Meltano project (tap-findmy, target-jsonl); no dbt project, no job"
+  },
+  {
+   "file": "tap-findmy/tap_findmy",
+   "what": "the custom tap's code, read only to learn its stream names"
+  },
+  {
+   "file": "main.py",
+   "what": "a script that prints an item's location from a local cache; not Meltano"
+  },
+  {
+   "file": ".meltano/transformers/dbt/target/partial_parse.msgpack",
+   "what": "a committed dbt partial-parse artefact; not read"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-findmy.Item@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "findmyairtag/meltano.yml",
+   "file": "findmyairtag/meltano.yml",
+   "line": 6,
+   "extractor": "tap-findmy",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_findmy",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "findmyairtag/meltano.yml",
+   "loader_line": 19,
+   "stream": "Item",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "load-item-location-from-cache",
+     "file": "findmyairtag/meltano.yml",
+     "line": 76
+    },
+    {
+     "kind": "schedule",
+     "name": "daily-findmy-load",
+     "file": "findmyairtag/meltano.yml",
+     "line": 50
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so Meltano's default *.* selects every discovered stream; the tap is in the repository (tap-findmy/tap_findmy/tap.py discovers ItemStream only, whose name is 'Item')",
+   "load_schema": "tap_findmy",
+   "load_schema_from": "the extractor's namespace: tap_findmy (written); _load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE",
+   "loader_schema_as_written": "default_target_schema not set in meltano.yml; the lock file's default is $MELTANO_EXTRACT__LOAD_SCHEMA",
+   "resolved_under_environment": "dev",
+   "database": null,
+   "database_from": "the loader's dbname is declared as a setting with no value in meltano.yml and no environment sets it (.env is git-ignored); host and port default to localhost:5432, as dbt's dev target",
+   "table": "tap_findmy.item",
+   "table_naming": "pipelinewise-target-postgres: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased: Item -> item",
+   "writes": [
+    "source.findmyairtag_analysis.tap_findmy.item"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_findmy.item is schema tap_findmy, table item, as the loader writes it. The loader's database is not in the files; the link is made on schema and table."
+  },
+  {
+   "id": "meltano_dbt:load-item-location-from-cache.dbt-postgres:item",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "findmyairtag/meltano.yml",
+   "file": "findmyairtag/meltano.yml",
+   "line": 81,
+   "job": "load-item-location-from-cache",
+   "task_index": 3,
+   "schedules": [
+    "daily-findmy-load"
+   ],
+   "task_as_written": "dbt-postgres:item",
+   "plugin": "dbt-postgres",
+   "plugin_type": "transformers",
+   "plugin_file": "findmyairtag/meltano.yml",
+   "plugin_line": 31,
+   "command": "item",
+   "command_args": "build",
+   "command_from": "the plugin's own commands: in meltano.yml (item: build)",
+   "dbt_command": "dbt build",
+   "project_dir": "findmyairtag/transform",
+   "project_dir_from": "the lock file's default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "findmyairtag/transform/profiles/postgres",
+   "profile_target": "dev",
+   "resolved_under_environment": "dev",
+   "project_path": "findmyairtag/transform",
+   "package": "findmyairtag_analysis",
+   "runs": [
+    "model.findmyairtag_analysis.item_location_1d",
+    "model.findmyairtag_analysis.stg_item"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "dbt build with no selection builds every model, seed and snapshot of the project, and runs its tests: two models, no seeds (data/ does not exist), no snapshots."
+  }
+ ]
+}

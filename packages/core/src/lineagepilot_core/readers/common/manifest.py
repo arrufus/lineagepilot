@@ -2,7 +2,8 @@
 
 Only the fields the selector engine, the Cosmos task-id mapping and Dagster's asset keys need
 are kept.
-The file is read as JSON text with a size cap; nothing in it is executed.
+The file is read as JSON text with a size cap; nothing in it is executed. In a reader's child
+process the view is kept, so each manifest is decoded once for every reader (``manifest_views``).
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from lineagepilot_core.parsers import _json
+from lineagepilot_core.readers.common import manifest_views
 from lineagepilot_core.readers.common.safe_io import (
     is_regular_file,
     read_capped,
@@ -25,6 +27,9 @@ from lineagepilot_core.readers.common.scan_file import strings
 
 # As for the index: only stops a crafted file from exhausting memory
 DEFAULT_MANIFEST_CAP = 1 << 30
+# In a stand-in's selector whose definition is Jinja, which it cannot render: why (LP-t2zz). No
+# manifest dbt writes has it
+UNRENDERED = "lineagepilot_unrendered"
 # ``adapter_type`` reads a manifest in pieces of this size, and decodes the metadata from a window
 # of at most this size where it starts: dbt writes it first, or, sorted, after the macros
 _PIECE = 8 << 20
@@ -61,6 +66,8 @@ class Node:
     # What the access: and version: selector methods read (task 10.3, S2)
     access: str | None = None
     latest_version: Any = None
+    # What the test_type: selector method reads: generic, singular or unit, for a test (LP-9329)
+    test_type: str | None = None
 
     @property
     def materialized(self) -> str | None:
@@ -78,8 +85,13 @@ class Manifest:
     notes: list[str] = field(default_factory=list)
     children: dict[str, set[str]] = field(default_factory=dict)
     parents: dict[str, set[str]] = field(default_factory=dict)
+    # Why it is not known what a command with no selection runs, where selectors.yml marks a default
+    # selector that this manifest cannot answer for (LP-66uw)
+    default_unknown: str | None = None
+    # selectors.yml's selectors as a manifest has them, which dbt runs by: its partial parse leaves
+    # the manifest's copy as it was when only that file changed (LP-pwr6). None if not read
+    selectors_yml: dict[str, Any] | None = None
     _engine: Any = None
-    _tested: set[str] | None = None
 
     def __post_init__(self) -> None:
         self.rebuild_graph()
@@ -100,16 +112,13 @@ class Manifest:
         return self._engine
 
     @property
-    def tested(self) -> set[str]:
-        """The nodes that at least one test depends on."""
-        if self._tested is None:
-            self._tested = {
-                parent
-                for node in self.nodes.values()
-                if node.resource_type == "test"
-                for parent in node.depends_on
-            }
-        return self._tested
+    def default_selector(self) -> str | None:
+        """The YAML selector marked ``default: true``, which dbt runs for a command with no
+        selection. dbt takes no project that marks two."""
+        for name, entry in self.selectors.items():
+            if isinstance(entry, dict) and entry.get("default") is True:
+                return name
+        return None
 
     def of_type(self, *types: str) -> list[Node]:
         return [n for n in self.nodes.values() if n.resource_type in types]
@@ -161,7 +170,17 @@ def _node_from_json(uid: str, raw: dict[str, Any]) -> Node:
         meta=raw.get("meta") if isinstance(raw.get("meta"), dict) else {},
         access=_text(raw.get("access")),
         latest_version=raw.get("latest_version"),
+        test_type=_test_type(resource_type, raw),
     )
+
+
+def _test_type(resource_type: str, raw: dict[str, Any]) -> str | None:
+    """dbt tells a generic test by its ``test_metadata``, which a singular one does not have."""
+    if resource_type == "unit_test":
+        return "unit"
+    if resource_type == "test":
+        return "generic" if raw.get("test_metadata") else "singular"
+    return None
 
 
 def _text(value: Any) -> str | None:
@@ -212,11 +231,17 @@ def load_manifest(
         raise ManifestError("the manifest is not a regular file")
     if Path(path).stat().st_size > size_cap:
         raise ManifestError(f"the manifest is over the {size_cap}-byte limit")
-    try:
-        data = _json.load_file(path)
-    except (OSError, ValueError) as exc:
-        raise ManifestError(f"cannot read the manifest: {type(exc).__name__}") from exc
-    return manifest_from_dict(data, path=path)
+    checked = path
+
+    def decode() -> Manifest:
+        try:
+            data = _json.load_file(checked)
+        except (OSError, ValueError) as exc:
+            raise ManifestError(f"cannot read the manifest: {type(exc).__name__}") from exc
+        return manifest_from_dict(data, path=checked)
+
+    # Decoded once for every reader's child process, if they keep views (LP-dbg)
+    return manifest_views.load(path, decode, size_cap)
 
 
 def adapter_type(path: str | Path | None, size_cap: int = DEFAULT_MANIFEST_CAP) -> str | None:

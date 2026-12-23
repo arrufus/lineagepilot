@@ -32,12 +32,14 @@ from typing import Any
 import yaml
 
 from lineagepilot_core.parsers import safe_yaml
+from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.safe_io import (
     read_capped,
     regular_file_inside,
     resolve_inside,
     to_posix,
 )
+from lineagepilot_core.readers.dagster.discovery import file_unknown, yaml_unknown
 from lineagepilot_core.readers.dagster.projects import (
     MAX_NAME,
     DgProject,
@@ -146,22 +148,29 @@ def _entry(
 
 def read_entries(
     space: str, files: list[str], tools: list[ToolDagster]
-) -> tuple[list[Entry], list[str]]:
+) -> tuple[list[Entry], list[dict[str, Any]]]:
     """The entries of the workspace files (relative to ``space``), then those of the
-    ``[tool.dagster]`` tables, in that order; and problems reading them."""
+    ``[tool.dagster]`` tables, in that order; and an unknown about each file that cannot be read
+    (LP-26n), since a code location it names is not known."""
     entries: list[Entry] = []
-    problems: list[str] = []
+    unread: list[dict[str, Any]] = []
     for relative in files:
         full = os.path.join(space, relative)
         data = read_capped(full, FILE_SIZE_CAP, space)
         if data is None:
-            problems.append(f"{relative} is over {FILE_SIZE_CAP // 2**20} MB, or not a file")
+            unread.append(
+                file_unknown(
+                    UnknownCategory.LIMIT,
+                    f"the file is over {FILE_SIZE_CAP // 2**20} MB, or not a regular file, and "
+                    "was not read",
+                    relative,
+                )
+            )
             continue
         try:
             document = safe_yaml.load(data)
         except yaml.YAMLError as exc:
-            first = str(exc).splitlines()[0][:200] if str(exc) else type(exc).__name__
-            problems.append(f"{relative} could not be read as YAML: {first}")
+            unread.append(yaml_unknown(exc, relative))
             continue
         if not isinstance(document, dict):
             continue
@@ -184,7 +193,7 @@ def read_entries(
             location = _name(tool.code_location_name) or module
             source = to_posix(os.path.relpath(os.path.join(tool.folder, "pyproject.toml"), space))
             entries.append(Entry(location[:MAX_NAME], target, source))
-    return entries, problems
+    return entries, unread
 
 
 def _cloud_entries(document: dict[str, Any], base: str, space: str, source: str) -> list[Entry]:

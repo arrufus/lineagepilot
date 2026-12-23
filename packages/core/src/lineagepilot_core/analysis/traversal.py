@@ -82,9 +82,6 @@ class Traversal:
     # True if a depth or size cap stopped the traversal before it was complete
     truncated: bool = False
 
-    def at_depth(self, depth: int) -> list[str]:
-        return [r.ref for r in self.reached.values() if r.depth == depth]
-
     def found(self) -> list[str]:
         """Everything reached except the start refs."""
         starts = set(self.start)

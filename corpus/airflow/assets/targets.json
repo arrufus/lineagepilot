@@ -1,0 +1,126 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../../dbt_files.py), or the committed manifest it uses instead. Recorded on 22 December 2026 from each repository's own files, before the asset reader was run on the corpus. The target is the one the repository's Airflow DAGs run dbt with: a Cosmos ProfileConfig's target_name, with its profile_mapping and profile_args overriding the profile; else a BashOperator's --target and --profiles-dir; else the profile's default target. Environment values come from the repository's deploy files (docker-compose, Dockerfile, .env.example, airflow.env), else the default env_var() gives. Where a profile and a DAG differ, the DAG wins: simcetin/DWH's profile defaults to dev and its Cosmos DAGs use prod; jimvekemans/dbt-workshop's profile defaults to target default and its DAGs pass --target run; abyssnlp/artemis, klaudiawolinska/airflow-openaq-medallion and owshq-academy/ws-airflow-pipelines-modernos build the profile with a Cosmos profile mapping (openaq commits no profile at all), whose values are used. ClickHouse and Spark have no database level in dbt's relation, and SingleStore none for the schema, so those values are left out.",
+ "DanhTrannn/dk-ecommerce-data-platform": {
+  "dbt": {
+   "adapter": "trino",
+   "database": "lakehouse_etl",
+   "schema": "gold",
+   "schema_rule": "custom",
+   "target_name": "local",
+   "source": "dbt/profiles.yml, profile retail_lakehouse, default target local: trino, database (catalog) lakehouse_etl, schema gold. The DAGs' BashOperators (airflow/tasks/dbt.py: dbt_command, dbt_env) set DBT_PROJECT_DIR and DBT_PROFILES_DIR to the mounted project /opt/project/dbt and pass no --target, so local is used. dbt/macros/relations.sql overrides generate_schema_name as (custom_schema_name or 'gold') | trim: a custom schema as it is, else gold, the target's schema: custom. No database or alias macro."
+  }
+ },
+ "Rafid-Bin-Sadeque/de-agent": {
+  "demo/dbt/acme": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "analytics",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "demo/dbt/acme/profiles.yml, default target dev: postgres, dbname warehouse, schema analytics. demo/airflow/dags/dbt_build.py runs dbt build from /opt/dbt/acme with no --target, and demo/docker-compose.yml sets DBT_PROFILES_DIR=/opt/dbt/acme, the mounted project. macros/generate_schema_name.sql uses a custom schema as it is, else target.schema: custom."
+  }
+ },
+ "Swagatd/gcphandson": {
+  "dbt_bq_airflow/include/dbt": {
+   "manifest": "dbt_bq_airflow/include/dbt/target/manifest.json",
+   "source": "Committed in the project's own target/ folder: a v9 manifest (dbt 1.5.5, bigquery, generated 18 August 2023; the pinned commit is of 20 September 2023). Its 7 models, 4 seeds and 4 sources are the project's files at the pinned commit. It agrees with the target the DAG runs: dags/bq_dbt.py runs dbt run and dbt test with --profiles-dir /usr/local/airflow/include/dbt/, whose profiles.yml's default target dev is bigquery, project silicon-parity-396203, dataset retail, as every node in the manifest has. No generate_schema_name macro."
+  }
+ },
+ "abyssnlp/artemis": {
+  "dbt/f1": {
+   "adapter": "clickhouse",
+   "schema": "default",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "The DAGs build the profile with Cosmos: artemis/dags/common/utils/helpers.py's PROFILE_CONFIG (profile clickhouse, target dev, ClickhouseUserPasswordProfileMapping on conn clickhouse_default, profile_args schema default and driver http), and example_cosmos.py's the same with schema default. dbt/f1/profiles.yml's dev target also has schema default. dbt-clickhouse forces a relation's database to '' (ClickHouseRelation.__post_init__ and create_from; its include policy leaves the database out), since ClickHouse's database is dbt's schema, so database is left out. Not expressible: dbt-clickhouse quotes with backticks, and dbt_files quotes clickhouse with double quotes. No generate_schema_name macro (macros/ holds drop_all_models.sql only)."
+  }
+ },
+ "alexeyserdtse/hm_retail_analytics": {
+  "include/hm_dwh": {
+   "adapter": "duckdb",
+   "database": "dev",
+   "schema": "main",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "include/hm_dwh/profiles.yml, default target dev: duckdb at env_var('HM_DB_PATH', '../../dev.duckdb'). The Dockerfile sets HM_DB_PATH=/usr/local/airflow/dev.duckdb, so the database is the file's stem, dev; the profile gives no schema, so dbt-duckdb's default, main. dags/dbt_job.py runs dbt build and dbt source freshness with --project-dir and --profiles-dir the project and no --target. include/hm_dwh/macros/generate_schema_name.sql uses a custom schema as it is, else target.schema: custom. Its packages (dbt_utils, dbt_expectations, dbt_project_evaluator, codegen) are not installed."
+  }
+ },
+ "jimvekemans/dbt-workshop": {
+  "dbt-singlestore-workshop": {
+   "adapter": "singlestore",
+   "database": "dev_edw_dv_rdv",
+   "schema_rule": "custom",
+   "target_name": "run",
+   "jinja": {
+    "{{ env_var('DBT_DEPLOY_TARGET', 'dev') }}_landing": "dev_landing",
+    "{{ env_var('DBT_DEPLOY_TARGET', 'dev') }}_vdp_mgmt": "dev_vdp_mgmt",
+    "{{ target.name == \"reload\" }}": false,
+    "{{ env_var(\"DBT_DEPLOY_TARGET\", \"dev\") != \"dev\" }}": false,
+    "{{ env_var(\"DBT_DEPLOY_TARGET\", \"dev\") == \"dev\" }}": true
+   },
+   "source": "The DAGs run dbt with --target run (airflow/utils/dbt_command_utils.py: the daily load, on-demand and release commands; only the reload DAG uses target reload), not the profile's default target default. profiles.yml's run target: singlestore, database {{ env_var('DBT_DEPLOY_TARGET', 'dev') }}_edw_dv_rdv, schema {{ var('SCHEMA', '') }}. infrastructure/compose/docker-compose.yml runs three Airflow services with DBT_DEPLOY_TARGET dev, val and prd, which airflow/utils/dbt_pod_utils.py passes to the dbt containers; dev, the first and env_var's default, is used, so the database is dev_edw_dv_rdv. No DAG passes the var SCHEMA (the daily load's --vars come from the Airflow Variable dbt_run_variables, '{}' by default), so the target's schema is '' and is left out. dbt-singlestore's relation has the database and the identifier but no schema (SingleStoreIncludePolicy: database true, schema false), quoted with backticks. macros/core/generate_schema_name.sql, under target run, uses a custom schema as it is, else target.schema: custom (only target collibra differs); no model sets a custom schema. Jinja: the sources' database and schema take DBT_DEPLOY_TARGET=dev; models/datum/datum_incr.sql is enabled only under target reload; of the two stg_olist_orders, models/edw_dv_bdv/dev_only/ is enabled under dev and the other is not. Not expressible: macros/core/generate_database_name.sql turns a custom database X into <env>_X under run, so the folders' +database edw_dv_bdv and im_dimensional, and the database vdp_mgmt four models' YAML sets, are really dev_edw_dv_bdv, dev_im_dimensional and dev_vdp_mgmt, and dbt_files, with no setting for a database macro, writes edw_dv_bdv, im_dimensional and vdp_mgmt; macros/core/generate_alias_name.sql gives the plain model name under run when node.schema has at most one character, as here, so aliases are unchanged (under reload it adds __new_ for models with meta reload_strategy). dbt_files also puts a source's schema in its relation and quotes with double quotes, where dbt-singlestore writes `database`.`identifier`. And dbt_files keeps the first of two models of one name before it reads enabled, so it keeps the disabled models/edw_dv_bdv/stg_olist_orders.sql and writes no stg_olist_orders, where dbt has the enabled dev_only one."
+  }
+ },
+ "klaudiawolinska/airflow-openaq-medallion": {
+  "dbt/openaq": {
+   "adapter": "snowflake",
+   "database": "OPENAQ",
+   "schema": "SILVER",
+   "schema_rule": "default",
+   "target_name": "pipeline",
+   "jinja": {
+    "{{ var('source_schema', 'BRONZE') }}": "BRONZE"
+   },
+   "source": "No profiles.yml is committed. dags/openaq_transform.py's Cosmos DbtDag builds the profile from ProfileConfig: profile openaq, target pipeline, SnowflakePrivateKeyFilePemProfileMapping on conn snowflake_default, profile_args schema SILVER. .env.example's AIRFLOW_CONN_SNOWFLAKE_DEFAULT gives database OPENAQ in its extra and schema BRONZE, which profile_args overrides with SILVER. No generate_schema_name macro (macros/ci/prepare_ci_sources.sql only). models/staging/sources.yml's schema is var('source_schema', 'BRONZE'); neither dbt_project.yml nor the DAG sets the var, so BRONZE."
+  }
+ },
+ "merettearula1/data-engineering-team-13": {
+  "data_warehouse/dbt": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "public",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "data_warehouse/dbt/profiles.yml, default target dev: postgres, schema public, dbname env_var('WAREHOUSE_DB'), which data_warehouse/docker-compose.yml sets to warehouse for Airflow, with DBT_PROFILES_DIR=/opt/airflow/dbt, the mounted project. The DAGs (dags/tartu_common.py's dbt()) run dbt with --project-dir and no --target. macros/generate_schema_name.sql uses a custom schema as it is, else target.schema: custom."
+  }
+ },
+ "owshq-academy/ws-airflow-pipelines-modernos": {
+  "dags/dbt/analytics": {
+   "adapter": "bigquery",
+   "database": "silver-charmer-243611",
+   "schema": "OwsHQ",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "The Cosmos DAGs (dags/csm-bq-dbt-datasets.py, dags/analytics-dbt-dev.py) use ProfileConfig profile silver-charmer-243611, target dev, GoogleCloudServiceAccountDictProfileMapping on conn google_cloud_default with profile_args project silver-charmer-243611 and dataset OwsHQ, on the project dbt/analytics beside them. dags/dbt/analytics/profiles.yml's dev target gives the same project and dataset. No generate_schema_name macro (macros/ holds only .gitkeep)."
+  }
+ },
+ "simcetin/DWH": {
+  ".": {
+   "adapter": "duckdb",
+   "database": "dwh",
+   "schema": "main",
+   "schema_rule": "custom",
+   "target_name": "prod",
+   "source": "dags/dbt_dags.py's Cosmos ProfileConfig: profile dwh, target prod, profiles_yml_filepath the repository's profiles.yml, with env_vars DBT_DUCKDB_PATH=<repo>/dwh.duckdb, so the database is the file's stem, dwh; the profile gives no schema, so dbt-duckdb's default, main. profiles.yml's default target is dev; the DAG's prod wins. macros/generate_schema_name.sql gives a custom schema as it is for seeds and under target prod, <target schema>_<custom> for models under dev, and target.schema with no custom schema: under prod, custom. The elementary package is not installed, so its models are absent."
+  }
+ },
+ "stailer37/impacta-labs": {
+  "modern-data-stack/volumes/dbt/sales_lakehouse": {
+   "adapter": "trino",
+   "database": "silver",
+   "schema": "sales_db",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "modern-data-stack/configs/dbt/profiles.yml, default target dev: trino, database (catalog) silver, schema sales_db. modern-data-stack/docker-compose.yml mounts it at /opt/dbt_profiles with DBT_PROFILES_DIR for Airflow, and volumes/airflow/dags/sales_lakehouse_dag.py runs dbt with --project-dir and no --target. The silver and gold folders set +database silver and gold, and the snapshots +target_database silver and +target_schema snapshots. macros/generate_schema_name.sql uses a custom schema as it is, else target.schema: custom."
+  }
+ },
+ "wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform": {
+  "dbt": {
+   "adapter": "spark",
+   "schema": "stock_db",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/profiles.yml, target dev: spark (thrift), schema stock_db. airflow/dags/dbt_dag.py runs dbt with --target DBT_TARGET (airflow/dags/utils.py, default dev), which airflow/config/airflow.env, the compose file's env_file, sets to dev. dbt-spark sets a credential's database to None (in Spark the database is the schema), so database is left out. No generate_schema_name macro: dbt's default <target schema>_<custom>, such as stock_db_staging. The dbt_utils package is not installed."
+  }
+ }
+}

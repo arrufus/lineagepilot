@@ -1,6 +1,6 @@
 # Databricks notebook source
-# Scores each customer from the marts dbt builds. LineagePilot does not read a Python notebook, so
-# the review says so, at the task that runs it.
+# Scores each customer from the marts dbt builds. LineagePilot reads the tables a Python notebook
+# reads and writes, so the task that runs it is downstream of the mart.
 
 scores = spark.read.table("impact_shop.main.customer_revenue").selectExpr(
     "customer_id", "revenue / 1000 AS score"

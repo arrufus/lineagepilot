@@ -1,0 +1,366 @@
+{
+  "repo": "owshq-academy/ws-airflow-pipelines-modernos",
+  "url": "https://github.com/owshq-academy/ws-airflow-pipelines-modernos",
+  "sha": "b46400cf6ef19327aaf85516cf6b81cb9928f566",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "2.10.0, the version the Dockerfile pins (FROM quay.io/astronomer/astro-runtime:12.0.0, which is Airflow 2.10.0); _sanitize_uri read in airflow/datasets/__init__.py at 2.10.0, the same as in the 2.10 and 2.11 fallback (read at 2.10.5 and 2.11.2)",
+    "airflow_providers": "apache-airflow-providers-google==10.22.0 (requirements.txt): registers a bigquery URI normaliser, read in its provider.yaml and datasets/bigquery.py at providers-google/10.22.0; no gs normaliser",
+    "astro_sdk": "astro-sdk-python==1.8.1 (requirements.txt): the aql.load_file tasks pass outlets explicitly",
+    "cosmos": "astronomer-cosmos==1.6.0 (requirements.txt): DbtTaskGroup with the default RenderConfig renders every model of the project, each run followed by its tests; emit_datasets defaults to True, but the datasets are added at run time from OpenLineage events (cosmos/operators/local.py get_datasets/register_dataset at astronomer-cosmos-v1.6.0), so the files do not show them",
+    "dbt": "dbt-core==1.8.7, dbt-bigquery==1.8.2 (requirements.txt)"
+  },
+  "airflow": {
+    "version_used": "2.10.0",
+    "from": "Dockerfile (astro-runtime 12.0.0)",
+    "semantics": "Airflow 2 semantics: Dataset(uri) from airflow.datasets; in 2.10 and 2.11 the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme, and in 2.10 a normaliser's ValueError is only a warning unless strict_dataset_uri_validation is set); a DAG scheduled on a list of datasets runs when every one has been updated"
+  },
+  "dbt_projects": [
+    "dags/dbt/analytics"
+  ],
+  "dbt_project_names": {
+    "dags/dbt/analytics": "analytics"
+  },
+  "dbt_targets": {
+    "dags/dbt/analytics": "Cosmos ProfileConfig in dags/csm-bq-dbt-datasets.py: profile silver-charmer-243611, target dev, GoogleCloudServiceAccountDictProfileMapping with project silver-charmer-243611 and dataset OwsHQ (the project's own profiles.yml gives the same project and dataset, with oauth). No custom schemas, so every model builds in silver-charmer-243611.OwsHQ"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.analytics.OwsHQ.payments",
+      "relation": "silver-charmer-243611.OwsHQ.payments",
+      "from": "database: the target's project silver-charmer-243611 (the source sets none); schema: the source name OwsHQ (models/source.yml sets no schema); identifier: the table name"
+    },
+    {
+      "id": "source.analytics.OwsHQ.users",
+      "relation": "silver-charmer-243611.OwsHQ.users",
+      "from": "database: the target's project silver-charmer-243611 (the source sets none); schema: the source name OwsHQ (models/source.yml sets no schema); identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.analytics.HubPayments": "silver-charmer-243611.OwsHQ.HubPayments",
+    "model.analytics.HubUsers": "silver-charmer-243611.OwsHQ.HubUsers",
+    "model.analytics.Transactions": "silver-charmer-243611.OwsHQ.Transactions"
+  },
+  "out_of_scope": [
+    {
+      "file": "dags/airbyte-sync-astro-sdk-bq.py",
+      "what": "task trigger_airbyte_sync (AirbyteTriggerSyncOperator) and the start/end EmptyOperators declare no assets: not units"
+    },
+    {
+      "file": "dags/csm-bq-dbt-datasets.py",
+      "what": "the Cosmos DbtTaskGroup's tasks (one run task and its tests per model) declare no datasets in the files; Cosmos 1.6.0 adds datasets at run time from OpenLineage events, which the files do not show, and no DAG is scheduled on them, so they are not units; what the group runs is in asset_schedule:csm-bq-dbt-datasets's runs"
+    },
+    {
+      "file": "dags/analytics-dbt-dev.py",
+      "what": "a Cosmos DbtTaskGroup over the same project on a 24-hour schedule_interval; no datasets in the file, so no unit"
+    },
+    {
+      "file": "dags/elt-uber-eats.py",
+      "what": "tasks Detection.wait_for_file, Delete.delete_landing_json_files, init and finish declare no assets: not units"
+    },
+    {
+      "file": "dags/prd-users-orders-sensor-transformer.py",
+      "what": "sensors and transform tasks other than the two GCS writers declare no assets: not units"
+    },
+    {
+      "file": "dags/consumer-users-orders-json-files.py",
+      "what": "tasks process_users_data and process_orders_data declare no assets: not units"
+    },
+    {
+      "file": "dags/bq-orders-dataset.py",
+      "what": "task calculate_daily_totals (BigQueryInsertJobOperator writing OwsHQ.daily_order_totals from OwsHQ.orders) declares no assets: not a unit; neither table is a dbt node"
+    },
+    {
+      "file": "dags/",
+      "what": "the other DAG files (cls-bitcoin, crypto-*, dag-*, dtm-*, dynamic-elt-uber-eats, gcs-*, spark_ingestion, tf-bitcoin*) use no assets or datasets"
+    },
+    {
+      "file": "app/",
+      "what": "a data generator that posts fake events; no Airflow"
+    },
+    {
+      "file": "api/",
+      "what": "scripts calling the Airflow REST API; not assets"
+    },
+    {
+      "file": "Dockerfile",
+      "what": "the Astro Runtime image; not assets"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:airbyte-sync-astro-sdk-bq.users_parquet",
+      "unit": "asset_task",
+      "file": "dags/airbyte-sync-astro-sdk-bq.py",
+      "line": 73,
+      "dag_id": "airbyte-sync-astro-sdk-bq",
+      "task_id": "users_parquet",
+      "operator": "aql.load_file (astro-sdk LoadFileOperator)",
+      "outlets": [
+        {
+          "as_written": "users_parquet_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/airbyte-sync-astro-sdk-bq.py:29",
+          "uri": "bigquery://OwsHQ.users/",
+          "extra": {},
+          "names_relation": "silver-charmer-243611.OwsHQ.users",
+          "args_as_written": "Dataset(\"bigquery://OwsHQ.users\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.analytics.OwsHQ.users"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "The outlet names OwsHQ.users, the table of source OwsHQ.users; the task's output_table is Table(name='users', schema 'OwsHQ') on BigQuery, the same table. UNSURE: bigquery://OwsHQ.users is not AIP-60 compliant: the Google provider's bigquery normaliser (providers-google 10.22.0, airflow/providers/google/datasets/bigquery.py) wants bigquery://<project>/<dataset>/users, raises ValueError, and Airflow 2.10 only warns, keeping the URI with its empty path made '/'. It is read as BigQuery dataset OwsHQ, table users, in the profile's project silver-charmer-243611."
+    },
+    {
+      "id": "asset_task:airbyte-sync-astro-sdk-bq.payments_parquet",
+      "unit": "asset_task",
+      "file": "dags/airbyte-sync-astro-sdk-bq.py",
+      "line": 82,
+      "dag_id": "airbyte-sync-astro-sdk-bq",
+      "task_id": "payments_parquet",
+      "operator": "aql.load_file (astro-sdk LoadFileOperator)",
+      "outlets": [
+        {
+          "as_written": "payments_parquet_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/airbyte-sync-astro-sdk-bq.py:30",
+          "uri": "bigquery://OwsHQ.payments/",
+          "extra": {},
+          "names_relation": "silver-charmer-243611.OwsHQ.payments",
+          "args_as_written": "Dataset(\"bigquery://OwsHQ.payments\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.analytics.OwsHQ.payments"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "The outlet names OwsHQ.payments, the table of source OwsHQ.payments; the task's output_table is Table(name='payments', schema 'OwsHQ') on BigQuery. UNSURE: bigquery://OwsHQ.payments is not AIP-60 compliant: the Google provider's bigquery normaliser (providers-google 10.22.0, airflow/providers/google/datasets/bigquery.py) wants bigquery://<project>/<dataset>/payments, raises ValueError, and Airflow 2.10 only warns, keeping the URI with its empty path made '/'. It is read as BigQuery dataset OwsHQ, table payments, in the profile's project silver-charmer-243611."
+    },
+    {
+      "id": "asset_task:elt-uber-eats.Orders.load_orders_json_file",
+      "unit": "asset_task",
+      "file": "dags/elt-uber-eats.py",
+      "line": 58,
+      "dag_id": "elt-uber-eats",
+      "task_id": "Orders.load_orders_json_file",
+      "operator": "aql.load_file (astro-sdk LoadFileOperator)",
+      "outlets": [
+        {
+          "as_written": "orders_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/elt-uber-eats.py:20",
+          "uri": "bigquery://OwsHQ.orders/",
+          "extra": {},
+          "names_relation": "silver-charmer-243611.OwsHQ.orders (no dbt node)",
+          "args_as_written": "Dataset(\"bigquery://OwsHQ.orders\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "In TaskGroup Orders, so its task_id is Orders.load_orders_json_file. The outlet names OwsHQ.orders, which no dbt source or model has (the sources are OwsHQ.users and OwsHQ.payments). The same URI caveat as the other bigquery:// datasets applies."
+    },
+    {
+      "id": "asset_task:prd-users-orders-sensor-transformer.transform_users.write_users_to_gcs",
+      "unit": "asset_task",
+      "file": "dags/prd-users-orders-sensor-transformer.py",
+      "line": 134,
+      "dag_id": "prd-users-orders-sensor-transformer",
+      "task_id": "transform_users.write_users_to_gcs",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "users_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/prd-users-orders-sensor-transformer.py:31",
+          "uri": "gs://owshq-uber-eats-files/users",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(f\"gs://{BUCKET_SOURCE}/users/\")",
+          "bucket_source": "BUCKET_SOURCE = \"owshq-uber-eats-files\" (line 28)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "Called inside @task_group transform_users, so its task_id is transform_users.write_users_to_gcs. A GCS prefix, not a dbt relation; the task writes JSON files to the bucket."
+    },
+    {
+      "id": "asset_task:prd-users-orders-sensor-transformer.transform_orders.write_orders_to_gcs",
+      "unit": "asset_task",
+      "file": "dags/prd-users-orders-sensor-transformer.py",
+      "line": 151,
+      "dag_id": "prd-users-orders-sensor-transformer",
+      "task_id": "transform_orders.write_orders_to_gcs",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "orders_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/prd-users-orders-sensor-transformer.py:32",
+          "uri": "gs://owshq-uber-eats-files/orders",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(f\"gs://{BUCKET_SOURCE}/orders/\")",
+          "bucket_source": "BUCKET_SOURCE = \"owshq-uber-eats-files\" (line 28)"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "Called inside @task_group transform_orders. A GCS prefix, not a dbt relation."
+    },
+    {
+      "id": "asset_schedule:csm-bq-dbt-datasets",
+      "unit": "asset_schedule",
+      "file": "dags/csm-bq-dbt-datasets.py",
+      "line": 44,
+      "dag_id": "csm-bq-dbt-datasets",
+      "schedule_as_written": "[users_parquet_dataset, payments_parquet_dataset]",
+      "condition": {
+        "all": [
+          "bigquery://OwsHQ.users/",
+          "bigquery://OwsHQ.payments/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "users_parquet_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/csm-bq-dbt-datasets.py:30",
+          "uri": "bigquery://OwsHQ.users/",
+          "extra": {},
+          "names_relation": "silver-charmer-243611.OwsHQ.users",
+          "args_as_written": "Dataset(\"bigquery://OwsHQ.users\")",
+          "producers": [
+            "asset_task:airbyte-sync-astro-sdk-bq.users_parquet"
+          ]
+        },
+        {
+          "as_written": "payments_parquet_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/csm-bq-dbt-datasets.py:31",
+          "uri": "bigquery://OwsHQ.payments/",
+          "extra": {},
+          "names_relation": "silver-charmer-243611.OwsHQ.payments",
+          "args_as_written": "Dataset(\"bigquery://OwsHQ.payments\")",
+          "producers": [
+            "asset_task:airbyte-sync-astro-sdk-bq.payments_parquet"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "source.analytics.OwsHQ.payments",
+        "source.analytics.OwsHQ.users"
+      ],
+      "runs": [
+        "model.analytics.HubPayments",
+        "model.analytics.HubUsers",
+        "model.analytics.Transactions"
+      ],
+      "expect": "resolved",
+      "notes": "reads: the sources whose tables the two datasets name, which their producers also write. runs: the Cosmos DbtTaskGroup over ProjectConfig(dbt_root_path / 'analytics'), dbt_root_path being DBT_ROOT_PATH or dags/dbt (nothing in the repository sets DBT_ROOT_PATH), with no select: every model, each followed by its tests. UNSURE: bigquery://OwsHQ.users or payments is not AIP-60 compliant: the Google provider's bigquery normaliser (providers-google 10.22.0, airflow/providers/google/datasets/bigquery.py) wants bigquery://<project>/<dataset>/users or payments, raises ValueError, and Airflow 2.10 only warns, keeping the URI with its empty path made '/'. It is read as BigQuery dataset OwsHQ, table users or payments, in the profile's project silver-charmer-243611."
+    },
+    {
+      "id": "asset_schedule:bq-orders-dataset",
+      "unit": "asset_schedule",
+      "file": "dags/bq-orders-dataset.py",
+      "line": 24,
+      "dag_id": "bq-orders-dataset",
+      "schedule_as_written": "[orders_dataset]",
+      "condition": {
+        "all": [
+          "bigquery://OwsHQ.orders/"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "orders_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/bq-orders-dataset.py:11",
+          "uri": "bigquery://OwsHQ.orders/",
+          "extra": {},
+          "names_relation": "silver-charmer-243611.OwsHQ.orders (no dbt node)",
+          "args_as_written": "Dataset(\"bigquery://OwsHQ.orders\")",
+          "producers": [
+            "asset_task:elt-uber-eats.Orders.load_orders_json_file"
+          ]
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "OwsHQ.orders is no dbt node, its producer runs no dbt, and the DAG runs a BigQuery query, not dbt."
+    },
+    {
+      "id": "asset_schedule:consumer-users-orders-json-files",
+      "unit": "asset_schedule",
+      "file": "dags/consumer-users-orders-json-files.py",
+      "line": 25,
+      "dag_id": "consumer-users-orders-json-files",
+      "schedule_as_written": "[users_dataset, orders_dataset]",
+      "condition": {
+        "all": [
+          "gs://owshq-uber-eats-files/users",
+          "gs://owshq-uber-eats-files/orders"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "users_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/consumer-users-orders-json-files.py:8",
+          "uri": "gs://owshq-uber-eats-files/users",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"gs://owshq-uber-eats-files/users/\")",
+          "producers": [
+            "asset_task:prd-users-orders-sensor-transformer.transform_users.write_users_to_gcs"
+          ]
+        },
+        {
+          "as_written": "orders_dataset",
+          "kind": "Dataset",
+          "defined_at": "dags/consumer-users-orders-json-files.py:9",
+          "uri": "gs://owshq-uber-eats-files/orders",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"gs://owshq-uber-eats-files/orders/\")",
+          "producers": [
+            "asset_task:prd-users-orders-sensor-transformer.transform_orders.write_orders_to_gcs"
+          ]
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "GCS prefixes (the trailing slash is dropped by _sanitize_uri on both sides, so they match the producers'); the DAG lists files with GCSHook and runs no dbt."
+    }
+  ]
+}

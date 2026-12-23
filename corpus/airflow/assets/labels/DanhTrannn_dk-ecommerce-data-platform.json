@@ -1,0 +1,316 @@
+{
+  "repo": "DanhTrannn/dk-ecommerce-data-platform",
+  "url": "https://github.com/DanhTrannn/dk-ecommerce-data-platform",
+  "sha": "dd7ab5c868106bb66800d43433050b2f3a6bbf28",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.3.2, the version infrastructure/airflow/Dockerfile pins (FROM apache/airflow:3.3.2-python3.11 and pip install apache-airflow==3.3.2). The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.3.2; the 3.1 fallback (read at 3.1.8) has the same _sanitize_uri, and 'lakehouse_oltp_loaded' has no scheme, so its uri is the name under both",
+    "cosmos": null,
+    "dbt": "dbt-core==1.11.11, dbt-trino==1.11.0 (airflow/pyproject.toml, installed into Airflow's Python by the Dockerfile; uv.lock agrees)"
+  },
+  "airflow": {
+    "version_used": "3.3.2",
+    "from": "infrastructure/airflow/Dockerfile",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "dbt"
+  ],
+  "dbt_project_names": {
+    "dbt": "retail_lakehouse"
+  },
+  "dbt_targets": {
+    "dbt": "profile retail_lakehouse, target local (dbt/profiles.yml, DBT_PROFILES_DIR=/opt/project/dbt): type trino, database lakehouse_etl, schema gold. macros/relations.sql generate_schema_name returns the custom schema, or gold, so models/silver build in silver and models/oltp and the seeds in gold. macros/incremental.sql live(model) wraps ref(model), so a live('x') names x as a parent"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.retail_lakehouse.bronze.categories",
+      "relation": "lakehouse_etl.bronze.categories",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.cities",
+      "relation": "lakehouse_etl.bronze.cities",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.coupons",
+      "relation": "lakehouse_etl.bronze.coupons",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.customers",
+      "relation": "lakehouse_etl.bronze.customers",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.delivery_staff",
+      "relation": "lakehouse_etl.bronze.delivery_staff",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.inbound_receipt_items",
+      "relation": "lakehouse_etl.bronze.inbound_receipt_items",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.inventory_transactions",
+      "relation": "lakehouse_etl.bronze.inventory_transactions",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.order_items",
+      "relation": "lakehouse_etl.bronze.order_items",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.order_status_history",
+      "relation": "lakehouse_etl.bronze.order_status_history",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.orders",
+      "relation": "lakehouse_etl.bronze.orders",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.payments",
+      "relation": "lakehouse_etl.bronze.payments",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.product_reviews",
+      "relation": "lakehouse_etl.bronze.product_reviews",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.product_variants",
+      "relation": "lakehouse_etl.bronze.product_variants",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.products",
+      "relation": "lakehouse_etl.bronze.products",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.refunds",
+      "relation": "lakehouse_etl.bronze.refunds",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.return_items",
+      "relation": "lakehouse_etl.bronze.return_items",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.return_requests",
+      "relation": "lakehouse_etl.bronze.return_requests",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.shipments",
+      "relation": "lakehouse_etl.bronze.shipments",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.stores",
+      "relation": "lakehouse_etl.bronze.stores",
+      "from": "database: database: lakehouse_etl and schema: schema: bronze in models/sources.yml; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.retail_lakehouse.categories": "lakehouse_etl.silver.categories",
+    "model.retail_lakehouse.cities": "lakehouse_etl.silver.cities",
+    "model.retail_lakehouse.coupons": "lakehouse_etl.silver.coupons",
+    "model.retail_lakehouse.customers": "lakehouse_etl.silver.customers",
+    "model.retail_lakehouse.delivery_staff": "lakehouse_etl.silver.delivery_staff",
+    "model.retail_lakehouse.dim_city": "lakehouse_etl.gold.dim_city",
+    "model.retail_lakehouse.dim_customer": "lakehouse_etl.gold.dim_customer",
+    "model.retail_lakehouse.dim_date": "lakehouse_etl.gold.dim_date",
+    "model.retail_lakehouse.dim_product": "lakehouse_etl.gold.dim_product",
+    "model.retail_lakehouse.dim_staff": "lakehouse_etl.gold.dim_staff",
+    "model.retail_lakehouse.dim_store": "lakehouse_etl.gold.dim_store",
+    "model.retail_lakehouse.dim_variant": "lakehouse_etl.gold.dim_variant",
+    "model.retail_lakehouse.fact_inventory_daily": "lakehouse_etl.gold.fact_inventory_daily",
+    "model.retail_lakehouse.fact_order": "lakehouse_etl.gold.fact_order",
+    "model.retail_lakehouse.fact_order_item": "lakehouse_etl.gold.fact_order_item",
+    "model.retail_lakehouse.fact_return": "lakehouse_etl.gold.fact_return",
+    "model.retail_lakehouse.fact_review": "lakehouse_etl.gold.fact_review",
+    "model.retail_lakehouse.fact_shipment": "lakehouse_etl.gold.fact_shipment",
+    "model.retail_lakehouse.inbound_receipt_items": "lakehouse_etl.silver.inbound_receipt_items",
+    "model.retail_lakehouse.inventory_transactions": "lakehouse_etl.silver.inventory_transactions",
+    "model.retail_lakehouse.mart_cancellations_daily": "lakehouse_etl.gold.mart_cancellations_daily",
+    "model.retail_lakehouse.mart_coupon_daily": "lakehouse_etl.gold.mart_coupon_daily",
+    "model.retail_lakehouse.mart_customer_cohort_monthly": "lakehouse_etl.gold.mart_customer_cohort_monthly",
+    "model.retail_lakehouse.mart_customer_value": "lakehouse_etl.gold.mart_customer_value",
+    "model.retail_lakehouse.mart_delivery_daily": "lakehouse_etl.gold.mart_delivery_daily",
+    "model.retail_lakehouse.mart_fulfilment_backlog_daily": "lakehouse_etl.gold.mart_fulfilment_backlog_daily",
+    "model.retail_lakehouse.mart_inventory_current": "lakehouse_etl.gold.mart_inventory_current",
+    "model.retail_lakehouse.mart_inventory_health_daily": "lakehouse_etl.gold.mart_inventory_health_daily",
+    "model.retail_lakehouse.mart_orders_daily": "lakehouse_etl.gold.mart_orders_daily",
+    "model.retail_lakehouse.mart_pos_hourly": "lakehouse_etl.gold.mart_pos_hourly",
+    "model.retail_lakehouse.mart_product_sales_daily": "lakehouse_etl.gold.mart_product_sales_daily",
+    "model.retail_lakehouse.mart_returns_daily": "lakehouse_etl.gold.mart_returns_daily",
+    "model.retail_lakehouse.mart_reviews_daily": "lakehouse_etl.gold.mart_reviews_daily",
+    "model.retail_lakehouse.mart_sales_daily": "lakehouse_etl.gold.mart_sales_daily",
+    "model.retail_lakehouse.order_items": "lakehouse_etl.silver.order_items",
+    "model.retail_lakehouse.order_status_history": "lakehouse_etl.silver.order_status_history",
+    "model.retail_lakehouse.orders": "lakehouse_etl.silver.orders",
+    "model.retail_lakehouse.payments": "lakehouse_etl.silver.payments",
+    "model.retail_lakehouse.product_reviews": "lakehouse_etl.silver.product_reviews",
+    "model.retail_lakehouse.product_variants": "lakehouse_etl.silver.product_variants",
+    "model.retail_lakehouse.products": "lakehouse_etl.silver.products",
+    "model.retail_lakehouse.refunds": "lakehouse_etl.silver.refunds",
+    "model.retail_lakehouse.return_items": "lakehouse_etl.silver.return_items",
+    "model.retail_lakehouse.return_requests": "lakehouse_etl.silver.return_requests",
+    "model.retail_lakehouse.shipments": "lakehouse_etl.silver.shipments",
+    "model.retail_lakehouse.stores": "lakehouse_etl.silver.stores",
+    "seed.retail_lakehouse.calendar_events": "lakehouse_etl.gold.calendar_events",
+    "seed.retail_lakehouse.delivery_sla": "lakehouse_etl.gold.delivery_sla"
+  },
+  "out_of_scope": [
+    {
+      "file": "airflow/dags/lakehouse_oltp_incremental_daily.py",
+      "what": "the tasks in task groups staging, bronze, silver and maintenance, wait_full_daily, and gold's model tasks and tests declare no assets: not units"
+    },
+    {
+      "file": "airflow/dags/lakehouse_oltp_sync.py",
+      "what": "its tasks declare no assets (gold_task_group is called with no outlets, so its publish has none): not units; what the DAG runs is in asset_schedule:lakehouse_oltp_sync's runs"
+    },
+    {
+      "file": "airflow/dags/lakehouse_oltp_full_daily.py",
+      "what": "a DAG on a cron schedule; gold_task_group(reference=True) makes no publish task; no assets"
+    },
+    {
+      "file": "airflow/dags/lakehouse_oltp_init.py",
+      "what": "schedule=None; gold_task_group(full_refresh=True) makes a publish task with no outlets; no assets"
+    },
+    {
+      "file": "airflow/dags/lakehouse_oltp_purge.py",
+      "what": "schedule=None; no assets"
+    },
+    {
+      "file": "airflow/lakehouse/",
+      "what": "the Python jobs the tasks call (staging, Bronze loads into lakehouse_etl.bronze, the tables of the bronze sources); not Airflow assets"
+    },
+    {
+      "file": "infrastructure/superset/",
+      "what": "Superset set-up scripts; their 'dataset' is Superset's, not an Airflow asset"
+    },
+    {
+      "file": "dbt/macros/publish_gold.sql",
+      "what": "the macro the publish task runs: it makes bi_ views over gold models, which are not dbt nodes"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:lakehouse_oltp_incremental_daily.gold.publish",
+      "unit": "asset_task",
+      "file": "airflow/tasks/dbt.py",
+      "line": 80,
+      "dag_id": "lakehouse_oltp_incremental_daily",
+      "task_id": "gold.publish",
+      "lines": [
+        67
+      ],
+      "operator": "BashOperator (made by the helper gold_task_group() in TaskGroup gold)",
+      "outlets": [
+        {
+          "as_written": "oltp.OLTP_LOADED",
+          "kind": "Asset",
+          "defined_at": "airflow/tasks/oltp.py:27",
+          "name": "lakehouse_oltp_loaded",
+          "uri": "lakehouse_oltp_loaded",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"lakehouse_oltp_loaded\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "dbt_command(\"run-operation\", \"publish_gold\")",
+          "resolved": "echo \"DBT_AS_OF=$DBT_AS_OF\" && dbt run-operation publish_gold",
+          "project_path": "dbt"
+        }
+      ],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task runs the macro publish_gold, which builds no dbt node (it makes bi_ views over the gold marts), so runs is empty; its outlet lakehouse_oltp_loaded is a plain name that names no relation. It runs after every gold model task and the gold tests. airflow/tasks/dbt.py:31 dbt_command() builds 'dbt <verb> --select <node>' (with --exclude path:tests/oltp for build); dbt_env() sets DBT_PROJECT_DIR and DBT_PROFILES_DIR to /opt/project/dbt, which docker-compose.yml mounts from ./dbt, so the project is dbt/"
+    },
+    {
+      "id": "asset_schedule:lakehouse_oltp_sync",
+      "unit": "asset_schedule",
+      "file": "airflow/dags/lakehouse_oltp_sync.py",
+      "line": 30,
+      "dag_id": "lakehouse_oltp_sync",
+      "schedule_as_written": "[oltp.OLTP_LOADED]",
+      "condition": {
+        "all": [
+          "lakehouse_oltp_loaded"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "oltp.OLTP_LOADED",
+          "kind": "Asset",
+          "defined_at": "airflow/tasks/oltp.py:27",
+          "name": "lakehouse_oltp_loaded",
+          "uri": "lakehouse_oltp_loaded",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"lakehouse_oltp_loaded\")",
+          "producers": [
+            "asset_task:lakehouse_oltp_incremental_daily.gold.publish"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.retail_lakehouse.customers",
+        "model.retail_lakehouse.dim_customer",
+        "model.retail_lakehouse.dim_date",
+        "model.retail_lakehouse.dim_staff",
+        "model.retail_lakehouse.fact_inventory_daily",
+        "model.retail_lakehouse.fact_order",
+        "model.retail_lakehouse.fact_order_item",
+        "model.retail_lakehouse.fact_return",
+        "model.retail_lakehouse.fact_review",
+        "model.retail_lakehouse.fact_shipment",
+        "model.retail_lakehouse.inbound_receipt_items",
+        "model.retail_lakehouse.inventory_transactions",
+        "model.retail_lakehouse.mart_cancellations_daily",
+        "model.retail_lakehouse.mart_coupon_daily",
+        "model.retail_lakehouse.mart_customer_cohort_monthly",
+        "model.retail_lakehouse.mart_customer_value",
+        "model.retail_lakehouse.mart_delivery_daily",
+        "model.retail_lakehouse.mart_fulfilment_backlog_daily",
+        "model.retail_lakehouse.mart_inventory_current",
+        "model.retail_lakehouse.mart_inventory_health_daily",
+        "model.retail_lakehouse.mart_orders_daily",
+        "model.retail_lakehouse.mart_pos_hourly",
+        "model.retail_lakehouse.mart_product_sales_daily",
+        "model.retail_lakehouse.mart_returns_daily",
+        "model.retail_lakehouse.mart_reviews_daily",
+        "model.retail_lakehouse.mart_sales_daily",
+        "model.retail_lakehouse.order_items",
+        "model.retail_lakehouse.order_status_history",
+        "model.retail_lakehouse.orders",
+        "model.retail_lakehouse.payments",
+        "model.retail_lakehouse.product_reviews",
+        "model.retail_lakehouse.refunds",
+        "model.retail_lakehouse.return_items",
+        "model.retail_lakehouse.return_requests",
+        "model.retail_lakehouse.shipments"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: lakehouse_oltp_loaded names no relation, and its producer runs dbt run-operation, which builds no node. UNSURE: the producer runs only after lakehouse_oltp_incremental_daily's silver and gold dbt tasks succeed, so the event follows those builds, but the rule counts only what the producer task runs or writes. runs: silver.<table> runs dbt build --select <table> --exclude path:tests/oltp for each transactional table (sources.py tables without full_load), gold_task_group(reference=False) runs dbt build --select <node> --exclude path:tests/oltp for each models/oltp model not in REFERENCE_GOLD (both seeds are in it, so no dbt seed), and gold.tests runs dbt test --select path:tests/oltp (the nodes its tests depend on, through ref and live); gold.publish builds nothing. The task lists are made at parse time from the repository's files. airflow/tasks/dbt.py:31 dbt_command() builds 'dbt <verb> --select <node>' (with --exclude path:tests/oltp for build); dbt_env() sets DBT_PROJECT_DIR and DBT_PROFILES_DIR to /opt/project/dbt, which docker-compose.yml mounts from ./dbt, so the project is dbt/"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ from lineagepilot_core.graph.model import (
 )
 from lineagepilot_core.readers.common.categories import explanation, label
 from lineagepilot_core.readers.common.records import CATEGORIES, MAX_NAME
-from lineagepilot_core.readers.common.references import References, written
+from lineagepilot_core.readers.common.references import References, link_annotated
 from lineagepilot_core.readers.common.scan_file import objects, strings
 from lineagepilot_core.readers.common.summary import clip
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
@@ -39,8 +39,6 @@ from lineagepilot_core.steps import Steps
 
 # Notes kept on one node
 NOTES_KEPT = 10
-# The edges that link a task to dbt, which a summary counts
-LINKS = (EdgeKind.ORCHESTRATES, EdgeKind.LOADS, EdgeKind.CONSUMES)
 _CONFIDENCES = {c.value for c in Confidence}
 
 
@@ -170,26 +168,7 @@ class PipelineLinker:
             Location(path) if path else None,
         )
         self.declared += 1
-        for how in ("consumes", "produces", "transforms", "validates"):
-            for reference in strings(annotation.get(how)):
-                found, _ = self.references.resolve(reference, writing=how == "produces")
-                for target in found:
-                    if how == "consumes":
-                        kind = EdgeKind.CONSUMES
-                    elif how == "produces":
-                        kind = written(self.graph, target)
-                    else:
-                        kind = EdgeKind.ORCHESTRATES
-                    self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
-                if not found:
-                    self.graph.add_unresolved(
-                        Unresolved(
-                            subject=node.id,
-                            reference=reference,
-                            reason=f"{file} says this task {how} it, and no dbt node matches",
-                            evidence=evidence,
-                        )
-                    )
+        link_annotated(self.graph, self.references, node.id, annotation, file, evidence)
 
     # Records
 

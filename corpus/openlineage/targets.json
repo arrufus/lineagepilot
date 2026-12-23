@@ -1,0 +1,112 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 22 December 2026 from each repository's own files, before the reader was run on it. Every folder holding a dbt_project.yml has an entry, used or not. The target is the one dbt parse would use with the profile the repository commits beside the project (its run scripts pass --profiles-dir there, or set DBT_PROFILES_DIR to it), its default target, and no --vars: an env var takes the value the repository's run scripts give it, else the default env_var() gives. A DuckDB target's database is the file's stem, and its schema dbt-duckdb's default, main, where the profile gives none. Kart-rc commits only profiles.example.yml, which is used. No repository commits a manifest of its dbt project: marmot's committed manifests (its dbt and dbt Cloud plugins' test data) are in folders that hold no dbt_project.yml, and Ayycc's data/sample/manifest.json files are its data generator's, not dbt's.",
+ "AlexanderNenninger/sverify": {
+  "dbt/examples/shop": {
+   "adapter": "duckdb",
+   "database": "shop",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/examples/shop/profiles.yml, profile shop, default target dev: duckdb at path shop.duckdb, so the database is shop; the profile gives no schema, so main. dbt/tests/conftest.py compiles a copy with --profiles-dir the project and only the path made absolute, so the stem is the same. No macros (macro-paths names macros/, which is absent). The source app's schema is main, as written in models/staging/_sources.yml. Its packages (dbt_utils, dbt_expectations) are not installed."
+  },
+  "dbt/tests/dbt_constraints": {
+   "adapter": "duckdb",
+   "schema": "main",
+   "schema_rule": "default",
+   "source": "The macros of the dbt_constraints package as a project of its own: dbt_project.yml names no profile, and the project has no models, seeds, snapshots or sources, so no relation depends on the target. dbt/tests/test_dbt_constraints.py installs it as a local package into small DuckDB projects (conftest.py's PROFILE: duckdb, no schema), so the adapter is duckdb and the schema main; no database is given, since the projects' files are temporary."
+  },
+  "python/tests/openlineage_events/dbt_duckdb_project": {
+   "adapter": "duckdb",
+   "database": "shop",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "python/tests/openlineage_events/dbt_duckdb_project/profiles.yml, profile shop, default target dev: duckdb at path shop.duckdb, so the database is shop; no schema, so main. Its README records the events with DBT_PROFILES_DIR set to the project, and no --target or --vars. No macros."
+  }
+ },
+ "Ayycc/data-science-transformation-30": {
+  "day-01-retail-medallion-lakehouse/dbt": {
+   "adapter": "duckdb",
+   "database": "retail",
+   "schema": "main",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "dbt/profiles.yml, profile retail_lakehouse, default target dev: duckdb at env_var('DUCKDB_PATH', '../data/warehouse/retail.duckdb'). src/retail_lakehouse/pipeline.py sets DUCKDB_PATH to the resolved db_path, by default config.py's data/warehouse/retail.duckdb, and the Makefile to ../data/warehouse/retail.duckdb, so the database is retail; no schema, so main. pipeline.py runs dbt with --project-dir and --profiles-dir the project. macros/generate_schema_name.sql uses a custom schema as it is (trimmed), else target.schema: custom. The snapshot's schema is its config()'s snapshots, the sources' schema bronze."
+  },
+  "day-19-data-mesh-contracts-lineage/dbt/analytics": {
+   "adapter": "duckdb",
+   "database": "analytics",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/analytics/profiles.yml, profile analytics, default target dev: duckdb at env_var('MESH_WAREHOUSE')/analytics.duckdb, with orders, payments and logistics attached under those aliases. src/mesh/warehouse.py's dbt_build sets MESH_WAREHOUSE to data/warehouse and runs dbt build with --project-dir and --profiles-dir the project; the database is the file's stem, analytics, whatever the folder; no schema, so main. Its sources name the database orders, payments or logistics and the schema main, as written. No macros."
+  },
+  "day-19-data-mesh-contracts-lineage/dbt/logistics": {
+   "adapter": "duckdb",
+   "database": "logistics",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/logistics/profiles.yml, profile logistics, default target dev: duckdb at env_var('MESH_WAREHOUSE')/logistics.duckdb, which src/mesh/warehouse.py sets as for analytics: the database is logistics; no schema, so main. The source logistics_raw's schema is raw. No macros."
+  },
+  "day-19-data-mesh-contracts-lineage/dbt/orders": {
+   "adapter": "duckdb",
+   "database": "orders",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/orders/profiles.yml, profile orders, default target dev: duckdb at env_var('MESH_WAREHOUSE')/orders.duckdb, which src/mesh/warehouse.py sets as for analytics: the database is orders; no schema, so main. The source orders_raw's schema is raw. models/marts/_contract.yml, generated from the contracts and committed, versions fct_orders. No macros."
+  },
+  "day-19-data-mesh-contracts-lineage/dbt/payments": {
+   "adapter": "duckdb",
+   "database": "payments",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/payments/profiles.yml, profile payments, default target dev: duckdb at env_var('MESH_WAREHOUSE')/payments.duckdb, which src/mesh/warehouse.py sets as for analytics: the database is payments; no schema, so main. The source payments_raw's schema is raw. No macros."
+  }
+ },
+ "Kart-rc/lineage-collection-plan": {
+  "fixtures/otel-demo-3.1.0/dbt": {
+   "adapter": "postgres",
+   "database": "astronomy_db",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "twin",
+   "source": "No profiles.yml is committed: dbt/profiles.example.yml (\"Copy to ~/.dbt/profiles.yml\"), profile twin, default target twin: postgres on localhost, dbname astronomy_db, schema analytics. No generate_schema_name macro (no macros folder), so +schema staging and marts give analytics_staging and analytics_marts, as dbt/setup.sql and catalog.yaml also name them. The source accounting's schema is accounting, and its table order is quoted (quoting identifier true), as Postgres quotes every part anyway."
+  }
+ },
+ "Vdtry-06/origin-trace": {
+  "e2e/dbt": {
+   "adapter": "postgres",
+   "database": "shop",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "main",
+   "source": "e2e/dbt/profiles.yml, profile e2e, default target main: postgres, dbname shop, schema analytics. The host and port come from E2E_PG_HOST and E2E_PG_PORT, which e2e/run.sh sets per run; they are no part of a relation. run.sh runs dbt-ol run with --project-dir and --profiles-dir e2e/dbt and no --target or --vars. No macros. The source raw's schema is raw."
+  }
+ },
+ "marmotdata/marmot": {
+  "test/e2e/suites/openlineage/dbt": {
+   "adapter": "duckdb",
+   "database": "shop",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "jinja": {
+    "{{ var('include_broken') }}": false
+   },
+   "source": "test/e2e/suites/openlineage/dbt/profiles.yml, profile shop, default target dev: duckdb at env_var('DBT_DUCKDB_PATH', 'warehouse/shop.duckdb'), schema main. run.sh sets DBT_PROFILES_DIR to the project and DBT_DUCKDB_PATH to <work>/warehouse/shop.duckdb, so the database is shop either way. macros/ holds create_raw_orders only, the on-run-start hook: no generate_schema_name. The source raw's schema is raw. Jinja: models/marts/broken_orders.sql is config(enabled=var('include_broken')), and dbt_project.yml's vars set include_broken false, so dbt parse leaves the model disabled. run.sh enables it only for its failure run (--vars '{include_broken: true}', which writes its manifest to target-fail and keeps target/ from the run with the default vars)."
+  }
+ },
+ "tunguyenn99/generative-analytical-insights": {
+  "zomato_dbt": {
+   "adapter": "duckdb",
+   "database": "zomato_dw",
+   "schema": "main",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "zomato_dbt/profiles.yml, profile zomato_dbt, default target dev: duckdb at ../data/warehouse/zomato_dw.duckdb, so the database is zomato_dw; no schema, so main. The Airflow DAGs run dbt build from the project with --profiles-dir . and no --target. macros/generate_schema_name.sql uses a custom schema as it is (trimmed), else target.schema: custom, so +schema gives STAGING and MARTS, in that case. The source ZOMATO_RAW gives no schema, so dbt's default, the source's name."
+  }
+ }
+}

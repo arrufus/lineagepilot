@@ -16,6 +16,7 @@ from lineagepilot_core.analysis.baseline import ManifestBaseline
 from lineagepilot_core.cli import main as cli_main
 from lineagepilot_core.gitdiff import git_changes
 from lineagepilot_core.project import read_project
+from lsprotocol import types
 from pygls.exceptions import JsonRpcException
 
 from lineagepilot_lsp import protocol, worker
@@ -24,6 +25,7 @@ from lineagepilot_lsp.server import LineagePilotServer, Options
 S = "model.impact_shop"
 SHOP = REPO / "fixtures" / "impact-shop"
 RENAME = SHOP / "changes" / "rename-order-total"
+SPARK = "openlineage:spark/customer_load"
 NO_BASELINE = {"ref": None, "commit": None, "manifestPath": None}
 
 
@@ -103,7 +105,8 @@ async def test_the_acceptance_scenario_end_to_end(start, shop):
 async def test_a_changed_source_lists_what_loads_it_and_where_to_open_it(start, shop):
     """LP-d1q, 10.2's exit: the ingest DAG's task fills raw_orders's table, so a change to the
     source lists it under Upstream (LP-b1i), from a reader's own ``loads`` edge. So do a Databricks
-    job's SQL task, and a declarative pipeline's streaming table for raw_customers (task 10.9)."""
+    job's SQL task, and a declarative pipeline's streaming table for raw_customers (task 10.9), and
+    the shop's Airflow 3 asset, dlt pipeline, Meltano job and Spark job (task 11.7)."""
     sources = shop / "models" / "staging" / "__sources.yml"
     sources.write_text(sources.read_text().replace("as the shop writes them", "as it lands"))
     client = await ready(start, shop)
@@ -111,13 +114,20 @@ async def test_a_changed_source_lists_what_loads_it_and_where_to_open_it(start, 
     assert "source.impact_shop.shop.raw_orders" in {n["id"] for n in result["changedNodes"]}
     rows = {n["id"]: n for n in result["upstream"]}
     assert {node: n["pipeline"]["loads"] for node, n in rows.items()} == {
+        "airflow:ingest.load_customers": ["raw_customers"],
         "airflow:ingest.load_orders": ["raw_orders"],
         "databricks:impact_shop/job/nightly.load_orders": ["raw_orders"],
         "databricks:impact_shop/pipeline/landing.raw_customers": ["raw_customers"],
+        "dlt:shop.raw_customers": ["raw_customers"],
+        "dlt:shop.raw_orders": ["raw_orders"],
+        "meltano:meltano/job/daily.tap-csv-to-target-duckdb": ["raw_customers", "raw_orders"],
+        f"{SPARK}.execute_insert_into_hadoop_fs_relation_command": ["raw_customers"],
     }
     row = rows["airflow:ingest.load_orders"]
     assert (row["tool"], row["owner"]) == ("airflow", "ingest-eng")
-    assert row["pipeline"]["loads"] == ["raw_orders"] and row["origins"] == ["dag_static"]
+    # An OpenLineage run of the task shows its SQL's table (D-ai)
+    assert row["pipeline"]["loads"] == ["raw_orders"] and row["confidence"] == "observed"
+    assert row["origins"] == ["dag_static", "openlineage"]
     location = result["locations"]["airflow:ingest.load_orders"]
     assert location["uri"] == (shop / "dags" / "ingest.py").as_uri()
     assert location["range"]["start"]["line"] == 8
@@ -140,6 +150,43 @@ async def test_a_changed_pipeline_is_reviewed_through_to_the_models_below_its_so
     [databricks] = [s for s in result["pipelines"] if s["tool"] == "databricks"]
     assert databricks["bundles"] == [{"name": "impact_shop", "target": "dev", "reason": None}]
     # A server read what the command line reads
+    out = io.StringIO()
+    args = ["review", "--project-dir", str(shop), "--base", "main", "--no-cache"]
+    assert cli_main(args, out) == 0 and result["markdown"] == out.getvalue()
+
+
+@pytest.mark.parametrize(
+    "path, loaders",
+    [
+        (
+            "load/shop.py",
+            {"dlt:shop.raw_customers": ["raw_customers"], "dlt:shop.raw_orders": ["raw_orders"]},
+        ),
+        (
+            "meltano/meltano.yml",
+            {"meltano:meltano/job/daily.tap-csv-to-target-duckdb": ["raw_customers", "raw_orders"]},
+        ),
+    ],
+)
+async def test_a_changed_dlt_or_meltano_file_is_reviewed_through_to_the_models_below(
+    start, shop, path, loaders
+):
+    """Phase 11's exit (design_next_phase section 6.7): a dlt pipeline or a Meltano project of the
+    repository changes, so the review lists the sources it loads, the models below them and what
+    is after those, with its loaders under Upstream (LP-256.7)."""
+    file = shop / path
+    file.write_text(file.read_text() + "# one more line\n")
+    client = await ready(start, shop)
+    result = await reviewed(client, as_params(shop))
+    changed = {n["id"] for n in result["changedNodes"]}
+    assert set(loaders) <= changed
+    hits = {n["id"] for n in result["impacted"]}
+    # The rename does not reach the staging models: only the loaders do
+    assert {"source.impact_shop.shop.raw_orders", f"{S}.stg_orders", f"{S}.stg_customers"} <= hits
+    assert {n["id"]: n["pipeline"]["loads"] for n in result["upstream"]} == loaders
+    for node in loaders:
+        assert result["locations"][node]["uri"] == file.as_uri()
+    assert "\n### Upstream\n" in result["markdown"]
     out = io.StringIO()
     args = ["review", "--project-dir", str(shop), "--base", "main", "--no-cache"]
     assert cli_main(args, out) == 0 and result["markdown"] == out.getvalue()
@@ -489,3 +536,44 @@ class TestWorker:
         assert worker.main({"task": "baseline"}, out) == 1
         assert json.loads(out.getvalue())["event"] == "failed"
         capsys.readouterr()
+
+
+async def test_the_annotation_file_answers_a_semantic_layer_unknown(start, shop):
+    """LP-xv6: at its line of the properties file, answered when the graph loads and again each
+    time the annotation file changes, which the cached graph knows nothing of."""
+    manifest_path = shop / "target" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    semantic = manifest["semantic_models"]["semantic_model.impact_shop.orders"]
+    size = next(d for d in semantic["dimensions"] if d["name"] == "order_size")
+    size["expr"] = "{{ var('size_column') }}"
+    manifest_path.write_text(json.dumps(manifest))
+    properties = "models/marts/semantic.yml"
+    lines = (shop / properties).read_text().splitlines()
+    line = next(i for i, text in enumerate(lines, 1) if text.strip() == "- name: order_size")
+    subject = "semantic_model.impact_shop.orders#order_size"
+    params = as_params(shop)
+    client = await ready(start, shop)
+
+    async def unknowns() -> list[str]:
+        review = await review_when_read(client, params)
+        return [u["reason"] for u in review["unknowns"] if u["subject"] == subject]
+
+    async def until(expected: int) -> list[str]:
+        for _ in range(100):
+            found = await unknowns()
+            if len(found) == expected:
+                return found
+            await asyncio.sleep(0.2)
+        raise AssertionError(f"still {found}")
+
+    (reason,) = await unknowns()
+    assert reason.startswith(f"{properties}:{line}: the expression is templated.")
+    annotation = shop / ".lineagepilot" / "lineage.yml"
+    annotation.parent.mkdir(exist_ok=True)
+    annotation.write_text(f"acknowledged:\n  - file: {properties}\n    line: {line}\n")
+    client.file_changed(annotation, types.FileChangeType.Created)
+    await until(0)
+    # Taken out of the file, it is listed again
+    annotation.write_text("acknowledged: []\n")
+    client.file_changed(annotation)
+    assert await until(1) == [reason]

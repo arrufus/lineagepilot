@@ -1,0 +1,305 @@
+{
+  "repo": "Rafid-Bin-Sadeque/de-agent",
+  "url": "https://github.com/Rafid-Bin-Sadeque/de-agent",
+  "sha": "75dc8dbe9721b09c485ab5ca36ac939b1e1a96c6",
+  "license": "Apache-2.0",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "2.10.5, the version demo/airflow/Dockerfile pins (FROM apache/airflow:2.10.5-python3.12); airflow/datasets/__init__.py read at 2.10.5. No provider registers a normaliser for the scheme warehouse, so each uri is kept as written",
+    "cosmos": null,
+    "dbt": "dbt-core==1.8.*, dbt-postgres==1.8.* in /home/airflow/dbt-venv (demo/airflow/Dockerfile)"
+  },
+  "airflow": {
+    "version_used": "2.10.5",
+    "from": "demo/airflow/Dockerfile",
+    "semantics": "Airflow 2 semantics: Dataset(uri) from airflow.datasets; in 2.10 and 2.11 the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme, and in 2.10 a normaliser's ValueError is only a warning unless strict_dataset_uri_validation is set); a DAG scheduled on a list of datasets runs when every one has been updated"
+  },
+  "dbt_projects": [
+    "demo/dbt/acme"
+  ],
+  "dbt_project_names": {
+    "demo/dbt/acme": "acme"
+  },
+  "dbt_targets": {
+    "demo/dbt/acme": "profile acme, target dev (demo/dbt/acme/profiles.yml, DBT_PROFILES_DIR=/opt/dbt/acme): type postgres, dbname warehouse, schema analytics. macros/generate_schema_name.sql uses a custom schema as it is, so staging models build in staging and marts in analytics"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.acme.raw.customers",
+      "relation": "warehouse.raw.customers",
+      "from": "database: the target's dbname warehouse (the source sets none); schema: schema: raw in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.acme.raw.events",
+      "relation": "warehouse.raw.events",
+      "from": "database: the target's dbname warehouse (the source sets none); schema: schema: raw in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.acme.raw.order_items",
+      "relation": "warehouse.raw.order_items",
+      "from": "database: the target's dbname warehouse (the source sets none); schema: schema: raw in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.acme.raw.orders",
+      "relation": "warehouse.raw.orders",
+      "from": "database: the target's dbname warehouse (the source sets none); schema: schema: raw in models/sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.acme.raw.products",
+      "relation": "warehouse.raw.products",
+      "from": "database: the target's dbname warehouse (the source sets none); schema: schema: raw in models/sources.yml; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.acme.dim_customers": "warehouse.analytics.dim_customers",
+    "model.acme.fct_orders": "warehouse.analytics.fct_orders",
+    "model.acme.mart_daily_revenue": "warehouse.analytics.mart_daily_revenue",
+    "model.acme.stg_customers": "warehouse.staging.stg_customers",
+    "model.acme.stg_events": "warehouse.staging.stg_events",
+    "model.acme.stg_order_items": "warehouse.staging.stg_order_items",
+    "model.acme.stg_orders": "warehouse.staging.stg_orders"
+  },
+  "out_of_scope": [
+    {
+      "file": "demo/airflow/dags/export_daily_orders.py",
+      "what": "DAG on a cron schedule whose tasks declare no datasets"
+    },
+    {
+      "file": "demo/airflow/dags/warehouse_maintenance.py",
+      "what": "DAG on a cron schedule whose tasks declare no datasets"
+    },
+    {
+      "file": "demo/airflow/dags/dbt_build.py",
+      "what": "task dbt_build declares no datasets: not a unit; what it runs is in asset_schedule:dbt_build's runs"
+    },
+    {
+      "file": "cli/",
+      "what": "the de-agent command-line tool, which scans Airflow and dbt repositories; not a pipeline"
+    },
+    {
+      "file": "cli/tests/fixtures/",
+      "what": "small made-up repositories (DAG files with datasets and assets, dbt manifests) that the tool's tests read: inputs to tests, not this repository's pipeline, and not deployed (demo/docker-compose.yml mounts only demo/airflow/dags); not labelled"
+    },
+    {
+      "file": "demo/faults/",
+      "what": "shell scripts that break the demo on purpose (02_dataset_never_fires pauses extract_shop at run time); they change no DAG file"
+    },
+    {
+      "file": "demo/seed/",
+      "what": "the source database's schema and data generator"
+    },
+    {
+      "file": "demo/warehouse/",
+      "what": "the warehouse's init scripts (they create the raw tables and raw._watermarks)"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:extract_shop.extract_customers",
+      "unit": "asset_task",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "line": 77,
+      "dag_id": "extract_shop",
+      "task_id": "extract_customers",
+      "operator": "PythonOperator",
+      "loop": "for t in TABLES, TABLES a literal dict whose keys are customers, products, orders, order_items and events (line 14)",
+      "outlets": [
+        {
+          "as_written": "Dataset(f\"warehouse://raw/{t}\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/extract_shop.py:78",
+          "uri": "warehouse://raw/customers",
+          "extra": {},
+          "names_relation": "warehouse.raw.customers",
+          "args_as_written": "Dataset(f\"warehouse://raw/{t}\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.acme.raw.customers"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal dict, one task per table. The uri warehouse://raw/customers spells database warehouse, schema raw and table customers, the relation of source raw.customers, which the task loads (extract copies public.customers of the source database into raw.customers of the warehouse connection)."
+    },
+    {
+      "id": "asset_task:extract_shop.extract_products",
+      "unit": "asset_task",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "line": 77,
+      "dag_id": "extract_shop",
+      "task_id": "extract_products",
+      "operator": "PythonOperator",
+      "loop": "for t in TABLES, TABLES a literal dict whose keys are customers, products, orders, order_items and events (line 14)",
+      "outlets": [
+        {
+          "as_written": "Dataset(f\"warehouse://raw/{t}\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/extract_shop.py:78",
+          "uri": "warehouse://raw/products",
+          "extra": {},
+          "names_relation": "warehouse.raw.products",
+          "args_as_written": "Dataset(f\"warehouse://raw/{t}\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.acme.raw.products"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal dict, one task per table. The uri warehouse://raw/products spells database warehouse, schema raw and table products, the relation of source raw.products, which the task loads (extract copies public.products of the source database into raw.products of the warehouse connection)."
+    },
+    {
+      "id": "asset_task:extract_shop.extract_orders",
+      "unit": "asset_task",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "line": 77,
+      "dag_id": "extract_shop",
+      "task_id": "extract_orders",
+      "operator": "PythonOperator",
+      "loop": "for t in TABLES, TABLES a literal dict whose keys are customers, products, orders, order_items and events (line 14)",
+      "outlets": [
+        {
+          "as_written": "Dataset(f\"warehouse://raw/{t}\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/extract_shop.py:78",
+          "uri": "warehouse://raw/orders",
+          "extra": {},
+          "names_relation": "warehouse.raw.orders",
+          "args_as_written": "Dataset(f\"warehouse://raw/{t}\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.acme.raw.orders"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal dict, one task per table. The uri warehouse://raw/orders spells database warehouse, schema raw and table orders, the relation of source raw.orders, which the task loads (extract copies public.orders of the source database into raw.orders of the warehouse connection)."
+    },
+    {
+      "id": "asset_task:extract_shop.extract_order_items",
+      "unit": "asset_task",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "line": 77,
+      "dag_id": "extract_shop",
+      "task_id": "extract_order_items",
+      "operator": "PythonOperator",
+      "loop": "for t in TABLES, TABLES a literal dict whose keys are customers, products, orders, order_items and events (line 14)",
+      "outlets": [
+        {
+          "as_written": "Dataset(f\"warehouse://raw/{t}\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/extract_shop.py:78",
+          "uri": "warehouse://raw/order_items",
+          "extra": {},
+          "names_relation": "warehouse.raw.order_items",
+          "args_as_written": "Dataset(f\"warehouse://raw/{t}\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.acme.raw.order_items"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal dict, one task per table. The uri warehouse://raw/order_items spells database warehouse, schema raw and table order_items, the relation of source raw.order_items, which the task loads (extract copies public.order_items of the source database into raw.order_items of the warehouse connection)."
+    },
+    {
+      "id": "asset_task:extract_shop.extract_events",
+      "unit": "asset_task",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "line": 77,
+      "dag_id": "extract_shop",
+      "task_id": "extract_events",
+      "operator": "PythonOperator",
+      "loop": "for t in TABLES, TABLES a literal dict whose keys are customers, products, orders, order_items and events (line 14)",
+      "outlets": [
+        {
+          "as_written": "Dataset(f\"warehouse://raw/{t}\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/extract_shop.py:78",
+          "uri": "warehouse://raw/events",
+          "extra": {},
+          "names_relation": "warehouse.raw.events",
+          "args_as_written": "Dataset(f\"warehouse://raw/{t}\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [
+        "source.acme.raw.events"
+      ],
+      "reads": [],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "Made in a loop over a literal dict, one task per table. The uri warehouse://raw/events spells database warehouse, schema raw and table events, the relation of source raw.events, which the task loads (extract copies public.events of the source database into raw.events of the warehouse connection)."
+    },
+    {
+      "id": "asset_schedule:dbt_build",
+      "unit": "asset_schedule",
+      "file": "demo/airflow/dags/dbt_build.py",
+      "line": 18,
+      "dag_id": "dbt_build",
+      "schedule_as_written": "[Dataset(\"warehouse://raw/orders\"), Dataset(\"warehouse://raw/order_items\")]",
+      "condition": {
+        "all": [
+          "warehouse://raw/orders",
+          "warehouse://raw/order_items"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "Dataset(\"warehouse://raw/orders\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/dbt_build.py:18",
+          "uri": "warehouse://raw/orders",
+          "extra": {},
+          "names_relation": "warehouse.raw.orders",
+          "args_as_written": "Dataset(\"warehouse://raw/orders\")",
+          "producers": [
+            "asset_task:extract_shop.extract_orders"
+          ]
+        },
+        {
+          "as_written": "Dataset(\"warehouse://raw/order_items\")",
+          "kind": "Dataset",
+          "defined_at": "demo/airflow/dags/dbt_build.py:18",
+          "uri": "warehouse://raw/order_items",
+          "extra": {},
+          "names_relation": "warehouse.raw.order_items",
+          "args_as_written": "Dataset(\"warehouse://raw/order_items\")",
+          "producers": [
+            "asset_task:extract_shop.extract_order_items"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "source.acme.raw.order_items",
+        "source.acme.raw.orders"
+      ],
+      "runs": [
+        "model.acme.dim_customers",
+        "model.acme.fct_orders",
+        "model.acme.mart_daily_revenue",
+        "model.acme.stg_customers",
+        "model.acme.stg_events",
+        "model.acme.stg_order_items",
+        "model.acme.stg_orders"
+      ],
+      "expect": "resolved",
+      "notes": "reads: the sources whose relations the two datasets name (their producers run no dbt). runs: dbt build --select staging+ marts+, the staging and marts models and their descendants, which is every model (and their tests); dbt source freshness builds nothing. demo/airflow/dags/dbt_build.py:9-14 runs 'cd /opt/dbt/acme', then '/home/airflow/dbt-venv/bin/dbt build --select staging+ marts+' and 'dbt source freshness'; demo/docker-compose.yml mounts ./dbt/acme at /opt/dbt/acme and sets DBT_PROFILES_DIR=/opt/dbt/acme, so the project is demo/dbt/acme"
+    }
+  ]
+}

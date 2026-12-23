@@ -297,6 +297,95 @@ class TestDerivedTables:
         assert reads(graph, "looker:view.copy#x") == {"looker:view.orders": "inferred"}
         assert "looker:view.copy" in reached(graph, f"{ORDERS}#amount")
 
+    NDT = (
+        "view: step1 {\n  derived_table: {\n    explore_source: orders {\n"
+        "      column: total {}\n      column: Who { field: buyer.name }\n    }\n  }\n"
+        "  dimension: who {}\n}\n"
+    )
+
+    def over(self, table: str, sql: str, *fields: str) -> str:
+        return (
+            "view: step2 {\n"
+            f"  derived_table: {{ sql: {sql} FROM ${{{table}.SQL_TABLE_NAME}} o ;; }}\n"
+            + "".join(f"  dimension: {f} {{}}\n" for f in fields)
+            + "}\n"
+        )
+
+    def ndt_files(self, view: str) -> dict[str, str]:
+        return {
+            "shop.model.lkml": MODEL_FILE
+            + "explore: orders {\n  join: buyer { from: customers }\n}\n",
+            "views.view.lkml": ORDERS_VIEW,
+            "facts.view.lkml": self.NDT + view,
+        }
+
+    def test_a_derived_table_over_a_native_derived_tables_table(self, tmp_path):
+        """Each column reads the explore field the native derived table's column reads (LP-vyq).
+        A column the SQL names is found by its name with case folded."""
+        sql = "SELECT who, total, ROW_NUMBER() OVER (ORDER BY total DESC) AS rank, other"
+        view = self.over("step1", sql, "who", "total", "rank", "other")
+        graph = linked(tmp_path, self.ndt_files(view))
+        assert reads(graph, "looker:view.step2#who") == {"looker:view.customers#name": "inferred"}
+        assert reads(graph, "looker:view.step2#total") == {"looker:view.orders#total": "inferred"}
+        assert reads(graph, "looker:view.step2#rank") == {"looker:view.orders#total": "inferred"}
+        assert not [
+            u
+            for u in graph.unresolved
+            if u.subject in ("looker:view.step2#who", "looker:view.step2#total")
+        ]
+        # other reads customers whole, below
+        assert sorted(reached(graph, f"{CUSTOMERS}#name")["looker:view.step2"]) == ["other", "who"]
+        assert sorted(reached(graph, f"{ORDERS}#amount")["looker:view.step2"]) == [
+            "other",
+            "rank",
+            "total",
+        ]
+        # A column the native derived table does not have reads its tables whole, as before
+        assert reads(graph, "looker:view.step2#other") == {
+            "looker:view.orders": "inferred",
+            "looker:view.customers": "inferred",
+        }
+        [found] = [u for u in graph.unresolved if u.subject == "looker:view.step2#other"]
+        assert "cannot be traced to dbt's columns" in found.reason
+
+    def test_a_derived_table_over_another_views_dbt_table(self, tmp_path):
+        """Through orders' table, analytics.orders, which is the end of dbt's name for it."""
+        view = self.over("orders", "SELECT o.status AS state, o.amount", "state", "amount")
+        graph = linked(tmp_path, {"views.view.lkml": ORDERS_VIEW + view})
+        assert reads(graph, "looker:view.step2#state") == {f"{ORDERS}#status": "heuristic"}
+        assert reads(graph, "looker:view.step2#amount") == {f"{ORDERS}#amount": "heuristic"}
+        star = "view: copy {\n  derived_table: { sql: SELECT * FROM ${orders.SQL_TABLE_NAME} ;; }\n"
+        star += "  dimension: status {}\n}\n"
+        graph = linked(tmp_path, {"views.view.lkml": ORDERS_VIEW + star})
+        assert reads(graph, "looker:view.copy#status") == {f"{ORDERS}#status": "heuristic"}
+
+    def test_views_that_read_each_others_tables(self, tmp_path):
+        text = (
+            "view: a {\n  derived_table: { sql: SELECT x FROM ${b.SQL_TABLE_NAME} ;; }\n"
+            "  dimension: x {}\n}\n"
+            "view: b {\n  derived_table: {\n    sql: SELECT t.x FROM ${a.SQL_TABLE_NAME} t\n"
+            "      JOIN analytics.orders o ON TRUE ;;\n  }\n  dimension: x {}\n}\n"
+        )
+        graph = linked(tmp_path, {"v.view.lkml": text})
+        for view in ("a", "b"):
+            [found] = [u for u in graph.unresolved if u.subject == f"looker:view.{view}#x"]
+            assert "cannot be traced" in found.reason
+        # Each reads its own view's tables whole, as before: never its own view
+        assert reads(graph, "looker:view.a#x") == {"looker:view.b": "inferred"}
+        assert reads(graph, "looker:view.b#x") == {ORDERS: "heuristic", "looker:view.a": "inferred"}
+
+    def test_a_derived_table_over_a_view_whose_table_cannot_be_known(self, tmp_path):
+        text = "view: v {\n  sql_table_name: {{ t }} ;;\n  dimension: x {}\n}\n"
+        graph = linked(tmp_path, {"v.view.lkml": text + self.over("v", "SELECT o.x", "x")})
+        assert reads(graph, "looker:view.step2#x") == {"looker:view.v": "inferred"}
+        [found] = [u for u in graph.unresolved if u.subject == "looker:view.step2#x"]
+        assert "cannot be traced" in found.reason
+
+    def test_a_derived_table_over_a_view_of_other_tables(self, tmp_path):
+        view = self.over("other", "SELECT o.count AS n", "n")
+        graph = linked(tmp_path, {"views.view.lkml": ORDERS_VIEW + OTHER_VIEW + view})
+        assert "looker:view.step2" not in graph.nodes  # it reads nothing of dbt
+
     def test_a_view_whose_table_cannot_be_known(self, tmp_path):
         text = "view: v {\n  sql_table_name: {{ t }} ;;\n  dimension: x {}\n}\n"
         graph = linked(tmp_path, {"v.view.lkml": text})

@@ -1,0 +1,509 @@
+{
+ "tool": "github_actions",
+ "reader_sha256": "7976a8c62a19827cfa2be508e95c41cb284e97a39cd6373e04d0f714ed4b86ca",
+ "commit": "612f20713ad1301e83f5a2ab5d3a71f94488ef35",
+ "summary": {
+  "default_paths": {
+   "expected_links": 35,
+   "expected_resolvable": 11,
+   "expected_unknown": 24,
+   "correct": 32,
+   "misses": 0,
+   "legit_unknowns": 3,
+   "false_positives": 0,
+   "unexpected_unknown_links": 0,
+   "miss_rate": 0.0,
+   "other_nodes_wrong": 0,
+   "confidence_of_correct": {
+    "inferred": 10,
+    "heuristic": 1
+   },
+   "without_unsure_labels": {
+    "expected_links": 32,
+    "expected_resolvable": 8,
+    "expected_unknown": 24,
+    "correct": 29,
+    "misses": 0,
+    "legit_unknowns": 3,
+    "false_positives": 0,
+    "unexpected_unknown_links": 0,
+    "miss_rate": 0.0,
+    "other_nodes_wrong": 0,
+    "confidence_of_correct": {
+     "inferred": 8
+    }
+   },
+   "by_expect": {
+    "none": {
+     "expected_links": 21,
+     "correct": 21,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "resolved": {
+     "expected_links": 11,
+     "correct": 11,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "unknown": {
+     "expected_links": 3,
+     "correct": 0,
+     "misses": 0,
+     "miss_rate": 0.0
+    }
+   },
+   "miss_reasons": {}
+  }
+ },
+ "repos": [
+  {
+   "repo": "datacoves/datacoves_training",
+   "sha": "29752f05d7ba1c2333f72534c317020c82feebf1",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:3",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 62,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:4",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 65,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:5",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 68,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:6",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 74,
+      "unit": "step",
+      "expect": "unknown",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "unknown_legit",
+      "category": "unsupported_selector"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:7",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 78,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 1,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:8",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 82,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:10",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 92,
+      "unit": "step",
+      "expect": "unknown",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "unknown_legit",
+      "category": "unsupported_selector"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:11",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 96,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 1,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:12",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 100,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/pull_request_build.yml:dbt:13",
+      "file": ".github/workflows/pull_request_build.yml",
+      "line": 106,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:2",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 64,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:3",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 67,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:4",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 72,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": true,
+      "confidence": "heuristic",
+      "expected_models": 1,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:5",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 78,
+      "unit": "step",
+      "expect": "unknown",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "unknown_legit",
+      "category": "unsupported_selector"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:6",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 83,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:7",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 86,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:build:9",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 95,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:drop-pr-db-on-close:2",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 143,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/push-to-main.yml:drop-pr-db-on-close:3",
+      "file": ".github/workflows/push-to-main.yml",
+      "line": 146,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 19,
+     "expected_resolvable": 3,
+     "expected_unknown": 16,
+     "correct": 16,
+     "misses": 0,
+     "legit_unknowns": 3,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 2,
+      "heuristic": 1
+     },
+     "workflow_files": 2,
+     "steps_read": 18,
+     "steps_building_nothing_unlabelled": 0,
+     "jobs_only_counted": 0,
+     "jobs_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": []
+    }
+   }
+  },
+  {
+   "repo": "sumanoj/hoteliq-analytics",
+   "sha": "aad52fb1ac06b1b2ea24aa8cbe0214283166bba6",
+   "default_paths": {
+    "rows": [
+     {
+      "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:4",
+      "file": ".github/workflows/ci_pull_request.yml",
+      "line": 78,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:5",
+      "file": ".github/workflows/ci_pull_request.yml",
+      "line": 82,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:7",
+      "file": ".github/workflows/ci_pull_request.yml",
+      "line": 95,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": true,
+      "confidence": "inferred",
+      "expected_models": 7,
+      "other_nodes_match": true,
+      "outcome": "correct",
+      "also_unknown": "state:modified+ selects what differs from the manifest --state names: the nodes a change touches, so they are known for a given change only"
+     },
+     {
+      "id": "step:.github/workflows/ci_pull_request.yml:dbt_slim_ci:8",
+      "file": ".github/workflows/ci_pull_request.yml",
+      "line": 110,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": true,
+      "confidence": "inferred",
+      "expected_models": 5,
+      "other_nodes_match": true,
+      "outcome": "correct",
+      "also_unknown": "state:modified+ selects what differs from the manifest --state names: the nodes a change touches, so they are known for a given change only"
+     },
+     {
+      "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:3",
+      "file": ".github/workflows/deploy_production.yml",
+      "line": 66,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:4",
+      "file": ".github/workflows/deploy_production.yml",
+      "line": 70,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 7,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:5",
+      "file": ".github/workflows/deploy_production.yml",
+      "line": 74,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 5,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:6",
+      "file": ".github/workflows/deploy_production.yml",
+      "line": 78,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 0,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:7",
+      "file": ".github/workflows/deploy_production.yml",
+      "line": 82,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_production.yml:dbt_deploy_production:8",
+      "file": ".github/workflows/deploy_production.yml",
+      "line": 87,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:3",
+      "file": ".github/workflows/deploy_staging.yml",
+      "line": 66,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:4",
+      "file": ".github/workflows/deploy_staging.yml",
+      "line": 70,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 7,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:5",
+      "file": ".github/workflows/deploy_staging.yml",
+      "line": 74,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 5,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:6",
+      "file": ".github/workflows/deploy_staging.yml",
+      "line": 78,
+      "unit": "step",
+      "expect": "resolved",
+      "unsure": false,
+      "confidence": "inferred",
+      "expected_models": 0,
+      "other_nodes_match": true,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:7",
+      "file": ".github/workflows/deploy_staging.yml",
+      "line": 82,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     },
+     {
+      "id": "step:.github/workflows/deploy_staging.yml:dbt_deploy_staging:8",
+      "file": ".github/workflows/deploy_staging.yml",
+      "line": 87,
+      "unit": "step",
+      "expect": "none",
+      "unsure": false,
+      "confidence": null,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 16,
+     "expected_resolvable": 8,
+     "expected_unknown": 8,
+     "correct": 16,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "inferred": 8
+     },
+     "workflow_files": 3,
+     "steps_read": 16,
+     "steps_building_nothing_unlabelled": 0,
+     "jobs_only_counted": 0,
+     "jobs_not_read_and_left_out": 0,
+     "files_with_unknowns": 0,
+     "problems": 0,
+     "manifest_notes": [
+      "hoteliq: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/dbt_utils', 'version': ['>=1.0.0', '<2.0.0']}",
+      "hoteliq: packages.yml installs a package whose models are not written: {'package': 'calogica/dbt_expectations', 'version': ['>=0.10.0', '<1.0.0']}",
+      "hoteliq: packages.yml installs a package whose models are not written: {'package': 'dbt-labs/audit_helper', 'version': ['>=0.12.0', '<1.0.0']}"
+     ]
+    }
+   }
+  }
+ ],
+ "corpus": "fresh"
+}

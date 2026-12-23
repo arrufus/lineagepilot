@@ -10,7 +10,7 @@ from lineagepilot_core.readers.common.globs import TooMuchWork, Work
 from lineagepilot_core.readers.databricks import pipeline_sql
 from lineagepilot_core.readers.databricks.pipeline_sql import SqlSource
 
-NOT_READ = "is not read: only the query after a dataset's AS is"
+NOT_READ = "is not read: only a dataset's query and its flows are"
 
 
 def source(sql: str, legacy=False, values=None, missing=None, catalog="cat", schema="sch", line=1):
@@ -97,27 +97,12 @@ class TestStatements:
     @pytest.mark.parametrize(
         ("statement", "what", "table"),
         [
-            ("CREATE FLOW f AS INSERT INTO t BY NAME SELECT * FROM x", "CREATE FLOW into t", "t"),
-            (
-                "CREATE FLOW f AS AUTO CDC INTO LIVE.t FROM STREAM(x) KEYS (id) SEQUENCE BY s",
-                "CREATE FLOW into LIVE.t",
-                "t",
-            ),
-            (
-                "APPLY CHANGES INTO LIVE.t FROM STREAM(LIVE.x) KEYS (id) SEQUENCE BY s",
-                "APPLY CHANGES into LIVE.t",
-                "t",
-            ),
-            (
-                "AUTO CDC INTO t FROM STREAM(x) KEYS (id) SEQUENCE BY s",
-                "AUTO CDC into t",
-                "t",
-            ),
             ("INSERT INTO TABLE t SELECT 1", "INSERT into t", "t"),
             ("MERGE INTO t USING x ON t.a = x.a WHEN MATCHED THEN DELETE", "MERGE into t", "t"),
         ],
     )
-    def test_what_fills_a_dataset_is_not_read(self, statement, what, table):
+    def test_what_else_fills_a_dataset_is_not_read(self, statement, what, table):
+        """An INSERT that is no flow's, and a MERGE, are not a pipeline's: they are unknowns."""
         [flow] = source("SELECT 1;\n" + statement).flows
         assert (flow.reason, flow.line) == (f"{what} {NOT_READ}", 2)
         assert (flow.table, flow.name) == (["cat", "sch", table], table)
@@ -127,16 +112,178 @@ class TestStatements:
         assert (update.table, update.reason) == (None, f"UPDATE {NOT_READ}")
         assert (named.table, named.reason) == (None, f"INSERT into ${{t}} {NOT_READ}")
 
+
+def flow(sql: str, **settings):
+    """The only flow of some SQL, which is read."""
+    [found] = source(sql, **settings).flows
+    assert found.reason is None
+    return found
+
+
+def names(reads) -> set[str]:
+    return {".".join(part or "?" for part in r.table) for r in reads}
+
+
+class TestFlows:
+    """What fills a streaming table, as a flow does (LP-8mq): the dataset reads what it reads."""
+
     @pytest.mark.parametrize(
-        ("flow", "what"),
+        ("statement", "what", "table", "found"),
         [
-            ("FLOW AUTO CDC FROM STREAM(x) KEYS (id) SEQUENCE BY s", "AUTO CDC"),
-            ("FLOW INSERT BY NAME SELECT * FROM x", "INSERT"),
+            (
+                "CREATE FLOW f AS INSERT INTO t BY NAME SELECT * FROM STREAM(x)",
+                "CREATE FLOW f",
+                "t",
+                {"cat.sch.x"},
+            ),
+            (
+                "CREATE FLOW f AS INSERT ONCE INTO LIVE.t BY NAME "
+                "SELECT * FROM s.x JOIN y USING (i)",
+                "CREATE FLOW f",
+                "t",
+                {"cat.s.x", "cat.sch.y"},
+            ),
+            (
+                "CREATE FLOW f COMMENT 'into the past' DEPENDS ON (g, h) AS "
+                "INSERT INTO t BY NAME (SELECT * FROM x)",
+                "CREATE FLOW f",
+                "t",
+                {"cat.sch.x"},
+            ),
+            (
+                "CREATE FLOW f AS INSERT INTO t BY NAME REPLACE WHERE d >= '2026-01-01' "
+                "SELECT * FROM x",
+                "CREATE FLOW f",
+                "t",
+                {"cat.sch.x"},
+            ),
+            (
+                "CREATE FLOW f AS INSERT INTO t BY NAME REPLACE USING (id) SEQUENCE BY s "
+                "SELECT * FROM STREAM(x)",
+                "CREATE FLOW f",
+                "t",
+                {"cat.sch.x"},
+            ),
+            (
+                "CREATE FLOW f AS AUTO CDC INTO LIVE.t FROM STREAM(x) KEYS (id) SEQUENCE BY s",
+                "CREATE FLOW f",
+                "t",
+                {"cat.sch.x"},
+            ),
+            (
+                "CREATE FLOW f AS AUTO CDC ONCE INTO t FROM c.s.x KEYS (id) SEQUENCE BY s",
+                "CREATE FLOW f",
+                "t",
+                {"c.s.x"},
+            ),
+            (
+                "CREATE FLOW f AS AUTO CDC INTO t FROM SNAPSHOT (SELECT * FROM x) "
+                "WITH VERSION (SELECT max(v) FROM versions) KEYS (id) STORED AS SCD TYPE 2",
+                "CREATE FLOW f",
+                "t",
+                {"cat.sch.x", "cat.sch.versions"},
+            ),
+            (
+                "APPLY CHANGES INTO LIVE.t FROM STREAM(LIVE.x) KEYS (id) SEQUENCE BY s",
+                "APPLY CHANGES",
+                "t",
+                {"cat.sch.x"},
+            ),
+            (
+                "AUTO CDC INTO t FROM stream x KEYS (id) SEQUENCE BY s",
+                "AUTO CDC",
+                "t",
+                {"cat.sch.x"},
+            ),
         ],
     )
-    def test_a_streaming_tables_own_flow_is_not_read(self, flow, what):
-        dataset = one(f"CREATE STREAMING TABLE t\n{flow}")
-        assert dataset.unknowns == [(f"its FLOW {what} {NOT_READ}", 2)] and dataset.reads == []
+    def test_each_is_read(self, statement, what, table, found):
+        read = flow("SELECT 1;\n" + statement)
+        assert (read.what, read.line, read.table, read.name) == (
+            what, 2, ["cat", "sch", table], table
+        )  # fmt: skip
+        assert names(read.reads) == found and read.unknowns == []
+
+    def test_its_clauses_after_keys_name_columns_and_are_not_read(self):
+        read = flow(
+            "AUTO CDC INTO t FROM STREAM(x) KEYS (id, (other))\n"
+            "IGNORE NULL UPDATES APPLY AS DELETE WHEN op = 'DELETE' SEQUENCE BY struct(a, b)\n"
+            "COLUMNS * EXCEPT (op) STORED AS SCD TYPE 2 TRACK HISTORY ON * EXCEPT (city)"
+        )
+        assert names(read.reads) == {"cat.sch.x"} and read.unknowns == []
+
+    def test_each_read_is_at_its_line(self):
+        sql = (
+            "CREATE STREAMING TABLE t;\n"
+            "CREATE FLOW f AS AUTO CDC INTO t\nFROM STREAM(x)\nKEYS (id)\nSEQUENCE BY s;\n"
+            "CREATE FLOW g AS INSERT INTO t BY NAME\nSELECT *\nFROM y"
+        )
+        cdc, insert = source(sql).flows
+        assert (cdc.line, [r.line for r in cdc.reads]) == (2, [3])
+        assert (insert.line, [r.line for r in insert.reads]) == (6, [8])
+
+    def test_a_table_it_cannot_name_is_an_unknown_of_the_flow(self):
+        read = flow("AUTO CDC INTO t FROM STREAM(${src}) KEYS (id) SEQUENCE BY s")
+        assert read.reads == []
+        [(why, line)] = read.unknowns
+        assert why.startswith("the table ${src} is named by ${src}") and line == 1
+
+    @pytest.mark.parametrize(
+        ("statement", "why"),
+        [
+            (
+                "CREATE FLOW f AS AUTO CDC INTO ${t} FROM x KEYS (id) SEQUENCE BY s",
+                "CREATE FLOW f is not read: what it fills, ${t}, is not known: it holds ${t}, "
+                "which neither the pipeline's configuration nor SET gives",
+            ),
+            ("CREATE FLOW f AS MERGE INTO t USING x ON a", f"CREATE FLOW f {NOT_READ}"),
+            ("CREATE FLOW f", f"CREATE FLOW f {NOT_READ}"),
+        ],
+    )
+    def test_one_it_cannot_read(self, statement, why):
+        [found] = source(statement).flows
+        assert (found.table, found.reason) == (None, why)
+
+    @pytest.mark.parametrize(
+        ("statement", "why"),
+        [
+            ("AUTO CDC INTO t KEYS (id) SEQUENCE BY s", "its AUTO CDC has no FROM"),
+            ("CREATE FLOW f AS INSERT INTO t BY NAME", "it has no query"),
+            ("CREATE FLOW f AS AUTO CDC INTO t FROM SNAPSHOT () KEYS (id)", "it has no query"),
+        ],
+    )
+    def test_one_with_no_source(self, statement, why):
+        read = flow(statement)
+        assert read.unknowns == [(f"the SQL cannot be parsed: {why}", 1)] and read.reads == []
+
+
+class TestAStreamingTablesOwnFlow:
+    @pytest.mark.parametrize(
+        "flow",
+        [
+            "FLOW AUTO CDC FROM STREAM(x) KEYS (id) SEQUENCE BY s STORED AS SCD TYPE 1",
+            "FLOW AUTO CDC ONCE FROM SNAPSHOT (SELECT * FROM x) KEYS (id)",
+            "FLOW INSERT BY NAME SELECT * FROM STREAM(x)",
+            "FLOW INSERT ONCE BY NAME SELECT * FROM x",
+            "FLOW REPLACE WHERE d > 1 BY NAME SELECT * FROM x",
+            "FLOW REPLACE USING (id) SEQUENCE BY s BY NAME SELECT * FROM STREAM(x)",
+        ],
+    )
+    def test_it_is_read_as_the_tables_query(self, flow):
+        dataset = one(f"CREATE OR REFRESH STREAMING TABLE t COMMENT 'mine'\n{flow}")
+        assert dataset.unknowns == []
+        assert names(dataset.reads) == {"cat.sch.x"} and [r.line for r in dataset.reads] == [2]
+
+    def test_its_schema_comes_first(self):
+        dataset = one(
+            "CREATE STREAMING TABLE t (id INT, CONSTRAINT k EXPECT (id IS NOT NULL))\n"
+            "FLOW INSERT BY NAME SELECT * FROM STREAM(x)"
+        )
+        assert names(dataset.reads) == {"cat.sch.x"} and dataset.unknowns == []
+
+    def test_one_with_no_query(self):
+        dataset = one("CREATE STREAMING TABLE t FLOW INSERT BY NAME")
+        assert dataset.unknowns == [("the SQL cannot be parsed: it has no query", 1)]
 
 
 class TestReads:

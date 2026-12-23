@@ -44,6 +44,23 @@ MODEL_OF_FORMAT = {
     11: "98046e27d6de9319edc6f3ef3001ef37ca9baa2a74d08df55ad20982ffdb677b",
     # A reader's summary names the Databricks bundles it read, each with its target (task 10.9)
     12: "6e401b68851af5a07063b7bb4b432a4398de853f5874d778ef4788677559d2c9",
+    # A node's config_paths: the files whose settings it takes, a Databricks bundle's (LP-255.10)
+    13: "bddbefd5cd670277be40fad0a9baff281bc97c48939a996329fe134470418f50",
+    # The confidence observed, from a record of a run (D-11, LP-sn4)
+    14: "880486dcb4ab09850fa1b78a371c5c8861f3b372fcb661fd510d18985826cf22",
+    # The manifest's macros, and those each model, seed and snapshot calls (LP-a04)
+    15: "06d0c48e8f1277bc577f5e13f700efc468aa1553f9c92f8a27cb4e00c348df44",
+    # A node's settings and compiled SQL fingerprints, to compare how its columns are computed
+    # (LP-85e)
+    16: "be99b8bf616acde6bc5cd62c8803efb10d811393a76d6ed033ece79c5ffec054",
+    # What the annotation file declares that no reader links, which no snapshot holds (LP-zng)
+    17: "673a44ac5e3a1b3d6488ba399e44c8e68bdf6f52a3161e15d1550cb0b7d9ab50",
+    # The origin dlt_static (task 11.4)
+    18: "80b64d952a409107023be8383706470e62c19d5f6336aa8d9045da8d3ce5a110",
+    # The origin meltano (task 11.5)
+    19: "2b74ffc748caa55758db69629a70032838bedb9ab688117568bc98b5a0100acc",
+    # The origin openlineage (task 11.6)
+    20: "cd6ec12e66c29232de8cdd3b5bd3af1cda6a152dde5a4a0389e6bf3061663ceb",
 }
 
 

@@ -16,7 +16,10 @@ Only what matters for dbt is kept:
   keys, may miss their nodes: the job says so (``keys_unknown``), beside what it does select;
 - so may a selection of every asset, by key or group, or of what another selection leaves out, in
   a location with a dbt asset definition that cannot be read: it is an unknown if it selects no
-  node the reader knows, and says what it may also run if it does (LP-ios).
+  node the reader knows, and says what it may also run if it does (LP-ios);
+- a job that selects an asset that runs dbt from Python (``python_dbt_call``) runs what that
+  asset runs, which is not read: it is an unknown that names the asset if it selects no node the
+  reader knows, and says it may run more if it does (LP-3d5).
 
 A job that only a schedule lists in ``Definitions`` is in the schedule's code location, as
 Dagster includes it.
@@ -31,11 +34,13 @@ source's table as ``database.schema.name``, and a seed's or model's as ``databas
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.manifest import Manifest, Node
+from lineagepilot_core.readers.common.selector import DAGSTER
 from lineagepilot_core.readers.common.selector import select as run_select
 from lineagepilot_core.readers.common.values import weakest
 from lineagepilot_core.readers.dagster.asset_selection import uses_keys
@@ -46,6 +51,9 @@ from lineagepilot_core.readers.dagster.selection import ASSET_TYPES, unknown
 
 class Unreadable(Exception):
     """A selection that cannot be resolved here, with why."""
+
+
+_PYTHON_DBT = UnknownCategory.PYTHON_DBT.value
 
 
 # What dagster-dbt makes no asset of, and looks through for the parents behind it
@@ -72,11 +80,18 @@ class Assets:
     confidence: dict[str, str] = field(default_factory=dict)
     definitions: dict[str, dict[str, Any]] = field(default_factory=dict)
     unread: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Assets that run dbt from their own code, by key: what they run is not read (LP-3d5)
+    runs_dbt: dict[str, dict[str, Any]] = field(default_factory=dict)
     hidden: list[str] = field(default_factory=list)
     # Definitions whose groups are not known, though their keys are: the legacy loaders'
     groupless: list[str] = field(default_factory=list)
     parents: dict[str, set[str]] = field(default_factory=dict)
     children: dict[str, set[str]] = field(default_factory=dict)
+
+    def any(self) -> bool:
+        """Whether a job here may run dbt: a dbt asset, one that cannot be read, or an asset
+        that runs dbt from Python."""
+        return bool(self.nodes or self.unread or self.runs_dbt)
 
     def build_graph(self, manifest: Manifest) -> None:
         """The assets' edges, as Dagster's asset graph has them. Ephemeral models and the like
@@ -112,8 +127,13 @@ class Assets:
                 self.children.setdefault(parent, set()).add(uid)
 
 
-def _locations(definitions: list[dict[str, Any]]) -> dict[str, Assets]:
+def _locations(
+    definitions: list[dict[str, Any]], located: Sequence[dict[str, Any]]
+) -> dict[str, Assets]:
     found: dict[str, Assets] = {}
+    for record in located:
+        if record.get("of") == "asset" and record.get("category") == _PYTHON_DBT:
+            found.setdefault(record["location"], Assets()).runs_dbt[record["key"]] = record
     for record in definitions:
         assets = found.setdefault(record["location"], Assets())
         if record.get("status") != "resolved":
@@ -187,6 +207,7 @@ def _resolve(tree: dict[str, Any], assets: Assets, manifest: Manifest) -> set[st
             tree["exclude"].split() or None,
             tree["selector"] or None,
             resource_types=ASSET_TYPES,
+            by=DAGSTER,
         )
         if chosen.unknown:
             raise Unreadable(f"its dbt selection: {chosen.reason or 'not read'}")
@@ -238,18 +259,20 @@ def resolve(
     schedules: list[dict[str, Any]],
     definitions: list[dict[str, Any]],
     manifest: Manifest | None,
+    located: Sequence[dict[str, Any]] = (),
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The jobs and schedules that run dbt nodes, each resolved or an unknown; the others left
-    out. Every record has its code location already (``locations.assign``)."""
+    out. Every record has its code location already (``locations.assign``). ``located`` holds
+    the unknowns about assets, those that run dbt from Python among them."""
     _inherit(jobs, schedules)
-    locations = _locations(definitions)
+    locations = _locations(definitions, located)
     if manifest is not None:
         for assets in locations.values():
             assets.build_graph(manifest)
     kept_jobs: list[dict[str, Any]] = []
     for job in jobs:
         assets = locations.get(job["location"])
-        if assets is None or (not assets.nodes and not assets.unread):
+        if assets is None or not assets.any():
             continue  # no dbt asset for it to select
         if job.get("status") != "unknown":
             _resolve_job(job, assets, manifest)
@@ -260,7 +283,7 @@ def resolve(
     kept_schedules: list[dict[str, Any]] = []
     for schedule in schedules:
         assets = locations.get(schedule["location"])
-        if assets is None or (not assets.nodes and not assets.unread):
+        if assets is None or not assets.any():
             continue
         if schedule.get("status") != "unknown":
             job = by_key.get(schedule.get("job_key") or "") or by_name.get(
@@ -275,6 +298,17 @@ def resolve(
 
 def _resolve_job(job: dict[str, Any], assets: Assets, manifest: Manifest | None) -> None:
     tree = job.get("selection") or {"op": "all"}
+    try:
+        itself = _runs_dbt_itself(tree, assets)
+    except (KeyError, TypeError, RecursionError):
+        itself = set()
+    runs = _running(assets.runs_dbt[key]["name"] for key in itself)
+    if not assets.nodes and not assets.unread:  # only assets that run dbt from Python
+        if itself:
+            unknown(job, UnknownCategory.PYTHON_DBT, f"it runs {runs}; what that runs is not read")
+        else:
+            job["status"] = "empty"
+        return
     if manifest is None:
         unknown(job, UnknownCategory.NO_PROJECT, "there is no manifest to resolve its selection")
         return
@@ -285,6 +319,9 @@ def _resolve_job(job: dict[str, Any], assets: Assets, manifest: Manifest | None)
         return
     except (KeyError, TypeError, RecursionError):
         unknown(job, UnknownCategory.NOT_LITERAL, "the job's selection is not one the reader reads")
+        return
+    if not nodes and itself:
+        unknown(job, UnknownCategory.PYTHON_DBT, f"it runs {runs}; what that runs is not read")
         return
     hidden = ", ".join(sorted(assets.hidden)[:5])
     unread = _names(r["name"] for r in assets.unread.values())
@@ -314,7 +351,11 @@ def _resolve_job(job: dict[str, Any], assets: Assets, manifest: Manifest | None)
     job.update(
         status="resolved",
         nodes=sorted(nodes),
-        confidence=weakest("inferred", *(assets.confidence[uid] for uid in nodes)),
+        confidence=weakest(
+            "inferred",
+            job.get("selection_conf", "declared"),
+            *(assets.confidence[uid] for uid in nodes),
+        ),
     )
     if _open(tree) and unread:
         job["keys_unknown"] = {
@@ -327,6 +368,49 @@ def _resolve_job(job: dict[str, Any], assets: Assets, manifest: Manifest | None)
             "reason": f"it selects by key or group, and the keys of {hidden} are not known here, "
             "so it may run more of their nodes than are listed",
         }
+    elif itself:
+        job["keys_unknown"] = {
+            "category": _PYTHON_DBT,
+            "reason": f"it also runs {runs}, so it may run more nodes than are listed",
+        }
+
+
+def _runs_dbt_itself(tree: dict[str, Any], assets: Assets) -> set[str]:
+    """The keys of the assets that run dbt from Python that a selection picks. Their keys and
+    groups as Dagster sees them are only partly known: an asset is picked by its name as a key,
+    by naming its definition, or by a selection of every asset; never by group."""
+    op, everything = tree.get("op"), set(assets.runs_dbt)
+    if op == "all":
+        return everything
+    if op == "assets":
+        return {d for d in tree.get("definitions") or () if d in assets.runs_dbt}
+    if op == "keys":
+        wanted = {tuple(k) for k in tree.get("keys") or ()}
+        return {k for k, r in assets.runs_dbt.items() if tuple(r["name"].split("/")) in wanted}
+    if op == "key_pattern":
+        pattern = _pattern(tree["pattern"])
+        return {k for k, r in assets.runs_dbt.items() if pattern.fullmatch(r["name"])}
+    if op in ("up", "down"):
+        # Its edges are not known: only the asset itself, when the walk keeps where it starts
+        return _runs_dbt_itself(tree["of"], assets) if tree.get("self", True) else set()
+    if op == "not":
+        return everything - _runs_dbt_itself(tree["of"], assets)
+    if op in ("or", "and", "sub"):
+        parts = [_runs_dbt_itself(part, assets) for part in tree["of"]]
+        if op == "or":
+            return set().union(*parts)
+        if op == "and":
+            return set.intersection(*parts)
+        return parts[0] - set().union(*parts[1:])
+    return set()
+
+
+def _running(names: Any) -> str:
+    """Up to five assets that run dbt from Python, as a job's reason names them."""
+    found = sorted(set(names))
+    shown = ", ".join(found[:5]) + (f" and {len(found) - 5} more" if len(found) > 5 else "")
+    what = "an asset that runs" if len(found) == 1 else "assets that run"
+    return f"{shown}, {what} dbt from Python"
 
 
 def _open(tree: dict[str, Any]) -> bool:
@@ -373,5 +457,7 @@ def _from_job(schedule: dict[str, Any], job: dict[str, Any]) -> None:
         nodes=list(job["nodes"]),
         confidence=job["confidence"],
     )
+    given = job.get("selection_notes", [])
+    schedule["notes"] = list(dict.fromkeys([*schedule.get("notes", []), *given]))
     if job.get("keys_unknown"):
         schedule["keys_unknown"] = dict(job["keys_unknown"])

@@ -5,7 +5,7 @@ from __future__ import annotations
 from lightdash_graph import CUSTOMERS, ORDERS, lightdash_graph
 
 from lineagepilot_core.graph.model import Node, NodeKind
-from lineagepilot_core.readers.lightdash.tables import tables
+from lineagepilot_core.readers.lightdash.tables import Filters, tables
 
 
 def orders():
@@ -98,6 +98,25 @@ class TestDimensions:
         assert table.dimension("created_at_week") is None
         assert table.dimension("ordered_on_quarter") is table.dimensions["ordered_on"]
 
+    def test_a_dimension_of_no_known_type_may_have_intervals(self):
+        """The warehouse gives its type when Lightdash compiles: were it a timestamp, it would
+        have a timestamp's intervals, or those time_intervals lists (LP-kpl)."""
+        graph = lightdash_graph()
+        for name in ("name", "region"):
+            graph.columns[f"{CUSTOMERS}#{name}"].data_type = None
+        graph.columns[f"{CUSTOMERS}#region"].meta = {"dimension": {"time_intervals": ["WEEK"]}}
+        table = tables(graph)["customers"]
+        name = table.dimensions["name"]
+        assert (name.type, name.intervals) == (None, ())
+        assert name.guessed == ("raw", "day", "week", "month", "quarter", "year")
+        assert table.dimension("name_day") is None and table.guess("name_day") is name
+        assert table.dimensions["region"].guessed == ("week",)
+        assert table.guess("region_day") is None and table.guess("region_week")
+        # A field of the table, and an interval of a column whose type is known, are no guess
+        assert table.guess("name") is None and table.guess("id_day") is None
+        graph.columns[f"{CUSTOMERS}#name"].meta = {"dimension": {"time_intervals": "OFF"}}
+        assert tables(graph)["customers"].dimensions["name"].guessed == ()
+
     def test_a_timestamp_s_default_intervals_have_raw(self):
         graph = lightdash_graph()
         graph.columns[f"{CUSTOMERS}#name"].data_type = "timestamp with time zone"
@@ -151,5 +170,70 @@ class TestJoinsAndExplores:
         assert (join.model, join.alias) == ("customers", "buyer")
         assert join.sql_on == "${orders.customer_id} = ${buyer.id}"
 
+    def test_a_join_lightdash_makes_in_every_query(self):
+        """``always: true``, and nothing else, as Lightdash takes it (LP-l40e)."""
+        graph = lightdash_graph()
+        graph.nodes[ORDERS].meta = {
+            "joins": [
+                {"join": "customers", "always": True},
+                {"join": "customers", "alias": "other", "always": "yes"},
+            ]
+        }
+        assert [j.always for j in tables(graph)["orders"].joins] == [True, False]
+        assert not orders().joins[0].always
+
     def test_an_explore_has_its_own_joins(self):
         assert orders().explores == {"orders_alone": []}
+
+
+class TestWhatFiltersEveryQuery:
+    """An explore's ``sql_filter`` or ``sql_where``, and the fields its required and default
+    filters name (LP-aamy), as Lightdash 3.240.3's translator takes them."""
+
+    def filters(self, meta):
+        graph = lightdash_graph()
+        graph.nodes[ORDERS].meta = meta
+        return tables(graph)["orders"].filters
+
+    def test_the_models_own(self):
+        found = self.filters(
+            {
+                "sql_where": "${buyer.name} <> ''",
+                "required_filters": [
+                    {"status": "done"},
+                    {"buyer.name": "!null", "required": False},
+                ],
+                "default_filters": [{"tags.name": "big"}],
+            }
+        )
+        assert found == {
+            "orders": Filters("${buyer.name} <> ''", ["status", "buyer.name", "tags.name"])
+        }
+
+    def test_sql_filter_comes_before_sql_where(self):
+        found = self.filters({"sql_filter": "${a.x} = 1", "sql_where": "${b.x} = 1"})
+        assert found["orders"].sql_where == "${a.x} = 1"
+        assert self.filters({"sql_filter": "", "sql_where": "${b.x} = 1"})["orders"].sql_where == (
+            "${b.x} = 1"
+        )
+
+    def test_a_filter_it_cannot_read_names_no_field(self):
+        found = self.filters(
+            {"required_filters": [{"a.x": 1, "b.y": 2}, {"required": True}, "a.x", {7: 1}]}
+        )
+        assert found["orders"].fields == ["required"]
+        assert self.filters({"required_filters": {"a.x": 1}})["orders"].fields == []
+
+    def test_an_explore_has_its_own_and_the_models_sql_where(self):
+        found = self.filters(
+            {
+                "sql_where": "${buyer.name} <> ''",
+                "required_filters": [{"tags.name": "big"}],
+                "explores": {
+                    "plain": {},
+                    "mine": {"sql_where": "${shops.id} = 1", "default_filters": [{"x.y": 1}]},
+                },
+            }
+        )
+        assert found["plain"] == Filters("${buyer.name} <> ''", [])
+        assert found["mine"] == Filters("${shops.id} = 1", ["x.y"])

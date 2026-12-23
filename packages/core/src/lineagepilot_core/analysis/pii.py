@@ -24,14 +24,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 
-from lineagepilot_core.analysis.traversal import (
-    Direction,
-    Granularity,
-    Traversal,
-    steps,
-    traverse,
-)
-from lineagepilot_core.graph.ids import split_column_id
+from lineagepilot_core.analysis.traversal import Direction, Granularity, steps
 from lineagepilot_core.graph.model import (
     DBT_KINDS,
     Column,
@@ -48,12 +41,7 @@ _MASKING_INDICATORS = (
     "hash_", "masked_", "encrypted_",
 )  # fmt: skip
 
-# Layers where PII is consumed, as in data-capsule
-CONSUMPTION_LAYERS = frozenset({"gold", "marts", "mart", "consumption", "reporting", "analytics"})
-
 _SQL_KINDS = frozenset({NodeKind.MODEL, NodeKind.SNAPSHOT})
-# What uses a node that holds PII, outside the models: exposures, tasks and consumers
-_USER_KINDS = frozenset({NodeKind.EXPOSURE, NodeKind.TASK, NodeKind.CONSUMER})
 
 
 class PIIBasis(str, Enum):
@@ -257,10 +245,6 @@ def _types(direct: dict[str, Column], origins: Iterable[str]) -> set[str]:
     return {direct[o].pii_type for o in origins if direct[o].pii_type}
 
 
-def _unknown_downstream(graph: MetadataGraph, pii_nodes: set[str]) -> dict[str, str]:
-    return finish(_unknown_downstream_in_steps(graph, pii_nodes))
-
-
 def _unknown_downstream_in_steps(
     graph: MetadataGraph, pii_nodes: set[str]
 ) -> Steps[dict[str, str]]:
@@ -278,127 +262,3 @@ def _unknown_downstream_in_steps(
             elif status.state is LineageState.UNKNOWN:
                 unknown[step.ref] = f"column lineage unknown: {status.reason}"
     return dict(sorted(unknown.items()))
-
-
-@dataclass(frozen=True, slots=True)
-class PIIExposure:
-    """An unmasked PII indicator in a consumption layer. An indicator, not a verdict."""
-
-    indicator: PIIIndicator
-    layer: str
-    severity: PIISeverity
-    reason: str
-    recommendation: str
-
-
-@dataclass
-class PIIExposureReport:
-    exposures: list[PIIExposure] = field(default_factory=list)
-    # Exposures (dbt) and Airflow tasks that use a node with unmasked PII
-    consumers: dict[str, list[str]] = field(default_factory=dict)
-    # From the index: models PII may reach where column lineage is unknown
-    unknown: dict[str, str] = field(default_factory=dict)
-
-    def severity_breakdown(self) -> dict[str, int]:
-        counts = dict.fromkeys((s.value for s in _SEVERITY_ORDER), 0)
-        for exposure in self.exposures:
-            counts[exposure.severity.value] += 1
-        return counts
-
-
-def pii_exposure(
-    graph: MetadataGraph, index: PIIIndex | None = None, layers: Iterable[str] | None = None
-) -> PIIExposureReport:
-    """Unmasked PII indicators in consumption layers, and what consumes them."""
-    index = index or pii_index(graph)
-    wanted = {layer.lower() for layer in layers} if layers else CONSUMPTION_LAYERS
-    report = PIIExposureReport(unknown=dict(index.unknown))
-    for indicator in index.indicators.values():
-        node = graph.nodes[indicator.node_id]
-        layer = (node.layer or "").lower()
-        if indicator.masked or layer not in wanted:
-            continue
-        how = {
-            PIIBasis.TAG: "declared",
-            PIIBasis.PATTERN: "suggested by the column name",
-            PIIBasis.LINEAGE: f"derived from {', '.join(indicator.origins)}",
-        }[indicator.basis]
-        column_name = split_column_id(indicator.column)[1]
-        report.exposures.append(
-            PIIExposure(
-                indicator=indicator,
-                layer=layer,
-                severity=indicator.severity,
-                reason=f"unmasked {', '.join(indicator.pii_types)} PII indicator in the "
-                f"{layer} layer ({how})",
-                recommendation=f"Mask, hash or encrypt {column_name}, or tag it if it is not PII",
-            )
-        )
-    for node_id in sorted(index.nodes()):
-        users = [
-            s.ref
-            for s in steps(graph, node_id, Direction.DOWNSTREAM, Granularity.MODEL)
-            if graph.nodes[s.ref].kind in _USER_KINDS
-        ]
-        if users:
-            report.consumers[node_id] = sorted(users)
-    return report
-
-
-@dataclass
-class PIITrace:
-    """Where one column's PII comes from and where it goes, along every path."""
-
-    column: str
-    # Direct PII columns upstream, along any path
-    origins: list[str]
-    # The upstream column traversal; every way into each column is in ``reached[...].via``
-    upstream: Traversal
-    # Columns the PII flows to, unmasked
-    downstream: list[str]
-    # Columns where masking stops it
-    masked_at: list[str]
-    # Columns it flows to that feed nothing further
-    terminals: list[str]
-    # Downstream models where the flow cannot be followed
-    unknown: dict[str, str]
-
-
-def trace_pii(graph: MetadataGraph, column: str) -> PIITrace:
-    if column not in graph.columns:
-        raise KeyError(f"unknown column: {column}")
-    upstream = traverse(graph, [column], Direction.UPSTREAM, Granularity.COLUMN)
-    origins = sorted(
-        ref for ref in upstream.reached if ref != column and graph.columns[ref].pii_type
-    )
-
-    flowing: list[str] = []
-    masked: list[str] = []
-    terminals: list[str] = []
-    seen = {column}
-    queue: deque[str] = deque([column])
-    while queue:
-        ref = queue.popleft()
-        onward = [s.ref for s in steps(graph, ref, Direction.DOWNSTREAM, Granularity.COLUMN)]
-        if ref != column and not onward:
-            terminals.append(ref)
-        for target in sorted(onward):
-            if target in seen:
-                continue
-            seen.add(target)
-            if is_masked(graph.columns[target]):
-                masked.append(target)
-                continue
-            flowing.append(target)
-            queue.append(target)
-
-    reached_nodes = {split_column_id(c)[0] for c in [column, *flowing]}
-    return PIITrace(
-        column=column,
-        origins=origins,
-        upstream=upstream,
-        downstream=flowing,
-        masked_at=masked,
-        terminals=sorted(terminals),
-        unknown=_unknown_downstream(graph, reached_nodes),
-    )

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from support import copy_impact_shop
 
+from lineagepilot_core.analysis.impact import impact
 from lineagepilot_core.graph.model import DAGSTER, Confidence, EdgeKind, Origin
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.readers.airflow.link import link_airflow
@@ -102,7 +103,7 @@ PATTERNS = {
         @dbt_assets(manifest=M, select="orders")
         def shop(context, dbt): ...
 
-        @multi_asset(specs=[AssetSpec(n, deps=["orders"]) for n in ["a", "b"]])
+        @multi_asset(specs=[AssetSpec(n, deps=["orders"]) for n in names()])
         def many(): ...
 
         defs = Definitions(assets=[shop, many])
@@ -150,6 +151,19 @@ PATTERNS = {
         "run_dbt() runs dbt from Python (subprocess.run)",
         "acknowledged:\n  - {file: orch/defs.py}\n",
     ),
+    # dbt Fusion's name for itself (LP-s0tz): before, nothing at all
+    "dbtf from an op": (
+        """
+        @op
+        def run_dbt(context):
+            subprocess.run(["dbtf", "build", "--select", "orders"], check=True)
+        """,
+        "dbt from Python",
+        "dagster:orch.defs",
+        10,
+        "run_dbt() runs dbt from Python (subprocess.run)",
+        "acknowledged:\n  - {file: orch/defs.py}\n",
+    ),
     "Dagster Pipes": (
         """
         @asset
@@ -187,6 +201,88 @@ class TestEachPattern:
         for category in ("loop_or_factory", "wrapper", "call_not_followed", "python_dbt_call"):
             assert "operator" not in explanation(category)
             assert "Airflow" not in explanation(category)
+
+
+class TestFilesNotRead:
+    """A file that cannot be read, or not all of, is an unknown about the whole file, as the other
+    readers' are: listed in every review, and answered in lineage.yml (LP-26n)."""
+
+    def broken(self, repo: Path, annotations: str | None = None):
+        write(repo, "orch/ok.py", HEAD + "defs = Definitions(assets=[])\n")
+        write(repo, "orch/defs.py", "import dagster\ndef broken(:\n")
+        write(repo, "orch/defs/dbt/defs.yaml", "type: [unclosed\n")
+        if annotations is not None:
+            write(repo, LINEAGE, annotations)
+        graph = index_project(repo / "dbt").graph
+        scan = READER.read(repo / "dbt", repo, ["."], None)
+        summary = READER.link(graph, scan)
+        return graph, scan, summary
+
+    def test_each_is_an_unknown_about_its_file(self, repo):
+        graph, _, summary = self.broken(repo)
+        found = sorted((u.subject, u.reference, u.reason.split(". ")[0]) for u in unknowns(graph))
+        assert found == [
+            (
+                "dagster:../orch/defs.py",
+                "syntax error",
+                "../orch/defs.py:2: SyntaxError: invalid syntax",
+            ),
+            (
+                "dagster:../orch/defs/dbt/defs.yaml",
+                "syntax error",
+                "../orch/defs/dbt/defs.yaml:2: the YAML cannot be read: expected ',' or ']', "
+                "but got '<stream end>'",
+            ),
+        ]
+        for u in unknowns(graph):
+            assert u.evidence.origin is Origin.DAGSTER_DEFS
+            assert u.evidence.confidence is Confidence.HEURISTIC
+            assert u.reason.endswith(explanation("syntax_error"))
+        assert summary.unknowns == 2 and summary.problems == ()
+
+    def test_every_review_lists_them(self, repo):
+        graph, _, _ = self.broken(repo)
+        listed = impact(graph, [f"{S}.orders"]).unknowns
+        assert {u.subject for u in listed} >= {
+            "dagster:../orch/defs.py",
+            "dagster:../orch/defs/dbt/defs.yaml",
+        }
+
+    def test_the_annotation_file_answers_one_by_its_file(self, repo):
+        graph, _, summary = self.broken(repo, "acknowledged:\n  - {file: orch/defs.py}\n")
+        assert [u.subject for u in unknowns(graph)] == ["dagster:../orch/defs/dbt/defs.yaml"]
+        assert summary.unknowns == 1
+
+    def test_and_by_its_file_and_line(self, repo):
+        answer = "acknowledged:\n  - {file: orch/defs/dbt/defs.yaml, line: 2}\n"
+        graph, _, _ = self.broken(repo, answer)
+        assert [u.subject for u in unknowns(graph)] == ["dagster:../orch/defs.py"]
+
+    def test_a_read_again_takes_them_out(self, repo):
+        graph, scan, _ = self.broken(repo)
+        READER.link(graph, {**scan, "unread": []})
+        assert unknowns(graph) == []
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            {"category": "not_literal", "reason": "x", "file": "orch/defs.py", "line": 1},
+            {"category": "limit", "reason": "x", "file": "", "line": 1},
+            {"category": "limit", "reason": "x", "file": "orch/defs.py", "line": True},
+            {"category": "limit", "reason": "x", "line": 1},
+            "orch/defs.py",
+        ],
+    )
+    def test_a_record_that_is_not_one_is_left_out(self, repo, record):
+        graph, scan, _ = self.broken(repo)
+        READER.link(graph, {**scan, "unread": [record]})
+        assert unknowns(graph) == []
+
+    def test_a_record_without_a_reason_says_it_was_not_read(self, repo):
+        graph, scan, _ = self.broken(repo)
+        READER.link(graph, {**scan, "unread": [{"category": "limit", "file": "a.py", "line": 3}]})
+        [found] = unknowns(graph)
+        assert found.reason.startswith("../a.py:3: not read. ")
 
 
 class TestAnnotations:

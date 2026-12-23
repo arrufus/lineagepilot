@@ -3,6 +3,7 @@ them."""
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from typing import Any
 
@@ -12,9 +13,11 @@ from lightdash_graph import CUSTOMERS, ORDERS, STG, lightdash_graph, write_manif
 from lineagepilot_core.analysis import impact
 from lineagepilot_core.graph.model import (
     LIGHTDASH,
+    Column,
     EdgeKind,
     LineageState,
     MetadataGraph,
+    Node,
     NodeKind,
     Origin,
 )
@@ -309,6 +312,244 @@ filters:
 """
 
 
+class TestIntervals:
+    """An interval dimension, ``<column>_<interval>``, named in SQL or by a chart (LP-kpl)."""
+
+    def untyped(self) -> MetadataGraph:
+        graph = lightdash_graph()
+        graph.columns[f"{CUSTOMERS}#name"].data_type = None  # no catalog, no type in the YAML
+        # A copy, as the fixture's meta is shared by every test
+        meta = graph.nodes[ORDERS].meta = copy.deepcopy(graph.nodes[ORDERS].meta)
+        meta["metrics"] = {
+            **meta["metrics"],
+            "monthly": {"type": "count", "sql": "${orders.ordered_on_month}"},
+            "by_day": {"type": "count", "sql": "DATE_TRUNC('day', ${buyer.name_day})"},
+        }
+        return graph
+
+    def test_in_sql_an_interval_reads_its_column(self, tmp_path):
+        graph = linked(tmp_path, {}, self.untyped())
+        # Of a date: its column, as SQL reads one; of a column of no known type: a guess
+        assert reads(graph, f"{T}#monthly") == {f"{ORDERS}#ordered_on": "inferred"}
+        assert reads(graph, f"{T}#by_day") == {f"{CUSTOMERS}#name": "heuristic"}
+        assert not [u for u in graph.unresolved if u.subject in (f"{T}#monthly", f"{T}#by_day")]
+
+    def test_a_chart_s_interval_of_a_column_of_no_known_type(self, tmp_path):
+        query = "  dimensions: [buyer_name_month, orders_ordered_on_year]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, self.untyped())
+        assert reads(graph, "lightdash:chart.revenue") == {
+            f"{CUSTOMERS}#name": "heuristic",
+            f"{ORDERS}#ordered_on": "declared",
+            CUSTOMERS: "heuristic",
+            ORDERS: "declared",
+        }
+        state = graph.consumer_lineage["lightdash:chart.revenue"].state
+        assert state is LineageState.RESOLVED
+
+    def test_a_field_of_one_table_wins_over_a_guess_of_another(self, tmp_path):
+        """``orders_ordered_on_month`` is orders' ``ordered_on_month``, not a guess at an
+        interval of ``on`` in the joined table ``orders_ordered``."""
+        graph = self.untyped()
+        graph.add_column(Column(f"{CUSTOMERS}#on", CUSTOMERS, "on"))
+        graph.nodes[ORDERS].meta["joins"].append(
+            {"join": "customers", "alias": "orders_ordered", "sql_on": "TRUE"}
+        )
+        query = "  dimensions: [orders_ordered_on_month, orders_ordered_on_day]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, graph)
+        found = reads(graph, "lightdash:chart.revenue")
+        # Both are intervals of orders' ordered_on, a date, by its default intervals
+        assert found[f"{ORDERS}#ordered_on"] == "declared"
+        assert f"{CUSTOMERS}#on" not in found
+
+
+TAGS, BRIDGE, SHOPS = "model.shop.tags", "model.shop.order_tags", "model.shop.shops"
+
+
+class TestWhatAQueryJoins:
+    """Lightdash joins the tables a query's fields name, and those their joins' sql_on name in
+    turn, and those joined always (getJoinsSQL and getJoinedTables at 3.240.3, LP-l40e)."""
+
+    def bridged(self) -> MetadataGraph:
+        graph = lightdash_graph()
+        for node_id, name, columns in (
+            (BRIDGE, "order_tags", ("order_id", "tag_id")),
+            (TAGS, "tags", ("id", "name", "shop_id")),
+            (SHOPS, "shops", ("id", "name")),
+        ):
+            graph.add_node(
+                Node(
+                    node_id,
+                    NodeKind.MODEL,
+                    name,
+                    package="shop",
+                    file_path=f"models/{name}.sql",
+                    patch_path=f"models/{name}.yml",
+                )
+            )
+            for column in columns:
+                graph.add_column(Column(f"{node_id}#{column}", node_id, column))
+        meta = graph.nodes[ORDERS].meta = copy.deepcopy(graph.nodes[ORDERS].meta)
+        meta["joins"] += [
+            # The bridge has no field a chart can use: only the join to tags names it
+            {"join": "order_tags", "sql_on": "${orders.id} = ${order_tags.order_id}"},
+            {"join": "tags", "sql_on": "${order_tags.tag_id} = ${tags.id}"},
+            {"join": "shops", "sql_on": "${tags.shop_id} = ${shops.id}"},
+        ]
+        meta["metrics"] = {
+            **meta["metrics"],
+            "tag_count": {"type": "count_distinct", "sql": "${tags.id}"},
+            # A metric of its own table's that names another's: what it names joins too
+            "per_tag": {"type": "number", "sql": "${total} / NULLIF(${tag_count}, 0)"},
+            # A filter on another table's dimension joins it, as the SQL would
+            "tagged": {"type": "count", "sql": "${id}", "filters": [{"tags.name": "big"}]},
+        }
+        return graph
+
+    def test_a_join_that_a_used_join_names_is_read(self, tmp_path):
+        query = "  metrics: [orders_tag_count]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, self.bridged())
+        # tags through the metric; the bridge by the join, as tags' sql_on names it; not shops,
+        # whose sql_on names tags, nor buyer, which nothing names
+        assert reads(graph, f"{T}#tag_count") == {f"{TAGS}#id": "inferred"}
+        assert reads(graph, "lightdash:chart.revenue") == {
+            f"{T}#tag_count": "declared",
+            T: "declared",
+            BRIDGE: "inferred",
+        }
+        # Its edge's evidence is the explore's file, where the joins are
+        [edge] = [e for e in graph.out_edges("lightdash:chart.revenue") if e.downstream == BRIDGE]
+        assert edge.evidence[0].location.path == "models/orders.yml"
+
+    @pytest.mark.parametrize("metric", ["per_tag", "tagged"])
+    def test_what_a_metric_names_through_another_or_a_filter_joins_too(self, tmp_path, metric):
+        query = f"  metrics: [orders_{metric}]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, self.bridged())
+        assert reads(graph, "lightdash:chart.revenue")[BRIDGE] == "inferred"
+
+    def test_what_its_custom_fields_name_joins_too(self, tmp_path):
+        query = (
+            "  metrics: [orders_tags]\n  dimensions: [names]\n"
+            "  additionalMetrics:\n"
+            "    - {name: tags, table: orders, type: count_distinct, sql: '${tags.id}'}\n"
+            "    - {name: far, table: elsewhere, type: count, sql: '${shops.id}'}\n"
+            "  customDimensions:\n"
+            "    - {id: names, name: Names, table: orders, type: bin, dimensionId: tags_name}\n"
+        )
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, self.bridged())
+        found = reads(graph, "lightdash:chart.revenue")
+        assert found[BRIDGE] == "inferred"
+        assert SHOPS not in found  # a custom metric on a table the explore does not have
+
+    def test_a_join_named_by_a_join_that_a_join_names(self, tmp_path):
+        """Transitively: shops names tags, which names the bridge."""
+        query = "  dimensions: [shops_name]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, self.bridged())
+        found = reads(graph, "lightdash:chart.revenue")
+        assert found[f"{SHOPS}#name"] == "declared"
+        assert (found[TAGS], found[BRIDGE]) == ("inferred", "inferred")
+
+    def test_a_query_of_its_own_tables_fields_joins_nothing_more(self, tmp_path):
+        query = "  dimensions: [orders_id]\n  metrics: [orders_no_sql]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, self.bridged())
+        found = reads(graph, "lightdash:chart.revenue")
+        assert found == {
+            f"{ORDERS}#id": "declared",
+            f"{T}#no_sql": "declared",
+            ORDERS: "declared",
+            T: "declared",
+        }
+
+    def test_a_join_marked_always_is_read_by_every_query(self, tmp_path):
+        graph = self.bridged()
+        graph.nodes[ORDERS].meta["joins"][0]["always"] = True
+        query = "  dimensions: [orders_id]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, graph)
+        assert reads(graph, "lightdash:chart.revenue")[CUSTOMERS] == "inferred"
+
+    def test_what_its_sql_where_names_is_joined_in_every_query(self, tmp_path):
+        """getJoinsSQL joins the tables the base table's sql_where names (LP-aamy)."""
+        graph = self.bridged()
+        graph.nodes[ORDERS].meta["sql_where"] = "${buyer.name} <> 'test' AND ${status} = 'done'"
+        query = "  dimensions: [orders_id]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, graph)
+        found = reads(graph, "lightdash:chart.revenue")
+        assert found[CUSTOMERS] == "inferred" and TAGS not in found
+
+    @pytest.mark.parametrize("key", ["required_filters", "default_filters"])
+    def test_a_model_filter_on_a_joined_table_joins_it(self, tmp_path, key):
+        """A required or default filter on ``tags.name`` joins tags in every query. Lightdash
+        adds it after the sql_on closure, so the bridge that tags' sql_on names is not joined."""
+        graph = self.bridged()
+        graph.nodes[ORDERS].meta[key] = [{"tags.name": "big", "required": False}, {"status": "x"}]
+        query = "  dimensions: [orders_id]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, graph)
+        found = reads(graph, "lightdash:chart.revenue")
+        assert found[TAGS] == "inferred"
+        assert BRIDGE not in found and CUSTOMERS not in found
+
+    def test_an_explore_has_its_own_filters_and_the_models_sql_where(self, tmp_path):
+        graph = self.bridged()
+        meta = graph.nodes[ORDERS].meta
+        meta["required_filters"] = [{"tags.name": "big"}]
+        meta["sql_filter"] = "${buyer.name} <> ''"
+        meta["explores"] = {"plain": {}, "own": {"required_filters": [{"shops.name": "x"}]}}
+        query = "  dimensions: [orders_id]\n"
+        files = {
+            "charts/plain.yml": chart("plain", explore="plain", query=query),
+            "charts/own.yml": chart("own", explore="own", query=query),
+        }
+        graph = linked(tmp_path, files, graph)
+        plain, own = reads(graph, "lightdash:chart.plain"), reads(graph, "lightdash:chart.own")
+        assert plain[CUSTOMERS] == own[CUSTOMERS] == "inferred"
+        assert TAGS not in plain and TAGS not in own
+        assert own[SHOPS] == "inferred" and SHOPS not in plain
+
+    def test_a_filter_on_a_table_the_explore_does_not_join_joins_nothing(self, tmp_path):
+        graph = self.bridged()
+        graph.nodes[ORDERS].meta["sql_where"] = "${elsewhere.id} = ${lightdash.attributes.id}"
+        graph.nodes[ORDERS].meta["required_filters"] = [{"nowhere.id": 1}, {"a.b.c": 1}]
+        graph = linked(
+            tmp_path, {"charts/c.yml": chart(query="  dimensions: [orders_id]\n")}, graph
+        )
+        assert set(reads(graph, "lightdash:chart.revenue")) == {f"{ORDERS}#id", ORDERS}
+
+    def test_a_model_it_reads_already_keeps_its_read(self, tmp_path):
+        """buyer, joined always, is customers, which the chart reads as seller already."""
+        graph = self.bridged()
+        joins = graph.nodes[ORDERS].meta["joins"]
+        joins[0]["always"] = True
+        joins.append({"join": "customers", "alias": "seller", "sql_on": "TRUE"})
+        query = "  dimensions: [orders_id, seller_name]\n"
+        graph = linked(tmp_path, {"charts/c.yml": chart(query=query)}, graph)
+        assert reads(graph, "lightdash:chart.revenue")[CUSTOMERS] == "declared"
+
+    def test_a_merged_query_joins_by_its_own_explore(self, tmp_path):
+        text = chart(query="  dimensions: [customers_name]\n", explore="customers").replace(
+            "chartConfig:",
+            "merge:\n  queries:\n    q:\n      explore: orders\n"
+            "      metrics: [orders_tag_count]\nchartConfig:",
+        )
+        graph = linked(tmp_path, {"charts/c.yml": text}, self.bridged())
+        assert reads(graph, "lightdash:chart.revenue")[BRIDGE] == "inferred"
+
+    def test_a_dashboard_filter_joins_in_its_charts_explores(self, tmp_path):
+        dashboard = (
+            "version: 1\nname: Sales\nslug: sales\nspaceSlug: shop\ntiles:\n"
+            "  - type: saved_chart\n    properties: {chartSlug: revenue}\n"
+            "filters:\n  dimensions:\n"
+            "    - target: {fieldId: tags_name, tableName: tags}\n      operator: equals\n"
+        )
+        files = {
+            "charts/revenue.yml": chart(query="  dimensions: [orders_id]\n"),
+            "dashboards/sales.yml": dashboard,
+        }
+        graph = linked(tmp_path, files, self.bridged())
+        found = reads(graph, "lightdash:dashboard.sales")
+        assert found[f"{TAGS}#name"] == "declared"
+        assert found[BRIDGE] == "inferred"
+        assert BRIDGE not in reads(graph, "lightdash:chart.revenue")
+
+
 class TestDashboards:
     def test_its_charts_are_part_of_it_and_it_reads_its_filters(self, tmp_path):
         files = {
@@ -328,10 +569,63 @@ class TestDashboards:
             ORDERS: "declared",
             CUSTOMERS: "declared",
         }
-        [found] = [u for u in graph.unresolved if u.subject == node.id]
-        assert found.reference == "orders_nothing"
+        found = {u.reference: u for u in graph.unresolved if u.subject == node.id}
+        assert found.keys() == {"orders_nothing", "gone"}
+        # A tile's chart that is not in the workspace (LP-zii)
+        assert (
+            "its tiles show a chart not in the workspace, gone, which may be kept in Lightdash"
+            in (found["gone"].reason)
+        )
+        assert graph.unknown_scope[found["gone"]] is None
         assert graph.consumer_lineage[node.id].state is LineageState.PARTIAL
         assert "lightdash:dashboard.sales" in reached(graph, f"{ORDERS}#id")
+
+    def test_one_whose_charts_are_not_in_the_workspace_is_an_unknown(self, tmp_path):
+        """Made in Lightdash, not kept in the repository: what they read is not known (LP-zii)."""
+        board = (
+            "version: 1\nname: T\nslug: t\nspaceSlug: s\ntabs: []\ntiles:\n"
+            "  - type: saved_chart\n    properties: {chartSlug: test-2}\n"
+            "  - type: saved_chart\n    properties: {chartSlug: test-1}\n"
+        )
+        graph = linked(tmp_path, {"dashboards/t.yml": board})
+        node = graph.nodes["lightdash:dashboard.t"]
+        [found] = [u for u in graph.unresolved if u.subject == node.id]
+        assert found.reference == "test-1"
+        assert found.reason.startswith(
+            "dashboards/t.yml:8: its tiles show charts not in the workspace, test-1, test-2,"
+        )
+        assert "defined in the tool's service" in found.reason
+        assert graph.unknown_scope[found] is None
+        assert graph.consumer_lineage[node.id].state is LineageState.UNKNOWN
+        assert graph.readers[LIGHTDASH].unlinked == 0
+
+    def test_a_sql_chart_tile_shows_a_sql_chart(self, tmp_path):
+        board = (
+            "version: 1\nname: T\nslug: t\nspaceSlug: s\ntabs: []\ntiles:\n"
+            "  - type: sql_chart\n    properties: {chartSlug: raw}\n"
+        )
+        files = {
+            "lightdash/charts/raw.sql.yml": "version: 1\nname: Raw\nslug: raw\nsql: select 1\n",
+            "lightdash/dashboards/t.yml": board,
+        }
+        graph = linked(tmp_path, files)
+        node = "lightdash:dashboard.t"
+        parts = {e.upstream for e in graph.in_edges(node, (EdgeKind.PART_OF,))}
+        assert parts == {"lightdash:chart.raw"}
+        assert not [u for u in graph.unresolved if u.subject == node]
+
+    def test_one_whose_charts_read_another_projects_models_is_counted(self, tmp_path):
+        board = (
+            "version: 1\nname: E\nslug: e\nspaceSlug: s\ntabs: []\ntiles:\n"
+            "  - type: saved_chart\n    properties: {chartSlug: elsewhere}\n"
+        )
+        files = {
+            "charts/elsewhere.yml": chart("elsewhere", explore="not_here"),
+            "dashboards/e.yml": board,
+        }
+        graph = linked(tmp_path, files)
+        assert "lightdash:dashboard.e" not in graph.nodes
+        assert graph.readers[LIGHTDASH].unlinked == 2  # the chart and the dashboard
 
     def test_one_of_nothing_in_this_project_is_counted(self, tmp_path):
         board = "version: 1\nname: E\nslug: e\nspaceSlug: s\ntabs: []\ntiles: []\n"

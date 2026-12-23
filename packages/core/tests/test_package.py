@@ -29,6 +29,13 @@ def test_version_has_one_source():
     assert version("lineagepilot-core") == lineagepilot_core.__version__
 
 
+def test_the_version_is_the_extensions():
+    """The CLI and the snapshots report the version users install, the extension's (LP-16z).
+    The release check holds a release to it too."""
+    package = json.loads((PACKAGE_ROOT.parents[1] / "extension" / "package.json").read_text())
+    assert lineagepilot_core.__version__ == package["version"]
+
+
 def test_importing_every_module_loads_nothing_from_the_server_stack():
     # -I: a fresh, isolated interpreter, so modules pytest itself loaded do not count.
     p = subprocess.run(

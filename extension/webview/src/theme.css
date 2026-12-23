@@ -57,8 +57,15 @@ input[type='checkbox'], input[type='range'] { accent-color: var(--vscode-button-
 @keyframes lp-spin { to { transform: rotate(360deg); } }
 
 /* How sure a link is: the same line in the graph's edges and the review's rows. Solid when the
-   artifact declares it, dashed when parsing inferred it, dotted when a pattern suggested it. */
+   artifact declares it, dash-dot when a record of a run shows it, dashed when parsing inferred it,
+   dotted when a pattern suggested it (CONFIDENCE_LINES in labels.ts). A border has no dash-dot,
+   so that one is drawn as the edge's 8 3 2 3 is. */
 .lp-legend-line { display: inline-block; width: 28px; height: 0; border-top: 2px solid var(--lp-edge); vertical-align: middle; }
+.lp-legend-line.lp-edge-observed {
+  height: 2px;
+  border-top: none;
+  background: repeating-linear-gradient(to right, var(--lp-edge) 0 8px, transparent 8px 11px, var(--lp-edge) 11px 13px, transparent 13px 16px);
+}
 .lp-legend-line.lp-edge-inferred { border-top-style: dashed; }
 .lp-legend-line.lp-edge-heuristic { border-top-style: dotted; }
 

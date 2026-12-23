@@ -152,9 +152,6 @@ class Evaluation:
             coverage=_percent(decided, attempted),
         )
 
-    def findings_for(self, subject: str) -> list[Finding]:
-        return [f for f in self.findings if f.subject == subject]
-
 
 def _percent(part: float, whole: float) -> float | None:
     return round(part / whole * 100, 2) if whole else None

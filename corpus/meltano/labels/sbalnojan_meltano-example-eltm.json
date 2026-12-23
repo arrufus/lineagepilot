@@ -1,0 +1,216 @@
+{
+ "repo": "sbalnojan/meltano-example-eltm",
+ "url": "https://github.com/sbalnojan/meltano-example-eltm",
+ "sha": "91d43c9c26f2fd005f3e3bddef063ac0b8f02f6a",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v2.4.0, the version the repository pins: batect.yml:3 runs the project in the image meltano/meltano:v2.4.0-python3.8 (released 2022-08-05); the README's other way, a local Meltano, is unpinned. Read at v2.4.0: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir). The fallback, v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), has the same rules for everything this label uses, so it gives the same namespaces, schemas, stream sets and dbt commands",
+  "plugin_definitions": "the lock files under new_project/plugins/ (tap-s3-csv transferwise, target-postgres transferwise, dbt-postgres dbt-labs)",
+  "target-postgres": "2.1.2 (2023-01-17), the fallback, its latest release: pip_url pipelinewise-target-postgres is unpinned, in meltano.yml and the lock file",
+  "tap-s3-csv": "v3.0.1 (2023-07-03), the fallback, its latest release: pip_url pipelinewise-tap-s3-csv is unpinned, in meltano.yml and the lock file. discover.py names each stream by its tables: entry's table_name",
+  "dbt": "dbt-core~=1.1.0 dbt-postgres~=1.1.0 (the transformer's pip_url)"
+ },
+ "dbt_projects": [
+  "new_project/transform"
+ ],
+ "meltano_projects": {
+  "new_project/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": null,
+     "env": null
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {},
+   "schedules": {},
+   "notes": "No job and no schedule, so no Meltano unit runs dbt; the README runs it by hand. The environments set nothing."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.my_meltano_project.tap_s3_csv.raw_orders",
+   "relation": "demo.tap_s3_csv.raw_orders",
+   "from": "database: the target's dbname, env_var('DBT_POSTGRES_DBNAME') = the transformer's config dbname demo; schema: tap_s3_csv, written in models/schema.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_s3_csv.raw_customers",
+   "relation": "demo.tap_s3_csv.raw_customers",
+   "from": "database: the target's dbname, env_var('DBT_POSTGRES_DBNAME') = the transformer's config dbname demo; schema: tap_s3_csv, written in models/schema.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_s3_csv.raw_payments",
+   "relation": "demo.tap_s3_csv.raw_payments",
+   "from": "database: the target's dbname, env_var('DBT_POSTGRES_DBNAME') = the transformer's config dbname demo; schema: tap_s3_csv, written in models/schema.yml; identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.my_meltano_project.stg_customers",
+   "relation": "demo.analytics.stg_customers",
+   "from": "target dev: schema env_var('DBT_POSTGRES_SCHEMA') = the transformer's config schema analytics; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_orders",
+   "relation": "demo.analytics.stg_orders",
+   "from": "target dev: schema env_var('DBT_POSTGRES_SCHEMA') = the transformer's config schema analytics; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_payments",
+   "relation": "demo.analytics.stg_payments",
+   "from": "target dev: schema env_var('DBT_POSTGRES_SCHEMA') = the transformer's config schema analytics; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.customers",
+   "relation": "demo.analytics.customers",
+   "from": "target dev: schema env_var('DBT_POSTGRES_SCHEMA') = the transformer's config schema analytics; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.orders",
+   "relation": "demo.analytics.orders",
+   "from": "target dev: schema env_var('DBT_POSTGRES_SCHEMA') = the transformer's config schema analytics; no custom schema"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "new_project/meltano.yml",
+   "what": "utility datahub, with the recipes s3recipe.dhub.yaml, postgresrecipe.dhub.yaml and dbtrecipe.dhub.yaml: metadata ingestion, not a dbt command"
+  },
+  {
+   "file": "batect.yml",
+   "what": "batect tasks that start containers (moto, Postgres) and a Meltano shell; not Meltano units"
+  },
+  {
+   "file": "csvs",
+   "what": "the CSV files and the script that uploads them to the S3 mock"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-s3-csv.raw_customers@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "new_project/meltano.yml",
+   "file": "new_project/meltano.yml",
+   "line": 10,
+   "extractor": "tap-s3-csv",
+   "extractor_variant": "transferwise",
+   "inherit_from": null,
+   "namespace": "tap_s3_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "new_project/meltano.yml",
+   "loader_line": 38,
+   "stream": "raw_customers",
+   "run_by": [],
+   "pair_from": "files: no job or schedule; the project's only extractor and loader, and the README runs 'meltano run tap-s3-csv target-postgres dbt-postgres:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "tap-s3-csv makes one stream per tables: entry, named by table_name: raw_customers, raw_orders, raw_payments; no select:, so *.*",
+   "load_schema": "tap_s3_csv",
+   "load_schema_from": "namespace tap_s3_csv in new_project/plugins/extractors/tap-s3-csv--transferwise.lock",
+   "loader_schema_as_written": "default_target_schema not set; the lock file's default is $MELTANO_EXTRACT__LOAD_SCHEMA",
+   "resolved_under_environment": "dev",
+   "database": "demo",
+   "database_from": "target-postgres config dbname: demo",
+   "table": "demo.tap_s3_csv.raw_customers",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "writes": [
+    "source.my_meltano_project.tap_s3_csv.raw_customers"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_s3_csv.raw_customers reads schema tap_s3_csv (written) in database demo (the dbt-postgres config dbname): the table the loader writes."
+  },
+  {
+   "id": "meltano_stream:tap-s3-csv.raw_orders@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "new_project/meltano.yml",
+   "file": "new_project/meltano.yml",
+   "line": 10,
+   "extractor": "tap-s3-csv",
+   "extractor_variant": "transferwise",
+   "inherit_from": null,
+   "namespace": "tap_s3_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "new_project/meltano.yml",
+   "loader_line": 38,
+   "stream": "raw_orders",
+   "run_by": [],
+   "pair_from": "files: no job or schedule; the project's only extractor and loader, and the README runs 'meltano run tap-s3-csv target-postgres dbt-postgres:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "tap-s3-csv makes one stream per tables: entry, named by table_name: raw_customers, raw_orders, raw_payments; no select:, so *.*",
+   "load_schema": "tap_s3_csv",
+   "load_schema_from": "namespace tap_s3_csv in new_project/plugins/extractors/tap-s3-csv--transferwise.lock",
+   "loader_schema_as_written": "default_target_schema not set; the lock file's default is $MELTANO_EXTRACT__LOAD_SCHEMA",
+   "resolved_under_environment": "dev",
+   "database": "demo",
+   "database_from": "target-postgres config dbname: demo",
+   "table": "demo.tap_s3_csv.raw_orders",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "writes": [
+    "source.my_meltano_project.tap_s3_csv.raw_orders"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_s3_csv.raw_orders reads schema tap_s3_csv (written) in database demo (the dbt-postgres config dbname): the table the loader writes."
+  },
+  {
+   "id": "meltano_stream:tap-s3-csv.raw_payments@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "new_project/meltano.yml",
+   "file": "new_project/meltano.yml",
+   "line": 10,
+   "extractor": "tap-s3-csv",
+   "extractor_variant": "transferwise",
+   "inherit_from": null,
+   "namespace": "tap_s3_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "new_project/meltano.yml",
+   "loader_line": 38,
+   "stream": "raw_payments",
+   "run_by": [],
+   "pair_from": "files: no job or schedule; the project's only extractor and loader, and the README runs 'meltano run tap-s3-csv target-postgres dbt-postgres:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "tap-s3-csv makes one stream per tables: entry, named by table_name: raw_customers, raw_orders, raw_payments; no select:, so *.*",
+   "load_schema": "tap_s3_csv",
+   "load_schema_from": "namespace tap_s3_csv in new_project/plugins/extractors/tap-s3-csv--transferwise.lock",
+   "loader_schema_as_written": "default_target_schema not set; the lock file's default is $MELTANO_EXTRACT__LOAD_SCHEMA",
+   "resolved_under_environment": "dev",
+   "database": "demo",
+   "database_from": "target-postgres config dbname: demo",
+   "table": "demo.tap_s3_csv.raw_payments",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "writes": [
+    "source.my_meltano_project.tap_s3_csv.raw_payments"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_s3_csv.raw_payments reads schema tap_s3_csv (written) in database demo (the dbt-postgres config dbname): the table the loader writes."
+  }
+ ]
+}

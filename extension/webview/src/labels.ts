@@ -14,6 +14,27 @@ export const CONFIDENCE_LABELS: Record<Confidence, string> = {
   observed: 'observed',
 };
 
+// The confidences, the strongest first, as the core orders them (D-11, LP-sn4): a record of a run
+// is below what a definition declares, and above what parsing derives
+export const CONFIDENCE_ORDER: readonly Confidence[] = ['declared', 'observed', 'inferred', 'heuristic'];
+
+// The line each is drawn with, in the graph's edges, its legend and the review's rows, so the line
+// carries the meaning and not only the colour. styles.css and theme.css draw them: a test checks
+export const CONFIDENCE_LINES: Record<Confidence, string> = {
+  declared: 'solid',
+  observed: 'dash-dot',
+  inferred: 'dashed',
+  heuristic: 'dotted',
+};
+
+/** What screen readers are told the lines of the graph's edges mean. */
+export function edgeLinesLabel(): string {
+  const [first, ...rest] = CONFIDENCE_ORDER;
+  const line = CONFIDENCE_LINES[first];
+  const others = rest.map((c) => `${CONFIDENCE_LINES[c]} ${CONFIDENCE_LABELS[c]}`);
+  return `${line[0].toUpperCase()}${line.slice(1)} edges are ${CONFIDENCE_LABELS[first]}, ${others.join(', ')}.`;
+}
+
 /** sqlglot's expression kinds, as the column view shows them. */
 export function transformationLabel(transformation: string | null | undefined): string | null {
   if (!transformation) {

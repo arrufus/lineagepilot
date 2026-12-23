@@ -385,7 +385,7 @@
     "config": {
      "meta": {},
      "schema": null,
-     "group": null
+     "group": "finance"
     }
    },
    "translator": [
@@ -394,7 +394,7 @@
    "dbt_assets": [
     "fct_orders"
    ],
-   "group": "default"
+   "group": "finance"
   },
   {
    "manifest": "airflow-shop",
@@ -409,7 +409,7 @@
     "config": {
      "meta": {},
      "schema": null,
-     "group": null
+     "group": "finance"
     }
    },
    "translator": [
@@ -418,7 +418,7 @@
    "dbt_assets": [
     "fct_revenue_v1"
    ],
-   "group": "default"
+   "group": "finance"
   },
   {
    "manifest": "airflow-shop",
@@ -433,7 +433,7 @@
     "config": {
      "meta": {},
      "schema": null,
-     "group": null
+     "group": "finance"
     }
    },
    "translator": [
@@ -442,7 +442,7 @@
    "dbt_assets": [
     "fct_revenue_v2"
    ],
-   "group": "default"
+   "group": "finance"
   },
   {
    "manifest": "airflow-shop",
@@ -457,7 +457,7 @@
     "config": {
      "meta": {},
      "schema": null,
-     "group": null
+     "group": "finance"
     }
    },
    "translator": [
@@ -466,7 +466,7 @@
    "dbt_assets": [
     "fin_daily_summary"
    ],
-   "group": "default"
+   "group": "finance"
   },
   {
    "manifest": "airflow-shop",
@@ -985,6 +985,30 @@
   },
   {
    "manifest": "impact-shop-variants",
+   "unique_id": "model.impact_shop.revenue_tiers.v1",
+   "node": {
+    "resource_type": "model",
+    "name": "revenue_tiers",
+    "source_name": null,
+    "version": 1,
+    "alias": "revenue_tiers_v1",
+    "meta": {},
+    "config": {
+     "meta": {},
+     "schema": null,
+     "group": null
+    }
+   },
+   "translator": [
+    "revenue_tiers_v1"
+   ],
+   "dbt_assets": [
+    "revenue_tiers_v1"
+   ],
+   "group": "default"
+  },
+  {
+   "manifest": "impact-shop-variants",
    "unique_id": "model.impact_shop.stg_customers",
    "node": {
     "resource_type": "model",
@@ -1141,6 +1165,7 @@
     "model.impact_shop.order_counts",
     "model.impact_shop.orders",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders",
     "seed.impact_shop.raw_customers",
@@ -1157,6 +1182,7 @@
     "model.impact_shop.order_counts",
     "model.impact_shop.orders",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders",
     "seed.impact_shop.raw_customers",
@@ -1219,6 +1245,7 @@
     "model.impact_shop.order_counts",
     "model.impact_shop.orders",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_orders"
    ]
   },
@@ -1237,6 +1264,7 @@
     "model.impact_shop.broken_report",
     "model.impact_shop.metricflow_time_spine",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders",
     "seed.impact_shop.raw_customers",
@@ -1260,6 +1288,7 @@
     "model.impact_shop.metricflow_time_spine",
     "model.impact_shop.order_counts",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders",
     "seed.impact_shop.raw_customers",
@@ -1330,6 +1359,7 @@
     "model.impact_shop.order_counts",
     "model.impact_shop.orders",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_orders"
    ]
   },
@@ -1356,6 +1386,7 @@
     "model.impact_shop.metricflow_time_spine",
     "model.impact_shop.order_counts",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders",
     "seed.impact_shop.raw_customers",
@@ -1410,6 +1441,7 @@
    "nodes": [
     "model.impact_shop.customer_revenue",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers"
    ]
   },
@@ -1423,6 +1455,7 @@
     "model.impact_shop.order_counts",
     "model.impact_shop.orders",
     "model.impact_shop.revenue_tiers",
+    "model.impact_shop.revenue_tiers.v1",
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders",
     "seed.impact_shop.raw_customers",
@@ -1473,6 +1506,12 @@
    "nodes": [
     "model.impact_shop.stg_customers",
     "model.impact_shop.stg_orders"
+   ]
+  },
+  {
+   "key": "d_version",
+   "nodes": [
+    "model.impact_shop.revenue_tiers.v1"
    ]
   },
   {

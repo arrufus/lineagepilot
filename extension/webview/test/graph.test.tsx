@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { GraphNode, GraphResult } from '../../src/protocol';
 import { DEFAULT_SETTINGS, type ViewSettings } from '../../src/webviewMessages';
 import LineageGraph, { focusWhenDrawn } from '../src/components/LineageGraph';
+import { edgeLinesLabel } from '../src/labels';
 import { handleNodeKey, type NodeActions } from '../src/components/ModelNode';
 import { type Filters, fromResult, NO_FILTERS } from '../src/graph/model';
 import { edge, graph, largeGraph, node, ordersGraph } from './fixtures';
@@ -201,6 +202,22 @@ suite('lineage graph', () => {
     assert.ok(within(await nodeNamed('column amount')).getByText('PII'));
     assert.ok(container.querySelector('.react-flow__edge.lp-edge-inferred'));
     assert.ok(screen.getByText('sum · inferred'));
+  });
+
+  test('an edge a run shows has its own line, and the legend names each, the strongest first (LP-sn4)', async () => {
+    const result = graph('model.shop.orders', [
+      node('model.shop.orders'),
+      node('model.shop.stg_orders', { side: 'upstream', depth: 1 }),
+    ], [edge('model.shop.stg_orders', 'model.shop.orders', { confidence: 'observed' })]);
+    const { container } = draw(result);
+    await nodeNamed('model orders');
+    assert.ok(container.querySelector('.react-flow__edge.lp-edge-observed'));
+    const rows = [...screen.getByLabelText('Legend').querySelectorAll('.lp-legend-row')];
+    assert.deepEqual(rows.map((row) => row.textContent?.trim()), ['declared', 'observed', 'inferred', 'heuristic']);
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.lp-legend-line')?.className),
+      ['declared', 'observed', 'inferred', 'heuristic'].map((c) => `lp-legend-line lp-edge-${c}`));
+    assert.ok(container.textContent?.includes(edgeLinesLabel()), 'what screen readers are told');
   });
 
   test('edges animate only when asked, for small graphs, without reduced motion', async () => {

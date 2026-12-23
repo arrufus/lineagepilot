@@ -4,6 +4,7 @@ reader turned on (design section 11; design_next_phase section 8.2, task 7.10; L
 Usage, from packages/lsp, on macOS or Linux:
 
     uv run python scripts/server_budgets.py ARTIFACTS [--readers airflow,dagster,...] [--check]
+        [--unknown-jobs]
 
 ARTIFACTS is a folder with a manifest.json and a catalog.json. The 5,000-model synthetic project
 comes from spike S2 (spikes/s2-parse-perf, scripts/gen_project.py and build_manifests.py).
@@ -21,7 +22,9 @@ folder as their paths setting (FOLDERS); a reader not chosen is given none, so i
   Measured apart too: how long reading and linking it take, in this process.
 - dagster: 10 code locations, each a definitions file with a dbt asset definition over a tenth of
   the model folders, 200 jobs that each select a model and what is downstream of it, each on a
-  schedule, and an asset that reads each of its marts.
+  schedule, and an asset that reads each of its marts. With --unknown-jobs, each definition
+  selects its models by name, past the reader's limit on a selector's length, so the definitions,
+  jobs and schedules are about 4,000 unknowns, which every impact lists (LP-y3w).
 - databricks: a Databricks Asset Bundle of 200 jobs over 10 resource files, each a dbt task that
   builds a model and what is downstream of it, on a schedule; after each mart's, a SQL task that
   reads the mart's table by its full name; and a Spark Declarative Pipeline over those marts in
@@ -29,6 +32,16 @@ folder as their paths setting (FOLDERS); a reader not chosen is given none, so i
 - github_actions: 50 GitHub Actions workflows, each on a schedule, with 4 jobs that each build a
   model and what is downstream of it, and one after them that runs dbt through a composite action
   or a reusable workflow; and one that runs on pull requests only and builds every model.
+- dlt: a dlt pipeline for each source of the manifest, whose dataset is the source's schema, with
+  a resource for each of its tables, the first named with apply_hints; after its load, dlt's dbt
+  runner runs what is downstream of the source.
+- meltano: a Meltano project with an extractor for each source of the manifest, which selects its
+  tables and loads into the source's schema, one loader for the manifest's adapter, and a job for
+  each extractor, on a schedule, whose dbt utility then runs what is downstream of the source.
+- openlineage: OpenLineage files as a team commits a run's events: a file for each source of the
+  manifest, with each of its tables loaded by a job, a task of the source's pipeline, whose START
+  and COMPLETE events name the table in Postgres' naming; and a job event of a job that reads
+  every mart.
 - looker: a view on every mart, by its full name, with a dimension on each column and measures on
   its numbers; an explore on each, joining the next mart; 100 LookML dashboards of 10 elements.
 - lightdash: every mart a Lightdash table through the manifest's meta, with metrics on its
@@ -38,7 +51,10 @@ folder as their paths setting (FOLDERS); a reader not chosen is given none, so i
   pages of 10 visuals.
 
 The server is started cold (empty cache) and then warm, and timed from process start to each
-stage: lineage ready, and each reader linked. From "ready" until every reader has finished,
+stage: lineage ready, and each reader linked on the full graph. A cold start links each reader
+first on the model-level graph and then again, from the same scan, on the full graph, and says it
+is scanning until it has: only the second counts (LP-xfyd). From "ready" until every reader has
+finished,
 CodeLens and impact are asked for one after the other, which is what a user waits for while the
 readers' scans are taken in and linked. Once all is settled, CodeLens and impact are timed again;
 then Change Impact Reviews of 1, 10 and 100 changed models (staging models first, which have the
@@ -48,7 +64,8 @@ macOS as on Linux.
 
 The budgets checked (BUDGETS): warm start within 1 s; CodeLens within 100 ms at p95, and impact
 and a review of 100 changed models within 300 ms, with every reader on, both while the readers
-read and link and after; the server within 500 MB at its peak. With --check, the script exits 1
+read and link and after; CodeLens on the semantic layer's YAML within 100 ms at p95 too, when
+dbt_semantic is on; the server within 500 MB at its peak. With --check, the script exits 1
 if one is missed, or if a reader linked nothing or left unknowns, so did not read its workload
 whole. A phase that adds a reader adds its workload to READERS and FOLDERS.
 """
@@ -116,6 +133,30 @@ def probes_of(project: Path) -> tuple[list[str], list[str]]:
         if n["resource_type"] == "model" and n.get("original_file_path")
     )
     return [(project / m).as_uri() for m in models[::50]], sorted(manifest["sources"])[:20]
+
+
+def on_full_graph(update: dict[str, Any]) -> bool:
+    """A status of the full graph: column lineage is done and nothing is being indexed."""
+    return update["columnLineage"] == "done" and not update["indexing"]
+
+
+def reader_done(update: dict[str, Any], tool: str) -> bool:
+    return any(r["tool"] == tool and r["stage"] in ("done", "failed") for r in update["readers"])
+
+
+def read_whole(updates: list[tuple[float, dict[str, Any]]]) -> bool:
+    """Whether every reader has linked on the full graph, or failed. In a cold start each links
+    first on the model-level graph, then again on the full graph from the same scan, and is said
+    to be scanning until it has: a status from the first does not count (LP-xfyd)."""
+    return any(
+        on_full_graph(u) and u["readers"] and all(reader_done(u, r["tool"]) for r in u["readers"])
+        for _, u in updates
+    )
+
+
+def linked_at(updates: list[tuple[float, dict[str, Any]]], tool: str) -> float:
+    """When a reader had linked on the full graph, or failed (LP-xfyd)."""
+    return next(t for t, u in updates if on_full_graph(u) and reader_done(u, tool))
 
 
 async def while_reading(
@@ -405,6 +446,9 @@ def is_number(kind: str) -> bool:
 # Dagster: code locations, each a definitions file
 DAGSTER_LOCATIONS = 10
 DAGSTER_JOBS = 200  # in each location, each with a selector of its own
+# With --unknown-jobs, each dbt asset definition selects its models by name, past the reader's
+# limit on a selector's length: every definition, job and schedule is an unknown (LP-y3w)
+UNKNOWN_JOBS = False
 
 
 def prepare_dagster(project: Path, manifest: dict[str, Any]) -> dict[str, Any]:
@@ -431,7 +475,7 @@ def prepare_dagster(project: Path, manifest: dict[str, Any]) -> dict[str, Any]:
         if not chosen:
             continue
         chunk = sorted({name for f in chosen for name in in_folder[f]})
-        select = " ".join(f"path:{f}" for f in chosen)
+        select = " ".join(chunk if UNKNOWN_JOBS else (f"path:{f}" for f in chosen))
         lines = [
             "from pathlib import Path\n",
             "from dagster import Definitions, ScheduleDefinition, asset, define_asset_job",
@@ -479,6 +523,7 @@ def prepare_dagster(project: Path, manifest: dict[str, Any]) -> dict[str, Any]:
         "jobs": jobs,
         "schedules": jobs,
         "downstream_assets": downstream,
+        **({"all_unknown": True} if UNKNOWN_JOBS else {}),
     }
 
 
@@ -652,6 +697,227 @@ def prepare_github_actions(project: Path, manifest: dict[str, Any]) -> dict[str,
         "reusable_workflows": 1,
         "pull_request_workflows": 1,
     }
+
+
+# dlt: destinations as dlt names them, by the manifest's adapter, and DuckDB for any other
+DLT_DESTINATIONS = ("athena", "bigquery", "databricks", "duckdb", "postgres", "redshift")
+DLT_DESTINATIONS += ("snowflake", "mssql", "synapse", "clickhouse", "motherduck", "fabric")
+
+
+def prepare_dlt(project: Path, manifest: dict[str, Any]) -> dict[str, Any]:
+    """dlt pipelines, as a project that loads its sources with dlt has them: one for each of the
+    manifest's sources, its dataset the source's schema, with a resource for each table, the
+    first of them named with ``apply_hints``; after the load, dlt's dbt runner runs what is
+    downstream of the source. A table whose schema and name another database has too is left
+    out: dlt does not say which database it loads (D-aa)."""
+    folder = project / "loads"
+    folder.mkdir()
+    adapter = manifest["metadata"].get("adapter_type")
+    destination = adapter if adapter in DLT_DESTINATIONS else "duckdb"
+    nodes = sorted(manifest["sources"].values(), key=lambda n: n["unique_id"])
+    names: dict[tuple[str, str], int] = {}
+    for node in nodes:
+        key = (node["schema"].lower(), node["identifier"].lower())
+        names[key] = names.get(key, 0) + 1
+    groups: dict[tuple[str, str], list[str]] = {}
+    for node in nodes:
+        if names[(node["schema"].lower(), node["identifier"].lower())] == 1:
+            groups.setdefault((node["source_name"], node["schema"]), []).append(node["identifier"])
+    resources = 0
+    for k, ((source, schema), tables) in enumerate(sorted(groups.items())):
+        lines = ["import dlt", ""]
+        for i, table in enumerate(tables):
+            lines += ["", f"@dlt.resource(name={table!r})", f"def table_{i}():", "    yield []", ""]
+        lines += [
+            "",
+            "@dlt.source",
+            f"def source_{k}():",
+            f"    first = table_0().apply_hints(table_name={tables[0]!r})",
+            f"    return [first, {', '.join(f'table_{i}' for i in range(1, len(tables)))}]",
+            "",
+            "",
+            f"pipeline = dlt.pipeline(pipeline_name='load_{k}', destination={destination!r},",
+            f"                        dataset_name={schema!r})",
+            "",
+            'if __name__ == "__main__":',
+            f"    pipeline.run(source_{k}())",
+            f"    dlt.dbt.package(pipeline, '..').run(cmd_params=['--select', 'source:{source}+'])",
+        ]
+        (folder / f"load_{k}.py").write_text("\n".join(lines) + "\n")
+        resources += len(tables)
+    return {"pipelines": len(groups), "resources": resources, "dbt_runs": len(groups)}
+
+
+# Meltano: a loader whose naming rule the reader has, by the manifest's adapter, and DuckDB's for
+# any other; and the Hub's dbt utility for it
+MELTANO_LOADERS = {
+    "snowflake": ("target-snowflake", "meltanolabs", "default_target_schema"),
+    "bigquery": ("target-bigquery", "z3z1ma", "dataset"),
+}
+MELTANO_DUCKDB = ("target-duckdb", "meltanolabs", "default_target_schema")
+MELTANO_UTILITIES = ("athena", "bigquery", "duckdb", "postgres", "redshift", "snowflake")
+
+
+def prepare_meltano(project: Path, manifest: dict[str, Any]) -> dict[str, Any]:
+    """A Meltano project, as a project that loads its sources with Meltano has one: an extractor
+    for each of the manifest's sources, selecting its tables, with the source's schema as its
+    ``load_schema``; one loader for the adapter, into ``$MELTANO_EXTRACT__LOAD_SCHEMA``; and a job
+    for each extractor, on a schedule, whose dbt utility then runs what is downstream of the
+    source. A table whose schema and name another database has too is left out, as for dlt, and
+    so is one whose name a loader would change."""
+    folder = project / "meltano"
+    folder.mkdir()
+    adapter = manifest["metadata"].get("adapter_type")
+    loader, variant, setting = MELTANO_LOADERS.get(adapter, MELTANO_DUCKDB)
+    utility = f"dbt-{adapter if adapter in MELTANO_UTILITIES else 'duckdb'}"
+    nodes = sorted(manifest["sources"].values(), key=lambda n: n["unique_id"])
+    names: dict[tuple[str, str], int] = {}
+    for node in nodes:
+        key = (node["schema"].lower(), node["identifier"].lower())
+        names[key] = names.get(key, 0) + 1
+    groups: dict[tuple[str, str], list[str]] = {}
+    for node in nodes:
+        table = node["identifier"]
+        plain = table.isidentifier() and table == table.lower()
+        if plain and names[(node["schema"].lower(), table.lower())] == 1:
+            groups.setdefault((node["source_name"], node["schema"]), []).append(table)
+    extractors, jobs, schedules, commands = [], [], [], []
+    for k, ((source, schema), tables) in enumerate(sorted(groups.items())):
+        extractors += [
+            f"    - name: tap-source-{k}",
+            f"      namespace: tap_source_{k}",
+            f"      load_schema: {json.dumps(schema)}",
+            "      select:",
+            *(f"        - {json.dumps(table + '.*')}" for table in tables),
+        ]
+        commands += [f"        build-{k}:", f"          args: build --select source:{source}+"]
+        jobs += [
+            f"  - name: load-{k}",
+            "    tasks:",
+            f"      - tap-source-{k} {loader}",
+            f"      - {utility}:build-{k}",
+        ]
+        schedules += [f"  - name: daily-{k}", f"    job: load-{k}", "    interval: '@daily'"]
+    lines = [
+        "version: 1",
+        "default_environment: dev",
+        "environments:",
+        "  - name: dev",
+        "plugins:",
+        "  extractors:",
+        *extractors,
+        "  loaders:",
+        f"    - name: {loader}",
+        f"      variant: {variant}",
+        "      config:",
+        f"        {setting}: $MELTANO_EXTRACT__LOAD_SCHEMA",
+        "  utilities:",
+        f"    - name: {utility}",
+        "      config:",
+        "        project_dir: $MELTANO_PROJECT_ROOT/..",
+        "      commands:",
+        *commands,
+        "jobs:",
+        *jobs,
+        "schedules:",
+        *schedules,
+    ]
+    (folder / "meltano.yml").write_text("\n".join(lines) + "\n")
+    streams = sum(len(tables) for tables in groups.values())
+    return {"extractors": len(groups), "streams": streams, "jobs": len(groups)}
+
+
+# OpenLineage: the producer of the events, and a namespace whose naming rule the reader has, which
+# names the manifest's relations whatever its adapter: the host is never compared (D-w)
+OPENLINEAGE_PRODUCER = "https://example.com/lineagepilot/server-budgets"
+OPENLINEAGE_NAMESPACE = "postgres://warehouse:5432"
+OPENLINEAGE_SPEC = "https://openlineage.io/spec/2-0-2/OpenLineage.json"
+OPENLINEAGE_PARENT = (
+    "https://openlineage.io/spec/facets/1-2-0/ParentRunFacet.json#/$defs/ParentRunFacet"
+)
+# The marts the export job reads, at most: a job's datasets are capped (``scan.MAX_DATASETS``)
+OPENLINEAGE_READS = 100
+
+
+def prepare_openlineage(project: Path, manifest: dict[str, Any]) -> dict[str, Any]:
+    """OpenLineage files, as a team that commits its runs' events has them, in ``openlineage/``:
+    one for each of the manifest's sources, its pipeline, with a job for each table as its task,
+    whose START and COMPLETE events name the table, by its database, schema and name; and a job
+    event of a job that reads every mart. A source with no database, or a table whose name has a
+    dot, is left out: the name would not be the relation's."""
+    folder = project / "openlineage"
+    folder.mkdir()
+    nodes = sorted(manifest["sources"].values(), key=lambda n: n["unique_id"])
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for node in nodes:
+        parts = (node.get("database"), node["schema"], node["identifier"])
+        if all(isinstance(p, str) and p and "." not in p and '"' not in p for p in parts):
+            groups.setdefault(node["source_name"], []).append(node)
+    jobs = events = 0
+    for k, (source, tables) in enumerate(sorted(groups.items())):
+        root = f"load_{k}"
+        lines = []
+        for i, node in enumerate(tables):
+            name = ".".join((node["database"], node["schema"], node["identifier"]))
+            for minute, event_type in ((0, "START"), (5, "COMPLETE")):
+                lines.append(
+                    json.dumps(
+                        {
+                            "eventType": event_type,
+                            "eventTime": f"2026-12-20T06:{minute:02d}:{i % 60:02d}.000Z",
+                            "producer": OPENLINEAGE_PRODUCER,
+                            "schemaURL": f"{OPENLINEAGE_SPEC}#/$defs/RunEvent",
+                            "run": {
+                                "runId": f"00000000-0000-4000-8000-{k:06d}{i:06d}",
+                                "facets": {
+                                    "parent": {
+                                        "_producer": OPENLINEAGE_PRODUCER,
+                                        "_schemaURL": OPENLINEAGE_PARENT,
+                                        "run": {"runId": f"00000000-0000-4000-8000-{k:012d}"},
+                                        "job": {"namespace": "default", "name": root},
+                                    }
+                                },
+                            },
+                            "job": {"namespace": "default", "name": f"{root}.{source}_{i}"},
+                            "inputs": [],
+                            "outputs": [{"namespace": OPENLINEAGE_NAMESPACE, "name": name}],
+                        }
+                    )
+                )
+                events += 1
+            jobs += 1
+        (folder / f"{root}.jsonl").write_text("\n".join(lines) + "\n")
+    marts = [
+        n
+        for n in sorted(manifest["nodes"].values(), key=lambda n: n["unique_id"])
+        if n["resource_type"] == "model"
+        and n["config"].get("materialized") in ("table", "view", "incremental")
+        and all(
+            isinstance(p, str) and p and "." not in p and '"' not in p
+            for p in (n.get("database"), n["schema"], n.get("alias") or n["name"])
+        )
+    ]
+    reads = [
+        {
+            "namespace": OPENLINEAGE_NAMESPACE,
+            "name": ".".join((n["database"], n["schema"], n.get("alias") or n["name"])),
+        }
+        for n in marts
+        if "marts" in n["fqn"]
+    ][:OPENLINEAGE_READS]
+    if reads:
+        export = {
+            "eventTime": "2026-12-20T07:00:00.000Z",
+            "producer": OPENLINEAGE_PRODUCER,
+            "schemaURL": f"{OPENLINEAGE_SPEC}#/$defs/JobEvent",
+            "job": {"namespace": "exports", "name": "export_marts"},
+            "inputs": reads,
+            "outputs": [],
+        }
+        (folder / "export_marts.json").write_text(json.dumps(export) + "\n")
+        jobs += 1
+        events += 1
+    return {"files": len(groups) + bool(reads), "jobs": jobs, "events": events}
 
 
 # Looker: dashboards over the explores
@@ -931,7 +1197,10 @@ READERS: dict[str, Callable[[Path, dict[str, Any]], dict[str, Any]]] = {
     "dbt_semantic": prepare_semantic,
     "dagster": prepare_dagster,
     "databricks": prepare_databricks,
+    "dlt": prepare_dlt,
     "github_actions": prepare_github_actions,
+    "meltano": prepare_meltano,
+    "openlineage": prepare_openlineage,
     "looker": prepare_looker,
     "lightdash": prepare_lightdash,
     "powerbi": prepare_powerbi,
@@ -944,7 +1213,10 @@ FOLDERS = {
     "airflow": ["dags"],
     "dagster": ["dagster"],
     "databricks": ["databricks"],
+    "dlt": ["loads"],
     "github_actions": ["github"],
+    "meltano": ["meltano"],
+    "openlineage": ["openlineage"],
     "looker": ["looker"],
     "lightdash": ["lightdash"],
     "powerbi": ["powerbi"],
@@ -1047,28 +1319,20 @@ async def run(
         if any(u["state"] in ("unknown", "failed") for _, u in updates):
             raise SystemExit(f"index failed: {updates[-1][1]['message']}")
 
-    def finished(update: dict) -> bool:
-        return bool(update["readers"]) and all(
-            r["stage"] in ("done", "failed") for r in update["readers"]
-        )
-
     def read_all() -> bool:
-        return any(finished(u) for _, u in updates)
-
-    def columns_done() -> bool:
-        return any(u["columnLineage"] == "done" and not u["indexing"] for _, u in updates)
+        return read_whole(updates)
 
     # From "ready" the server answers, while its readers may still be reading and linking
     while not any(u["state"] == "ready" for _, u in updates):
         check()
         await asyncio.sleep(0.01)
     reading = asyncio.create_task(while_reading(client, probes, read_all))
-    while not (columns_done() and read_all()):
+    while not read_all():
         check()
         await asyncio.sleep(0.05)
     lens_reading, impact_reading = await reading
     model_stage = next((t for t, u in updates if u["state"] == "ready"), None)
-    done = next(t for t, u in updates if u["columnLineage"] == "done" and not u["indexing"])
+    done = next(t for t, u in updates if on_full_graph(u))
     await asyncio.sleep(2)  # let the diagnostics drain
 
     last = updates[-1][1]
@@ -1095,17 +1359,9 @@ async def run(
     for status in last["readers"]:
         if status["tool"] not in readers:
             continue
-        linked = next(
-            t
-            for t, u in updates
-            if any(
-                r["tool"] == status["tool"] and r["stage"] in ("done", "failed")
-                for r in u["readers"]
-            )
-        )
         summary = status["summary"] or {}
         result["readers"][status["tool"]] = {
-            "linked_s": round(linked, 2),
+            "linked_s": round(linked_at(updates, status["tool"]), 2),
             "stage": status["stage"],
             **{
                 k: summary.get(k)
@@ -1203,12 +1459,15 @@ async def run(
 # The budgets: (run, measure, budget, unit, what it is). Design section 11 and design_next_phase
 # section 8.2; "every reader" means those in READERS that were turned on.
 _WHILE = "while the readers read and link"
+_YAML = "CodeLens at p95 on the semantic layer's YAML files, a lens on each entry"
 BUDGETS = [
     ("warm", "first_graph_s", 1.0, "s", "warm start: lineage ready from process start"),
     ("cold", "codelens_p95_ms", 100, "ms", "CodeLens at p95"),
     ("warm", "codelens_p95_ms", 100, "ms", "CodeLens at p95"),
     ("cold", "codelens_p95_while_reading_ms", 100, "ms", f"CodeLens at p95, {_WHILE}"),
     ("warm", "codelens_p95_while_reading_ms", 100, "ms", f"CodeLens at p95, {_WHILE}"),
+    ("cold", "codelens_yaml_p95_ms", 100, "ms", _YAML),
+    ("warm", "codelens_yaml_p95_ms", 100, "ms", _YAML),
     ("cold", "impact_max_ms", 300, "ms", "impact, worst of 20 sources"),
     ("warm", "impact_max_ms", 300, "ms", "impact, worst of 20 sources"),
     ("cold", "impact_max_while_reading_ms", 300, "ms", f"impact, worst {_WHILE}"),
@@ -1220,10 +1479,18 @@ BUDGETS = [
 ]
 
 
+# Measured only when this reader's workload is on
+ONLY_WITH = {"codelens_yaml_p95_ms": "dbt_semantic"}
+
+
 def checked(results: dict[str, Any]) -> list[dict[str, Any]]:
-    """Each budget, with what was measured and whether it held."""
+    """Each budget, with what was measured and whether it held. One measured only with a reader,
+    such as the semantic layer's YAML (LP-y3w), is left out without it."""
     found = []
     for run_name, measure, budget, unit, what in BUDGETS:
+        needs = ONLY_WITH.get(measure)
+        if needs is not None and needs not in results["readers"]:
+            continue
         value = results[run_name].get(measure)
         found.append(
             {
@@ -1241,12 +1508,13 @@ def checked(results: dict[str, Any]) -> list[dict[str, Any]]:
 
 def not_read_whole(results: dict[str, Any]) -> list[str]:
     """Each reader that linked nothing, or left unknowns: its workload was not read whole, so what
-    was measured is not the work it stands for."""
+    was measured is not the work it stands for. With --unknown-jobs, Dagster's is meant to be
+    unknown."""
     return [
         f"{run_name} {tool}: {r.get('links')} links, {r.get('unknowns')} unknowns"
         for run_name in ("cold", "warm")
         for tool, r in results[run_name]["readers"].items()
-        if not r.get("links") or r.get("unknowns")
+        if (not r.get("links") or r.get("unknowns")) and not (tool == "dagster" and UNKNOWN_JOBS)
     ]
 
 
@@ -1287,7 +1555,14 @@ def main() -> None:
         help=f"the readers to turn on, comma-separated, or 'none' (default: {','.join(READERS)})",
     )
     parser.add_argument("--check", action="store_true", help="exit 1 if a budget is missed")
+    parser.add_argument(
+        "--unknown-jobs",
+        action="store_true",
+        help="leave every Dagster definition, job and schedule unknown, about 4,000 unknowns",
+    )
     args = parser.parse_args()
+    global UNKNOWN_JOBS
+    UNKNOWN_JOBS = args.unknown_jobs
     readers = [] if args.readers == "none" else [r for r in args.readers.split(",") if r]
     for name in readers:
         if name not in READERS:
