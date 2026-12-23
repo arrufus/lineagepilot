@@ -26,7 +26,7 @@ import shutil
 import sys
 import tempfile
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -214,7 +214,7 @@ def _about_assets(label: dict[str, Any]) -> bool:
 
 def _unit_folders(label: dict[str, Any]) -> list[str]:
     """The folders that hold the labelled units' files: the folders the label names."""
-    return sorted({str(Path(entry["file"]).parent) for entry in label["links"]})
+    return sorted({str(PurePosixPath(entry["file"]).parent) for entry in label["links"]})
 
 
 def _asset_scan(root: Path, label: dict[str, Any], paths: list[str]) -> dict[str, Any]:

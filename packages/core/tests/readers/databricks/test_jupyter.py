@@ -166,8 +166,10 @@ def test_what_json_holds_besides_is_read_as_json():
         ('{"cells": [1 2]}', "is not JSON"),
         ('{"cells": [{"source": ["a" "b"]}]}', "is not JSON"),
         ('{"cells": [{"source": ["a]}]}', "is not JSON"),
-        ("{" * 100_000, "is not JSON"),
-        ('{"metadata": ' + "[" * 100_000, "is not JSON"),
+        # Short IDs: pytest puts each test's ID in PYTEST_CURRENT_TEST, which Windows keeps to
+        # 32,767 characters (LP-lsvo)
+        pytest.param("{" * 100_000, "is not JSON", id="100000-braces"),
+        pytest.param('{"metadata": ' + "[" * 100_000, "is not JSON", id="100000-brackets"),
     ],
 )
 def test_one_that_is_not_read(text, why):

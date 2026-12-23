@@ -197,7 +197,8 @@ class TestJupyterNotebooks:
         why = "the notebook has cells that are not Python (%load_ext, %sh, %sql), not read"
         assert reasons(pipeline(scan)) == [("shell_script", why, line_of(text, "%sql"))]
         # The file is watched as it is, not as the Python read from it
-        assert scan["hashes"][self.NB] == hashlib.sha256(text.encode()).hexdigest()
+        written = (repo / self.NB).read_bytes()  # with CRLF on Windows
+        assert scan["hashes"][self.NB] == hashlib.sha256(written).hexdigest()
 
     def test_its_sql(self, repo):
         text = jupyter(

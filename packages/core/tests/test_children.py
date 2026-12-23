@@ -131,6 +131,27 @@ class TestRun:
         assert time.monotonic() - began < 15
         assert "still holds its output" in caplog.text
 
+    @pytest.mark.parametrize(("system", "closed"), [("posix", True), ("nt", False)])
+    def test_its_pipes_are_closed_only_where_that_does_not_wait(self, monkeypatch, system, closed):
+        # On Windows closing a pipe that communicate's reader thread is reading waits for the
+        # read to end, so the threads are left to close them (LP-lsvo)
+        class Pipe:
+            closed = False
+
+            def close(self):
+                self.closed = True
+
+        class Child:
+            stdout, stderr = Pipe(), Pipe()
+
+            def communicate(self, timeout):
+                raise subprocess.TimeoutExpired("child", timeout)
+
+        monkeypatch.setattr(children.os, "name", system)
+        child = Child()
+        children.reap(child)  # type: ignore[arg-type]
+        assert (child.stdout.closed, child.stderr.closed) == (closed, closed)
+
     def test_a_child_that_cannot_start_is_an_os_error(self, tmp_path):
         with pytest.raises(OSError):
             children.run([str(tmp_path / "no-python"), "-c", "pass"], 10)

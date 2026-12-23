@@ -155,6 +155,11 @@ def reap(proc: subprocess.Popen[bytes]) -> None:
         proc.communicate(timeout=KILL_WAIT_S)
     except subprocess.TimeoutExpired:
         logger.warning("A process the killed child started still holds its output; not waiting")
+        if os.name == "nt":
+            # On Windows communicate reads each pipe on a thread of its own, and closing a pipe
+            # that a thread is reading waits for the read to end, which is when the process
+            # that holds it ends. Those threads close the pipes then (LP-lsvo)
+            return
         for pipe in (proc.stdout, proc.stderr):
             if pipe is not None:
                 pipe.close()
