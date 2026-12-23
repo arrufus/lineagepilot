@@ -103,6 +103,16 @@ def test_what_a_node_is():
     assert kind_label("task", "airflow", "task_group") == "Airflow task group"
     assert kind_label("consumer", "looker", "view") == "Looker view"
     assert kind_label("consumer", "powerbi", "semantic_model") == "Power BI semantic model"
+    # dlt's tasks, and the one that loads its own tables, as dlt calls them (task 11.4)
+    assert kind_label("task", "dlt", "resource") == "dlt resource"
+    assert kind_label("task", "dlt", "dlt_tables") == "dlt system tables"
+    # Meltano's blocks and its pipelines (task 11.5)
+    assert kind_label("task", "meltano", "extract_load") == "Meltano extract-load block"
+    assert kind_label("task", "meltano", "command") == "Meltano command"
+    assert kind_label("pipeline", "meltano", "job") == "Meltano job"
+    # OpenLineage's jobs, and a root job by its jobType (task 11.6)
+    assert kind_label("task", "openlineage", "job") == "OpenLineage job"
+    assert kind_label("pipeline", "openlineage", "dag") == "OpenLineage DAG"
     # Without a subkind, what its tool calls its kind
     assert kind_label("pipeline", "airflow", None) == "Airflow DAG"
     assert kind_label("pipeline", "dagster", None) == "Dagster pipeline"

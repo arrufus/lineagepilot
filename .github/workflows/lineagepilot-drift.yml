@@ -1,0 +1,135 @@
+# A weekly drift watch (LP-zzu, risk R11 of the final phases' plan): the conformance checks that
+# lineagepilot-core.yml runs at pinned versions, run against each tool's newest release instead.
+# A release that changes a format the readers follow is found here, not by a user. When a check
+# disagrees, the run opens an issue, or comments on the one still open, naming the versions.
+#
+# Run it by hand with `gh workflow run lineagepilot-drift.yml`: that run opens no issue unless
+# asked to. To see that a disagreement opens one, pin a version that differs:
+#   gh workflow run lineagepilot-drift.yml -f pins="dagster-dbt==0.25.0" -f report=true
+name: lineagepilot-drift
+
+on:
+  schedule:
+    # Mondays at 06:17 UTC, off the hour that every other schedule picks
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      pins:
+        description: "Versions to run instead of the newest, separated by spaces (lkml==1.3.0)"
+        required: false
+        default: ""
+      report:
+        description: "Open an issue if a check disagrees, as a scheduled run does"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lineagepilot-drift
+  cancel-in-progress: false
+
+env:
+  # As lineagepilot-core.yml's
+  UV_VERSION: "0.7.6"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: packages/core
+
+jobs:
+  conformance:
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          # dbt's selection, against real `dbt ls` (tasks 4.x and 10.x)
+          - name: dbt selectors
+            script: selector_conformance.py
+            packages: dbt-core dbt-duckdb
+          # The Dagster reader's asset keys, groups and asset jobs (tasks 8.5 and 8.6)
+          - name: Dagster asset keys
+            script: dagster_key_conformance.py
+            packages: dagster dagster-dbt dbt-core
+          # The LookML parser against lkml (task 9.1)
+          - name: LookML
+            script: lookml_conformance.py
+            packages: lkml
+            # It holds itself to the version it was written against, unless told otherwise
+            args: --any-version
+    name: ${{ matrix.check.name }}
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: ./.github/actions/own-runner
+        if: vars.RUNNER
+      # --no-config: the newest releases, outside the project's lock and its date limit.
+      # --refresh: not what an earlier run cached as newest.
+      - name: The newest releases
+        env:
+          # From the run's inputs: read as data, never put in the script
+          PINS: ${{ inputs.pins }}
+        run: |
+          lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+          with=()
+          for package in ${{ matrix.check.packages }}; do
+            chosen="$package"
+            for pin in $PINS; do
+              if [[ "$pin" =~ ^([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+!-]+)$ ]] \
+                && [ "$(lower "${BASH_REMATCH[1]}")" = "$(lower "$package")" ]; then
+                chosen="$pin"
+              fi
+            done
+            with+=(--with "$chosen")
+          done
+          uv run --no-config --no-project --refresh --python 3.13 "${with[@]}" --with-editable . \
+            python -c 'import sys
+          from importlib.metadata import version
+          for name in sys.argv[1:]:
+              print(f"{name}=={version(name)}")' ${{ matrix.check.packages }} | tee versions.txt
+          {
+            echo "### ${{ matrix.check.name }}"
+            echo
+            sed 's/^/- /' versions.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: The check
+        run: |
+          with=()
+          while read -r pinned; do with+=(--with "$pinned"); done < versions.txt
+          uv run --no-config --no-project --python 3.13 "${with[@]}" --with-editable . \
+            python scripts/${{ matrix.check.script }} ${{ matrix.check.args }}
+
+  # A scheduled run says so in an issue; one run by hand only when asked, as someone is looking
+  report:
+    needs: conformance
+    if: failure() && (github.event_name == 'schedule' || inputs.report)
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Open an issue, or comment on the one still open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Drift watch: a conformance check disagrees with a tool's newest release"
+          body="The weekly drift watch failed: ${RUN}. Its summary names the versions each check ran against, and the failed job says what differs. Fix the reader, or pin the version and say why, then close this issue."
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" \
+            --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

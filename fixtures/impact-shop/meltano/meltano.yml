@@ -1,0 +1,51 @@
+version: 1
+default_environment: dev
+project_id: 6b0f3c1e-2d4a-4f1b-9a57-3c2e8d1f4a60
+environments:
+  - name: dev
+  - name: prod
+    config:
+      plugins:
+        loaders:
+          - name: target-duckdb
+            config:
+              path: $MELTANO_PROJECT_ROOT/../prod.duckdb
+plugins:
+  extractors:
+    - name: tap-csv
+      variant: meltanolabs
+      pip_url: git+https://github.com/MeltanoLabs/tap-csv.git
+      config:
+        files:
+          - entity: raw_orders
+            path: data/orders.csv
+            keys: [id]
+          - entity: raw_customers
+            path: data/customers.csv
+            keys: [id]
+      select:
+        - raw_orders.*
+        - raw_customers.*
+  loaders:
+    - name: target-duckdb
+      variant: meltanolabs
+      pip_url: git+https://github.com/MeltanoLabs/target-duckdb.git
+      config:
+        path: $MELTANO_PROJECT_ROOT/../impact_shop.duckdb
+        default_target_schema: main_raw
+  utilities:
+    - name: dbt-duckdb
+      variant: jwills
+      pip_url: dbt-core dbt-duckdb meltano-dbt-ext~=0.5.0
+      config:
+        project_dir: $MELTANO_PROJECT_ROOT/..
+        profiles_dir: $MELTANO_PROJECT_ROOT/..
+jobs:
+  - name: daily
+    tasks:
+      - tap-csv target-duckdb
+      - dbt-duckdb:build
+schedules:
+  - name: daily-shop
+    interval: '@daily'
+    job: daily

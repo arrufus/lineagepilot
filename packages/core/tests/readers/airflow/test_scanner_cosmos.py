@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from airflow_support import find_link, short
+import shutil
+import textwrap
+
+import pytest
+from airflow_support import SHOP, find_link, short
+
+from lineagepilot_core.readers.airflow.dag_static import scan_dags
 
 
 def task_ids(link):
@@ -80,12 +86,12 @@ def test_task_group_prefixes_and_defaults(fixture_scan):
 
 def test_detached_multi_parent_tests(fixture_scan):
     link = find_link(fixture_scan, "cosmos_groups", "detached")
-    extra = [x["task_id"] for x in link["extra_tasks"]]
-    assert (
-        len(extra) == 1
-        and extra[0].startswith("detached.relationships_fct_orders_customer_id")
-        and extra[0].endswith("_test")
-    )
+    extra = sorted(x["task_id"] for x in link["extra_tasks"])
+    assert extra == [
+        "detached.assert_every_customer_has_ltv_test",
+        "detached.assert_orders_have_payments_test",
+        "detached.relationships_fct_orders_customer_id__customer_id__ref_dim_customers__test",
+    ]
     # fct_orders keeps its single-parent not_null test, so it is still a group
     assert "detached.fct_orders.test" in task_ids(link)
 
@@ -245,3 +251,64 @@ def test_folder_groups_collapse_like_cosmos_tests():
     )
     assert rows[0]["task_ids"] == ["parent_model_build"]
     assert expand_tasks(m, [], CosmosSpec(kind="dag", test_behavior="weird"), "", set(), "x")[2]
+
+
+class TestRenderConfigOnAnOperator:
+    """``render_config=`` is a DbtDag's and a DbtTaskGroup's. A Cosmos operator takes ``select=``
+    itself: Cosmos drops the argument, or fails to load the DAG, so the selection it holds is
+    not what the operator runs (LP-247)."""
+
+    def scan(self, tmp_path, body: str):
+        shutil.copytree(SHOP, tmp_path / "dbt" / "shop")
+        (tmp_path / "dags").mkdir()
+        dag = (
+            "from airflow import DAG\n"
+            "from cosmos import DbtBuildLocalOperator, DbtRunLocalOperator, DbtTaskGroup\n"
+            "from cosmos import ProjectConfig, RenderConfig\n"
+            'with DAG("d") as d:\n' + textwrap.indent(textwrap.dedent(body), "    ")
+        )
+        (tmp_path / "dags" / "d.py").write_text(dag, encoding="utf-8")
+        return scan_dags(str(tmp_path), ["dags"])
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            'render_config=RenderConfig(select=["path:models/staging"])',
+            'select=["stg_orders"], render_config=RenderConfig(select=["stg_payments"])',
+            "render_config=RenderConfig()",
+        ],
+    )
+    def test_is_an_unknown(self, tmp_path, args):
+        result = self.scan(
+            tmp_path, f'DbtBuildLocalOperator(task_id="bulk", project_dir="dbt/shop", {args})\n'
+        )
+        link = find_link(result, "d", "bulk")
+        assert link["status"] == "unknown" and link["resolved_models"] is None
+        assert "unsupported_selector" in link["categories"]
+        assert any(
+            "render_config= is an argument of DbtDag and DbtTaskGroup, not of "
+            "DbtBuildLocalOperator, which takes select= itself" in r
+            for r in link["unknown_reasons"]
+        )
+
+    def test_select_alone_is_read_as_before(self, tmp_path):
+        result = self.scan(
+            tmp_path,
+            'DbtRunLocalOperator(task_id="run", project_dir="dbt/shop", select=["stg_orders"])\n',
+        )
+        link = find_link(result, "d", "run")
+        assert link["status"] == "resolved" and short(link["resolved_models"]) == ["stg_orders"]
+
+    def test_a_task_group_takes_it(self, tmp_path):
+        result = self.scan(
+            tmp_path,
+            """
+            DbtTaskGroup(
+                group_id="g",
+                project_config=ProjectConfig("dbt/shop"),
+                render_config=RenderConfig(select=["stg_orders"]),
+            )
+            """,
+        )
+        link = find_link(result, "d", "g")
+        assert link["status"] == "resolved" and short(link["resolved_models"]) == ["stg_orders"]

@@ -7,6 +7,13 @@ and ``lightdash/dashboards/``. The reader finds them as ``lightdash upload`` doe
 not. A ``.yaml`` file is recognised there but never uploaded, so it is not read either. A SQL
 chart is in ``charts/`` too, as ``<slug>.sql.yml``.
 
+**Loose files.** ``lightdash upload`` reads every other ``.yml`` file under the folder it is given
+as a chart or a dashboard by its ``contentType`` (``readLooseCodeFiles``), so content kept by space,
+as ``charts/<space>/<slug>.yml``, is uploaded (LP-jx5). The reader does not know that folder, and
+would have to open every YAML file in the workspace to look, so it takes as loose only a ``.yml``
+file below a ``charts`` or ``dashboards`` folder but not directly in it. The content reader then
+reads one as a chart or a dashboard by its ``contentType``, and passes over any other.
+
 **Virtual views** are explores defined in SQL in Lightdash, which ``lightdash download`` writes to
 ``virtual-views/``. The reader lists their files, so that a chart on one is known to be on SQL, not
 on a dbt model.
@@ -35,6 +42,7 @@ from lineagepilot_core.readers.common.safe_io import regular_file_inside, to_pos
 
 DEFAULT_PATHS = (WORKSPACE,)
 CHARTS, DASHBOARDS, VIRTUAL_VIEWS = "charts", "dashboards", "virtual-views"
+LOOSE = "loose"  # below charts/ or dashboards/, and one only if its contentType says so
 _SUFFIX = ".yml"
 _NOT_CONTENT = (".space.yml", ".language.map.yml")
 # A file over this is not read, as for the other readers' files
@@ -51,13 +59,18 @@ class Found:
     charts: list[str] = field(default_factory=list)
     dashboards: list[str] = field(default_factory=list)
     virtual_views: list[str] = field(default_factory=list)
+    loose: list[str] = field(default_factory=list)  # read as content by their contentType
     over_cap: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
 
     @property
     def files(self) -> int:
         return (
-            len(self.charts) + len(self.dashboards) + len(self.virtual_views) + len(self.over_cap)
+            len(self.charts)
+            + len(self.dashboards)
+            + len(self.virtual_views)
+            + len(self.loose)
+            + len(self.over_cap)
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -71,12 +84,15 @@ class Found:
 
 def content_kind(relative: str) -> str | None:
     """``charts``, ``dashboards`` or ``virtual-views`` for a file of one, by its path alone, as
-    ``lightdash upload`` tells them; None for any other file."""
+    ``lightdash upload`` tells them; ``loose`` for a file below a ``charts`` or ``dashboards``
+    folder, which is one by its ``contentType``; None for any other file."""
     if not relative.endswith(_SUFFIX) or relative.endswith(_NOT_CONTENT):
         return None
     parts = relative.split("/")
     folder = parts[-2] if len(parts) > 1 else ""
-    return folder if folder in (CHARTS, DASHBOARDS, VIRTUAL_VIEWS) else None
+    if folder in (CHARTS, DASHBOARDS, VIRTUAL_VIEWS):
+        return folder
+    return LOOSE if CHARTS in parts[:-2] or DASHBOARDS in parts[:-2] else None
 
 
 def is_lightdash_file(relative: str) -> bool:
@@ -110,12 +126,20 @@ def discover(workspace: str, paths: Iterable[Any]) -> Found:
                 found.charts.append(relative)
             elif kind == DASHBOARDS:
                 found.dashboards.append(relative)
+            elif kind == LOOSE:
+                found.loose.append(relative)
             else:
                 found.virtual_views.append(relative)
     return _sorted(found)
 
 
 def _sorted(found: Found) -> Found:
-    for files in (found.charts, found.dashboards, found.virtual_views, found.over_cap):
+    for files in (
+        found.charts,
+        found.dashboards,
+        found.virtual_views,
+        found.loose,
+        found.over_cap,
+    ):
         files.sort()
     return found

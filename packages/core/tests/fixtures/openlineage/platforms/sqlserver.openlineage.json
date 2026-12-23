@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "d20014ee-e825-5ed9-9988-3ff5605a112a"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_sqlserver"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "mssql://sql.internal:1433",
+      "name": "impact_shop.main_raw.raw_orders"
+    }
+  ]
+}

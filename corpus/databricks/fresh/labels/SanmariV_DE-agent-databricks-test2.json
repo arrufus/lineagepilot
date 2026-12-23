@@ -1,0 +1,274 @@
+{
+ "repo": "SanmariV/DE-agent-databricks-test2",
+ "url": "https://github.com/SanmariV/DE-agent-databricks-test2",
+ "sha": "f0a88dcfc3a3d61fe2b846c233b86132038d9e06",
+ "license": "none found (read as data only)",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "databricks_cli_version": null,
+  "pipelines": null,
+  "dbt": "dbt-databricks>=1.12,<2.0 (the job's environment dbt_env); packages dbt_utils, dbt_expectations, dbt_project_evaluator, codegen and audit_helper as packages.yml ranges them",
+  "labelled_against": "Databricks CLI v1.32.0 bundle rules (latest release on 2026-12-21); dbt-core 1.12 selection rules"
+ },
+ "dbt_projects": [
+  "."
+ ],
+ "targets": {
+  "databricks.yml": {
+   "bundle_name": "mining_company",
+   "include": [
+    "resources/*.yml"
+   ],
+   "targets": {
+    "prod": {
+     "default": null,
+     "mode": "production",
+     "variables": null,
+     "overrides_resources": null,
+     "presets": null
+    }
+   },
+   "chosen_without_t": "prod",
+   "why": "the only target",
+   "variables_that_matter": {
+    "repo_url": {
+     "value": null,
+     "from": "unset"
+    },
+    "bronze_pipeline_id": {
+     "value": null,
+     "from": "unset"
+    },
+    "prod_warehouse_id": {
+     "value": null,
+     "from": "unset"
+    },
+    "prod_sp_id": {
+     "value": null,
+     "from": "unset"
+    }
+   },
+   "notes": "One target, prod (mode production, workspace host 'TODO(prod workspace host)'): the CLI picks it. include resources/*.yml matches resources/dbt_prod_job.yml. All four variables have only a TODO description and no value, so they must be given (--var or BUNDLE_VAR_) before the bundle deploys; the dbt task's catalog is the literal 'TODO(prod catalog)'. The job runs as the service principal ${var.prod_sp_id} and checks out main from ${var.repo_url}."
+  }
+ },
+ "out_of_scope": [
+  {
+   "file": ".github/workflows/dbt_ci.yml",
+   "what": "CI that runs dbt against a test target with state from the prod volume; not a bundle unit"
+  },
+  {
+   "file": "scripts, ci/check_layers.py",
+   "what": "profiling SQL, information-matrix and layer-check scripts run by hand or in CI; not bundle units"
+  }
+ ],
+ "links": [
+  {
+   "id": "job_task:dbt_prod.ingest_bronze",
+   "unit": "job_task",
+   "bundle": "databricks.yml",
+   "file": "resources/dbt_prod_job.yml",
+   "line": 12,
+   "job": "dbt_prod",
+   "task_key": "ingest_bronze",
+   "task_type": "pipeline_task",
+   "task_as_written": {
+    "pipeline_id": "${var.bronze_pipeline_id}"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": {
+    "git_url": "${var.repo_url}",
+    "git_provider": "gitHub",
+    "git_branch": "main"
+   },
+   "resolved_under_target": "prod",
+   "task_resolved": {
+    "pipeline_id": "${var.bronze_pipeline_id}"
+   },
+   "project_path": ".",
+   "package": "mining_company",
+   "expect": "unknown",
+   "unknown_reason": "pipeline_id is ${var.bronze_pipeline_id}, a variable with no value ('TODO(bronze ingestion pipeline id)'); the pipeline is defined neither in the bundle nor in the repository, so what it reads and writes is not in the files",
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A pipeline_task refreshing a pipeline outside the bundle. Its key and the variable's description say it ingests bronze, the schema of the dbt sources mine_production.* (no database, so the dbt target's catalog), but which tables it publishes, if any, the files do not say; START_HERE.md says the bronze tables are uploaded by hand, standing in for a real ingestion pipeline."
+  },
+  {
+   "id": "job_task:dbt_prod.dbt_build",
+   "unit": "job_task",
+   "bundle": "databricks.yml",
+   "file": "resources/dbt_prod_job.yml",
+   "line": 15,
+   "job": "dbt_prod",
+   "task_key": "dbt_build",
+   "task_type": "dbt_task",
+   "task_as_written": {
+    "project_directory": "",
+    "warehouse_id": "${var.prod_warehouse_id}",
+    "catalog": "TODO(prod catalog)",
+    "commands": [
+     "dbt deps",
+     "dbt source freshness",
+     "dbt build --target prod",
+     "dbt docs generate --target prod"
+    ]
+   },
+   "commands_as_written": [
+    "dbt deps",
+    "dbt source freshness",
+    "dbt build --target prod",
+    "dbt docs generate --target prod"
+   ],
+   "commands_derived": null,
+   "project_directory": "",
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "ingest_bronze"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": {
+    "git_url": "${var.repo_url}",
+    "git_provider": "gitHub",
+    "git_branch": "main"
+   },
+   "resolved_under_target": "prod",
+   "task_resolved": {
+    "project_directory": "",
+    "warehouse_id": "${var.prod_warehouse_id}",
+    "catalog": "TODO(prod catalog)",
+    "commands": [
+     "dbt deps",
+     "dbt source freshness",
+     "dbt build --target prod",
+     "dbt docs generate --target prod"
+    ]
+   },
+   "project_path": ".",
+   "package": "mining_company",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "dim_facilities",
+     "dim_materials",
+     "fct_commodity_streams",
+     "fct_facility_years",
+     "fct_material_streams",
+     "int_commodity_streams_joined",
+     "int_facilities_prepared",
+     "int_facility_years_aggregated",
+     "int_material_streams_unioned",
+     "int_materials_prepared",
+     "mv_commodity_streams",
+     "mv_facility_years",
+     "mv_material_streams",
+     "stg_mine_production__capacities",
+     "stg_mine_production__coal_streams",
+     "stg_mine_production__commodity_streams",
+     "stg_mine_production__facilities",
+     "stg_mine_production__materials",
+     "stg_mine_production__mineral_streams",
+     "stg_mine_production__ownerships",
+     "stg_mine_production__processing_streams",
+     "stg_mine_production__reserves",
+     "stg_mine_production__source_publications",
+     "stg_mine_production__transports",
+     "stg_mine_production__waste_streams"
+    ],
+    "other_nodes": [
+     "seed.business_glossary",
+     "seed.dbt_project_evaluator_exceptions"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: the task sets no source, so with the job's git_source it is GIT: the job's git_source is git_url ${var.repo_url}, a variable with no default and no target value (its description is 'TODO(git repository url)'), branch main. The files give no URL; the bundle and the dbt project are both in this repository, so the label reads the pinned commit, which is main's HEAD. Also, 'dbt build --target prod' names a target, while with warehouse_id set Databricks generates the profile, and the files do not say that it has a target called prod; if it has none, the build stops and builds nothing. project_directory '' is the repository root (mining_company). 'dbt deps', 'dbt source freshness' and 'dbt docs generate' build no node. 'dbt build' selects everything: 25 models (12 staging and 5 intermediate views, routed to schema silver by the project's generate_schema_name; 5 mart tables and 3 metric views in gold) and the 2 seeds; there are no snapshots; the tests run too. The nodes of dbt_project_evaluator and the other installed packages are not listed. The task's catalog is the placeholder 'TODO(prod catalog)' and it sets no schema (Databricks uses default); no model's relation is a dbt source's table."
+  },
+  {
+   "id": "job_task:dbt_prod.publish_dbt_state",
+   "unit": "job_task",
+   "bundle": "databricks.yml",
+   "file": "resources/dbt_prod_job.yml",
+   "line": 28,
+   "job": "dbt_prod",
+   "task_key": "publish_dbt_state",
+   "task_type": "spark_python_task",
+   "task_as_written": {
+    "python_file": "ops/publish_dbt_state.py",
+    "source": "GIT",
+    "parameters": [
+     "{{job.run_id}}",
+     "mining_company"
+    ]
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": "GIT",
+   "depends_on": [
+    "dbt_build"
+   ],
+   "run_if": "ALL_SUCCESS",
+   "job_schedule": null,
+   "job_git_source": {
+    "git_url": "${var.repo_url}",
+    "git_provider": "gitHub",
+    "git_branch": "main"
+   },
+   "resolved_under_target": "prod",
+   "task_resolved": {
+    "python_file": "ops/publish_dbt_state.py",
+    "source": "GIT",
+    "parameters": [
+     "{{job.run_id}}",
+     "mining_company"
+    ]
+   },
+   "project_path": ".",
+   "package": "mining_company",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: source GIT: the job's git_source is git_url ${var.repo_url}, a variable with no default and no target value (its description is 'TODO(git repository url)'), branch main. The files give no URL; the bundle and the dbt project are both in this repository, so the label reads the pinned commit, which is main's HEAD. ops/publish_dbt_state.py reads the dbt_build task's run output through the Jobs API (databricks-sdk) and copies manifest.json, run_results.json and catalog.json to /Volumes/prod_ops/dbt/state/mining_company. It reads and writes no table, so it touches no dbt node."
+  }
+ ]
+}

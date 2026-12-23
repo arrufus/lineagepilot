@@ -62,7 +62,11 @@ class TestSnapshot:
         graph = full_graph(name)
         path = tmp_path / "graph.json"
         save_snapshot(graph, path)
-        assert_same(graph, load_snapshot(path))
+        restored = load_snapshot(path)
+        assert_same(graph, restored)
+        # Edges whose one piece of evidence is the last edge's hold one tuple, loaded too (LP-1uhu)
+        alone = [e.evidence for e in restored.edges if len(e.evidence) == 1]
+        assert len({id(pieces) for pieces in alone}) < len(alone)
 
     def test_round_trip_keeps_unresolved_and_hostile_text(self, write_json, manifest_of):
         manifest = manifest_of("pilot-1.12")
@@ -404,6 +408,25 @@ class TestCli:
             "model.pilot_shop.order_items",
         }
         assert data["truncated"] is True
+        orders = next(n for n in data["nodes"] if n["id"] == "model.pilot_shop.orders")
+        assert (orders["tool"], orders["subkind"]) == (None, None)
+        assert orders["origins"] == ["manifest"]  # model level, by the file
+
+    def test_impact_json_has_each_nodes_tool_subkind_and_origins(self, project):
+        """LP-5vm: the semantic layer's metric is dbt_semantic's, and was reached by an edge
+        the manifest gives."""
+        code, out = run(
+            "impact",
+            "stg_orders#order_total",
+            "--project-dir",
+            str(project),
+            "--json",
+            "--no-cache",
+        )
+        nodes = {n["id"]: n for n in json.loads(out)["nodes"]}
+        revenue = nodes["metric.pilot_shop.revenue"]
+        assert code == 0 and (revenue["tool"], revenue["subkind"]) == ("dbt_semantic", "metric")
+        assert revenue["origins"] == ["manifest"]
 
     def test_impact_with_nothing_downstream_and_unknowns(self, project):
         code, out = run(

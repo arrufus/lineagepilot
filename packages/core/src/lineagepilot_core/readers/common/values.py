@@ -5,6 +5,9 @@ Nothing here executes user code. Each value records how much we trust it:
 - ``declared``: a literal in the file.
 - ``inferred``: computed from literals (f-strings, path joins, imports of constants).
 - ``heuristic``: depends on a guess, such as an environment variable's default.
+
+They are ranked by the graph's one order (``CONFIDENCE_RANK``), so a value it does not know is an
+error, not the weakest (LP-sn4).
 """
 
 from __future__ import annotations
@@ -13,12 +16,11 @@ import posixpath
 from dataclasses import dataclass, field
 from typing import Any
 
+from lineagepilot_core.graph.model import CONFIDENCE_RANK
 from lineagepilot_core.readers.common.safe_io import is_absolute
 
 # A reason can hold the reason before it, as each f-string of a chain does, so it is kept to this
 MAX_REASON = 1_000
-
-CONFIDENCE_RANK = {"declared": 3, "inferred": 2, "heuristic": 1}
 
 
 def weakest(*confs: str) -> str:
@@ -26,7 +28,7 @@ def weakest(*confs: str) -> str:
     present = [c for c in confs if c]
     if not present:
         return "declared"
-    return min(present, key=lambda c: CONFIDENCE_RANK.get(c, 0))
+    return max(present, key=CONFIDENCE_RANK.__getitem__)
 
 
 @dataclass
@@ -120,6 +122,10 @@ class FuncV(Val):
     decorator_kwargs: dict[str, Val] = field(default_factory=dict)
     defining_scope: Any = None
     imported_from: str | None = None
+    # Its default values, positional and keyword-only, worked out where it is defined, as Python
+    # works them out: one defined in a loop keeps each pass's values (LP-7qk). None to work them out
+    # when it is called, for one whose definition was not evaluated
+    defaults: tuple[list[Val], list[Val | None]] | None = None
 
 
 @dataclass
@@ -140,6 +146,12 @@ class Unknown(Val):
             self.reason = self.reason[:MAX_REASON] + "…"
 
 
+# The placeholder an EnvPath writes for a date or time a file works out when it is read, such as
+# date.today().strftime("%Y-%m-%d") (LP-ppdq). It is no environment variable, and it holds no
+# shell syntax, as the date it stands for does not
+PARSE_TIME = "LP_PARSE_TIME"
+
+
 @dataclass
 class EnvPath(Unknown):
     """A string built on environment variables that have no default here (LP-0o1).
@@ -152,6 +164,9 @@ class EnvPath(Unknown):
 
     An operation that is not taught to keep it gets a plain :class:`Unknown` (see :func:`plain`),
     so ``os.environ["X"].lower()`` can never pass for the variable itself.
+
+    A date or time worked out when the file is read is written the same way, as
+    ``${LP_PARSE_TIME}`` (:data:`PARSE_TIME`), and is one of ``names`` (LP-ppdq).
     """
 
     text: str = ""
@@ -170,10 +185,6 @@ def text_of(v: Val | None) -> str | None:
     if isinstance(v, EnvPath):
         return v.text
     return as_str(v)
-
-
-def is_unknown(v: Val | None) -> bool:
-    return v is None or isinstance(v, Unknown)
 
 
 def as_str(v: Val | None) -> str | None:

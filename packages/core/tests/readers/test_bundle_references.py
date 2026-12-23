@@ -218,6 +218,25 @@ class TestFilling:
 
 
 class TestBounds:
+    def test_a_reference_keeps_each_of_its_unknowns_and_variables_once(self):
+        """Ten references to a variable that holds ten more, eight times: 10^8 copies before."""
+        config = {"variables": {"v0": {"default": ["${var.missing}"] * 10}}}
+        for n in range(1, 9):
+            config["variables"][f"v{n}"] = {"default": [f"${{var.v{n - 1}}}"] * 10}
+        resolver = BundleReferences(config)
+        start = time.perf_counter()
+        filled = resolver.fill("${var.v8}")
+        assert time.perf_counter() - start < 10
+        # v5 would hold 1,111,111 values: v4 is kept as written in it, and v5 in v6
+        assert [u.reference for u in filled.unfilled] == [
+            "${var.missing}",
+            "${var.v4}",
+            "${var.v5}",
+        ]
+        assert filled.variables == [f"v{n}" for n in range(8, -1, -1)]
+        # At most a variable and an unknown for each level below a reference
+        assert max(len(u) + len(names) for *_, u, names in resolver._found.values()) <= 2 * 9
+
     def test_references_to_lists_of_references_cannot_grow_without_end(self, monkeypatch):
         """A "billion laughs" through variables, as YAML's aliases are one (safe_yaml)."""
         monkeypatch.setattr(bundle_references, "MAX_NODES", 1_000)
@@ -225,8 +244,14 @@ class TestBounds:
         for n in range(1, 8):
             config["variables"][f"v{n}"] = {"default": [f"${{var.v{n - 1}}}"] * 10}
         start = time.perf_counter()
-        filled = fill("${var.v7}", config)
-        assert time.perf_counter() - start < 1
+        resolver = BundleReferences(config)
+        filled = resolver.fill("${var.v7}")
+        # Counted, not timed (LP-g8p1): each reference keeps what it gives once, so the work is
+        # the references', not ten times their children's at each level. The time is a backstop
+        # for an expansion with no bound at all, which takes minutes, on any machine
+        kept = [len(unfilled) + len(names) for _, _, unfilled, names in resolver._found.values()]
+        assert max(kept) <= 2 * 8  # at most a variable and an unknown for each level below
+        assert time.perf_counter() - start < 10
         # Where a value would pass the bound, what it refers to is kept as written
         assert bundle_references._size(filled.value) <= 1_000
         assert {u.category for u in filled.unfilled} == {UnknownCategory.LIMIT}

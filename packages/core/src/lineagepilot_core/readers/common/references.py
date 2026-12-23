@@ -7,10 +7,24 @@ way wherever it is written, and a write into what it names is linked the same wa
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 from lineagepilot_core.graph.ids import normalise_identifier
-from lineagepilot_core.graph.model import DBT_KINDS, EdgeKind, MetadataGraph, NodeKind
+from lineagepilot_core.graph.model import (
+    DBT_KINDS,
+    Confidence,
+    EdgeKind,
+    Evidence,
+    MetadataGraph,
+    NodeKind,
+    Unresolved,
+)
+from lineagepilot_core.readers.common.scan_file import strings
+
+# What a task's entry in the annotation file says it does with the dbt nodes it names
+ANNOTATED = ("consumes", "produces", "transforms", "validates")
 
 
 def written(graph: MetadataGraph, target: str) -> EdgeKind:
@@ -26,6 +40,41 @@ def written(graph: MetadataGraph, target: str) -> EdgeKind:
         if node is not None and node.kind is NodeKind.SOURCE
         else EdgeKind.ORCHESTRATES
     )
+
+
+def link_annotated(
+    graph: MetadataGraph,
+    references: References,
+    subject: str,
+    annotation: Mapping[str, Any],
+    file: str | None,
+    evidence: Evidence,
+) -> None:
+    """A task's entry in the annotation file, as edges from ``subject``: it ``consumes`` what it
+    reads, writes what it ``produces`` (``written``), and ``orchestrates`` what it transforms or
+    validates. A table found by part of its name is ``heuristic``, as a declared consumer's is
+    (LP-btt). A name that matches nothing is unresolved."""
+    for how in ANNOTATED:
+        for reference in strings(annotation.get(how)):
+            found, partial = references.resolve(reference, writing=how == "produces")
+            sure = replace(evidence, confidence=Confidence.HEURISTIC) if partial else evidence
+            for target in found:
+                if how == "consumes":
+                    kind = EdgeKind.CONSUMES
+                elif how == "produces":
+                    kind = written(graph, target)
+                else:
+                    kind = EdgeKind.ORCHESTRATES
+                graph.add_edge(kind, subject, target, sure, transformation=how)
+            if not found:
+                graph.add_unresolved(
+                    Unresolved(
+                        subject=subject,
+                        reference=reference,
+                        reason=f"{file} says this task {how} it, and no dbt node matches",
+                        evidence=evidence,
+                    )
+                )
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,10 +121,14 @@ class References:
         found = self.match(parts, writing)
         return found.nodes, found.partial
 
-    def match(self, parts: list[str | None], writing: bool = False) -> TableMatch:
-        """As ``table``, and the relations a partial name several of them end with."""
+    def match(
+        self, parts: list[str | None], writing: bool = False, quoted: bool = False
+    ) -> TableMatch:
+        """As ``table``, and the relations a partial name several of them end with. ``quoted``:
+        the parts are written in the warehouse as they are, as a case-sensitive naming convention
+        of dlt's writes them, so Snowflake keeps their case."""
         adapter = self.graph.adapter_type
-        names = [normalise_identifier(p, adapter) for p in parts if p]
+        names = [normalise_identifier(p, adapter, quoted) for p in parts if p]
         if not names:
             return TableMatch()
         key = ".".join(names)

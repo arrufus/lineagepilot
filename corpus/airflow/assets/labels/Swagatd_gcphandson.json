@@ -1,0 +1,159 @@
+{
+  "repo": "Swagatd/gcphandson",
+  "url": "https://github.com/Swagatd/gcphandson",
+  "sha": "391d0f1ace7751f83d1c42a7a0f78833c2378a56",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "2.6.3, the version dbt_bq_airflow/Dockerfile pins (FROM quay.io/astronomer/astro-runtime:8.8.0; Astronomer's runtime list, updates.astronomer.io/astronomer-runtime, gives 8.8.0 as Airflow 2.6.3). airflow/datasets/__init__.py read at 2.6.3: Dataset only checks its uri and keeps it as written; the 2.10 and 2.11 fallback gives the same uri here",
+    "cosmos": "astronomer-cosmos[dbt-bigquery]==1.0.3 in dbt_bq_airflow/requirements.txt, but no DAG uses Cosmos",
+    "dbt": "dbt-bigquery==1.5.3 in /usr/local/airflow/dbt_venv (dbt_bq_airflow/Dockerfile); the committed target/manifest.json was made by dbt 1.5.5 and agrees with the relations below; package dbt_utils 1.1.1, committed in dbt_packages/ (a package, not labelled)"
+  },
+  "airflow": {
+    "version_used": "2.6.3 (Astro Runtime 8.8.0)",
+    "from": "dbt_bq_airflow/Dockerfile",
+    "semantics": "Airflow 2 semantics: Dataset(uri) from airflow.datasets; in 2.10 and 2.11 the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme, and in 2.10 a normaliser's ValueError is only a warning unless strict_dataset_uri_validation is set); a DAG scheduled on a list of datasets runs when every one has been updated; in 2.6.3 a uri is not sanitised, only checked, and kept as written"
+  },
+  "dbt_projects": [
+    "dbt_bq_airflow/include/dbt"
+  ],
+  "dbt_project_names": {
+    "dbt_bq_airflow/include/dbt": "retail_task"
+  },
+  "dbt_targets": {
+    "dbt_bq_airflow/include/dbt": "profile retail_task, target dev (include/dbt/profiles.yml, read through --profiles-dir): type bigquery, project silicon-parity-396203, dataset retail. No custom schemas and no generate_schema_name override, so every model and seed builds in silicon-parity-396203.retail"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.retail_task.retail.account_closed",
+      "relation": "silicon-parity-396203.retail.account_closed",
+      "from": "database: the target's project silicon-parity-396203 (the source sets none); schema: schema: retail in models/staging/_staging_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_task.retail.account_created",
+      "relation": "silicon-parity-396203.retail.account_created",
+      "from": "database: the target's project silicon-parity-396203 (the source sets none); schema: schema: retail in models/staging/_staging_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_task.retail.account_reopened",
+      "relation": "silicon-parity-396203.retail.account_reopened",
+      "from": "database: the target's project silicon-parity-396203 (the source sets none); schema: schema: retail in models/staging/_staging_sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.retail_task.retail.account_transactions",
+      "relation": "silicon-parity-396203.retail.account_transactions",
+      "from": "database: the target's project silicon-parity-396203 (the source sets none); schema: schema: retail in models/staging/_staging_sources.yml; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.retail_task.dim_accounts": "silicon-parity-396203.retail.dim_accounts",
+    "model.retail_task.dim_users": "silicon-parity-396203.retail.dim_users",
+    "model.retail_task.fct_transactions": "silicon-parity-396203.retail.fct_transactions",
+    "model.retail_task.report_7d_active_users": "silicon-parity-396203.retail.report_7d_active_users",
+    "model.retail_task.stg_accounts_closed": "silicon-parity-396203.retail.stg_accounts_closed",
+    "model.retail_task.stg_accounts_created": "silicon-parity-396203.retail.stg_accounts_created",
+    "model.retail_task.stg_accounts_reopened": "silicon-parity-396203.retail.stg_accounts_reopened",
+    "seed.retail_task.account_closed": "silicon-parity-396203.retail.account_closed",
+    "seed.retail_task.account_created": "silicon-parity-396203.retail.account_created",
+    "seed.retail_task.account_reopened": "silicon-parity-396203.retail.account_reopened",
+    "seed.retail_task.account_transactions": "silicon-parity-396203.retail.account_transactions"
+  },
+  "out_of_scope": [
+    {
+      "file": "dbt_bq_airflow/dags/gcs_bq_dbt.py",
+      "what": "tasks upload_csv_to_gcs, create_retail_dataset, gcs_to_bq_transactions, gcs_to_bq_closed and gcs_to_bq_created declare no datasets: not units (the last three load retail.account_transactions, retail.account_closed and retail.account_created, the tables of sources retail.account_transactions, retail.account_closed and retail.account_created)"
+    },
+    {
+      "file": "dbt_bq_airflow/dags/bq_dbt.py",
+      "what": "tasks dbt_run and dbt_test declare no datasets: not units; what they run is in asset_schedule:scheduled_dbt_daily's runs"
+    },
+    {
+      "file": "sample_dag.py",
+      "what": "a Cloud Composer sample DAG on a time schedule with no datasets"
+    },
+    {
+      "file": "dag/",
+      "what": "a Data Fusion DAG with no datasets"
+    },
+    {
+      "file": "code/",
+      "what": "a BigQuery JSON notebook and its data; not Airflow"
+    },
+    {
+      "file": "dbt_bq_airflow/include/dbt/target/",
+      "what": "dbt artefacts committed to the repository (manifest.json, run_results.json); used only to check the relations"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:retail.gcs_to_bq_reopened",
+      "unit": "asset_task",
+      "file": "dbt_bq_airflow/dags/gcs_bq_dbt.py",
+      "line": 68,
+      "dag_id": "retail",
+      "task_id": "gcs_to_bq_reopened",
+      "operator": "GoogleCloudStorageToBigQueryOperator (airflow.contrib.operators.gcs_to_bq)",
+      "outlets": [
+        {
+          "as_written": "dbt_dataset",
+          "kind": "Dataset",
+          "defined_at": "dbt_bq_airflow/dags/gcs_bq_dbt.py:13",
+          "uri": "dbt_load",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"dbt_load\")",
+          "uri_note": "Airflow 2.6.3, which the repository pins, keeps a dataset uri as written; so would the 2.10 and 2.11 fallback, since 'dbt_load' has no scheme"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task loads raw/account_reopened.csv into retail.account_reopened, the table of source retail.account_reopened (and of seed account_reopened), but its outlet dbt_load is a plain name that names no relation, so writes is empty; it runs no dbt."
+    },
+    {
+      "id": "asset_schedule:scheduled_dbt_daily",
+      "unit": "asset_schedule",
+      "file": "dbt_bq_airflow/dags/bq_dbt.py",
+      "line": 28,
+      "dag_id": "scheduled_dbt_daily",
+      "schedule_as_written": "[dbt_dataset]",
+      "condition": {
+        "all": [
+          "dbt_load"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "dbt_dataset",
+          "kind": "Dataset",
+          "defined_at": "dbt_bq_airflow/dags/bq_dbt.py:12",
+          "uri": "dbt_load",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Dataset(\"dbt_load\")",
+          "uri_note": "Airflow 2.6.3, which the repository pins, keeps a dataset uri as written; so would the 2.10 and 2.11 fallback, since 'dbt_load' has no scheme",
+          "producers": [
+            "asset_task:retail.gcs_to_bq_reopened"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.retail_task.dim_accounts",
+        "model.retail_task.dim_users",
+        "model.retail_task.fct_transactions",
+        "model.retail_task.report_7d_active_users",
+        "model.retail_task.stg_accounts_closed",
+        "model.retail_task.stg_accounts_created",
+        "model.retail_task.stg_accounts_reopened"
+      ],
+      "expect": "resolved",
+      "notes": "The DAG makes its own Dataset('dbt_load') (line 12); it is the same dataset as the producer's, since datasets match by uri. reads is empty: dbt_load names no relation, and its producer runs no dbt and its outlet names none. runs: dbt run (every model) and dbt test (the nodes its tests depend on, eager indirect selection). dbt_bq_airflow/dags/bq_dbt.py:39 and :45 run 'cd /usr/local/airflow/include/dbt; source /usr/local/airflow/dbt_venv/bin/activate; dbt run|test --profiles-dir /usr/local/airflow/include/dbt/'; the Astro project is dbt_bq_airflow/, which the image copies to /usr/local/airflow, so the project is dbt_bq_airflow/include/dbt"
+    }
+  ]
+}

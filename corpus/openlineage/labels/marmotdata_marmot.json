@@ -1,0 +1,2334 @@
+{
+  "repo": "marmotdata/marmot",
+  "url": "https://github.com/marmotdata/marmot",
+  "sha": "dead7a698c948c827fc4548a048876554c0d642d",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "openlineage": "Each event is labelled against the spec version its schemaURL names: 2-0-2 (https://openlineage.io/spec/2-0-2/OpenLineage.json) for every captured and hand-written event; 1-0-5 (https://openlineage.io/spec/1-0-5/OpenLineage.json#/definitions/RunEvent) for the vendored example_full_event.json. No event states none.",
+    "naming": "The dbt events' producer is openlineage-dbt 1.55.0 (.../tree/1.55.0/integration/dbt; internal/core/lineage/testdata/openlineage/events/README.md and test/e2e/suites/openlineage/dbt/requirements.txt: openlineage-dbt 1.55.0 with dbt-core 1.12.7 and dbt-duckdb 1.11.1), so they were read at tag 1.55.0: integration/common/.../provider/dbt/processor.py names a model job {database}.{schema}.{package}.{model}, a test job the same with .test, the parent dbt-run-{project}, and a DuckDB dataset duckdb://{profile path} with {database}.{schema}.{table}. The naming conventions have no DuckDB row at 1.55.0 or 1.56.0. The other producers (openlineage-spark 1.55.0 and 1.40.0, openlineage-airflow 0.30.0, Airflow's provider 2.3.0, Flink release-2.1, duck_lineage) name files, Kafka topics, Spark tables or duck_lineage's own duckdb namespace; under no version's naming is any of these a relation of the dbt project's warehouse (warehouse/shop.duckdb), so no link turns on their versions, and they were read as written against the current conventions (tag 1.56.0, the latest release, 1.56.0).",
+    "dbt": "dbt-core==1.12.7 and dbt-duckdb==1.11.1, run as dbt-ol from openlineage-dbt==1.55.0 (test/e2e/suites/openlineage/dbt/requirements.txt)"
+  },
+  "dbt_projects": [
+    "test/e2e/suites/openlineage/dbt"
+  ],
+  "dbt_targets": {
+    "test/e2e/suites/openlineage/dbt": {
+      "profile": "shop",
+      "profiles_file": "test/e2e/suites/openlineage/dbt/profiles.yml (run.sh sets DBT_PROFILES_DIR to the project folder)",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "{{ env_var('DBT_DUCKDB_PATH', 'warehouse/shop.duckdb') }}; run.sh sets it to <work>/warehouse/shop.duckdb",
+      "database": "shop",
+      "schema": "main",
+      "generate_schema_name": "dbt's default; no model sets a custom schema",
+      "models": "staging: view, marts: table, all in shop.main; broken_orders has enabled=var('include_broken'), false in dbt_project.yml's vars, so it is disabled unless run with --vars '{include_broken: true}', as run.sh's failure scenario does",
+      "seeds": "raw_customers -> shop.main.raw_customers",
+      "on_run_start": "create_raw_orders() creates raw.orders, the table of source raw.orders",
+      "namespace_note": "The captured dbt events name the warehouse duckdb://warehouse/shop.duckdb, the profile's default path."
+    }
+  },
+  "dbt_sources": [
+    {
+      "id": "source.shop.raw.orders",
+      "relation": "shop.raw.orders",
+      "from": "database: the target's, shop (dbt-duckdb names it after the file shop.duckdb: profiles.yml path {{ env_var('DBT_DUCKDB_PATH', 'warehouse/shop.duckdb') }}); schema: the source's schema: raw (models/staging/sources.yml); identifier: the table name"
+    }
+  ],
+  "event_files": [
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/01-seed-parent-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/02-seed-parent-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/03-run-parent-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/04-stg_customers-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/05-stg_orders-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/06-customer_orders-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/07-stg_customers-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/08-stg_orders-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/09-customer_orders-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/10-run-parent-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/11-test-parent-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/12-customer_orders-test-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/13-stg_orders-test-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/14-stg_customers-test-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/15-source-raw-orders-test-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/16-customer_orders-test-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/17-stg_orders-test-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/18-stg_customers-test-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/19-source-raw-orders-test-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/20-test-parent-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/21-failing-run-parent-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/22-broken_orders-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/23-broken_orders-fail.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/24-failing-run-parent-fail.json",
+      "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/01-copy_orders-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/02-copy_orders-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/03-create_table_orders_orders-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/04-create_table_orders_orders-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/05-create_table_customers_customers-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/06-create_table_customers_customers-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/07-create_table_regions-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/08-create_table_regions-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/09-create_table_revenue_by_region_orders_customers-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/10-create_table_revenue_by_region_orders_customers-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/11-insert_orders-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/12-insert_orders-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/13-create_table_top_regions_revenue_by_region-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/14-create_table_top_regions_revenue_by_region-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/15-alter-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/16-alter-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/17-create_table_scratch-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/18-create_table_scratch-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/19-drop-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/20-drop-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/21-create_view-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/22-create_view-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/23-select_orders-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/24-select_orders-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/25-create_table_uniq-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/26-create_table_uniq-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/27-insert_uniq_orders_orders-start.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/28-insert_uniq_orders_orders-complete.json",
+      "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/01-app-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/02-write-raw-orders-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/03-write-raw-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/04-write-raw-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/05-write-raw-orders-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/06-read-raw-orders-schema-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/07-join-customer-orders-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/08-join-customer-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/09-join-customer-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/10-join-customer-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/11-join-customer-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/12-join-customer-orders-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/13-read-customer-orders-schema-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/14-drop-table-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/15-drop-table-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/16-ctas-revenue-by-country-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/17-ctas-plan-revenue-by-country-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/18-ctas-plan-revenue-by-country-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/19-ctas-plan-revenue-by-country-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/20-ctas-plan-revenue-by-country-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/21-ctas-plan-revenue-by-country-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/22-ctas-revenue-by-country-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/23-write-negative-orders-start.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/24-write-negative-orders-running.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/25-write-negative-orders-fail.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/26-write-negative-orders-complete-after-fail.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/27-app-complete.json",
+      "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)",
+      "events": 1
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/spec/facet-examples/example_full_event.json",
+      "kind": "vendored, unchanged copy of OpenLineage's spec/tests/example_full_event.json (same blob, 2e31297)",
+      "events": 1
+    },
+    {
+      "file": "test/e2e/plugins/marquez/fixture/break.json",
+      "kind": "e2e test fixture, hand-written",
+      "events": 1
+    },
+    {
+      "file": "test/e2e/plugins/marquez/fixture/events.json",
+      "kind": "e2e test fixture, hand-written",
+      "events": 3
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "internal/core/lineage/testdata/openlineage/spec/OpenLineage.json",
+      "what": "the vendored OpenLineage spec (schema), not an event"
+    },
+    {
+      "file": "internal/core/lineage/testdata/openlineage/spec/facet-examples/ColumnLineageDatasetFacet",
+      "what": "vendored facet examples (fragments, not events); the same for the other folders there"
+    },
+    {
+      "file": "test/e2e/suites/openlineage/dbt/run.sh",
+      "what": "runs the dbt project through dbt-ol (seed, run, test, and a failing run of broken_orders); code, not events"
+    },
+    {
+      "file": "test/e2e/suites/openlineage/duck_lineage/run.sh",
+      "what": "the duck_lineage capture script; not events"
+    },
+    {
+      "file": "test/e2e/suites/openlineage/openlineage_test.go",
+      "what": "the e2e test; events built in Go are not event files"
+    }
+  ],
+  "links": [
+    {
+      "id": "ol_job:dbt-shop/dbt-run-shop",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/01-seed-parent-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "dbt-run-shop",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/01-seed-parent-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/02-seed-parent-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/03-run-parent-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/10-run-parent-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/11-test-parent-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/20-test-parent-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/21-failing-run-parent-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/24-failing-run-parent-fail.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 8,
+      "event_types": [
+        "START",
+        "COMPLETE",
+        "FAIL"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's parent job for each dbt-ol invocation of project shop (seed, run, test and the failing run): dbt-run-{project}. Its events name no dataset. Its children are the model and test jobs below."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_customers",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/04-stg_customers-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_customers",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/04-stg_customers-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/07-stg_customers-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_customers",
+          "nodes": [
+            "model.shop.stg_customers"
+          ]
+        }
+      ],
+      "same_as": "model.shop.stg_customers",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [],
+      "writes": [
+        "model.shop.stg_customers"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's job for model stg_customers: {database}.{schema}.{package}.{model} = shop.main.shop.stg_customers. It writes shop.main.stg_customers, the model's relation. Its inputs are empty: the model reads seed raw_customers, and dbt-ol leaves seeds out of a model's inputs (the testdata README says so), so no read is listed."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/05-stg_orders-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/05-stg_orders-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/08-stg_orders-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.raw.orders",
+          "nodes": [
+            "source.shop.raw.orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_orders",
+          "nodes": [
+            "model.shop.stg_orders"
+          ]
+        }
+      ],
+      "same_as": "model.shop.stg_orders",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "source.shop.raw.orders"
+      ],
+      "writes": [
+        "model.shop.stg_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's job for model stg_orders: {database}.{schema}.{package}.{model} = shop.main.shop.stg_orders. It reads shop.raw.orders (source raw.orders) and writes shop.main.stg_orders."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.customer_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/06-customer_orders-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.customer_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/06-customer_orders-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/09-customer_orders-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_customers",
+          "nodes": [
+            "model.shop.stg_customers"
+          ]
+        },
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_orders",
+          "nodes": [
+            "model.shop.stg_orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.customer_orders",
+          "nodes": [
+            "model.shop.customer_orders"
+          ]
+        }
+      ],
+      "same_as": "model.shop.customer_orders",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "model.shop.stg_customers",
+        "model.shop.stg_orders"
+      ],
+      "writes": [
+        "model.shop.customer_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's job for model customer_orders: {database}.{schema}.{package}.{model} = shop.main.shop.customer_orders. It reads stg_customers and stg_orders and writes shop.main.customer_orders."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.customer_orders.test",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/12-customer_orders-test-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.customer_orders.test",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/12-customer_orders-test-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/16-customer_orders-test-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.customer_orders",
+          "nodes": [
+            "model.shop.customer_orders"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "model.shop.customer_orders"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's test job for the data tests on model customer_orders ({database}.{schema}.{unique id without 'model.'}.test). It is not one dbt node, so no same_as; its input is shop.main.customer_orders, so it reads that model."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_orders.test",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/13-stg_orders-test-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_orders.test",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/13-stg_orders-test-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/17-stg_orders-test-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_orders",
+          "nodes": [
+            "model.shop.stg_orders"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "model.shop.stg_orders"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's test job for the data tests on model stg_orders ({database}.{schema}.{unique id without 'model.'}.test). It is not one dbt node, so no same_as; its input is shop.main.stg_orders, so it reads that model."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.stg_customers.test",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/14-stg_customers-test-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.stg_customers.test",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/14-stg_customers-test-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/18-stg_customers-test-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_customers",
+          "nodes": [
+            "model.shop.stg_customers"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "model.shop.stg_customers"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's test job for the data tests on model stg_customers ({database}.{schema}.{unique id without 'model.'}.test). It is not one dbt node, so no same_as; its input is shop.main.stg_customers, so it reads that model."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.raw.source.shop.raw.orders.test",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/15-source-raw-orders-test-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.raw.source.shop.raw.orders.test",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/15-source-raw-orders-test-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/19-source-raw-orders-test-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.raw.orders",
+          "nodes": [
+            "source.shop.raw.orders"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "source.shop.raw.orders"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's test job for the data tests on source raw.orders ({database}.{schema}.{unique id without 'model.'}.test). It is not one dbt node, so no same_as; its input is shop.raw.orders, so it reads the source."
+    },
+    {
+      "id": "ol_job:dbt-shop/shop.main.shop.broken_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/dbt/22-broken_orders-start.json",
+      "line": 1,
+      "namespace": "dbt-shop",
+      "name": "shop.main.shop.broken_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/22-broken_orders-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/dbt/23-broken_orders-fail.json",
+          "kind": "test fixture captured from a real producer (openlineage-dbt 1.55.0 on the e2e dbt project)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "FAIL"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "dbt-shop/dbt-run-shop"
+      ],
+      "inputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.stg_orders",
+          "nodes": [
+            "model.shop.stg_orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://warehouse/shop.duckdb",
+          "name": "shop.main.broken_orders",
+          "nodes": [
+            "model.shop.broken_orders"
+          ]
+        }
+      ],
+      "same_as": "model.shop.broken_orders",
+      "project_path": "test/e2e/suites/openlineage/dbt",
+      "package": "shop",
+      "reads": [
+        "model.shop.stg_orders"
+      ],
+      "writes": [
+        "model.shop.broken_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "UNSURE: the model is disabled under the project's default vars (config enabled=var('include_broken'), and dbt_project.yml sets include_broken: false), so a manifest parsed with the defaults lists it as disabled; these events come from run.sh's failure scenario, dbt-ol run --vars '{include_broken: true}' --select broken_orders. openlineage-dbt's job for model broken_orders (shop.main.shop.broken_orders), START then FAIL: it reads stg_orders and names shop.main.broken_orders as its output, the model's relation."
+    },
+    {
+      "id": "ol_job:duckdb/COPY_orders_8aff966c",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/01-copy_orders-start.json",
+      "line": 62,
+      "namespace": "duckdb",
+      "name": "COPY_orders_8aff966c",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/01-copy_orders-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/02-copy_orders-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "pg.public.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "out.parquet",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_orders_orders_80b43dc7",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/03-create_table_orders_orders-start.json",
+      "line": 62,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_orders_orders_80b43dc7",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/03-create_table_orders_orders-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/04-create_table_orders_orders-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "pg.public.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_customers_customers_4a7e8f3f",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/05-create_table_customers_customers-start.json",
+      "line": 58,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_customers_customers_4a7e8f3f",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/05-create_table_customers_customers-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/06-create_table_customers_customers-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "pg.public.customers",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.customers",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_regions_bcdfbfd7",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/07-create_table_regions-start.json",
+      "line": 38,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_regions_bcdfbfd7",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/07-create_table_regions-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/08-create_table_regions-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "regions.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.regions",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_revenue_by_region_orders_customers_dd011b2b",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/09-create_table_revenue_by_region_orders_customers-start.json",
+      "line": 153,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_revenue_by_region_orders_customers_dd011b2b",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/09-create_table_revenue_by_region_orders_customers-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/10-create_table_revenue_by_region_orders_customers-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.orders",
+          "nodes": []
+        },
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.customers",
+          "nodes": []
+        },
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.regions",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.revenue_by_region",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/INSERT_orders_7bdd2724",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/11-insert_orders-start.json",
+      "line": 42,
+      "namespace": "duckdb",
+      "name": "INSERT_orders_7bdd2724",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/11-insert_orders-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/12-insert_orders-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "out.parquet",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_top_regions_revenue_by_region_07987a7e",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/13-create_table_top_regions_revenue_by_region-start.json",
+      "line": 63,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_top_regions_revenue_by_region_07987a7e",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/13-create_table_top_regions_revenue_by_region-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/14-create_table_top_regions_revenue_by_region-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.revenue_by_region",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.top_regions",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/ALTER_70dd2edf",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/15-alter-start.json",
+      "line": 12,
+      "namespace": "duckdb",
+      "name": "ALTER_70dd2edf",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/15-alter-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/16-alter-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.best_regions",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_scratch_c9fd686f",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/17-create_table_scratch-start.json",
+      "line": 12,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_scratch_c9fd686f",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/17-create_table_scratch-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/18-create_table_scratch-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.scratch",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/DROP_20e736a5",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/19-drop-start.json",
+      "line": 12,
+      "namespace": "duckdb",
+      "name": "DROP_20e736a5",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/19-drop-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/20-drop-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.scratch",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_VIEW_bf84bdbb",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/21-create_view-start.json",
+      "line": 41,
+      "namespace": "duckdb",
+      "name": "CREATE_VIEW_bf84bdbb",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/21-create_view-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/22-create_view-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.eu_orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/SELECT_orders_fe7db00f",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/23-select_orders-start.json",
+      "line": 63,
+      "namespace": "duckdb",
+      "name": "SELECT_orders_fe7db00f",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/23-select_orders-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/24-select_orders-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/CREATE_TABLE_uniq_e002db6f",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/25-create_table_uniq-start.json",
+      "line": 12,
+      "namespace": "duckdb",
+      "name": "CREATE_TABLE_uniq_e002db6f",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/25-create_table_uniq-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/26-create_table_uniq-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.uniq",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:duckdb/INSERT_uniq_orders_orders_1da94a62",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/27-insert_uniq_orders_orders-start.json",
+      "line": 63,
+      "namespace": "duckdb",
+      "name": "INSERT_uniq_orders_orders_1da94a62",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/27-insert_uniq_orders_orders-start.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/duck_lineage/28-insert_uniq_orders_orders-complete.json",
+          "kind": "test fixture captured from a real producer (duck_lineage 0.2.2)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/ilum-cloud/duck_lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb",
+          "name": "shopdb.main.uniq",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from duck_lineage 0.2.2 (the duck_lineage e2e suite, not dbt): its datasets are under duck_lineage's own namespace duckdb, in the attached Postgres pg.public.* and the DuckDB database shopdb.main.*, or files. None is a relation of the dbt project, whose database is shop."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/01-app-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/01-app-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/27-app-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.execute_insert_into_hadoop_fs_relation_command.raw_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/02-write-raw-orders-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.execute_insert_into_hadoop_fs_relation_command.raw_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/02-write-raw-orders-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/03-write-raw-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/04-write-raw-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/05-write-raw-orders-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "RUNNING",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/raw/orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.map_partitions_parallel_collection",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/06-read-raw-orders-schema-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.map_partitions_parallel_collection",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/06-read-raw-orders-schema-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/13-read-customer-orders-schema-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/data/raw/orders",
+          "nodes": []
+        },
+        {
+          "namespace": "file",
+          "name": "/data/marts/customer_orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.adaptive_spark_plan.marts_customer_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/07-join-customer-orders-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.adaptive_spark_plan.marts_customer_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/07-join-customer-orders-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/08-join-customer-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/09-join-customer-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/10-join-customer-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/11-join-customer-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/12-join-customer-orders-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 6,
+      "event_types": [
+        "START",
+        "RUNNING",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/data/raw/orders",
+          "nodes": []
+        },
+        {
+          "namespace": "file",
+          "name": "/data/input/customers.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/marts/customer_orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.drop_table",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/14-drop-table-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.drop_table",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/14-drop-table-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/15-drop-table-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/warehouse/shop.db/shop.db/revenue_by_country",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.execute_create_data_source_table_as_select_command.shop_revenue_by_country",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/16-ctas-revenue-by-country-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.execute_create_data_source_table_as_select_command.shop_revenue_by_country",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/16-ctas-revenue-by-country-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/22-ctas-revenue-by-country-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/data/marts/customer_orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/warehouse/shop.db/revenue_by_country",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.adaptive_spark_plan.shop_db_revenue_by_country",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/17-ctas-plan-revenue-by-country-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.adaptive_spark_plan.shop_db_revenue_by_country",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/17-ctas-plan-revenue-by-country-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/18-ctas-plan-revenue-by-country-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/19-ctas-plan-revenue-by-country-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/20-ctas-plan-revenue-by-country-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/21-ctas-plan-revenue-by-country-complete.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 5,
+      "event_types": [
+        "START",
+        "RUNNING",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/data/marts/customer_orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/warehouse/shop.db/revenue_by_country",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:spark-shop/shop_orders.execute_insert_into_hadoop_fs_relation_command.marts_negative_orders",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/events/spark/23-write-negative-orders-start.json",
+      "line": 1,
+      "namespace": "spark-shop",
+      "name": "shop_orders.execute_insert_into_hadoop_fs_relation_command.marts_negative_orders",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/23-write-negative-orders-start.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/24-write-negative-orders-running.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/25-write-negative-orders-fail.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        },
+        {
+          "file": "internal/core/lineage/testdata/openlineage/events/spark/26-write-negative-orders-complete-after-fail.json",
+          "kind": "test fixture captured from a real producer (openlineage-spark 1.55.0)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "RUNNING",
+        "FAIL",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "spark-shop/shop_orders"
+      ],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/data/raw/orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/marts/negative_orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from openlineage-spark 1.55.0 (the spark e2e suite): its datasets are files (/data/raw/orders, /data/marts/customer_orders, /data/warehouse/shop.db/...). None is a relation of the dbt project, whose tables are in DuckDB."
+    },
+    {
+      "id": "ol_job:food_delivery/dbt",
+      "unit": "ol_job",
+      "file": "internal/core/lineage/testdata/openlineage/spec/facet-examples/example_full_event.json",
+      "line": 13,
+      "namespace": "food_delivery",
+      "name": "dbt",
+      "event_files": [
+        {
+          "file": "internal/core/lineage/testdata/openlineage/spec/facet-examples/example_full_event.json",
+          "kind": "vendored, unchanged copy of OpenLineage's spec/tests/example_full_event.json (same blob, 2e31297)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-5/OpenLineage.json#/definitions/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/0.30.0/integration/airflow"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "From the vendored, unchanged copy of OpenLineage's spec example (example_full_event.json): a job named dbt in namespace food_delivery with no inputs or outputs. It names no dataset, and no dbt node of this repository."
+    },
+    {
+      "id": "ol_job:shop-etl/orders_dag.build_order_summary",
+      "unit": "ol_job",
+      "file": "test/e2e/plugins/marquez/fixture/break.json",
+      "line": 3,
+      "namespace": "shop-etl",
+      "name": "orders_dag.build_order_summary",
+      "event_files": [
+        {
+          "file": "test/e2e/plugins/marquez/fixture/break.json",
+          "kind": "e2e test fixture, hand-written"
+        },
+        {
+          "file": "test/e2e/plugins/marquez/fixture/events.json",
+          "kind": "e2e test fixture, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.3.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://shop-db:5432",
+          "name": "shop.public.orders",
+          "nodes": []
+        },
+        {
+          "namespace": "postgres://shop-db:5432",
+          "name": "shop.public.customers",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://warehouse:5432",
+          "name": "analytics.public.order_summary",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written Marquez-plugin fixture over postgres://shop-db:5432 shop.public.*, postgres://warehouse:5432 analytics.public.order_summary and a Kafka topic: none is a relation of the dbt project, which is DuckDB."
+    },
+    {
+      "id": "ol_job:shop-etl/orders_stream",
+      "unit": "ol_job",
+      "file": "test/e2e/plugins/marquez/fixture/events.json",
+      "line": 191,
+      "namespace": "shop-etl",
+      "name": "orders_stream",
+      "event_files": [
+        {
+          "file": "test/e2e/plugins/marquez/fixture/events.json",
+          "kind": "e2e test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "FAIL"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/flink/tree/release-2.1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://shop-db:5432",
+          "name": "shop.public.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "kafka://broker:9092",
+          "name": "orders.events",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written Marquez-plugin fixture over postgres://shop-db:5432 shop.public.*, postgres://warehouse:5432 analytics.public.order_summary and a Kafka topic: none is a relation of the dbt project, which is DuckDB."
+    },
+    {
+      "id": "ol_job:shop-etl/nightly_app.compact_orders",
+      "unit": "ol_job",
+      "file": "test/e2e/plugins/marquez/fixture/events.json",
+      "line": 254,
+      "namespace": "shop-etl",
+      "name": "nightly_app.compact_orders",
+      "event_files": [
+        {
+          "file": "test/e2e/plugins/marquez/fixture/events.json",
+          "kind": "e2e test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.40.0/integration/spark"
+      ],
+      "parent_jobs": [
+        "shop-etl/nightly_app"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written Marquez-plugin fixture over postgres://shop-db:5432 shop.public.*, postgres://warehouse:5432 analytics.public.order_summary and a Kafka topic: none is a relation of the dbt project, which is DuckDB."
+    }
+  ]
+}

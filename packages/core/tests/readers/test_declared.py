@@ -17,13 +17,20 @@ from support import IMPACT_SHOP, apply_rename
 from lineagepilot_core.analysis import Granularity, impact
 from lineagepilot_core.analysis.review import ChangedFile, FileStatus, review_changes
 from lineagepilot_core.cli import main
-from lineagepilot_core.graph.model import Confidence, EdgeKind, LineageState, NodeKind, Origin
+from lineagepilot_core.graph.model import (
+    Confidence,
+    DeclaredRead,
+    EdgeKind,
+    LineageState,
+    NodeKind,
+    Origin,
+)
 from lineagepilot_core.indexer import index_project
 from lineagepilot_core.project import read_project
 from lineagepilot_core.readers.airflow.link import link_airflow, mark_not_analysed
 from lineagepilot_core.readers.airflow.scan import scan_airflow
 from lineagepilot_core.readers.airflow.view import reader_summary_json
-from lineagepilot_core.readers.common.declared import read_declared
+from lineagepilot_core.readers.common.declared import annotate, read_declared
 from lineagepilot_core.readers.views import consumers_view
 
 ORDERS = "model.impact_shop.orders"
@@ -66,6 +73,7 @@ def project(tmp_path, shop):
 
 def linked(project):
     graph = index_project(project).graph
+    annotate(graph, project, project)
     link_airflow(graph, scan_airflow(project, project, ["dags"]))
     return graph
 
@@ -133,20 +141,42 @@ def test_the_consumers_view_and_a_relink(project):
     by_id = {c["id"]: c for c in view["consumers"]}
     assert by_id["tableau:finance/orders_overview"]["reads"][0]["columns"] == ["order_total"]
     assert by_id["notebook:churn"]["reads"][0]["columns"] == []  # the whole node
-    # Linking again replaces them, and a scan that is not analysed takes them out
+    # They are the annotation file's, not the DAG scan's (LP-zng): linking the scan again, or a
+    # scan that fails, leaves them and their unknowns, and the summary counts them still
+    unknowns = graph.unresolved_for("notebook:churn")
+    assert len(unknowns) == 2
     link_airflow(graph, scan_airflow(project, project, ["dags"]))
-    assert (
-        sum(
-            1
-            for n in graph.nodes.values()
-            if n.kind is NodeKind.CONSUMER and n.tool != "dbt_semantic"
-        )
-        == 3
-    )
-    mark_not_analysed(graph, "turned off")
-    assert not any(n.id.startswith(("tableau:", "notebook:")) for n in graph.nodes.values())
-    assert graph.unresolved_for("notebook:churn") == []
+    mark_not_analysed(graph, "the DAG files could not be read")
+    assert len(declared_of(graph)) == 3
+    assert graph.unresolved_for("notebook:churn") == unknowns
+    assert (graph.airflow.analysed, graph.airflow.consumers) == (False, 3)
+    assert graph.airflow.annotation_file == LINEAGE
+    # Annotating again replaces them: here with none
+    (project / LINEAGE).unlink()
+    assert annotate(graph, project, project) is True
+    assert declared_of(graph) == [] and graph.unresolved_for("notebook:churn") == []
     assert "tableau:finance/orders_overview" not in graph.consumer_lineage
+    assert graph.declared == DeclaredRead(None, 0, ())
+    assert annotate(graph, project, project) is False  # nothing changed
+
+
+def declared_of(graph):
+    return [
+        n.id
+        for n in graph.nodes.values()
+        if n.kind is NodeKind.CONSUMER and n.tool != "dbt_semantic"
+    ]
+
+
+def test_they_do_not_wait_for_the_dag_scan(project):
+    # A DAG scan that fails, or is never run, loses none of them (LP-zng)
+    graph = index_project(project).graph
+    annotate(graph, project, project)
+    mark_not_analysed(graph, "the DAG files could not be read")
+    assert len(declared_of(graph)) == 3
+    assert reads(graph, "tableau:finance/orders_overview")
+    summary = reader_summary_json(graph.airflow)
+    assert summary["consumers"] == 3 and summary["analysed"] is False
 
 
 def test_the_review_lists_them_by_tool_with_their_owners(project):

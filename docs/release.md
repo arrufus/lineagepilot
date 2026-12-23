@@ -7,7 +7,8 @@ How a version of the extension reaches users (task 6.2, LP-7er.2). Releases are 
 - [`arrufus/lineagepilot`](https://github.com/arrufus/lineagepilot) is public. A release reaches it as one commit that carries the private tree, never its history, and is tagged there ([Copying the private line](#copying-the-private-line)).
 
 **Releases.** Since Gate G1, which passed on 13 November 2026, a release goes to the VS Code Marketplace and Open VSX as well as to GitHub releases.
-- **0.5.1**, released on 3 December 2026, is the latest. It fixed ten bugs 0.5.0 shipped, among them a way a repository could hang the language server.
+- **0.6.0**, released on 16 December 2026, is the latest. It added Databricks jobs and pipelines, GitHub Actions workflows, and what loads a dbt source.
+- **0.5.1**, released on 3 December 2026, fixed ten bugs 0.5.0 shipped, among them a way a repository could hang the language server.
 - **0.5.0**, released on 30 November 2026, added consumers in Looker, Lightdash and Power BI.
 - **0.4.0**, released on 22 November 2026, added Dagster, and was the first not marked Preview.
 - **0.3.0**, released on 18 November 2026, was the first copied from the private line, and the first published to the Marketplace with Trusted Publishing.
@@ -27,7 +28,12 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
    ```bash
    VERSION=0.4.0
    cd extension && npm version "$VERSION" --no-git-tag-version   # updates package.json and package-lock.json
+   cd .. && for f in packages/core/src/lineagepilot_core/__init__.py packages/lsp/src/lineagepilot_lsp/__init__.py; do
+     sed -i.bak "s/^__version__ = .*/__version__ = \"$VERSION\"/" "$f" && rm "$f.bak"
+   done
    ```
+
+   The Python packages the VSIX bundles say the same version: the CLI's `--version`, the server's status report and its snapshots report it. A test fails on any pull request where they differ from `package.json`, and so does the release check.
 
    Versions are `major.minor.patch`, as both registries require: no `-beta.1` suffix. No release is a GitHub pre-release, even at `0.x`: GitHub never makes a pre-release the latest release, and the latest release's link is the one the READMEs give.
 
@@ -36,7 +42,7 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
 2. **Merge it to the private `main`, with CI green**, through a pull request:
 
    ```bash
-   git add extension/package.json extension/package-lock.json extension/CHANGELOG.md
+   git add extension/package.json extension/package-lock.json extension/CHANGELOG.md packages/*/src/*/__init__.py
    git commit -m "Release $VERSION"
    git push -u origin HEAD
    gh pr create --base main --fill
@@ -237,7 +243,7 @@ Three files were deleted, because the private line had replaced them:
 
 - **The source.** `v0.3.0` is the public merge commit `9b605f1`, whose tree is the private `main` at `eff4957`. The `Release tags` ruleset blocks creating, moving or deleting any `v*` tag for everyone but the repository's admin role, so only you can move it. Work reaches the private `main` through pull requests merged with `--merge` ([Cutting a release](#cutting-a-release), step 2), so each one can be reverted as a whole.
 - **The build.** `lineagepilot-0.3.0.vsix` and `SHA256SUMS` are on the GitHub release, with build provenance attestations. `verify_release.py v0.3.0` checks them end to end. It passed on 19 November 2026, after LP-dai fixed its handling of the sign-in job.
-- **The cache.** The server's snapshots are keyed by `SNAPSHOT_FORMAT` and the core's version, and one that does not match is ignored and deleted, so an older server never loads a newer one's cache. The core's version does not change between releases, so the format is the guard: `tests/test_snapshot_format.py` fails when the graph model changes until the format is bumped. 0.3.0 writes format 4.
+- **The cache.** The server's snapshots are keyed by `SNAPSHOT_FORMAT` and the core's version, and one that does not match is ignored and deleted, so an older server never loads a newer one's cache. Since 0.6.0 the core's version is the release's, so each release indexes again once, the first time a project opens. Before that it stayed `0.1.0.dev0`, and the format was the only guard: `tests/test_snapshot_format.py` still fails when the graph model changes until the format is bumped. 0.3.0 writes format 4.
 - **Settings and files.** An editor ignores a setting the installed version does not declare. 0.3.0 reads `.lineagepilot/lineage.yml`, or `airflow.yml` when there is no `lineage.yml` (task 7.4). Whatever a later version adds to that file, 0.3.0 does not read: the CHANGELOG of each version since 0.3.0 says what it adds.
 
 **One person rolls back** by installing the older version. In VS Code: the extension's gear › **Install Specific Version…** › `0.3.0`. Then check that **Auto Update** is off for it in the same menu, or the newer version comes back. Or from the release, after checking it as in [Checking a release](#checking-a-release):
@@ -480,3 +486,28 @@ What the VSIX holds:
 CI audits the npm dependencies in two steps. `npm audit --omit=dev --audit-level=high` covers what ships. `scripts/npm_audit_gate.py` covers the rest of the tree: it fails on a high advisory in the tools that build and publish the VSIX (vsce, ovsx, esbuild), and on a critical one in the test tools. Moderate and low advisories are listed in the log, not gated.
 
 An advisory over its gate that has no fix can be accepted in the script's `ACCEPTED`, with why and until when. An accepted advisory is still listed, marked `acc`. It fails again after its date, or if it reaches what ships or turns up in another package. One is accepted now, until 1 February 2027: GHSA-fc5q-39xc-vjpf, a ReDoS in picomatch (every version to 4.0.7, none patched), which vsce and ovsx reach through tinyglobby. It needs a glob pattern the attacker chooses, and the release tools only use the patterns in this repository's `.vscodeignore` and `package.json`. When a patched picomatch is published, update the lockfile and remove the entry.
+
+---
+
+## CI on runners of your own
+
+When GitHub's own runners cannot be used, as when the account's Actions budget is spent, CI can run on self-hosted runners registered to the private repository. The repository variable `RUNNER` chooses. Unset, every job runs on GitHub's runners, as described above. Set to a runner label, such as `self-hosted`, every job of the core, server, extension, secret-scan and drift workflows runs on a runner with that label.
+
+```bash
+gh variable set RUNNER --body self-hosted --repo arrufus/lineagepilot-private   # our runners
+gh variable delete RUNNER --repo arrufus/lineagepilot-private                   # GitHub's again
+```
+
+While it is set:
+
+- **Each test matrix runs once for each Python, on the runner.** Windows is not run, and neither is the server's Windows memory watch. If the runners are Macs, Linux is not run either.
+- **uv's own Pythons are used**, kept in each runner's tool cache (`.github/actions/own-runner`). setup-python is not used, because its macOS installers need `sudo`. The machine's own Pythons are not used either, because one may have packages installed and the end-to-end tests need an interpreter with none.
+- **gitleaks's macOS binary is checked** against its own pinned SHA-256.
+- **The extension's test jobs take the build from the Actions cache**, not from an artifact, and a log or coverage upload that fails does not fail its job. The cache is free up to 10 GB, apart from the artifact storage quota, which can be full when the budget is.
+- **The release workflow's own jobs, and S1's, stay on GitHub's runners.** The workflows a release calls follow `RUNNER`, so a release made while it is set builds its VSIX on the runner. Delete the variable before tagging to build it on Linux, as [Cutting a release](#cutting-a-release) describes.
+
+A runner of your own runs each job as the user who started it, with that user's files in reach. So:
+- Register it to the private repository only.
+- Never set `RUNNER` in the public repository: a pull request there may come from anyone.
+
+Each runner takes one job at a time, so register several for a pull request's jobs to run side by side. A runner started with `./run.sh` stops with its terminal. `./svc.sh install` and then `./svc.sh start`, in the runner's folder, make it a service that starts at login. A machine that sleeps runs nothing.

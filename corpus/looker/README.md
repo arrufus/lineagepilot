@@ -58,10 +58,10 @@ Every link's outcome is in [results/rescored.json](results/rescored.json). The 4
 | Links | Cause | Reported as | Follow-up |
 |---|---|---|---|
 | 31 | Prithv10's LookML reads its dbt models in several targets: most views in `gcp-us-central-1-qa-04-323821.spark_edcast_qa`, and 16 in per-customer datasets such as `aws-us-east-1-prod-01.edc_prod_analytics_customer_1998`. One manifest has one target, so those 16 views, the 13 explores on them alone, and 2 explores that join them are not linked | **Nothing** (29), nodes missing (2) | None: a limit of one manifest, as in the extension |
-| 4 | Liquid inside one part of a table's name, `{{ _user_attributes['dataset'] }}_ARTIFACTS."MODEL_DAGS_DIM"`, makes the whole name unknown (Hiflylabs) | Unknown | LP-idv |
-| 3 | Liquid as a derived table's qualifier, `FROM {{_user_attributes['database']}}.c1_content_latest_metadata_vw`, is unknown, though `sql_table_name` matches the same as a partial name | Unknown | LP-idv |
+| 4 | Liquid inside one part of a table's name, `{{ _user_attributes['dataset'] }}_ARTIFACTS."MODEL_DAGS_DIM"`, makes the whole name unknown (Hiflylabs) | Unknown | LP-idv, fixed: [After the fixes](#after-the-fixes) |
+| 3 | Liquid as a derived table's qualifier, `FROM {{_user_attributes['database']}}.c1_content_latest_metadata_vw`, is unknown, though `sql_table_name` matches the same as a partial name | Unknown | LP-idv, fixed: [After the fixes](#after-the-fixes) |
 | 2 | A view name declared in two files, one reading a dbt model and one a table dbt does not build, is one node: the second is linked to the first's model | **False positive** | LP-kta |
-| 1 | A LookML dashboard on an explore with `view_name: fct_headcount_daily` names its fields `fct_headcount_daily.x`, which the reader does not find in the explore | Nodes missing, 48 unknowns at the dashboard | LP-v8n |
+| 1 | A LookML dashboard on an explore with `view_name: fct_headcount_daily` names its fields `fct_headcount_daily.x`, which the reader does not find in the explore | Nodes missing, 48 unknowns at the dashboard | LP-v8n, fixed: [After the fixes](#after-the-fixes). The dashboard still missed 1 node, for another cause (LP-qezc, fixed too) |
 
 **The false positives are 2 of 493 links, 0.4%,** under G2's ceiling of 2%. Both are the same view name declared twice.
 
@@ -74,15 +74,51 @@ The labels map 5,809 fields to the dbt columns they read. The reader reads the s
 | 407 | The labelled dbt columns |
 | 3,911 | A dbt column the manifest does not document, with an unknown that says so ("run dbt docs generate"). The repositories commit no catalog, and Prithv10's YAML documents 1 column of its 277 models |
 | 958 | Nothing: the field's view is one of the 16 the reader did not link, above |
-| 492 | No dbt column and no unknown. 428 are in Prithv10, every one from a measure whose filter is in the older block form, `filters: { field: performance_metric value: "..." }`: 136 such measures, about 38 that add them up, and 254 dashboard fields on them (LP-ngp). 64 are Hiflylabs's fields, whose views are unknown |
-| 41 | A field the reader does not find: 25 on the `view_name:` dashboard above, 16 in Prithv10 |
+| 492 | No dbt column and no unknown. 428 are in Prithv10, every one from a measure whose filter is in the older block form, `filters: { field: performance_metric value: "..." }`: 136 such measures, about 38 that add them up, and 254 dashboard fields on them (LP-ngp, fixed: [After the fixes](#after-the-fixes)). 64 are Hiflylabs's fields, whose views are unknown (LP-idv, fixed: [After the fixes](#after-the-fixes)) |
+| 41 | A field the reader does not find: 25 on the `view_name:` dashboard above (LP-v8n, fixed: [After the fixes](#after-the-fixes)), 16 in Prithv10 |
 
 Of the 940 fields whose view the reader linked and whose dbt column the manifest documents, 407 are right: 43.3%. Without Prithv10, 406 of 627 fields are right, and 132 of the others name columns the manifest does not document. Two repositories are right field for field: OBBoO/ga4-dbt-lookml-project (104 of 104) and bachirdw/dbt.notlimitail-unlimitail- (67 of 67).
+
+## After the fixes
+
+The fixes below were made after reading this corpus, so **the runs are not new out-of-sample results**. A reader tuned on this corpus needs a fresh one to measure it, as the Airflow reader had.
+
+### A measure's filters in the block form (LP-ngp, 20 December 2026)
+
+`filters: { field: performance_metric value: "Total Completions" }` is the older form of `filters: [performance_metric: "Total Completions"]`, written once for each field. The reader now reads the fields it names as it reads the list form's, in either form or both, and through extends and refinements.
+
+[results/after-block-filters.json](results/after-block-filters.json) has the run, on the reader `e1a80203…77b1`. Column level only, as expected: no link changes outcome, so both scans still give 452 correct, 41 misses and the 2 false positives. Of Prithv10's 428 fields that read no dbt column, 410 now read the labelled column. Prithv10's YAML does not document it, so these count under the 3,911's reason, now 4,321, and not as correct. Of the other 18, 17 are fields of the derived tables whose SQL has a Liquid qualifier, above (LP-idv), in their views or on dashboards. The last is a measure on a field its view does not have. 82 fields read no dbt column, where 492 did.
+
+### A base view named by its `view_name:` (LP-v8n, 20 December 2026)
+
+`explore: headcount { view_name: fct_headcount_daily }` makes `fct_headcount_daily` the explore's base view, and a dashboard on the explore names its fields `fct_headcount_daily.x`. The reader now finds the base view's fields by its `view_name:`, and still by the explore's own name.
+
+[results/after-view-name.json](results/after-view-name.json) has the run, on the reader `bb3aef52…1169`. Again no link changes outcome: 452 correct, 41 misses and the 2 false positives. The dashboard hr_overview is still a miss, but it now misses 1 of its 8 nodes, where it missed 4. The one left is `dim_employee`, which only `tenure_band` reaches. That is a `case:` dimension, and the reader does not read its `when:` conditions: it reads a column named like the dimension, which the table does not have (LP-qezc). So `tenure_band` counts under "no catalog", and the reason's 4,321 is now 4,322. 28 of the dashboard's 29 fields read the labelled columns, where 4 did. In all, 431 fields are right, where 407 were, and 16 are not found, where 41 were, all in Prithv10.
+
+### A `case:` dimension's `when:` conditions (LP-qezc, 20 December 2026)
+
+A `case:` dimension has no `sql:`. Looker builds its SQL from the `sql` of each `when:`. The reader read such a dimension as a field with no SQL, so it read a column named like the dimension, which the table does not have. It now reads each `when:`'s SQL, and gives a `case:` dimension no column of its own name. Each `when:` is kept, where the second had merged onto the first as a refinement would. A refinement's `case:` takes the place of the base's.
+
+[results/after-case-dimensions.json](results/after-case-dimensions.json) has the run, on the reader `94e3b751…785f`. One link changes outcome, from miss to correct: the dashboard hr_overview reads its 8 nodes, `dim_employee` through `tenure_band`, and its 29 fields. So 453 links are correct, 40 are misses, and the 2 false positives are as they were. All 23 dashboards are right, and ayush-ranjan-official/people-analytics-warehouse is the eighth repository to be right throughout. The corpus's two `case:` dimensions, `tenure_band` and `tenure_band_at_exit`, now read the labelled columns, in their views and on the dashboard: 434 fields are right, where 431 were.
+
+### Liquid in a table's leading parts, in part or in a derived table (LP-idv, 20 December 2026)
+
+The owner's decision of 28 November 2026 matched a `sql_table_name` whose leading parts are all Liquid, as a partial name. It now holds in two more places. One is where Liquid is only some of a leading part, as in Hiflylabs's `{{ _user_attributes['dbt_database'] }}.{{ _user_attributes['dataset'] }}_ARTIFACTS."MODEL_DAGS_DIM"`. The other is a derived table's SQL, where all its Liquid is in its tables' leading parts, as in Prithv10's `FROM {{_user_attributes['database']}}.c1_content_latest_metadata_vw`. Each such table is read as a partial name, and a derived table's columns are traced through it. Liquid anywhere else, in a condition, a column or a table's own name, still leaves the table unknown, and the Liquid is an unknown in every case.
+
+[results/after-liquid-qualifiers.json](results/after-liquid-qualifiers.json) has the run, on the reader `13712712…2bb8`. The 7 links the issue named change outcome, from unknown to correct: Hiflylabs's 4 views and Prithv10's 3 derived tables. So 460 links are correct, 33 are misses, 6.7%, and the 2 false positives are as they were. No miss is now an unknown. The 33 are the 31 of the one-manifest limit above and the 2 links of the view declared twice (LP-kta). Hiflylabs is the ninth repository to be right throughout.
+
+At column level, 441 fields are right, where 434 were. Of the 82 fields that read no dbt column, 81 now read the labelled column: Hiflylabs's 64, and Prithv10's 17 on its derived tables, in their views and on dashboards. Most of those columns are not in their manifest's docs, so the "no catalog" reason is now 4,393. The one left is a Prithv10 measure on `${latest_day_of_active_engagement_date}`, a field its view does not have.
+
+### A derived table over a native derived table's table (LP-vyq, 21 December 2026)
+
+Prithv10 builds each of its top-20 lists in two steps. The first is a native derived table, and the second a derived table whose SQL reads it: `SELECT count, journey_title, ROW_NUMBER () OVER(ORDER BY count DESC) AS rank_step2 FROM ${ndt_top_20_journey_step1.SQL_TABLE_NAME}`. The reader could not trace a column of another view's table, so each of the second step's fields read its tables whole, with an unknown: 51 in all, in 16 views. A derived table's column from `${view.SQL_TABLE_NAME}` is now that view's table's column. The reader follows it through the other view's own table, as a field of that view would read it. Through a native derived table, it reads the explore field the column names. Through a table of dbt's, it reads the dbt column, and through another derived table, the columns its SQL traces to. If the views read each other's tables in a loop, or the other view's table is not known, the field still reads its own view's tables whole, with the unknown.
+
+[results/after-native-derived.json](results/after-native-derived.json) has the run, on the reader `ea4ae6e9…b983` at `68a0934`. The scores are the same as the run before, link for link and field for field: 460 correct, 33 misses and the 2 false positives. The 51 fields now read the fields they come from, such as `ndt_top_20_journey_step2.rank_step2`, which reads `count` of the explore `g3_groups_structured_content_performance_data_explorer_vw`. They have no unknown, and no field in the corpus is still untraced. Their labelled columns are not in Prithv10's manifest's docs, so they still count under "no catalog", as before.
 
 ## Questions the plan left to the corpus
 
 - **A constant that is not literal before a table's name** (task 9.3): none. The one repository with `@{constants}` before its tables defines them literally in its `manifest.lkml`, and its views are right.
-- **An unqualified column over two tables of a derived table** (task 9.4): none. All 51 derived-table columns the reader could not trace are in second steps over a native derived table, `SELECT count, ... FROM ${ndt_step1.SQL_TABLE_NAME}`. A catalog would not help them; tracing through the native derived table's columns would (LP-vyq).
+- **An unqualified column over two tables of a derived table** (task 9.4): none. All 51 derived-table columns the reader could not trace are in second steps over a native derived table, `SELECT count, ... FROM ${ndt_step1.SQL_TABLE_NAME}`. A catalog would not help them; tracing through the native derived table's columns would (LP-vyq, fixed: [After the fixes](#after-the-fixes)).
 
 ## How it was scored
 

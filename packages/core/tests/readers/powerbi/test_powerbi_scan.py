@@ -89,8 +89,11 @@ class TestDax:
                         "By variable", "VAR t = FILTER(Orders, TRUE()) RETURN SUMX(t, t[Amount])"
                     ),
                     measure("Count", "COUNTROWS(Orders)"),
+                    measure("Count targets", "COUNTROWS('Targets') + [Total]"),
+                    measure("All targets", "CALCULATE([Total], ALL(Targets))"),
                     measure("Qualified measure", "Orders[Total]"),
                     calculated("Own", "[Amount] + 1"),
+                    calculated("Busy", "CALCULATE(COUNTROWS(Targets)) >= 100"),
                     measure("Missing", "'Nowhere'[X] + Orders[Nothing] + [Ghost] + 'Gone'"),
                     measure("Shared name", "[Region]"),
                     partition("Orders", navigation("FCT_ORDERS")),
@@ -108,6 +111,13 @@ class TestDax:
         assert order["Iterated"]["refs"] == [["Targets", "Goal"]]
         assert order["By variable"]["refs"] == [["Orders", "Amount"]]
         assert "refs" not in order["Count"]  # it reads rows, not columns
+        # A table named alone and nothing of, read at node level (LP-ngf)
+        assert order["Count"]["tables"] == ["Orders"]
+        assert order["Count targets"]["tables"] == ["Targets"]
+        assert order["Count targets"]["refs"] == [["Orders", "Total"]]
+        assert order["All targets"]["tables"] == ["Targets"]
+        for name in ("Iterated", "By variable", "Twice", "Qualified measure", "Own", "Busy"):
+            assert "tables" not in order[name], name  # read through its columns, or none
         assert order["Qualified measure"]["refs"] == [["Orders", "Total"]]
         assert order["Own"]["refs"] == [["Orders", "Amount"]]
         assert order["Shared name"]["refs"] == [["Orders", "Region"]]  # its own table's first
@@ -225,6 +235,33 @@ class TestPartitions:
         found = tables(read(tmp_path))["F"]
         assert found["not_dbt"] and "reads" not in found and "reads" not in columns(found)["A"]
 
+    def test_a_table_of_files_joined_to_a_dbt_table_reads_it(self, tmp_path):
+        """eric-data-ai's AsinProduct (LP-9r9): the table reads what its join reads. Its key, which
+        the right outer join keeps to the other table's keys, and the column it expands from the
+        other table read dbt columns; the file's own columns read none."""
+        m = (
+            'let\n    S = Csv.Document(File.Contents("a.csv")),\n'
+            '    J = Table.NestedJoin(S, {"ID"}, O, {"ID"}, "O", JoinKind.RightOuter),\n'
+            '    E = Table.ExpandTableColumn(J, "O", {"AMOUNT"}, {"Amount"})\nin\n    E'
+        )
+        write_model(
+            tmp_path,
+            {
+                "O": table("O", column("ID"), partition("O", navigation("ORDERS"))),
+                "F": table("F", column("ID"), column("Name"), column("Amount"), partition("F", m)),
+            },
+        )
+        found = tables(read(tmp_path))["F"]
+        assert not found.get("not_dbt") and found["reads"][0]["parts"] == [
+            "SHOP_DB",
+            "MARTS",
+            "ORDERS",
+        ]
+        assert reads(columns(found)["ID"]) == [(("SHOP_DB", "MARTS", "ORDERS"), "ID")]
+        assert "reads" not in columns(found)["Name"]
+        assert reads(columns(found)["Amount"]) == [(("SHOP_DB", "MARTS", "ORDERS"), "AMOUNT")]
+        assert "unknowns" not in found
+
     def test_a_column_after_a_step_the_reader_does_not_follow(self, tmp_path):
         m = navigation("O").replace(
             "in\n    T", ',\n    P = Table.Pivot(T, {"a"}, "k", "v")\nin\n    P'
@@ -265,6 +302,36 @@ class TestNativeSql:
         assert reads(cols["Doubled"]) == [(("SHOP_DB", "MARTS", "ORDERS"), "AMOUNT")]
         assert reads(cols["name"]) == [(("SHOP_DB", "MARTS", "CUSTOMERS"), "NAME")]
         assert cols["missing"]["whole"]
+
+    def test_columns_through_ctes_that_select_a_star_beside_others(self, tmp_path):
+        """Each column reads its own source, through CTEs that keep each invoice's latest
+        version (LP-f9r)."""
+        sql = (
+            "with versions as (select *, row_number() over (partition by id order by seq desc)"
+            " as rn from RAW.INVOICE_CDC),\n"
+            "invoices as (select * from versions where rn = 1)\n"
+            "select i.id, i.amount, p.paid from invoices i\n"
+            "left join RAW.PAYMENTS p on p.id = i.id"
+        )
+        parts = [column("id"), column("amount"), column("paid"), partition("I", native(sql))]
+        write_model(tmp_path, {"I": table("I", *parts)})
+        cols = columns(tables(read(tmp_path))["I"])
+        assert reads(cols["id"]) == [(("SHOP_DB", "RAW", "INVOICE_CDC"), "ID")]
+        assert reads(cols["amount"]) == [(("SHOP_DB", "RAW", "INVOICE_CDC"), "AMOUNT")]
+        assert reads(cols["paid"]) == [(("SHOP_DB", "RAW", "PAYMENTS"), "PAID")]
+
+    def test_a_column_added_from_the_querys_columns(self, tmp_path):
+        """It reads what the query's columns that its each names read (LP-8xgs)."""
+        sql = (
+            "select o.amount, d.discount from MARTS.ORDERS o join MARTS.DISCOUNTS d on d.id = o.id"
+        )
+        added = 'Table.AddColumn(Source, "NET", each [AMOUNT] - [DISCOUNT], Int64.Type)'
+        m = native(sql).replace("in\n    Source", f",\n    Net = {added}\nin\n    Net")
+        write_model(tmp_path, {"N": table("N", column("NET"), partition("N", m))})
+        assert sorted(reads(columns(tables(read(tmp_path))["N"])["NET"])) == [
+            (("SHOP_DB", "MARTS", "DISCOUNTS"), "DISCOUNT"),
+            (("SHOP_DB", "MARTS", "ORDERS"), "AMOUNT"),
+        ]
 
     def test_select_star_passes_one_tables_columns_on(self, tmp_path):
         write_model(

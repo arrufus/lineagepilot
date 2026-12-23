@@ -12,7 +12,9 @@ is read for the names it gives (``dax``).
    table]``), with each column's source; a native query's SQL, parsed in its connector's dialect,
    to the tables it reads and the table columns each output column comes from
    (``sql_columns``); and DAX, to the model's own columns, measures and tables.
-4. **Reports** (``report``): each report's pages, with the fields of its model each reads.
+4. **Reports** (``report``): each report's pages, with the fields of its model each reads. The
+   measures a PBIR report defines are added to its model's tables, each read as a model's measure
+   is, with the report's other measures (LP-hd1).
 
 The linker matches the names to dbt's relations (``readers.common.references``). Paths in the
 result are relative to the workspace; the linker makes them relative to the project.
@@ -20,6 +22,7 @@ result are relative to the workspace; the linker makes them relative to the proj
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import os
 from collections.abc import Iterable
@@ -59,8 +62,8 @@ from lineagepilot_core.readers.powerbi.model import (
     from_bim,
     from_tmdl,
 )
-from lineagepilot_core.readers.powerbi.report import Reports
-from lineagepilot_core.readers.powerbi.tmdl import TmdlError, TmdlObject, parse
+from lineagepilot_core.readers.powerbi.report import ReportMeasures, Reports
+from lineagepilot_core.readers.powerbi.tmdl import Expression, TmdlError, TmdlObject, parse
 
 # Model files read in all, in one workspace
 MAX_TOTAL = 64 * 1024 * 1024
@@ -84,6 +87,8 @@ def scan_powerbi(
     models = [m for found_model in found.models if (m := scan.model(found_model)) is not None]
     reader = Reports(scan.read, scan.report_bytes, scan.whole_file)
     reports = [r for found_report in found.reports if (r := scan.report(reader, found_report))]
+    for defined in reader.measures:
+        scan.report_measures(models, defined)
     for path in found.pbix:
         scan.whole_file(
             UnknownCategory.BINARY_FILE,
@@ -118,8 +123,10 @@ class _Scan:
         self.parsed = 0
         self.traced = 0
         self.names: dict[str, str] = {}
-        # The models read, by folder, for the reports that read them (task 9.7)
+        # The models read, by folder, for the reports that read them (task 9.7), and their
+        # readers, for the measures a report defines (LP-hd1)
         self.read: dict[str, Model] = {}
+        self.readers: dict[str, _ModelReader] = {}
         self.report_files: dict[str, bytes | None] = {}
 
     def whole_file(self, category: UnknownCategory, reason: str, file: str, line: int) -> None:
@@ -172,7 +179,8 @@ class _Scan:
         if model is None:
             return None
         self.read[found.folder] = model
-        return _ModelReader(self, model).read()
+        reader = self.readers[found.folder] = _ModelReader(self, model)
+        return reader.read()
 
     # Reports
 
@@ -186,6 +194,36 @@ class _Scan:
                 1,
             )
         return reader.report(found)
+
+    def report_measures(self, models: list[dict[str, Any]], defined: ReportMeasures) -> None:
+        """The measures one report defines, as measures of its model's tables: each reads what
+        its DAX names, of the model and of the report's other measures. A measure that two reports
+        on one model define reads what either's DAX does."""
+        # The report found its model among those read, each of which has a record and a reader
+        model = next(m for m in models if m["folder"] == defined.folder)
+        base = self.readers[defined.folder]
+        reader = copy.copy(base)
+        fields = []
+        for measure in defined.measures:
+            table = base.tables[measure.table.lower()]
+            expression = Expression(measure.expression, measure.line)
+            item = Field(measure.name, MEASURE, measure.file, measure.line, None, expression)
+            item.type = measure.type
+            fields.append((table, item))
+        reader.measures = {**base.measures, **{f.name.lower(): (t, f) for t, f in fields}}
+        records = {t["name"]: t for t in model["tables"]}
+        for table, item in fields:
+            column = _compact(reader._column(table, item, [], ([], [])))
+            columns = records[table.name].setdefault("columns", [])
+            same = next((c for c in columns if c.get("name") == item.name), None)
+            if same is None:
+                columns.append(column)
+                continue
+            for key in ("refs", "tables", "unknowns"):
+                merged = same.setdefault(key, [])
+                merged += [v for v in column.get(key, []) if v not in merged]
+                if not merged:
+                    del same[key]
 
     def report_bytes(self, path: str) -> bytes | None:
         """A report's file, read once however often it is asked for."""
@@ -311,7 +349,10 @@ class _ModelReader:
                         ),
                     )
                     continue
-                refs, tables, _ = self._resolve(calculated, table, keep_tables=True)
+                refs, tables, _, _ = self._resolve(calculated, table, keep_tables=True)
+                if table.field_parameter:
+                    # It reads what its fields read: the tables of the measures it names too
+                    tables = sorted({*tables, *self._reached(refs)})
                 calculated_refs = (refs, tables)
                 out["tables"] = sorted({*tables, *(r[0] for r in refs)} - {table.name})
             elif partition.kind == "entity":
@@ -475,7 +516,8 @@ class _ModelReader:
         }
         if item.kind == DATA:
             self._data(out, item, sources)
-        elif item.kind == TABLE_COLUMN:
+        elif item.kind == TABLE_COLUMN and (item.parameter or not table.field_parameter):
+            # A field parameter's other columns hold its rows' names and order: they read nothing
             out["refs"], out["tables"] = calculated[0], calculated[1]
         elif item.kind in (CALCULATED, MEASURE) and item.expression is not None:
             try:
@@ -494,8 +536,10 @@ class _ModelReader:
                     }
                 )
                 return out
-            refs, _, missing = self._resolve(found, table, keep_tables=False)
+            refs, _, missing, alone = self._resolve(found, table, keep_tables=False)
             out["refs"] = [r for r in refs if r != [table.name, item.name]]
+            if item.kind == MEASURE:  # not a calculated column, whose count the labels read as none
+                out["tables"] = alone
             for reference, reason in missing:
                 out["unknowns"].append(
                     {
@@ -567,14 +611,19 @@ class _ModelReader:
 
     def _resolve(
         self, found: dax.DaxNames, home: Table, keep_tables: bool
-    ) -> tuple[list[list[str]], list[str], list[tuple[str, str]]]:
-        """The model's columns and measures a DAX expression names, each ``[table, name]``; the
-        tables it names alone; and what it names that the model does not have."""
+    ) -> tuple[list[list[str]], list[str], list[tuple[str, str]], list[str]]:
+        """The model's columns and measures a DAX expression names, each ``[table, name]``; with
+        ``keep_tables``, every table it names; what it names that the model does not have; and the
+        tables it names alone and nothing of, as ``COUNTROWS(Orders)`` names ``Orders``. A
+        measure reads such a table at node level, as the count of its rows does (LP-ngf); a table
+        it also names a column or measure of, as ``SUMX(Orders, Orders[Amount])`` does, it reads
+        through those."""
         refs: dict[tuple[str, str], list[str]] = {}
         tables: dict[str, str] = {}
         missing: list[tuple[str, str]] = []
         named = [t for t in found.tables if t.lower() in self.tables]
         named += [w for w in found.words if w.lower() in self.tables]
+        by_name = {self.tables[n.lower()].name for n in named}
         for name in found.tables:
             if name.lower() not in self.tables:
                 missing.append((f"'{name}'", f"the model has no table {name!r}"))
@@ -607,7 +656,40 @@ class _ModelReader:
         for name in named:
             table = self.tables[name.lower()]
             tables[table.name.lower()] = table.name
-        return list(refs.values()), sorted(tables.values()) if keep_tables else [], missing
+        alone = sorted(by_name - {owner for owner, _ in refs})
+        return (
+            list(refs.values()),
+            sorted(tables.values()) if keep_tables else [],
+            missing,
+            alone,
+        )
+
+    def _reached(self, refs: list[list[str]]) -> set[str]:
+        """The tables some fields read (LP-wl7): a column's table, and what a measure's DAX
+        reaches, through the measures it names, each read once."""
+        out: set[str] = set()
+        waiting = [(owner, name) for owner, name in refs]
+        seen: set[str] = set()
+        while waiting:
+            owner, name = waiting.pop()
+            if name.lower() in self.columns.get(owner.lower(), {}):
+                out.add(self.tables[owner.lower()].name)
+                continue
+            found = self.measures.get(name.lower())
+            if found is None or name.lower() in seen:
+                continue
+            seen.add(name.lower())
+            home, measure = found
+            if measure.expression is None:
+                continue
+            try:
+                names = dax.names(measure.expression.text)
+            except dax.DaxError:
+                continue  # the measure's own unknown says so
+            more, _, _, alone = self._resolve(names, home, keep_tables=False)
+            out.update(alone)
+            waiting += [(o, n) for o, n in more]
+        return out
 
     def _bare(
         self,

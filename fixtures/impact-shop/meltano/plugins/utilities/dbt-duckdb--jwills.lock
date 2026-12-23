@@ -1,0 +1,52 @@
+{
+  "plugin_type": "utilities",
+  "name": "dbt-duckdb",
+  "namespace": "dbt_duckdb",
+  "variant": "jwills",
+  "label": "dbt DuckDB",
+  "docs": "https://hub.meltano.com/utilities/dbt-duckdb--jwills",
+  "repo": "https://github.com/jwills/dbt-duckdb",
+  "pip_url": "dbt-core dbt-duckdb meltano-dbt-ext~=0.5.0",
+  "executable": "dbt_invoker",
+  "settings": [
+    {
+      "name": "project_dir",
+      "kind": "string",
+      "value": "$MELTANO_PROJECT_ROOT/transform",
+      "label": "Projects Directory"
+    },
+    {
+      "name": "profiles_dir",
+      "kind": "string",
+      "value": "$MELTANO_PROJECT_ROOT/transform/profiles/duckdb",
+      "label": "Profiles Directory"
+    },
+    {
+      "name": "path",
+      "kind": "string",
+      "label": "Path"
+    }
+  ],
+  "commands": {
+    "build": {
+      "args": "build",
+      "description": "Will run your models, tests, snapshots and seeds in DAG order."
+    },
+    "deps": {
+      "args": "deps",
+      "description": "Pull the most recent version of the dependencies listed in packages.yml"
+    },
+    "describe": {
+      "args": "describe",
+      "executable": "dbt_extension"
+    },
+    "run": {
+      "args": "run",
+      "description": "Compile SQL and execute against the current target database."
+    },
+    "test": {
+      "args": "test",
+      "description": "Runs tests on data in deployed models."
+    }
+  }
+}

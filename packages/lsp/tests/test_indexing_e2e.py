@@ -100,6 +100,8 @@ async def test_watchers_are_registered(start, workspace):
     assert patterns >= {
         (root, "target/{manifest,catalog}.json"),
         (root, "dbt_project.yml"),
+        (root, "selectors.yml"),
+        (root, "**/{dbt_project.yml,selectors.yml}"),
         (root, ".lineagepilot/rules.yml"),
         (root, ".lineagepilot/lineage.yml"),
         (root, ".lineagepilot/airflow.yml"),
@@ -218,6 +220,27 @@ async def test_dag_changes_are_read_again(start, workspace):
     dag.parent.mkdir()
     dag.write_text("")
     client.file_changed(dag, types.FileChangeType.Created)
+    await client.wait_for_update(lambda u: airflow(u)["generation"] > generation)
+
+
+@pytest.mark.parametrize("name", ["selectors.yml", "dbt_project.yml"])
+async def test_a_projects_selectors_and_flags_are_read_again(start, workspace, name):
+    """LP-qd5l: the readers run a YAML selector by selectors.yml and read dbt_project.yml's
+    flags:, so an edit to either reads them again, though no path moved."""
+    client, _ = await start()
+
+    def airflow(update):
+        return next(r for r in update["readers"] if r["tool"] == "airflow")
+
+    status = await client.wait_for_update(lambda u: airflow(u)["stage"] == "done")
+    generation = airflow(status)["generation"]
+    changed = workspace / name
+    if name == "selectors.yml":
+        changed.write_text("selectors:\n  - name: marts\n    definition: 'tag:marts'\n")
+        client.file_changed(changed, types.FileChangeType.Created)
+    else:
+        changed.write_text(changed.read_text() + "\nflags:\n  indirect_selection: cautious\n")
+        client.file_changed(changed)
     await client.wait_for_update(lambda u: airflow(u)["generation"] > generation)
 
 

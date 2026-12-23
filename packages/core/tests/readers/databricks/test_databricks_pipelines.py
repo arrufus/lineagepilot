@@ -3,6 +3,9 @@ which, how they are linked to dbt, and what the review says of a change on eithe
 
 from __future__ import annotations
 
+import hashlib
+import json
+
 import pytest
 from databricks_support import (
     INGEST,
@@ -43,7 +46,13 @@ from lineagepilot_core.project import read_project
 from lineagepilot_core.readers.common import globs
 from lineagepilot_core.readers.databricks import pipelines as pipelines_module
 from lineagepilot_core.readers.databricks import resources
-from lineagepilot_core.readers.databricks.link import READS, RUNS_PIPELINE, WRITES
+from lineagepilot_core.readers.databricks.link import (
+    READS,
+    REFRESHED_IN,
+    RUNS_IN,
+    RUNS_PIPELINE,
+    WRITES,
+)
 from lineagepilot_core.readers.views import pipelines_view
 
 # A pipeline that loads the shop's orders source, from a table of its own
@@ -70,6 +79,29 @@ def keys(scan, of: str = "ingest") -> list[str]:
 
 def view(name: str, query: str = "SELECT 1") -> str:
     return f"CREATE MATERIALIZED VIEW {name} AS {query};\n"
+
+
+def jupyter(*cells: str, language: str = "python", indent: int | None = 1) -> str:
+    """A Jupyter notebook as Databricks exports one, each cell's source a list of its lines. A cell
+    that starts ``# `` is Markdown."""
+
+    def cell(source: str) -> dict:
+        kind = "markdown" if source.startswith("# ") else "code"
+        found = {"cell_type": kind, "metadata": {"application/vnd.databricks.v1+cell": {}}}
+        if kind == "code":
+            found |= {"execution_count": None, "outputs": []}
+        return found | {"source": source.splitlines(keepends=True)}
+
+    notebook = {
+        "cells": [cell(source) for source in cells],
+        "metadata": {
+            "application/vnd.databricks.v1+notebook": {"language": language},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 0,
+    }
+    return json.dumps(notebook, indent=indent) + "\n"
 
 
 class TestSources:
@@ -136,6 +168,152 @@ class TestSources:
             ("shell_script", "the notebook has cells in another language (%python), not read", 1)
         ]
 
+
+class TestJupyterNotebooks:
+    """A Jupyter notebook's code cells, at their lines in its file (LP-m3d)."""
+
+    NB = "src/nb.ipynb"
+    IT = "notebook: {path: ../src/nb.ipynb}"
+
+    def test_its_python(self, repo):
+        text = jupyter(
+            "# Orders\n",
+            "%pip install requests\n",
+            "import dlt\n",
+            "%sql\nSELECT 1\n",
+            "@dlt.table\ndef d():\n    return spark.read.table('s.t')\n",
+            "%load_ext autoreload\n!ls\nx = 1\n",
+        )
+        scan = read(repo, {PIPELINES: ingest(self.IT), self.NB: text})
+        found = dataset(scan, "d")
+        assert (found["file"], found["line"]) == (self.NB, line_of(text, "def d"))
+        [table] = found["reads"]
+        assert table == {
+            "table": ["impact_shop", "s", "t"],
+            "file": self.NB,
+            "line": line_of(text, "s.t"),
+        }
+        # A cell in another language, and a line that is not Python, are named at the first
+        why = "the notebook has cells that are not Python (%load_ext, %sh, %sql), not read"
+        assert reasons(pipeline(scan)) == [("shell_script", why, line_of(text, "%sql"))]
+        # The file is watched as it is, not as the Python read from it
+        assert scan["hashes"][self.NB] == hashlib.sha256(text.encode()).hexdigest()
+
+    def test_its_sql(self, repo):
+        text = jupyter(
+            "%md\n# Title\n",
+            "USE SCHEMA main;\n",
+            "%python\nprint(1)\n",
+            view("a", "SELECT *\nFROM orders"),
+            language="sql",
+        )
+        scan = read(repo, {PIPELINES: ingest(self.IT), self.NB: text})
+        found = dataset(scan, "a")
+        # USE in one cell is for those after it
+        assert found["table"] == ["impact_shop", "main", "a"]
+        assert found["line"] == line_of(text, "CREATE")
+        assert found["reads"] == [
+            {
+                "table": ["impact_shop", "main", "orders"],
+                "file": self.NB,
+                "line": line_of(text, "FROM"),
+            }
+        ]
+        why = "the notebook has cells in another language (%python), not read"
+        assert reasons(pipeline(scan)) == [("shell_script", why, line_of(text, "%python"))]
+
+    def test_one_on_one_line(self, repo):
+        """Its code is read, all of it on the file's one line (LP-7q3b)."""
+        text = jupyter(
+            "import dlt\n", "@dlt.table\ndef d():\n    return spark.table('s.t')\n", indent=None
+        )
+        scan = read(repo, {PIPELINES: ingest(self.IT), self.NB: text})
+        found = dataset(scan, "d")
+        assert (found["line"], found["reads"][0]["line"]) == (1, 1)
+        assert pipeline(scan)["unknowns"] == []
+
+    def test_lines_that_share_a_string(self, repo):
+        """A cell's lines in one string are each on that string's line, and what follows them is
+        at its own (LP-7q3b): before, each was put on the line after the one before it, so every
+        line after them was read further down the file than it is."""
+        source = "import dlt\n\n\n\n\n@dlt.table\ndef a():\n    return spark.read.table('s.t')\n"
+        loop = (
+            "for name in spark.conf.get('names').split(','):\n"
+            "    @dlt.table(name=name)\n"
+            "    def made():\n"
+            "        return spark.read.table('s.v')\n"
+        )
+        cells = [
+            source,
+            ["@dlt.table\n", "def b():\n", "    return spark.read.table('s.u')\n"],
+            loop,
+        ]
+        nb = {"cells": [{"cell_type": "code", "source": s} for s in cells], "metadata": {}}
+        text = json.dumps(nb, indent=1)
+        scan = read(repo, {PIPELINES: ingest(self.IT), self.NB: text})
+        first = line_of(text, "import dlt")
+        a = dataset(scan, "a")
+        assert (a["line"], a["reads"][0]["line"]) == (first, first)
+        b = dataset(scan, "b")
+        assert (b["line"], b["reads"][0]["line"]) == (line_of(text, "def b"), line_of(text, "s.u"))
+        # A line that an unknown's reason names is the file's too
+        at = line_of(text, "for name")
+        [unknown] = dataset(scan, "made")["unknowns"]
+        why = f"its name=name is not known: loop variable of the for-loop at line {at}"
+        assert (unknown["reason"], unknown["line"]) == (why, at)
+
+    def test_sql_lines_that_share_a_string(self, repo):
+        cells = [
+            "USE SCHEMA main;\n\n\n\n\n" + view("a", "SELECT *\nFROM orders"),
+            ["%sql " + view("b", "SELECT * FROM a")],
+            ["CREATE TABLE plain (id INT);"],
+        ]
+        nb = {
+            "cells": [{"cell_type": "code", "source": s} for s in cells],
+            "metadata": {"application/vnd.databricks.v1+notebook": {"language": "SQL"}},
+        }
+        text = json.dumps(nb, indent=1)
+        scan = read(repo, {PIPELINES: ingest(self.IT), self.NB: text})
+        first = line_of(text, "USE SCHEMA")
+        a = dataset(scan, "a")
+        assert (a["table"], a["line"], a["reads"][0]["line"]) == (
+            ["impact_shop", "main", "a"],
+            first,
+            first,
+        )
+        # A cell on one line, after its magic, is read at that line
+        b = dataset(scan, "b")
+        assert (b["line"], b["after"][0]["line"]) == (line_of(text, "VIEW b"),) * 2
+        why = "CREATE TABLE is not a pipeline's statement the reader knows, and is not read"
+        assert reasons(pipeline(scan)) == [("sql", why, line_of(text, "CREATE TABLE"))]
+
+    def test_a_file_named_by_its_folder(self, repo):
+        scan = read(
+            repo,
+            {
+                PIPELINES: ingest("glob: {include: ../src/**}"),
+                self.NB: jupyter(view("a"), language="sql"),
+            },
+        )
+        assert keys(scan) == ["a"]
+
+    @pytest.mark.parametrize(
+        ("text", "why"),
+        [
+            ("x", "is not JSON"),
+            ('{"cells": []} x', "is not JSON"),
+            ('{"cells": [}', "is not JSON"),
+            ("[]", "is not a Jupyter notebook: its JSON is no object"),
+            ("{}", "is not a Jupyter notebook in nbformat 4: it has no list of cells"),
+            ('{"cells": [1, {"cell_type": "code", "source": 2}, {"source": ["x"]}]}', None),
+        ],
+    )
+    def test_one_that_cannot_be_read(self, repo, text, why):
+        scan = read(repo, {PIPELINES: ingest(self.IT), self.NB: text})
+        line = line_of(ingest(self.IT), "nb.ipynb")
+        expected = [("syntax_error", f"{self.NB} {why}", line)] if why else []
+        assert reasons(pipeline(scan)) == expected and keys(scan) == []
+
     def test_sql_that_cannot_be_read(self, repo):
         text = view("a") + "CREATE TABLE plain (id INT);"
         scan = read(repo, {PIPELINES: ingest(), SQL: text})
@@ -145,8 +323,10 @@ class TestSources:
     def test_what_is_neither_sql_nor_python(self, repo):
         """A folder's files are one unknown, not one each."""
         libraries = ["notebook: {path: ../src/n.ipynb}", "glob: {include: ../src/more/**}"]
-        files = {f"src/more/{name}": "x" for name in ("a.ipynb", "b.scala", "c.txt", "d.R")}
-        scan = read(repo, {PIPELINES: ingest(*libraries), "src/n.ipynb": "{}", **files})
+        files = {f"src/more/{name}": "x" for name in ("b.scala", "c.txt", "d.R")}
+        scala = jupyter("val x = 1\n", language="scala")
+        files |= {"src/n.ipynb": scala, "src/more/a.ipynb": scala}
+        scan = read(repo, {PIPELINES: ingest(*libraries), **files})
         line = line_of(ingest(*libraries), "n.ipynb")
         assert reasons(pipeline(scan)) == [
             ("shell_script", f"src/n.ipynb {OTHER}", line),
@@ -362,10 +542,10 @@ class TestTheShopsBundle:
         assert set(out(graph, f"{landing}.support.open_orders_by_customer")) == {
             (EdgeKind.CONSUMES, f"{landing}.open_orders")
         }
-        # Nothing of the pipeline is unknown: only what its job's Python notebook reads is
-        assert {u.subject for u in unknowns(graph)} == {
-            "databricks:impact_shop/job/nightly.customer_scores"
-        }
+        # Nothing is unknown, and the job's Python notebook reads a mart (LP-p38q)
+        assert unknowns(graph) == []
+        scores = "databricks:impact_shop/job/nightly.customer_scores"
+        assert set(out(graph, scores)) == {(EdgeKind.CONSUMES, f"{S}.customer_revenue")}
 
 
 class TestDatasetsThatReadEachOther:
@@ -410,17 +590,29 @@ class TestDatasetsThatReadEachOther:
         scan = read(repo, {PIPELINES: ingest(settings=REPORTING), SQL: sql})
         assert keys(scan) == ["a", "impact_shop.other.a", "b", f"a@{SQL}:5"]
 
-    def test_what_fills_a_dataset_is_an_unknown_of_that_dataset(self, repo):
+    def test_what_a_flow_reads_the_dataset_it_fills_does(self, repo):
+        """A SQL flow is read (LP-8mq). One that fills what the pipeline does not define is an
+        unknown of the pipeline's, and a MERGE is an unknown of the dataset it fills."""
         sql = (
             "CREATE OR REFRESH STREAMING TABLE t;\n"
             "CREATE FLOW f AS INSERT INTO t BY NAME SELECT * FROM STREAM(x);\n"
             "CREATE FLOW g AS INSERT INTO elsewhere.s.t BY NAME SELECT 1;\n"
+            "CREATE FLOW h AS AUTO CDC INTO t FROM STREAM(LIVE.u) KEYS (id) SEQUENCE BY s;\n"
+            "CREATE MATERIALIZED VIEW u AS SELECT * FROM y;\n"
+            "MERGE INTO t USING y ON t.a = y.a WHEN MATCHED THEN DELETE;\n"
         )
         scan = read(repo, {PIPELINES: ingest(), SQL: sql})
-        only = "is not read: only the query after a dataset's AS is"
-        assert reasons(dataset(scan, "t")) == [("sql", f"CREATE FLOW into t {only}", 2)]
-        why = f"CREATE FLOW into elsewhere.s.t {only}"
-        assert reasons(pipeline(scan)) == [("sql", why, 3)]
+        found = dataset(scan, "t")
+        assert found["reads"] == [
+            {"table": ["impact_shop", "main_raw", "x"], "file": SQL, "line": 2}
+        ]
+        assert found["after"] == [{"key": "u", "file": SQL, "line": 4}]
+        only = "is not read: only a dataset's query and its flows are"
+        assert reasons(found) == [("sql", f"MERGE into t {only}", 6)]
+        why = "CREATE FLOW g fills elsewhere.s.t, which none of the pipeline's sources defines"
+        assert reasons(pipeline(scan)) == [("call_not_followed", why, 3)]
+        # Its flows are in its own file
+        assert "files" not in found
 
 
 class TestLinks:
@@ -506,6 +698,41 @@ class TestLinks:
         graph, _ = linked(repo, {SQL: view("x")})
         assert JOB not in graph.nodes and graph.readers[DATABRICKS].unlinked == 2
 
+    def test_its_datasets_are_part_of_a_task_that_runs_it(self, repo):
+        """LP-0zan: so a change to what they read reaches the task, what runs after it, and a task
+        that runs its job; and no data flows from what one dataset reads to what another loads."""
+        tasks = (
+            "- task_key: refresh\n"
+            '  pipeline_task: {pipeline_id: "${resources.pipelines.ingest.id}"}\n'
+            "- task_key: after\n"
+            "  depends_on: [{task_key: refresh}]\n"
+            "  spark_python_task: {python_file: ../src/after.py}\n"
+        )
+        weekly = (
+            "resources:\n  jobs:\n    weekly:\n      tasks:\n        - task_key: nightly\n"
+            '          run_job_task: {job_id: "${resources.jobs.nightly.id}"}\n'
+        )
+        files = {PIPELINES: ingest(), SQL: LOADS + REPORTS, JOBS: nightly(tasks)}
+        graph, scan = linked(repo, {**files, "resources/weekly.yml": weekly})
+        refresh, run = f"{JOB}.refresh", "databricks:shop/job/weekly.nightly"
+        parts = {e.upstream: e for e in graph.in_edges(refresh, (EdgeKind.PART_OF,))}
+        assert set(parts) == {
+            f"{INGEST}.{key}" for key in ("bronze", "raw_orders", "daily", "weekly")
+        }
+        for edge in parts.values():
+            [evidence] = edge.evidence
+            assert (edge.transformation, evidence.confidence) == (REFRESHED_IN, Confidence.DECLARED)
+            assert evidence.location.path == f"../{JOBS}"
+        assert graph.edge(EdgeKind.PART_OF, refresh, run).transformation == RUNS_IN
+        reached = set(impact(graph, [f"{S}.orders"]).nodes)
+        assert {f"{INGEST}.daily", refresh, f"{JOB}.after", run} <= reached
+        assert RAW_ORDERS not in reached and f"{S}.stg_orders" not in reached
+        # What it waits for is what its datasets read
+        assert f"{S}.orders" in set(traverse(graph, [refresh], Direction.UPSTREAM).found())
+        # Linked twice, it is the same
+        before, summary = graph.stats(), graph.readers[DATABRICKS]
+        assert READER.link(graph, scan) == summary and graph.stats() == before
+
     def test_a_name_with_a_dot_or_a_slash_in_it(self, repo):
         sql = view("`a.b/c`", "SELECT * FROM impact_shop.main.orders")
         graph, _ = linked(repo, {PIPELINES: ingest(), SQL: sql})
@@ -545,13 +772,14 @@ class TestUnknowns:
             "its table, impact_shop.main.orders, is the table dbt builds for "
             "model.impact_shop.orders. Two tools write this table",
         ),
-        "a flow": (
-            "CREATE STREAMING TABLE raw_orders;\nCREATE FLOW f AS INSERT INTO raw_orders SELECT 1;",
+        "a statement that fills a dataset": (
+            "CREATE STREAMING TABLE raw_orders;\n"
+            "MERGE INTO raw_orders USING x ON raw_orders.a = x.a WHEN MATCHED THEN DELETE;",
             (),
             "SQL not read",
             ".raw_orders",
-            ("CREATE FLOW", SQL),
-            "CREATE FLOW into raw_orders is not read",
+            ("MERGE INTO", SQL),
+            "MERGE into raw_orders is not read",
         ),
         "a table known only when it runs": (
             view("raw_orders", "SELECT *\nFROM :source.s.t"),
@@ -563,11 +791,11 @@ class TestUnknowns:
         ),
         "a source in another language": (
             LOADS,
-            ("notebook: {path: ../src/n.ipynb}",),
+            ("notebook: {path: ../src/n.scala}",),
             "shell script",
             "",
-            ("n.ipynb", PIPELINES),
-            f"src/n.ipynb {OTHER}",
+            ("n.scala", PIPELINES),
+            f"src/n.scala {OTHER}",
         ),
     }
 
@@ -606,7 +834,7 @@ class TestUnknowns:
             "pipelines:\n  - pipeline_id: shop/pipeline/ingest\n    tool: databricks\n    tasks:\n"
             "      - {task_id: raw_orders, consumes: [model.impact_shop.customer_revenue]}\n"
         )
-        graph, _, _ = self.patterned(repo, "a flow", answer)
+        graph, _, _ = self.patterned(repo, "a statement that fills a dataset", answer)
         assert unknowns(graph) == []
         assert set(out(graph, f"{INGEST}.raw_orders")) == {
             (EdgeKind.LOADS, RAW_ORDERS),
@@ -753,3 +981,52 @@ class TestAMalformedRead:
 
 def at(record):
     return {"file": record["file"], "line": record["line"]}
+
+
+# A managed ingestion pipeline (Lakeflow Connect): no libraries, only what it copies (LP-3hd)
+MANAGED = """\
+resources:
+  pipelines:
+    ingest:
+      name: ingest
+      ingestion_definition:
+        connection_name: shop_sql_server
+        objects:
+          - table: {source_schema: dbo, source_table: raw_orders, destination_catalog: impact_shop,
+                    destination_schema: main_raw}
+          - table: {source_schema: dbo, source_table: customers, destination_catalog: impact_shop,
+                    destination_schema: main_raw, destination_table: raw_customers}
+          - schema: {source_schema: sales, destination_catalog: impact_shop,
+                     destination_schema: main_raw}
+          - table: {source_table: x, destination_catalog: "${var.nowhere}", destination_schema: s}
+"""
+
+
+class TestManagedIngestion:
+    def test_each_table_it_copies_is_a_dataset_that_loads_its_source(self, repo):
+        graph, scan = linked(repo, {PIPELINES: MANAGED})
+        record = pipeline(scan)
+        assert [(d["key"], d["type"], d["table"]) for d in record["datasets"]] == [
+            ("raw_orders", "streaming_table", ["impact_shop", "main_raw", "raw_orders"]),
+            ("raw_customers", "streaming_table", ["impact_shop", "main_raw", "raw_customers"]),
+        ]
+        assert set(out(graph, f"{INGEST}.raw_orders")) == {(EdgeKind.LOADS, RAW_ORDERS)}
+        assert set(out(graph, f"{INGEST}.raw_customers")) == {
+            (EdgeKind.LOADS, "source.impact_shop.shop.raw_customers")
+        }
+        [edge] = graph.out_edges(f"{INGEST}.raw_orders", (EdgeKind.LOADS,))
+        assert edge.confidence is Confidence.INFERRED
+        # From 0, as the editor counts
+        assert edge.evidence[0].location.start_line == line_of(MANAGED, "table: raw_orders") - 1
+
+    def test_what_it_copies_that_the_bundle_does_not_name_is_an_unknown(self, repo):
+        record = pipeline(read(repo, {PIPELINES: MANAGED}))
+        found = [(category, reason.split(":")[0]) for category, reason, _ in reasons(record)]
+        assert found == [
+            (
+                "service_object",
+                "it copies a whole schema, sales, whose tables are known only to the source it "
+                "copies from",
+            ),
+            ("not_literal", "its destination_catalog ${var.nowhere}"),
+        ]

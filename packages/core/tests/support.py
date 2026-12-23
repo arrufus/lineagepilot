@@ -38,6 +38,10 @@ def project_config(name: str, catalog: bool = True) -> dict[str, str]:
 BI_FOLDERS = ("looker", "lightdash", "powerbi")
 DATABRICKS_FILES = ("databricks.yml", "resources", "src")
 GITHUB_FOLDERS = (".github",)
+# Its dlt pipeline, its Meltano project and its OpenLineage files (task 11.7)
+DLT_FOLDERS = ("load",)
+MELTANO_FOLDERS = ("meltano",)
+OPENLINEAGE_FOLDERS = ("openlineage", "exports")
 # And what is about the fixture itself
 FIXTURE_ONLY = ("changes", "variants", "make_fixture.py", "PROVENANCE.json")
 
@@ -48,16 +52,23 @@ def copy_impact_shop(
     bi: bool = False,
     databricks: bool = False,
     github: bool = False,
+    dlt: bool = False,
+    meltano: bool = False,
+    openlineage: bool = False,
 ) -> Path:
     """A working copy of the project as deployed, with target/ ignored as in a real repository.
 
     Its Dagster code locations (task 8.9) only with ``dagster``, its LookML, Lightdash chart
     and Power BI Project (task 9.9) only with ``bi``, its Databricks bundle only with
-    ``databricks``, and its GitHub Actions workflows only with ``github`` (task 10.9): each
-    reader's own tests write the files each one needs, and read the whole workspace."""
+    ``databricks``, its GitHub Actions workflows only with ``github`` (task 10.9), its dlt
+    pipeline only with ``dlt``, its Meltano project only with ``meltano``, and its OpenLineage
+    files only with ``openlineage`` (task 11.7): each reader's own tests write the files each one
+    needs, and read the whole workspace."""
     left_out = {*FIXTURE_ONLY}
     left_out.update(() if dagster else ("dagster",), () if bi else BI_FOLDERS)
     left_out.update(() if databricks else DATABRICKS_FILES, () if github else GITHUB_FOLDERS)
+    left_out.update(() if dlt else DLT_FOLDERS, () if meltano else MELTANO_FOLDERS)
+    left_out.update(() if openlineage else OPENLINEAGE_FOLDERS)
 
     def ignore(folder: str, names: list[str]) -> set[str]:
         # At the root alone: a Dagster project has a folder src too
@@ -79,8 +90,11 @@ def apply_rename(root: Path, recompile: bool = True) -> None:
 
 
 def link_readers(graph: Any, root: Path) -> None:
-    """Every reader's read of ``root``, linked into ``graph``, as the server and the CLI do."""
+    """Every reader's read of ``root``, linked into ``graph``, as the server and the CLI do: after
+    the annotation file, read once for them all (LP-zng)."""
+    from lineagepilot_core.readers.common.declared import annotate
     from lineagepilot_core.readers.registry import READERS
 
+    annotate(graph, root, root)
     for reader in READERS.values():
         reader.link(graph, reader.read(root, root, list(reader.default_paths), None))

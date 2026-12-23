@@ -18,11 +18,19 @@ here, each with its line; the linker resolves the names against the project's ta
 A chart that belongs to a dashboard says so (``dashboardSlug``). A field ID is
 ``<table>_<field>``, which only the explore's tables can split, so the linker splits them.
 
-**A dashboard** (``dashboards/<slug>.yml``) has the charts of its ``saved_chart`` tiles
-(``chartSlug``), and filters each on a ``target.fieldId`` in a ``target.tableName``.
+**A dashboard** (``dashboards/<slug>.yml``) has the charts of its ``saved_chart`` and
+``sql_chart`` tiles (``chartSlug``), and filters each on a ``target.fieldId`` in a
+``target.tableName``. A SQL chart tile's chart is one of the SQL charts, which share the charts'
+slugs (LP-zii).
 
 **A virtual view** (``virtual-views/<slug>.yml``) is an explore Lightdash defines in SQL: only its
 slug is kept, so that a chart on it is known to be on SQL.
+
+**A loose file**, below ``charts/`` or ``dashboards/`` (``discovery``), is a chart if its
+``contentType`` is ``chart`` or ``sql_chart``, and a dashboard if it is ``dashboard``, as
+``lightdash upload`` reads one (LP-jx5). Any other is passed over, as upload passes it over, and
+so is one that is not a mapping; one whose YAML cannot be parsed is an unknown, as it may be a
+chart.
 
 **Unknowns**, each at its line: a file that is not YAML, or not one chart or dashboard, is
 ``syntax_error``; a file whose ``version`` is not 1 is ``format_version``, and is not read; a SQL
@@ -50,9 +58,14 @@ from lineagepilot_core.readers.lightdash.ids import chart_id
 VERSION = 1
 # Chart and dashboard YAML read in all, in one workspace
 MAX_TOTAL = 64 * 1024 * 1024
+# A loose file's contentType, for what it is (contentAsCode/core.ts, ContentAsCodeType)
+LOOSE_KINDS = {"chart": "charts", "sql_chart": "charts", "dashboard": "dashboards"}
+# The tiles that show a chart, by its slug (LP-zii)
+_CHART_TILES = frozenset({"saved_chart", "sql_chart"})
 # A field named in SQL: ${table.field}, or ${field}; not Lightdash's own ${lightdash.*}
 _REFERENCE = re.compile(r"\$\{((?!(?:lightdash|ld)\.)[a-zA-Z0-9_.-]+)\}")
-# Filters nest groups this deep at most before the rest is not read
+# Filters nest groups this deep at most before the rest is not read, which the chart's unknown
+# says (LP-lny)
 MAX_FILTER_DEPTH = 50
 
 Unknown = Callable[[UnknownCategory, str, str, int, str | None], None]
@@ -67,12 +80,17 @@ class Content:
         self.charts: dict[str, dict[str, Any]] = {}
         self.dashboards: dict[str, dict[str, Any]] = {}
         self.virtual_views: set[str] = set()
+        self.loose: dict[str, str] = {}  # each loose file read, and what it was: charts, dashboards
         self.hashes: dict[str, str] = {}
         self.problems: list[str] = []
         self.total = 0
 
     def read(
-        self, charts: Iterable[str], dashboards: Iterable[str], views: Iterable[str]
+        self,
+        charts: Iterable[str],
+        dashboards: Iterable[str],
+        views: Iterable[str],
+        loose: Iterable[str] = (),
     ) -> dict[str, Any]:
         for relative in views:
             entries = self._mapping(relative)
@@ -87,6 +105,12 @@ class Content:
             entries = self._mapping(relative)
             if entries is not None:
                 self._dashboard(entries, relative)
+        for relative in loose:
+            entries = self._mapping(relative, loose=True)
+            if entries is None:
+                continue
+            kind = self.loose[relative] = LOOSE_KINDS[_scalar(entries.get("contentType")) or ""]
+            (self._chart if kind == "charts" else self._dashboard)(entries, relative)
         return {
             "charts": sorted(self.charts.values(), key=lambda c: (c["slug"], c["file"])),
             "dashboards": sorted(self.dashboards.values(), key=lambda d: (d["slug"], d["file"])),
@@ -95,8 +119,9 @@ class Content:
 
     # A file
 
-    def _mapping(self, relative: str) -> dict[str, yaml.Node] | None:
-        """A file's top-level mapping, if it is one of its format's version."""
+    def _mapping(self, relative: str, loose: bool = False) -> dict[str, yaml.Node] | None:
+        """A file's top-level mapping, if it is one of its format's version; for a loose file,
+        only if its ``contentType`` says it is a chart or a dashboard."""
         if self.total > MAX_TOTAL:
             self.unknown(
                 UnknownCategory.LIMIT,
@@ -125,12 +150,15 @@ class Content:
                 mark.line + 1 if mark is not None else 1,
             )
             return None
-        if not isinstance(root, yaml.MappingNode):
+        entries = _mapping(root) if isinstance(root, yaml.MappingNode) else None
+        if loose and (entries is None or _scalar(entries.get("contentType")) not in LOOSE_KINDS):
+            del self.hashes[relative]  # not Lightdash's: upload passes it over
+            return None
+        if entries is None:
             self._file_unknown(
                 UnknownCategory.SYNTAX_ERROR, "the file is not one chart or dashboard", relative, 1
             )
             return None
-        entries = _mapping(root)
         version = entries.get("version")
         if version is not None and _scalar(version) != str(VERSION):
             self._file_unknown(
@@ -196,16 +224,26 @@ class Content:
                 subject,
             )
             return
-        _query(query, chart["fields"], chart)
+        cut: list[int] = []  # the line of each filter group nested too deep to read
+        _query(query, chart["fields"], chart, cut)
         for item in _items(_mapping(entries.get("pivotConfig")).get("columns")):
             _field(item, chart["fields"])
         merge = _mapping(_mapping(entries.get("merge")).get("queries"))
         for name, node in merge.items():
             merged = _mapping(node)
             fields: list[dict[str, Any]] = []
-            _query(merged, fields, chart)
+            _query(merged, fields, chart, cut)
             chart["merged"].append(
                 {"explore": _scalar(merged.get("explore")) or name, "fields": fields}
+            )
+        if cut:
+            self.unknown(
+                UnknownCategory.LIMIT,
+                f"its filters nest groups more than {MAX_FILTER_DEPTH} deep, and the fields of "
+                "those below that are not read",
+                file,
+                min(cut),
+                subject,
             )
 
     # Dashboards
@@ -222,7 +260,7 @@ class Content:
             parts = _mapping(tile)
             properties = _mapping(parts.get("properties"))
             chart = _scalar(properties.get("chartSlug"))
-            if _scalar(parts.get("type")) == "saved_chart" and chart:
+            if _scalar(parts.get("type")) in _CHART_TILES and chart:
                 charts.append({"slug": chart, "line": _line(properties.get("chartSlug"))})
         filters = []
         for group in ("dimensions", "metrics", "tableCalculations"):
@@ -248,10 +286,13 @@ class Content:
 
 
 def _query(
-    query: dict[str, yaml.Node], fields: list[dict[str, Any]], chart: dict[str, Any]
+    query: dict[str, yaml.Node],
+    fields: list[dict[str, Any]],
+    chart: dict[str, Any],
+    cut: list[int],
 ) -> None:
     """The fields a query names, into ``fields``, and its custom fields and table calculations,
-    into the chart."""
+    into the chart. A filter group nested too deep to read adds its line to ``cut``."""
     for key in ("dimensions", "metrics"):
         for item in _items(query.get(key)):
             _field(item, fields)
@@ -259,7 +300,7 @@ def _query(
         _field(_mapping(sort).get("fieldId"), fields)
     filters = _mapping(query.get("filters"))
     for key in ("dimensions", "metrics"):
-        _filters(filters.get(key), fields, 0)
+        _filters(filters.get(key), fields, 0, cut)
     for item in _items(query.get("additionalMetrics")):
         parts = _mapping(item)
         chart["custom_metrics"].append(
@@ -291,14 +332,19 @@ def _query(
             chart["references"].append({"name": found.group(1), "line": _line(sql)})
 
 
-def _filters(node: yaml.Node | None, fields: list[dict[str, Any]], depth: int) -> None:
+def _filters(
+    node: yaml.Node | None, fields: list[dict[str, Any]], depth: int, cut: list[int]
+) -> None:
     """The fields a filter group's rules target, through its nested and and or groups."""
-    if node is None or depth > MAX_FILTER_DEPTH:
+    if node is None:
+        return
+    if depth > MAX_FILTER_DEPTH:
+        cut.append(_line(node))
         return
     parts = _mapping(node)
     for key in ("and", "or"):
         for item in _items(parts.get(key)):
-            _filters(item, fields, depth + 1)
+            _filters(item, fields, depth + 1, cut)
     target = _mapping(parts.get("target"))
     if "fieldId" in target:
         _field(target["fieldId"], fields)

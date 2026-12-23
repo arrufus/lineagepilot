@@ -99,6 +99,12 @@ class TestSqlTableName:
         assert found["unknown"] and found["reads"] == []
         assert [u[0] for u in unknowns(scan)] == ["not_literal"]
 
+    def test_a_derived_table_s_constant_that_is_not_literal(self, tmp_path):
+        text = "view: v {\n  derived_table: { sql: SELECT a FROM @{nope}.t ;; }\n}\n"
+        scan = read(tmp_path, {"v.view.lkml": text})
+        assert table_of(scan, "v") == {"reads": [], "views": [], "unknown": True}
+        assert [u[0] for u in unknowns(scan)] == ["not_literal"]
+
     def test_an_empty_name_is_not_known(self, tmp_path):
         scan = read(tmp_path, {"v.view.lkml": "view: v {\n  sql_table_name:  ;;\n}\n"})
         assert table_of(scan, "v")["unknown"]
@@ -300,7 +306,8 @@ class TestDerivedSql:
 
 class TestLiquidBeforeTheName:
     """Liquid that stands for whole leading parts of a ``sql_table_name`` leaves the rest, read as
-    a partial name (the owner's decision, 28 November 2026). The Liquid is an unknown still."""
+    a partial name (the owner's decision, 28 November 2026), and so does Liquid that is only some
+    of a leading part (LP-idv). The Liquid is an unknown still."""
 
     @pytest.mark.parametrize(
         ("written", "parts"),
@@ -309,6 +316,13 @@ class TestLiquidBeforeTheName:
             ("{{ a }}.{{ b }}.orders", [None, None, "orders"]),
             ("{{ db }}.analytics.orders", [None, "analytics", "orders"]),
             ("{%- if x -%}{{ a }}{%- endif -%}.orders", [None, None, "orders"]),
+            ("analytics_{{ x }}.orders", [None, None, "orders"]),
+            (
+                "{{ _user_attributes['dbt_database'] }}.{{ _user_attributes['dataset'] }}"
+                '_ARTIFACTS."MODEL_DAGS_DIM"',
+                [None, None, "MODEL_DAGS_DIM"],
+            ),
+            ("{{ db }}_raw.analytics.orders", [None, "analytics", "orders"]),
         ],
     )
     def test_the_rest_is_read(self, tmp_path, written, parts):
@@ -328,8 +342,9 @@ class TestLiquidBeforeTheName:
         [
             "{{ x }}",
             "orders_{{ x }}",
-            "analytics_{{ x }}.orders",
             "analytics.{{ x }}",
+            "analytics.orders_{{ x }}",
+            "db.{{ x }}_raw.orders",
             "{% if a %}a.orders{% else %}b.orders{% endif %}",
             "({{ x }})",
             "{{ x }}.orders JOIN y.z",
@@ -339,6 +354,85 @@ class TestLiquidBeforeTheName:
     def test_anywhere_else_it_is_not_known(self, tmp_path, written):
         scan = read(tmp_path, {"v.view.lkml": f"view: v {{\n  sql_table_name: {written} ;;\n}}\n"})
         assert table_of(scan, "v") == {"reads": [], "views": [], "unknown": True}
+        assert [u[0] for u in unknowns(scan)] == ["liquid"]
+
+
+class TestLiquidAsADerivedTablesQualifier:
+    """Liquid that stands for whole leading parts of a table's name in a derived table's SQL, or
+    for part of them, leaves the rest, read as a partial name, as in a ``sql_table_name``
+    (LP-idv). Liquid anywhere else in the SQL leaves its tables unknown. The Liquid is an unknown
+    still."""
+
+    @staticmethod
+    def scan_of(tmp_path, sql, **options):
+        text = f"view: d {{\n  derived_table: {{\n    sql: {sql} ;;\n  }}\n}}\n"
+        return read(tmp_path, {"d.view.lkml": text}, **options)
+
+    def test_the_rest_of_the_name_is_read(self, tmp_path):
+        sql = (
+            "SELECT standard_card_type, COUNT(*) AS n "
+            "FROM {{_user_attributes['database']}}.c1_content_latest_metadata_vw GROUP BY 1"
+        )
+        scan = self.scan_of(tmp_path, sql)
+        found = table_of(scan, "d")
+        assert names(found) == [[None, None, "c1_content_latest_metadata_vw"]]
+        assert found["reads"][0]["prefix"] is True and not found["unknown"]
+        assert found["columns"]["standard_card_type"] == [
+            [[None, None, "c1_content_latest_metadata_vw"], "standard_card_type"]
+        ]
+        assert [u[0] for u in unknowns(scan)] == ["liquid"]
+
+    @pytest.mark.parametrize(
+        ("sql", "parts"),
+        [
+            ("SELECT a FROM {{ db }}.analytics.orders", [[None, "analytics", "orders"]]),
+            ("SELECT a FROM {{ a }}.{{ b }}_raw.orders", [[None, None, "orders"]]),
+            (
+                "SELECT a FROM {% if x %}prod{% else %}dev{% endif %}.orders "
+                "JOIN {{ s }}.items USING (id)",
+                [[None, None, "items"], [None, None, "orders"]],
+            ),
+        ],
+    )
+    def test_each_table_s_rest_is_read(self, tmp_path, sql, parts):
+        found = table_of(self.scan_of(tmp_path, sql), "d")
+        assert sorted(names(found)) == parts
+        assert all(r["prefix"] for r in found["reads"]) and not found["unknown"]
+
+    def test_a_table_named_in_full_beside_it_is_read_in_full(self, tmp_path):
+        sql = "SELECT a FROM {{ db }}.orders JOIN s.items USING (id)"
+        found = table_of(self.scan_of(tmp_path, sql), "d")
+        reads = {r["parts"][2]: (r["parts"], bool(r.get("prefix"))) for r in found["reads"]}
+        assert reads == {
+            "orders": ([None, None, "orders"], True),
+            "items": ([None, "s", "items"], False),
+        }
+
+    def test_a_cte_of_the_same_name_does_not_hide_it(self, tmp_path):
+        sql = "WITH orders AS (SELECT 1 AS a) SELECT a FROM {{ db }}.orders"
+        found = table_of(self.scan_of(tmp_path, sql), "d")
+        assert names(found) == [[None, None, "orders"]]
+
+    def test_inside_bigquerys_quotes(self, tmp_path):
+        sql = "SELECT a FROM `{{ _user_attributes['p'] }}.analytics.orders`"
+        found = table_of(self.scan_of(tmp_path, sql, sql_dialect="bigquery"), "d")
+        assert names(found) == [[None, "analytics", "orders"]]
+
+    @pytest.mark.parametrize(
+        "sql",
+        [
+            "SELECT a FROM db.t WHERE x = {{ _user_attributes['r'] }}",
+            "SELECT a FROM db.{{ t }}_orders",
+            "SELECT a FROM prod.{{ s }}.orders",
+            "SELECT a FROM {{ t }}",
+            "SELECT a FROM {{ db }}.orders WHERE x = {% parameter p %}",
+            "{{ x }}.orders",
+            "SELECT a FROM {{ db }}.orders WHERE (((",
+        ],
+    )
+    def test_anywhere_else_it_is_not_known(self, tmp_path, sql):
+        scan = self.scan_of(tmp_path, sql)
+        assert table_of(scan, "d") == {"reads": [], "views": [], "unknown": True}
         assert [u[0] for u in unknowns(scan)] == ["liquid"]
 
 
@@ -397,6 +491,20 @@ class TestNativeDerivedTables:
             },
         )
         assert [v["name"] for v in table_of(scan, "facts")["views"]] == ["orders"]
+
+    def test_a_column_of_a_base_view_named_by_its_view_name(self, tmp_path):
+        """explore: o { view_name: orders } names the base view's fields orders.x (LP-v8n)."""
+        model = 'include: "*.view"\nexplore: o {\n  view_name: orders\n}\n'
+        scan = read(
+            tmp_path,
+            {
+                "shop.model.lkml": model,
+                "views.view.lkml": self.VIEWS,
+                "facts.view.lkml": self.ndt("      column: id { field: orders.id }\n", "o"),
+            },
+        )
+        found = table_of(scan, "facts")
+        assert [v["name"] for v in found["views"]] == ["orders"] and not found["unknown"]
 
     def test_an_explore_its_models_do_not_have(self, tmp_path):
         scan = read(
@@ -556,10 +664,35 @@ class TestDerivedColumns:
         assert self.columns(tmp_path, "SELECT * FROM s.a JOIN s.b USING (id)") is None
         assert self.columns(tmp_path, "SELECT id FROM s.a UNION ALL SELECT id FROM s.b") is None
 
-    def test_another_views_table_is_not_traced(self, tmp_path):
-        found = self.columns(tmp_path, "SELECT x.id FROM ${a.SQL_TABLE_NAME} x")
-        assert found == {"id": None}
-        assert self.columns(tmp_path, "SELECT * FROM ${a.SQL_TABLE_NAME}") is None
+    def test_another_views_table_is_that_views(self, tmp_path):
+        """A column from ``${a.SQL_TABLE_NAME}`` is a column of a's table, which the linker
+        follows through a's own table (LP-vyq)."""
+        sql = "SELECT x.id, y.n FROM ${a.SQL_TABLE_NAME} x JOIN s.t y ON x.id = y.id"
+        found = self.columns(tmp_path, sql)
+        assert found == {"id": [["a", "id"]], "n": [[[None, "s", "t"], "n"]]}
+        assert self.columns(tmp_path, "SELECT * FROM ${a.SQL_TABLE_NAME}") == {"*": "a"}
+
+    def test_through_ctes_that_select_a_star_beside_others(self, tmp_path):
+        """sqlglot's lineage stops at such a CTE without a schema (LP-f9r)."""
+        sql = (
+            "WITH v AS (SELECT *, 1 AS k FROM ${a.SQL_TABLE_NAME}), w AS (SELECT * FROM v), "
+            "x AS (SELECT *, 2 AS j FROM s.t), y AS (SELECT * FROM x) "
+            "SELECT w.id, y.n FROM w JOIN y ON w.id = y.id"
+        )
+        found = self.columns(tmp_path, sql)
+        assert found == {"id": [["a", "id"]], "n": [[[None, "s", "t"], "n"]]}
+
+    @pytest.mark.parametrize(
+        "table",
+        [
+            "${gone.SQL_TABLE_NAME}",  # a view the reader did not find
+            "${a.other}",  # another reference
+            "s.${a.SQL_TABLE_NAME}",  # in a longer name
+        ],
+    )
+    def test_a_table_that_is_no_views_is_not_traced(self, tmp_path, table):
+        assert self.columns(tmp_path, f"SELECT x.id FROM {table} x") == {"id": None}
+        assert self.columns(tmp_path, f"SELECT * FROM {table}") is None
 
     def test_a_cte_read_twice(self, tmp_path):
         sql = (

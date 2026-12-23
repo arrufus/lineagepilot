@@ -1,0 +1,325 @@
+{
+  "repo": "jimvekemans/dbt-workshop",
+  "url": "https://github.com/jimvekemans/dbt-workshop",
+  "sha": "c052d1e7c13bf52bd1fb0b1acf02e0dc536ff867",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.4.0, the version infrastructure/airflow/Dockerfile pins (FROM apache/airflow:slim-3.4.0-python3.14), the image of the workshop's three Airflows; playbooks/airflow-on-singlestore/PLAYBOOK.md names Airflow 3.4.0 for the smoke harness too. The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.4.0; the 3.1 fallback (read at 3.1.8) has the same _sanitize_uri. No provider registers a normaliser for the scheme s2",
+    "cosmos": null,
+    "dbt": "dbt Fusion: dbt-singlestore-workshop/Dockerfile builds on dbt-singlestore-base:1.11.11, which infrastructure/dbt-singlestore-base-image/Dockerfile compiles from the submodule src/dbt (a fork of dbt, not fetched: submodules are not fetched); package dbt_utils >=1.3.3 (a package, not labelled)"
+  },
+  "airflow": {
+    "version_used": "3.4.0",
+    "from": "infrastructure/airflow/Dockerfile",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "dbt-singlestore-workshop"
+  ],
+  "dbt_project_names": {
+    "dbt-singlestore-workshop": "dbt_swf"
+  },
+  "dbt_targets": {
+    "dbt-singlestore-workshop": "profile dbt_swf, target run (the DAGs pass --target run; profiles.yml): type singlestore, database {{ env_var('DBT_DEPLOY_TARGET', 'dev') }}_edw_dv_rdv, schema var SCHEMA, empty. macros/core/generate_database_name.sql makes a custom database X <env>_X (dbt_project.yml gives edw_dv_bdv and im_dimensional), generate_schema_name keeps the empty target schema, and generate_alias_name keeps the model name when the schema is empty; SingleStore has no schema level, so a relation is <database>.<identifier>. DBT_DEPLOY_TARGET is dev, as in the airflow-dev service"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.dbt_swf.information_schema.COLUMNS",
+      "relation": "information_schema.information_schema.COLUMNS",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.information_schema.GROUP_PRIVILEGES",
+      "relation": "information_schema.information_schema.GROUP_PRIVILEGES",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.information_schema.ROLE_PRIVILEGES",
+      "relation": "information_schema.information_schema.ROLE_PRIVILEGES",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.information_schema.TABLES",
+      "relation": "information_schema.information_schema.TABLES",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.information_schema.TABLE_PRIVILEGES",
+      "relation": "information_schema.information_schema.TABLE_PRIVILEGES",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.information_schema.TABLE_STATISTICS",
+      "relation": "information_schema.information_schema.TABLE_STATISTICS",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.raw_carrier.raw_carrier_tracking_events",
+      "relation": "dev_landing.dev_landing.raw_carrier_tracking_events",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.raw_olist.raw_olist_customers",
+      "relation": "dev_landing.dev_landing.raw_olist_customers",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.raw_olist.raw_olist_order_payments",
+      "relation": "dev_landing.dev_landing.raw_olist_order_payments",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.raw_olist.raw_olist_order_reviews",
+      "relation": "dev_landing.dev_landing.raw_olist_order_reviews",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.raw_olist.raw_olist_orders",
+      "relation": "dev_landing.dev_landing.raw_olist_orders",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.raw_web.raw_web_events",
+      "relation": "dev_landing.dev_landing.raw_web_events",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.vdp_mgmt.dbt_run_results",
+      "relation": "dev_vdp_mgmt.dev_vdp_mgmt.dbt_run_results",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    },
+    {
+      "id": "source.dbt_swf.vdp_mgmt.vdp_parameters",
+      "relation": "dev_vdp_mgmt.dev_vdp_mgmt.vdp_parameters",
+      "from": "database and schema as each sources_*.yml gives them (env_var('DBT_DEPLOY_TARGET', 'dev') rendered as dev); identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.dbt_swf.datum": "dev_edw_dv_rdv.datum",
+    "model.dbt_swf.datum_incr": "dev_edw_dv_bdv.datum_incr",
+    "model.dbt_swf.dbt_active_test_failures": "dev_edw_dv_rdv.dbt_active_test_failures",
+    "model.dbt_swf.dbt_foreign_create_user": "dev_edw_dv_rdv.dbt_foreign_create_user",
+    "model.dbt_swf.dbt_model_info": "dev_edw_dv_rdv.dbt_model_info",
+    "model.dbt_swf.dbt_models": "dev_edw_dv_rdv.dbt_models",
+    "model.dbt_swf.dbt_orphaned_objects": "dev_edw_dv_rdv.dbt_orphaned_objects",
+    "model.dbt_swf.dbt_run_results": "dev_vdp_mgmt.dbt_run_results",
+    "model.dbt_swf.dbt_sources": "dev_edw_dv_rdv.dbt_sources",
+    "model.dbt_swf.dbt_table_grants": "dev_vdp_mgmt.dbt_table_grants",
+    "model.dbt_swf.dbt_table_performance": "dev_edw_dv_rdv.dbt_table_performance",
+    "model.dbt_swf.dim_olist_customers": "dev_im_dimensional.dim_olist_customers",
+    "model.dbt_swf.dummy_load_cycles": "dev_edw_dv_bdv.dummy_load_cycles",
+    "model.dbt_swf.dummy_loading_history": "dev_edw_dv_bdv.dummy_loading_history",
+    "model.dbt_swf.dummy_reload_date_window": "dev_edw_dv_bdv.dummy_reload_date_window",
+    "model.dbt_swf.dummy_reload_hkey_mod": "dev_edw_dv_bdv.dummy_reload_hkey_mod",
+    "model.dbt_swf.dummy_reload_pit_with_deps": "dev_edw_dv_bdv.dummy_reload_pit_with_deps",
+    "model.dbt_swf.dummy_swap_chunks": "dev_edw_dv_bdv.dummy_swap_chunks",
+    "model.dbt_swf.fct_olist_deliveries": "dev_im_dimensional.fct_olist_deliveries",
+    "model.dbt_swf.fct_olist_orders": "dev_im_dimensional.fct_olist_orders",
+    "model.dbt_swf.int_web_top_pages": "dev_im_dimensional.int_web_top_pages",
+    "model.dbt_swf.mart_olist_customer_cohorts": "dev_im_dimensional.mart_olist_customer_cohorts",
+    "model.dbt_swf.mart_olist_management_kpi": "dev_im_dimensional.mart_olist_management_kpi",
+    "model.dbt_swf.mart_web_conversion": "dev_im_dimensional.mart_web_conversion",
+    "model.dbt_swf.mart_web_journeys": "dev_im_dimensional.mart_web_journeys",
+    "model.dbt_swf.ref_dummy_numbers": "dev_edw_dv_bdv.ref_dummy_numbers",
+    "model.dbt_swf.singlestore_column_info": "dev_vdp_mgmt.singlestore_column_info",
+    "model.dbt_swf.singlestore_table_info": "dev_vdp_mgmt.singlestore_table_info",
+    "model.dbt_swf.stg_carrier_events": "dev_edw_dv_bdv.stg_carrier_events",
+    "model.dbt_swf.stg_olist_customers": "dev_edw_dv_bdv.stg_olist_customers",
+    "model.dbt_swf.stg_olist_orders": "dev_edw_dv_bdv.stg_olist_orders",
+    "model.dbt_swf.stg_web_events": "dev_edw_dv_bdv.stg_web_events"
+  },
+  "out_of_scope": [
+    {
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py",
+      "what": "tasks audit_environment_drift, dbt_build, persist_artifacts_to_state, dbt_source_freshness, extract_refreshed_tables and the failure report declare no assets: not units"
+    },
+    {
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_on_demand.py",
+      "what": "a DAG started by hand; no assets"
+    },
+    {
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_release.py",
+      "what": "the release DAG; no assets"
+    },
+    {
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_reload.py",
+      "what": "the reload DAG; no assets"
+    },
+    {
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_housekeeping.py",
+      "what": "a housekeeping DAG on a time schedule; no assets"
+    },
+    {
+      "file": "dbt-singlestore-workshop/airflow/tests/",
+      "what": "the DAGs' unit tests; not DAGs"
+    },
+    {
+      "file": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py",
+      "what": "DAGs smoke_failing and smoke_failed_run and the tasks of smoke_producer other than publish declare no assets: not units"
+    },
+    {
+      "file": "infrastructure/dbt-singlestore-base-image/src/",
+      "what": "two submodules (a dbt fork and an ADBC connector), not fetched"
+    },
+    {
+      "file": ".claude/",
+      "what": "agent instructions and skills in the repository; not Airflow"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:dbt_daily_load.emit_asset_events",
+      "unit": "asset_task",
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py",
+      "line": 201,
+      "dag_id": "dbt_daily_load",
+      "task_id": "emit_asset_events",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "AssetAlias(REFRESHED_ALIAS)",
+          "kind": "AssetAlias",
+          "defined_at": "dbt-singlestore-workshop/airflow/utils/dbt_asset_utils.py:33",
+          "name": "dbt_refreshed_tables",
+          "names_relation": null,
+          "args_as_written": "AssetAlias(REFRESHED_ALIAS)",
+          "assets_added_at_run_time": [
+            {
+              "as_written": "make_asset(uri) for each (uri, extra) of plan_events(...)",
+              "name": "s2://workshop-dev/<database>/<table>",
+              "uri": "s2://workshop-dev/<database>/<table>",
+              "extra": "status, rows, rows_affected, execution_time, invocation_id, dbt_image_tag, environment, made at run time",
+              "added_at": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py:213"
+            }
+          ]
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "unknown",
+      "notes": "The task's outlet is an asset alias; at run time it adds one asset s2://workshop-dev/<database>/<table> (airflow/utils/dbt_asset_utils.py:44 get_outlet_path) for each table the build refreshed, read from run_results.json (models with status success, minus those that failed their own tests), so which relations it names is known only at run time and writes is unknown. UNSURE: the task exists only while Airflow Variable dbt_emit_asset_events is true when the file is parsed (line 76; false when unset). It runs no dbt. ENV is DBT_DEPLOY_TARGET (airflow/utils/dbt_config.py:15), dev when unset; infrastructure/compose/docker-compose.yml runs three Airflows with dev, val and prd, whose uris and relations carry val_ and prd_ instead. The labels use dev"
+    },
+    {
+      "id": "asset_schedule:dbt_daily_load",
+      "unit": "asset_schedule",
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py",
+      "line": 81,
+      "dag_id": "dbt_daily_load",
+      "lines": [
+        71
+      ],
+      "schedule_as_written": "_daily_schedule()",
+      "condition": "unknown",
+      "assets": [],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "unknown",
+      "notes": "_daily_schedule() returns make_asset(uri) for each uri of Airflow Variable dbt_dataset_dependencies, read when the file is parsed, and otherwise the clock schedule DBT_DAILY_LOAD_SCHEDULE (@daily by default). The assets come from a Variable, so the condition, its producers and reads are unknown. UNSURE: with the Variable unset, as the repository ships, the DAG is on a clock schedule and is not scheduled on assets at all. The DAG's dbt_build runs dbt build --selector daily_load --warn-error --target run (daily_load_monthly on the first of the month, --exclude tag:monthly on other days, plus any Variable disabled_dbt_models; airflow/utils/dbt_command_utils.py build_daily_load_command), every model and seed with their buildable tests and the critical tests; runs is left empty because the link as a whole is unknown."
+    },
+    {
+      "id": "asset_schedule:report_refreshed_notice",
+      "unit": "asset_schedule",
+      "file": "dbt-singlestore-workshop/airflow/dags/report_refreshed_notice.py",
+      "line": 31,
+      "dag_id": "report_refreshed_notice",
+      "schedule_as_written": "[make_asset(get_outlet_path(REPORT_DATABASE, REPORT_TABLE))]",
+      "condition": {
+        "all": [
+          "s2://workshop-dev/dev_im_dimensional/mart_olist_management_kpi"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "make_asset(get_outlet_path(REPORT_DATABASE, REPORT_TABLE))",
+          "kind": "Asset",
+          "defined_at": "dbt-singlestore-workshop/airflow/dags/report_refreshed_notice.py:31",
+          "name": "s2://workshop-dev/dev_im_dimensional/mart_olist_management_kpi",
+          "uri": "s2://workshop-dev/dev_im_dimensional/mart_olist_management_kpi",
+          "extra": {},
+          "names_relation": "dev_im_dimensional.mart_olist_management_kpi",
+          "args_as_written": "Asset(name=uri, uri=uri) (airflow/utils/dbt_asset_utils.py:115), uri = get_outlet_path(f'{ENV}_im_dimensional', 'mart_olist_management_kpi')",
+          "producers": [
+            "asset_task:dbt_daily_load.emit_asset_events"
+          ],
+          "produced_through": "the alias dbt_refreshed_tables, to which the producer adds this asset at run time when the build refreshed the table"
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [
+        "model.dbt_swf.mart_olist_management_kpi"
+      ],
+      "runs": [],
+      "expect": "resolved",
+      "notes": "The uri s2://workshop-dev/dev_im_dimensional/mart_olist_management_kpi spells database dev_im_dimensional and table mart_olist_management_kpi, the relation of model mart_olist_management_kpi (models/im_dimensional, custom database im_dimensional made dev_im_dimensional). The DAG sends a mail and runs no dbt. ENV is DBT_DEPLOY_TARGET (airflow/utils/dbt_config.py:15), dev when unset; infrastructure/compose/docker-compose.yml runs three Airflows with dev, val and prd, whose uris and relations carry val_ and prd_ instead. The labels use dev"
+    },
+    {
+      "id": "asset_task:smoke_producer.publish",
+      "unit": "asset_task",
+      "file": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py",
+      "line": 30,
+      "dag_id": "smoke_producer",
+      "task_id": "publish",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "ASSET",
+          "kind": "Asset",
+          "defined_at": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py:10",
+          "name": "s2://smoke/table",
+          "uri": "s2://smoke/table",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"s2://smoke/table\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "A smoke-test DAG for running Airflow's metadata database on SingleStore; s2://smoke/table names no dbt relation and the task runs no dbt."
+    },
+    {
+      "id": "asset_schedule:smoke_consumer",
+      "unit": "asset_schedule",
+      "file": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py",
+      "line": 37,
+      "dag_id": "smoke_consumer",
+      "schedule_as_written": "[ASSET]",
+      "condition": {
+        "all": [
+          "s2://smoke/table"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "ASSET",
+          "kind": "Asset",
+          "defined_at": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py:10",
+          "name": "s2://smoke/table",
+          "uri": "s2://smoke/table",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"s2://smoke/table\")",
+          "producers": [
+            "asset_task:smoke_producer.publish"
+          ]
+        }
+      ],
+      "dag_runs_dbt": false,
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "s2://smoke/table names no dbt relation, its producer runs no dbt, and the DAG only checks the event."
+    }
+  ]
+}

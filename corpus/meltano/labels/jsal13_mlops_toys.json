@@ -1,0 +1,132 @@
+{
+ "repo": "jsal13/mlops_toys",
+ "url": "https://github.com/jsal13/mlops_toys",
+ "sha": "5d42048ac74ec05c2e33ad5655109938f4ac8684",
+ "license": "GPL-3.0",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v3.5.1, the version the repository pins: toys/data_engineering/extract_tools/meltano/requirements.txt:1 meltano==3.5.1, and toys/data_engineering/extract_tools/meltano/compose.yml:3 the image meltano/meltano:v3.5.1 (released 2024-08-26). Read at v3.5.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir). The fallback, v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), has the same rules for everything this label uses, so it gives the same namespaces, schemas, stream sets and dbt commands",
+  "plugin_definitions": "the lock files under toys/data_engineering/extract_tools/meltano/plugins/ (tap-github meltanolabs, target-postgres meltanolabs, dbt-postgres dbt-labs)",
+  "target-postgres": "v0.8.1 (2026-10-19), the fallback, its latest release: pip_url meltanolabs-target-postgres is unpinned, in meltano.yml and the lock file (sinks.py: schema = default_target_schema, else the stream's schema part; table = the stream name's last '-' part, as it is)",
+  "tap-github": "main at 525d29e (2026-10-29), the fallback, the default branch's head: pip_url git+https://github.com/MeltanoLabs/tap-github.git is unpinned. repository_streams.py there names the stream commits that select: names",
+  "dbt-ext": "main at 9940ff5 (2026-10-20), the fallback: the utility's pip_url names the branch git+https://github.com/meltano/dbt-ext.git@main, not a version",
+  "dbt": "dbt-core dbt-postgres, unpinned (the utility's pip_url)"
+ },
+ "dbt_projects": [
+  "toys/data_engineering/extract_tools/meltano/transform",
+  "toys/data_engineering/common_pipelines/dagster-dbt",
+  "toys/data_engineering/transform_tools/dbt"
+ ],
+ "meltano_projects": {
+  "toys/data_engineering/extract_tools/meltano/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": null,
+     "env": null
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {},
+   "schedules": {},
+   "notes": "No job and no schedule. toys/data_engineering/extract_tools/meltano/docker-entrypoint.sh (compose.yml's entrypoint) runs 'meltano run --full-refresh tap-github target-postgres' and then 'meltano invoke dbt-postgres:run'; its 'meltano run tap-github target-jsonl' is commented out. Settings are the same under every environment."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.my_meltano_project.tap_github.commits",
+   "project_path": "toys/data_engineering/extract_tools/meltano/transform",
+   "relation": "postgres.tap_github.commits",
+   "from": "database: the target's dbname, env_var('DBT_POSTGRES_DBNAME'), the utility's config dbname postgres; schema: tap_github, written in models/tap_github/sources.yml; identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.my_meltano_project.authors",
+   "project_path": "toys/data_engineering/extract_tools/meltano/transform",
+   "relation": "postgres.analytics.authors",
+   "from": "target dev: schema env_var('DBT_POSTGRES_SCHEMA') = the utility's config schema analytics; config materialized table"
+  },
+  {
+   "id": "model.my_meltano_project.commit_times",
+   "project_path": "toys/data_engineering/extract_tools/meltano/transform",
+   "relation": "postgres.analytics.commit_times",
+   "from": "as authors"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "toys/data_engineering/extract_tools/meltano/docker-entrypoint.sh",
+   "what": "a shell script that configures plugins and runs meltano run tap-github target-postgres and meltano invoke dbt-postgres:run; not a job or schedule"
+  },
+  {
+   "file": "toys/data_engineering/common_pipelines/dagster-dbt",
+   "what": "a jaffle_shop dbt project run by Dagster; no Meltano unit touches it"
+  },
+  {
+   "file": "toys/data_engineering/transform_tools/dbt",
+   "what": "a dbt project of its own (dbt_best_practices); no Meltano unit touches it"
+  },
+  {
+   "file": "toys/data_engineering/extract_tools/meltano/meltano.yml",
+   "what": "loader target-jsonl: no job, schedule or active script line pairs it with tap-github"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-github.commits@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "toys/data_engineering/extract_tools/meltano/meltano.yml",
+   "file": "toys/data_engineering/extract_tools/meltano/meltano.yml",
+   "line": 10,
+   "extractor": "tap-github",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_github",
+   "loader": "target-postgres",
+   "loader_variant": "meltanolabs",
+   "loader_file": "toys/data_engineering/extract_tools/meltano/meltano.yml",
+   "loader_line": 29,
+   "stream": "commits",
+   "run_by": [],
+   "pair_from": "files: no job or schedule; docker-entrypoint.sh runs 'meltano run --full-refresh tap-github target-postgres'",
+   "select_as_written": [
+    "commits.url",
+    "commits.sha",
+    "commits.commit_timestamp",
+    "commits.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: names only the stream commits",
+   "load_schema": "tap_github",
+   "load_schema_from": "namespace tap_github in plugins/extractors/tap-github--meltanolabs.lock",
+   "loader_schema_as_written": "default_target_schema not set; the lock file's default is $MELTANO_EXTRACT__LOAD_SCHEMA",
+   "resolved_under_environment": "dev",
+   "database": "postgres",
+   "database_from": "target-postgres config database: postgres (host db)",
+   "table": "postgres.tap_github.commits",
+   "table_naming": "MeltanoLabs target-postgres: the stream name as it is",
+   "project_path": "toys/data_engineering/extract_tools/meltano/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_github.commits"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The source tap_github.commits reads schema tap_github, table commits, in database postgres: the table the loader writes."
+  }
+ ]
+}

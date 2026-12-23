@@ -266,10 +266,10 @@ class TestProtocol3IsFrozen:
 
 
 # Values protocol 3 has for the readers of phases 10 and 11, which the core does not write yet
-# (LP-jsw): a client that knows them already, so a reader adding them changes no protocol
+# (LP-jsw): a client that knows them already, so a reader adding them changes no protocol. The core
+# has the confidence observed since LP-sn4
 RESERVED = {
-    "Confidence": {"observed"},
-    "Origin": {"dlt_static", "meltano", "openlineage", "export"},
+    "Origin": {"export"},
 }
 
 

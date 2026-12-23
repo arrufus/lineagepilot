@@ -13,7 +13,10 @@ What can change it, and is read:
 
 - a component's ``translation``: ``key``, a template that is literal text and ``{{ node.<field> }}``
   placeholders, split on ``/`` as Dagster splits a key written as a string; and ``key_prefix``, a
-  string or a list put in front of the key;
+  string or a list put in front of the key. A template may also choose its text with
+  ``{% if %}``, ``{% elif %}`` and ``{% else %}``, each test one field of the node compared with
+  ``==`` or ``!=`` to a string, as ``node.get('resource_type') == 'snapshot'`` (LP-8yt), and not
+  nested;
 - the ``key_prefix`` of the legacy loaders (D-c), which applies to what they materialise.
 
 A node's group, which ``AssetSelection.groups`` and ``group:`` select by (task 8.6), is
@@ -23,8 +26,9 @@ dagster-dbt's ``default_group_from_dbt_resource_props``: ``meta.dagster.group``,
 
 What cannot be read is the unknown ``custom_translator``: a ``dagster_dbt_translator`` other than
 ``DagsterDbtTranslator`` itself, a legacy loader's ``node_info_to_asset_key``, and any other
-template. The definition's links still stand, because its selection says what it runs; only
-matching by key is lost.
+template, such as one that tests two fields at once, or a field the reader does not know. The
+definition's links still stand, because its selection says what it runs; only matching by key is
+lost.
 """
 
 from __future__ import annotations
@@ -139,17 +143,124 @@ def _field(node: Node, path: list[str]) -> str | None:
     return str(value)
 
 
+# A block tag of a template's ``{% if %}`` (LP-8yt), with Jinja's ``-`` that strips the space
+# beside it
+_TAG = re.compile(r"\{%(-?)\s*(if|elif|else|endif)\b(.*?)\s*(-?)%\}", re.S)
+# A test of an ``{% if %}`` or ``{% elif %}``: one field of the node, written as Jinja reads it,
+# against a string
+_TEST = re.compile(
+    r"""(?:node((?:\.[A-Za-z_][A-Za-z0-9_]*)+)"""
+    r"""|node\.get\(\s*(['"])([A-Za-z_][A-Za-z0-9_]*)\2\s*\)"""
+    r"""|node\[\s*(['"])([A-Za-z_][A-Za-z0-9_]*)\4\s*\])"""
+    r"""\s*(==|!=)\s*(['"])([^'"\\]*)\7"""
+)
+
+
+@dataclass(frozen=True)
+class _Test:
+    """``node.<path> == '<literal>'``, or ``!=`` when ``equal`` is False."""
+
+    path: tuple[str, ...]
+    equal: bool
+    literal: str
+
+
+# A template's parts: text with placeholders, and each ``{% if %}``'s branches, an ``{% else %}``'s
+# with no test
+_Branches = list[tuple[_Test | None, str]]
+_Part = str | _Branches
+
+
+def _test(text: str) -> _Test | None:
+    found = _TEST.fullmatch(text.strip())
+    if found is None:
+        return None
+    path = (
+        tuple(found.group(1).split(".")[1:])
+        if found.group(1)
+        else (found.group(3) or found.group(5),)
+    )
+    if path[0] not in _FIELDS and path[0] not in ("config", "meta"):
+        return None
+    return _Test(path, found.group(6) == "==", found.group(8))
+
+
+def _parse(template: str) -> list[_Part] | None:
+    """A template's parts, or None when it is more than the reader reads: an ``{% if %}`` inside
+    another, a test it cannot read, or a tag out of place."""
+    parts: list[_Part] = []
+    branches: _Branches | None = None
+    at, strip_next = 0, False
+    for tag in _TAG.finditer(template):
+        text = template[at : tag.start()]
+        text = text.lstrip() if strip_next else text
+        text = text.rstrip() if tag.group(1) else text
+        at, strip_next = tag.end(), bool(tag.group(4))
+        word, rest = tag.group(2), tag.group(3)
+        if branches is None:
+            parts.append(text)
+        else:
+            branches[-1] = (branches[-1][0], branches[-1][1] + text)
+        if word == "if":
+            test = _test(rest)
+            if branches is not None or test is None:
+                return None
+            branches = [(test, "")]
+        elif word == "elif":
+            test = _test(rest)
+            if branches is None or test is None or branches[-1][0] is None:
+                return None
+            branches.append((test, ""))
+        elif word == "else":
+            if branches is None or rest.strip() or branches[-1][0] is None:
+                return None
+            branches.append((None, ""))
+        else:  # endif
+            if branches is None or rest.strip():
+                return None
+            parts.append(branches)
+            branches = None
+    if branches is not None:
+        return None
+    tail = template[at:]
+    parts.append(tail.lstrip() if strip_next else tail)
+    texts = [p for p in parts if isinstance(p, str)]
+    texts += [text for p in parts if not isinstance(p, str) for _, text in p]
+    if any(mark in _PLACEHOLDER.sub("", text) for text in texts for mark in _TEMPLATE_SYNTAX):
+        return None
+    return parts
+
+
 def check_template(template: str) -> str | None:
-    """Why a key template cannot be filled in, or None if it can be: literal text and
-    ``{{ node.<field> }}`` placeholders only."""
-    rest = _PLACEHOLDER.sub("", template)
-    if any(mark in rest for mark in _TEMPLATE_SYNTAX):
+    """Why a key template cannot be filled in, or None if it can be: literal text,
+    ``{{ node.<field> }}`` placeholders, and ``{% if %}`` on one field of the node."""
+    if _parse(template) is None:
         return f"the key template {template[:200]!r} uses more than node fields"
     return None
 
 
+def _passes(test: _Test, node: Node) -> bool:
+    """Whether a node passes a test, as Jinja compares: a field that is not a string is not
+    equal to one."""
+    first, rest = test.path[0], test.path[1:]
+    value: Any = (
+        getattr(node, first)
+        if first in _FIELDS
+        else node.config
+        if first == "config"
+        else node.meta
+    )
+    for part in rest:
+        value = value.get(part) if isinstance(value, dict) else None
+    same = isinstance(value, str) and value == test.literal
+    return same if test.equal else not same
+
+
 def render(template: str, node: Node) -> list[str] | None:
     """The key a template gives a node, split on ``/``; None if a field it names is not one."""
+    parts = _parse(template)
+    if parts is None:
+        return None
     missing = False
 
     def fill(found: re.Match[str]) -> str:
@@ -160,7 +271,13 @@ def render(template: str, node: Node) -> list[str] | None:
             return ""
         return value
 
-    text = _PLACEHOLDER.sub(fill, template)
+    chosen = []
+    for part in parts:
+        if isinstance(part, str):
+            chosen.append(part)
+            continue
+        chosen.append(next((t for test, t in part if test is None or _passes(test, node)), ""))
+    text = _PLACEHOLDER.sub(fill, "".join(chosen))
     return None if missing else text.split("/")
 
 

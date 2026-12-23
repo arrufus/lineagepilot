@@ -58,16 +58,16 @@ Every link's outcome is in [results/rescored.json](results/rescored.json). With 
 | 48 | Jobs (10), schedules (2) and downstream assets (36) over dbt assets the reader could not read: `edwinweber`'s, below | **Nothing** | LP-ios |
 | 12 | An asset built by a factory imported from another workspace file, `build_dc_export_asset(...)` | **Nothing** (11), unknown under another name (1) | LP-9zx |
 | 7 | Jobs made in a `for` loop by a factory | Unknown (`loop_or_factory`) | LP-8yt |
-| 5 | Jobs that run dbt only through an asset that calls the dbt CLI, and their schedules | **Nothing** | LP-3d5 |
+| 5 | Jobs that run dbt only through an asset that calls the dbt CLI, and their schedules | **Nothing** | LP-3d5, now unknowns ([below](#the-last-silent-cases-lp-3d5)) |
 | 5 | dbt assets from a repository decorator that wraps `@multi_asset(specs=build_dbt_specs(...))` | Unknown (`python_dbt_call`, on the code location) | LP-9kf |
 | 4 | Python that runs dbt itself, with a literal command (`dbt_cli`) | Unknown (`python_dbt_call`), by design (task 8.8) | LP-8yt |
 | 4 | Two jobs that select a component's assets by group or key, where its `translation` sets the group with a Jinja `{% if %}`, and their schedules | Unknown (`custom_translator`; `not_literal` for the schedules) | LP-8yt |
 | 4 | `@dbt_assets` whose manifest path comes from a helper, `path_config.DBT_DIR.joinpath(...)`, and the job and schedule over them | Unknown (`not_literal`) | LP-8yt |
 | 3 | `load_assets_from_dbt_project` inside a `@repository` function, and the job and schedule over it | **Nothing** | LP-xpx |
 | 1 | A short module trips "expression nesting too deep for the static evaluator", reported as a problem at line 0 | **Nothing** at the line | LP-odu |
-| 1 | Expected unknown: a custom component type whose `AssetSpec` deps name dbt assets | **Nothing** | LP-3d5 |
+| 1 | Expected unknown: a custom component type whose `AssetSpec` deps name dbt assets | **Nothing** | LP-3d5, now found ([below](#the-last-silent-cases-lp-3d5)) |
 
-**The labels' folders do worse than the default** by 8 links (LP-ms8). Set to a package folder such as `src/plex_ingest`, `lineagePilot.dagster.paths` leaves out the `pyproject.toml` with `[tool.dg]` and the `workspace.yaml` at the repository's root. Then `{{ project_root }}` cannot be filled, code locations are named after files, and jobs lose their location's dbt assets. A user who narrows the setting gets the worse figure.
+**The labels' folders did worse than the default** by 8 links (LP-ms8, now fixed: [below](#a-narrowed-setting-lp-ms8)). Set to a package folder such as `src/plex_ingest`, `lineagePilot.dagster.paths` leaves out the `pyproject.toml` with `[tool.dg]` and the `workspace.yaml` at the repository's root. Then `{{ project_root }}` cannot be filled, code locations are named after files, and jobs lose their location's dbt assets. A user who narrows the setting gets the worse figure.
 
 **The unknowns no label expects** are 13 assets upstream of dbt in `DevelopmentFinanceObservatory/pipelines`, whose deps name keys that no asset is known to make, and one job in `srdp-hub/srdp` (LP-8yt).
 
@@ -144,6 +144,138 @@ Task 10.3 taught the shared selector `group:`, `access:`, `version:` and `state:
 ### The bundle pieces (task 10.3)
 
 Task 10.3's last shared pieces are for Databricks bundles and GitHub workflows (LP-96p). The Pipelines view now takes a task's pipeline only from its `pipeline` property, which every Dagster node sets, and never from its ID. [results/bundle-pieces.json](results/bundle-pieces.json) equals [results/shell-and-selector.json](results/shell-and-selector.json), apart from the commit and the reader's hash. The reader's whole output was also compared, byte for byte, with the code on `main`: both scans of every repository, and impact-shop's Dagster files. So were impact-shop's whole graph and its Pipelines view, with every reader on. None of it changed.
+
+### The last silent cases (LP-3d5)
+
+The six links that were still silent with the default setting were two patterns. Both are now unknowns:
+
+- **A job whose only dbt is an asset that runs dbt from Python** (`Cam0505`, 4 jobs and a schedule). The asset was already a `python_dbt_call` unknown, but a job over it was left out, as a job that selects no dbt asset is. Such a job is now an unknown at its line that names the asset (`it runs dbt_geo_models, an asset that runs dbt from Python`), and so is its schedule. A job that also selects dbt assets keeps their nodes and says it may run more.
+- **A component of a type of the workspace's own** (`vbalalian`'s `CustomOmniComponent`). It was not mentioned. When the project has dbt asset definitions, a `defs.yaml` whose `type` is a class found in the workspace is now a `wrapper` unknown about its assets, at the file's line. That answers the one label that expects an unknown. A type whose module names `DbtProjectComponent` may make dbt assets, so it is a dbt asset definition that cannot be read. A library's component type, such as Sling's, is still left out.
+
+With the default setting:
+
+| | Before | After |
+|---|---|---|
+| Misses | 92 (83.6%) | 91 (82.7%) |
+| Silent | 6 | 0 |
+| Unknown, at the line | 86 | 91 |
+| Expected unknown found | 0 of 1 | 1 of 1 |
+| False positives | 0 | 0 |
+| Unknowns no label expects | 44 | 44 |
+
+In the labels' folders, misses go from 100 to 99 and silent links from 22 to 18. All 18 are LP-ms8's: the narrowed setting leaves out the `workspace.yaml` that names their code location. That now includes `Cam0505`'s `beverage_dim_job` and its schedule.
+
+[results/after-silent-cases.json](results/after-silent-cases.json) has this run, on the reader `dac8f23d…7e9f` at `4512f9f`. It is not out of sample either.
+
+### A narrowed setting (LP-ms8)
+
+The labels' folders did worse than the default because a narrowed `lineagePilot.dagster.paths` left out the files that name code locations: the `pyproject.toml` with `[tool.dg]` and the `workspace.yaml` above the folder. When the folders hold Dagster files, the reader now also reads those files, with `dagster_cloud.yaml`, in the folders above them, up to the workspace's own.
+
+In the labels' folders:
+
+| | Before | After |
+|---|---|---|
+| Correct | 10 | 18 |
+| Misses | 99 (90.0%) | 91 (82.7%) |
+| Silent | 18 | 0 |
+| False positives | 0 | 0 |
+| Unknowns no label expects | 39 | 35 |
+
+These now equal the default setting's figures, except that `DevelopmentFinanceObservatory`'s narrower folder gives 9 fewer unexpected unknowns. Eight links are now right:
+- `plex-ingest`'s five;
+- a definition each in `DevelopmentFinanceObservatory` and `vbalalian`, whose `{{ project_root }}` is now filled;
+- `DevelopmentFinanceObservatory`'s export asset.
+
+Of the 18 silent links, `plex-ingest`'s job and schedule are among the eight, and the other 16 are now unknowns at their lines.
+
+[results/after-narrowed-paths.json](results/after-narrowed-paths.json) has this run, on the reader `87671af4…e57b` at `f0e8de0`. It is not out of sample either.
+
+### A decorator over `build_dbt_specs` (LP-9kf)
+
+`edwinweber`'s five dbt asset definitions are made by a decorator of its own, `_dbt_multi_asset(select=…, name=…)`. It returns `multi_asset(name=name, specs=specs)` of dagster-dbt's `build_dbt_specs(manifest=…, select=select, exclude=DBT_DEFAULT_EXCLUDE, …)`, with each spec given extra `deps` by `merge_attributes`. They were `wrapper` unknowns, and so was every job over them. The reader now follows the decorator's call with its arguments, so each is a dbt asset definition with the selection it gives `build_dbt_specs`, named by the multi_asset's `name`. Specs changed one by one stay the same specs only when what changes leaves their keys and groups alone (`deps`, `tags`, `metadata`, `owners`, `kinds`, `description`).
+
+| | Before | After |
+|---|---|---|
+| Correct | 18 | 27: `edwinweber`'s 5 definitions, 3 jobs and a schedule |
+| Misses | 91 (82.7%) | 82 (74.5%) |
+| False positives | 0 | 0 |
+| Unknowns no label expects | 44 | 44 |
+
+It is the same in the labels' folders. `edwinweber` still misses 44 of its 53 links. 35 are assets that a loop makes (`loop_or_factory`); 7 jobs and a schedule build their dbt selection with `" ".join(…)` of a list of model names, which the evaluator did not work out (`not_literal`, LP-90cq, now fixed: [below](#lists-worked-out-lp-90cq)); one asset's `deps` is a comprehension. Its custom translator, `DddDbtTranslator`, hides the definitions' keys, so jobs and assets that name them would be `custom_translator` unknowns even when the rest is read.
+
+### Lists worked out (LP-90cq)
+
+`edwinweber`'s 7 jobs and a schedule select `" ".join(configuration_variables.MODELS)`, or `_dbt_select_with_cv(names)`, which is `" ".join(names + [f"{m}_cv" for m in names])`. The module of constants makes some of its names with a comprehension over another module's helper, `normalize_danish_name(...)`. The shared evaluator now works out a comprehension over literal lists and dicts, a dict's `keys()`, `values()` and `items()` included, when all it makes is data: strings, numbers, paths, and lists and dicts of them. It stops at 1,000 values. Anything else is the unknown it was. A module read for its constants may follow another module's helper, one level, and keeps what it returns only when that is data. `str.replace()` with a count, `str.startswith()` and `str.endswith()` are worked out too. A value made from an environment variable's default keeps its confidence and its note through `.split()`, `.join()` and `.format()`.
+
+| | Before | After |
+|---|---|---|
+| Correct | 27 | 35: `edwinweber`'s 7 jobs and a schedule |
+| Misses | 82 (74.5%) | 74 (67.3%) |
+| False positives | 0 | 0 |
+| Unknowns no label expects | 44 | 44 |
+
+It is the same in the labels' folders. The Airflow, Databricks and GitHub Actions corpora score exactly as before, link for link. `edwinweber` still misses 36 of its 53 links: 35 assets that two factory functions make (`loop_or_factory`, LP-8yt), and an asset whose `deps` is a comprehension of `AssetKey`s, which is not data. A job over a selection built on an environment variable's default resolved, but as `inferred` and with no note: the Dagster reader did not carry a selection's confidence (LP-aw2c, now fixed: [below](#a-selection-built-on-a-guess-lp-aw2c)). [results/after-comprehensions.json](results/after-comprehensions.json) has this run, on the reader `a545c0d7…8873`, this change on `17d8b3b`. It is not out of sample.
+
+[results/after-build-dbt-specs.json](results/after-build-dbt-specs.json) has this run, on the reader `9f5c5dbd…81bb` at `bf4254e`. It is not out of sample either.
+
+### A for-loop or a comprehension over a literal list (LP-nle4)
+
+Two things now run once for each item, as Python runs them:
+- a `for` over a literal list, tuple, set or dict, or over a dict's `items()`, `keys()` or `values()`, of up to 100 items;
+- a list, set or generator comprehension over one that makes a definition, a job, a schedule, an asset or a spec.
+
+Each pass's result is its own, with a key of its own, so a job that selects two of them runs both. Before, a comprehension was worked out only when everything it made was plain data (LP-90cq). The Databricks reader already ran such loops for a pipeline's datasets (LP-7qk).
+
+| | Before | After |
+|---|---|---|
+| Correct | 35 | 35 |
+| Misses | 74 (67.3%) | 74 (67.3%) |
+| False positives | 0 | 0 |
+| Unknowns no label expects | 35 | 33 |
+
+36 rows changed, all in `edwinweber`, and none became right:
+- **35 export assets** come from `[_make_export_silver_asset(name) for name in _ALL_SILVER_TABLES]` and its gold twin. They are now each read, with the key each reads.
+- **`barrier_dbt_gold_complete`** has a `deps` comprehension of `AssetKey`s, now read the same way.
+
+Each is still an unknown, but the unknown is now the real one. Before, it was `loop_or_factory`. Now it is `custom_translator`, which names the dbt asset definitions whose keys might be the ones read: their keys come from a `DagsterDbtTranslator` of the repository's own. With the default folders it is the same, and the unknowns no label expects go from 44 to 42.
+
+`Odunpo/lakehouse-prototype`'s jobs are unchanged: they come from a loop over `conf.create_job_configurations(asset_configs)`, worked out when Dagster loads, and are still `loop_or_factory` unknowns. The Airflow, Databricks and GitHub Actions corpora score exactly as before, link for link.
+
+[results/after-literal-loops.json](results/after-literal-loops.json) has this run, on the reader `0e6cd803…d736` at `077d8a9`. It is not out of sample either.
+
+### A translation's `{% if %}`, and snapshots in YAML (LP-8yt)
+
+LP-8yt listed four kinds of unknowns this corpus found that could be narrowed. One is done:
+- **`vbalalian/estore-analytics`'s** component sets `group_name` to `{% if node.get('resource_type') == 'snapshot' %}dbt_snapshots{% else %}dbt_models{% endif %}`. A key or group template may now choose its text with `{% if %}`, `{% elif %}` and `{% else %}` on one field of the node, so the template is rendered for each node. That alone made `dbt_job` and its schedule right. The snapshot job and its schedule select the snapshots by key, and the repository has no `target/manifest.json`. The stand-in manifest read only `{% snapshot %}` blocks, and these snapshots are written in YAML, as dbt 1.9 allows. So those two would have gone from an unknown to nothing. The stand-in now reads a snapshot written in YAML, with its config, and both are right. The definition's own row now matches its other nodes too, as the snapshots are among them.
+
+| | Before | After |
+|---|---|---|
+| Correct | 35 | 39 |
+| Misses | 74 (67.3%) | 70 (63.6%) |
+| False positives | 0 | 0 |
+| Other nodes wrong | 1 | 0 |
+
+The other three are left as they are:
+- **`Cam0505/4DStack`'s** manifest is `DBT_DIR.joinpath("target", "manifest.json")`. `DBT_DIR` is under `get_project_root()`, which checks which of three folders exists when the code runs. One is a container's path, one is the folder above the repository, and one is the working directory. The code does not say which one holds the project. Its assets that run dbt through `context.resources.dbt.cli([...])` with a literal command stay `python_dbt_call` unknowns. Reading such a command is LP-8m3w. Here the resource's project is that same `DBT_DIR`, so they would stay unknowns with a narrower reason.
+- **`Odunpo/lakehouse-prototype`'s** jobs are made from a YAML file that its code opens when Dagster loads it, through pydantic models and two factories. Reading a file the code opens at load time waits on the owner's decision 141 (LP-gxbd, LP-kgrb).
+- **`DevelopmentFinanceObservatory/pipelines`'s** 12 misses are assets that its own factories make from built specs. One dependency of each is a starred element of a value worked out in Python.
+
+The Airflow, Databricks and GitHub Actions corpora, fresh and original, score exactly as before, link for link. [results/after-yaml-snapshots.json](results/after-yaml-snapshots.json) has this run, on the reader `81cc0510…83b3` at `031ceec`. It is not out of sample.
+
+### A factory that defines a generator (LP-jd7k)
+
+The shared evaluator took a function for a generator when a `yield` was anywhere in it, even in a function defined inside it. So a factory that defines an asset whose body yields, and returns it, was never run: what it made was not read, and nothing was said of it. A function is now a generator only for a `yield` of its own, as Python decides it. The change was made for dlt's corpus, where Dagster's `@dlt_assets` is defined in such factories.
+
+| | Before | After |
+|---|---|---|
+| Correct | 39 | 39 |
+| Misses | 70 (63.6%) | 70 (63.6%) |
+| False positives | 0 | 0 |
+| Unknowns no label expects | 33 | 41 |
+
+No row changed. The 8 new unknowns are all in `DevelopmentFinanceObservatory/pipelines`, one for each call of `build_raw_table_assets(...)`, and say "the asset's key is not known here". The factory's `@multi_asset` names its specs' keys `raw_table.asset`, an attribute of the dataclass instances it is given, which the evaluator does not follow. The labels list these raw-table assets as out of scope, upstream of the dbt sources. Before, the reader said nothing of them. With the default folders the unknowns no label expects go from 42 to 50.
+
+The Airflow corpora, fresh, original and assets, and the Databricks and GitHub Actions corpora score exactly as before, link for link. [results/after-generator-factories.json](results/after-generator-factories.json) has this run, on the reader `7bdddd5b…3b76`, this change on `1061c31`. It is not out of sample.
 
 ## How it was chosen
 
@@ -227,3 +359,11 @@ Counts by unit: 17 `dbt_assets`, 28 `job`, 9 `schedule`, 52 `asset`, 4 `dbt_cli`
 - **Some repositories pin nothing.** Two list `dagster` and `dagster-dbt` without versions, and two others pin different versions in different files. Their labels use the rules of the versions read; for these projects the versions give the same sets.
 - **The fetch differed slightly** from `score.py` (hooks and LFS, above). The files checked out are the same.
 - **Factories were resolved by reading them.** Labels for units built by repository helpers (export assets, job factories, model lists derived from constants) come from reading those helpers and the data they read in the repository, not from running them.
+
+### A selection built on a guess (LP-aw2c)
+
+The Dagster reader took a job's confidence from its dbt assets alone. A job whose selection came from an environment variable's default was `inferred`, with no note, as in `build_dbt_asset_selection([shop], dbt_select=os.getenv("MODELS", "stg_orders"))`. Each selection is now as sure as the values it is made from, and it keeps their notes. Those values are a selection string, `dbt_select`, `dbt_exclude` or `dbt_selector`, a key, a group, or a depth. The confidence and notes pass through `|`, `&`, `-`, `.upstream()` and `.downstream()` to the job and to its schedule. An asset definition a selection names is not counted here, because the job already takes its assets' confidence. Every corpus scores exactly as before, link for link: none of its labelled jobs is built on a guess.
+
+### A branch an environment variable's default skips (LP-km8q)
+
+The shared evaluator takes the branch that an environment variable's default chooses, as in `if os.getenv("DBT_ON", "false") == "true":`. The Dagster reader read nothing of the other branch and said nothing about it: a `@dbt_assets` there gave no definition and no unknown. Each dbt definition in such a branch is now an unknown at its line, as one under a test on a variable with no default already was. That covers `@dbt_assets` and the `load_assets_from_dbt_*` loaders, and the unknown names the test. The branch is not read, as Airflow's is since LP-246: a definition belongs to the whole code location, so reading one would change what every job there selects. Every corpus scores exactly as before.

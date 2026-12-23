@@ -159,7 +159,14 @@ class TestWhatDependsOnTheReaders:
         """The Airflow reader links the annotation file's entries for a tool with no reader, and
         takes out its own again when it links: never another reader's, which links its own."""
         root = copy_impact_shop(
-            tmp_path / "shop", dagster=True, bi=True, databricks=True, github=True
+            tmp_path / "shop",
+            dagster=True,
+            bi=True,
+            databricks=True,
+            github=True,
+            dlt=True,
+            meltano=True,
+            openlineage=True,
         )
         gone = "model.impact_shop.not_a_model"
         if tool in PIPELINE_READERS:
@@ -203,7 +210,16 @@ class TestWhatDependsOnTheReaders:
 def shop(tmp_path_factory):
     """The impact shop with every reader's files, and each reader's scan of them."""
     root = tmp_path_factory.mktemp("shop") / "impact_shop"
-    copy_impact_shop(root, dagster=True, bi=True, databricks=True, github=True)
+    copy_impact_shop(
+        root,
+        dagster=True,
+        bi=True,
+        databricks=True,
+        github=True,
+        dlt=True,
+        meltano=True,
+        openlineage=True,
+    )
     manifest = root / "target" / "manifest.json"
     scans = {t: r.read(root, root, r.default_paths, manifest) for t, r in READERS.items()}
     return root, scans

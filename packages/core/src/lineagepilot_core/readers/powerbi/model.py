@@ -22,12 +22,11 @@ its ``"name"`` in the file, found in order.
 
 from __future__ import annotations
 
-import json
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from lineagepilot_core.parsers import _json
+from lineagepilot_core.parsers import safe_json
+from lineagepilot_core.parsers.safe_json import ValueLines, error_line
 from lineagepilot_core.readers.common.scan_file import objects
 from lineagepilot_core.readers.powerbi.tmdl import Expression, TmdlObject
 
@@ -54,6 +53,9 @@ class Field:
     source: str | None = None  # a data column's sourceColumn
     expression: Expression | None = None  # DAX
     type: str | None = None
+    # A field parameter's fields column, which has the ParameterMetadata extended property: the
+    # one column of the parameter that reads the fields its NAMEOF() calls name (LP-wl7)
+    parameter: bool = False
 
 
 @dataclass
@@ -80,6 +82,12 @@ class Table:
     @property
     def calculated(self) -> bool:
         return any(p.kind == "calculated" for p in self.partitions)
+
+    @property
+    def field_parameter(self) -> bool:
+        """A calculated table of rows like ``("Total", NAMEOF([Total]), 0)``, whose fields column
+        says so: its other columns hold the rows' literal names and order."""
+        return self.calculated and any(f.parameter for f in self.fields)
 
 
 @dataclass
@@ -143,6 +151,11 @@ def _tmdl_table(table: Table, item: TmdlObject, path: str) -> None:
                     source=child.property("sourceColumn"),
                     expression=child.default,
                     type=child.property("dataType"),
+                    parameter=child.type == "column"
+                    and any(
+                        p.type == "extendedproperty" and (p.name or "").lower() == _PARAMETER
+                        for p in child.children
+                    ),
                 )
             )
         elif child.type == "partition" and child.name:
@@ -162,6 +175,10 @@ def _tmdl_table(table: Table, item: TmdlObject, path: str) -> None:
                 if level.name and column:
                     levels[level.name.lower()] = _name(column)
     _table_columns(table)
+
+
+# The extended property that marks a field parameter's fields column, in lower case
+_PARAMETER = "parametermetadata"
 
 
 def _name(value: str) -> str:
@@ -184,15 +201,15 @@ def _table_columns(table: Table) -> None:
 def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
     """A model from its ``model.bim``. Raises ``ModelError``."""
     try:
-        document = _json.loads(data)
-    except (ValueError, RecursionError) as error:
+        document = safe_json.loads(data)
+    except ValueError as error:
         raise ModelError(
-            f"the file is not JSON: {_short(error)}", path, _json_line(error)
+            f"the file is not JSON: {_short(error)}", path, error_line(error)
         ) from None
     if not isinstance(document, dict) or not isinstance(document.get("model"), dict):
         raise ModelError("the file is not a TMSL database: it has no model", path, 1)
     text = data.decode("utf-8", "replace")
-    lines = _Lines(text)
+    lines = ValueLines(text)
     model = Model(name, folder, "tmsl", path)
     level = document.get("compatibilityLevel")
     if isinstance(level, int) and not isinstance(level, bool):
@@ -222,6 +239,10 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
                     source=_string(column.get("sourceColumn")),
                     expression=expression if kind == "calculated" else None,
                     type=_string(column.get("dataType")),
+                    parameter=any(
+                        isinstance(p.get("name"), str) and p["name"].lower() == _PARAMETER
+                        for p in objects(column.get("extendedProperties"))
+                    ),
                 )
             )
         for measure in objects(raw.get("measures")):
@@ -284,31 +305,6 @@ def from_bim(name: str, folder: str, path: str, data: bytes) -> Model:
     return model
 
 
-class _Lines:
-    """The line of each ``"name": "<value>"`` in a JSON text, found in order."""
-
-    _NAME = re.compile(r'"name"\s*:\s*("(?:[^"\\]|\\.)*")')
-
-    def __init__(self, text: str) -> None:
-        self.found: dict[str, list[int]] = {}
-        line, last = 1, 0
-        for match in self._NAME.finditer(text):
-            line += text.count("\n", last, match.start())
-            last = match.start()
-            try:
-                value = json.loads(match.group(1))
-            except ValueError:  # pragma: no cover - the document parsed
-                continue
-            self.found.setdefault(value, []).append(line)
-
-    def find(self, name: str, after: int) -> int:
-        """The first line at or after ``after`` that names ``name``; else ``after``, or 1."""
-        for line in self.found.get(name, ()):
-            if line >= after:
-                return line
-        return max(after, 1)
-
-
 def _bim_expression(value: Any, line: int) -> Expression | None:
     if isinstance(value, str):
         return Expression(value, line)
@@ -324,8 +320,3 @@ def _string(value: Any) -> str | None:
 def _short(error: Exception) -> str:
     text = str(error).splitlines()[0] if str(error) else type(error).__name__
     return text if len(text) <= 200 else text[:199] + "…"
-
-
-def _json_line(error: Exception) -> int:
-    line = getattr(error, "lineno", None)
-    return line if isinstance(line, int) and line > 0 else 1

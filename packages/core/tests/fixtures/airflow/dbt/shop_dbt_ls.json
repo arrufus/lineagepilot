@@ -1,7 +1,264 @@
 {
  "dbt_version": "1.12.6",
  "adapter_type": "duckdb",
- "generated_at": "2026-12-14T08:05:26.289326Z",
+ "generated_at": "2026-12-16T21:41:27.460586Z",
+ "naming_selectors": {
+  "nightly": {
+   "name": "nightly",
+   "definition": {
+    "union": [
+     {
+      "method": "tag",
+      "value": "daily"
+     },
+     {
+      "method": "path",
+      "value": "models/reporting"
+     },
+     {
+      "exclude": [
+       {
+        "method": "tag",
+        "value": "deprecated"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "finance_and_children": {
+   "name": "finance_and_children",
+   "definition": {
+    "method": "fqn",
+    "value": "fct_orders",
+    "children": true
+   }
+  },
+  "core_not_python": {
+   "name": "core_not_python",
+   "definition": {
+    "intersection": [
+     {
+      "method": "tag",
+      "value": "core"
+     },
+     {
+      "method": "config.materialized",
+      "value": "table"
+     }
+    ]
+   }
+  },
+  "finance_group_public": {
+   "name": "finance_group_public",
+   "definition": {
+    "intersection": [
+     {
+      "method": "group",
+      "value": "finance"
+     },
+     {
+      "method": "access",
+      "value": "public"
+     }
+    ]
+   }
+  },
+  "finance_but_unit_tests": {
+   "name": "finance_but_unit_tests",
+   "definition": {
+    "union": [
+     {
+      "method": "tag",
+      "value": "finance"
+     },
+     {
+      "exclude": [
+       {
+        "method": "test_type",
+        "value": "unit"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "upstream_of_ltv": {
+   "name": "upstream_of_ltv",
+   "definition": {
+    "method": "fqn",
+    "value": "customer_ltv",
+    "parents": true,
+    "parents_depth": 2
+   }
+  },
+  "cautious_orders": {
+   "name": "cautious_orders",
+   "definition": {
+    "method": "fqn",
+    "value": "fct_orders",
+    "indirect_selection": "cautious"
+   }
+  },
+  "cautious_parts": {
+   "name": "cautious_parts",
+   "definition": {
+    "union": [
+     {
+      "method": "fqn",
+      "value": "fct_orders",
+      "indirect_selection": "cautious"
+     },
+     {
+      "method": "fqn",
+      "value": "dim_customers",
+      "indirect_selection": "cautious"
+     }
+    ]
+   }
+  },
+  "buildable_and_empty": {
+   "name": "buildable_and_empty",
+   "definition": {
+    "union": [
+     {
+      "method": "fqn",
+      "value": "customer_ltv",
+      "indirect_selection": "buildable"
+     },
+     {
+      "method": "fqn",
+      "value": "stg_orders",
+      "indirect_selection": "empty"
+     },
+     {
+      "method": "fqn",
+      "value": "stg_customers"
+     }
+    ]
+   }
+  },
+  "finance_but_orders_alone": {
+   "name": "finance_but_orders_alone",
+   "definition": {
+    "method": "tag",
+    "value": "finance",
+    "exclude": [
+     {
+      "method": "fqn",
+      "value": "fct_orders",
+      "indirect_selection": "empty"
+     }
+    ]
+   }
+  },
+  "cautious_orders_and_products": {
+   "name": "cautious_orders_and_products",
+   "definition": {
+    "union": [
+     {
+      "method": "selector",
+      "value": "cautious_orders"
+     },
+     {
+      "method": "fqn",
+      "value": "dim_products"
+     }
+    ]
+   }
+  },
+  "just_ltv": {
+   "name": "just_ltv",
+   "definition": {
+    "method": "fqn",
+    "value": "customer_ltv"
+   }
+  },
+  "finance_below": {
+   "name": "finance_below",
+   "definition": {
+    "method": "selector",
+    "value": "finance_but_unit_tests",
+    "children": true
+   }
+  },
+  "ltv_one_up": {
+   "name": "ltv_one_up",
+   "definition": {
+    "method": "selector",
+    "value": "just_ltv",
+    "parents": true,
+    "parents_depth": 1
+   }
+  },
+  "below_less_one": {
+   "name": "below_less_one",
+   "definition": {
+    "value": "finance_below",
+    "method": "selector",
+    "exclude": [
+     "fqn:fct_orders"
+    ]
+   }
+  },
+  "raw_sources": {
+   "name": "raw_sources",
+   "definition": {
+    "method": "source",
+    "value": "raw"
+   }
+  },
+  "raw_below": {
+   "name": "raw_below",
+   "definition": {
+    "method": "selector",
+    "value": "raw_sources",
+    "children": true,
+    "children_depth": 1
+   }
+  },
+  "orders_around": {
+   "name": "orders_around",
+   "definition": {
+    "value": "cautious_orders",
+    "method": "selector",
+    "childrens_parents": true
+   }
+  },
+  "named_with_its_exclude": {
+   "name": "named_with_its_exclude",
+   "definition": {
+    "union": [
+     {
+      "method": "selector",
+      "value": "finance_but_orders_alone"
+     },
+     {
+      "method": "fqn",
+      "value": "stg_customers"
+     }
+    ]
+   }
+  },
+  "written_with_its_exclude": {
+   "name": "written_with_its_exclude",
+   "definition": {
+    "union": [
+     {
+      "method": "tag",
+      "value": "finance",
+      "exclude": [
+       "fqn:fct_orders"
+      ]
+     },
+     {
+      "method": "fqn",
+      "value": "stg_customers"
+     }
+    ]
+   }
+  }
+ },
  "cases": [
   {
    "label": "bare name",
@@ -10,9 +267,16 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_customers"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada"
    ]
   },
   {
@@ -22,6 +286,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -33,6 +300,18 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -42,6 +321,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -50,6 +332,16 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -59,11 +351,20 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
     "model.shop.int_order_items",
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -73,6 +374,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -80,6 +384,16 @@
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -89,6 +403,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -98,6 +415,15 @@
     "model.shop.int_order_items",
     "model.shop.rpt_weekly",
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -107,6 +433,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -123,6 +452,20 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -132,6 +475,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -147,6 +493,20 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -156,12 +516,23 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -171,12 +542,21 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_customers",
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
    ]
   },
   {
@@ -186,6 +566,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -196,6 +579,17 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -206,6 +600,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -216,6 +613,17 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -225,12 +633,21 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_customers",
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
    ]
   },
   {
@@ -240,9 +657,18 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -252,10 +678,18 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.dim_customers",
     "model.shop.dim_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd"
    ]
   },
   {
@@ -265,11 +699,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.rpt_legacy",
     "model.shop.rpt_weekly"
-   ]
+   ],
+   "dbt_test_ids": []
   },
   {
    "label": "default file method",
@@ -278,9 +716,18 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -290,10 +737,14 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.py_scores"
-   ]
+   ],
+   "dbt_test_ids": []
   },
   {
    "label": "fqn package path",
@@ -302,12 +753,23 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -317,6 +779,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -327,6 +792,17 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -336,9 +812,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
    ]
   },
   {
@@ -348,11 +830,22 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
     "model.shop.int_customer_orders",
     "model.shop.stg_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -362,12 +855,21 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_customers",
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
    ]
   },
   {
@@ -377,9 +879,18 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -389,6 +900,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -401,6 +915,17 @@
     "model.shop.int_order_items",
     "model.shop.py_scores",
     "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -410,6 +935,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -428,6 +956,20 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -437,6 +979,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -452,6 +997,20 @@
     "model.shop.stg_customers",
     "model.shop.stg_orders",
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -461,6 +1020,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -472,6 +1034,17 @@
     "model.shop.py_scores",
     "model.shop.rpt_weekly",
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -481,11 +1054,20 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_customers",
     "model.shop.stg_orders",
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
    ]
   },
   {
@@ -495,10 +1077,17 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -508,9 +1097,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_revenue.v1"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1"
    ]
   },
   {
@@ -520,9 +1115,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_revenue.v2"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -532,9 +1133,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments"
    ]
   },
   {
@@ -544,10 +1151,14 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.py_scores"
-   ]
+   ],
+   "dbt_test_ids": []
   },
   {
    "label": "tag wildcard",
@@ -556,12 +1167,23 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -573,6 +1195,9 @@
     "tag:staging"
    ],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -582,6 +1207,14 @@
     "model.shop.int_customer_orders",
     "model.shop.int_order_items",
     "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -594,6 +1227,9 @@
     "config.materialized:ephemeral"
    ],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -609,6 +1245,20 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -616,6 +1266,9 @@
    "select": [],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -634,6 +1287,20 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -641,6 +1308,9 @@
    "select": [],
    "exclude": [],
    "selector": "nightly",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
@@ -648,6 +1318,14 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -655,6 +1333,9 @@
    "select": [],
    "exclude": [],
    "selector": "finance_and_children",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -663,6 +1344,16 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -670,12 +1361,21 @@
    "select": [],
    "exclude": [],
    "selector": "core_not_python",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
     "model.shop.dim_customers",
     "model.shop.dim_products",
     "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
    ]
   },
   {
@@ -683,6 +1383,9 @@
    "select": [],
    "exclude": [],
    "selector": "upstream_of_ltv",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -691,6 +1394,15 @@
     "model.shop.int_customer_orders",
     "model.shop.int_order_items",
     "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -700,12 +1412,23 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders",
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -715,6 +1438,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -723,6 +1449,16 @@
     "model.shop.fct_revenue.v2",
     "model.shop.fin_daily_summary",
     "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -732,10 +1468,21 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.dim_customers",
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -745,6 +1492,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -759,6 +1509,14 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
    ]
   },
   {
@@ -768,10 +1526,17 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_revenue.v1",
     "model.shop.fct_revenue.v2"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -781,9 +1546,18 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -793,9 +1567,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_revenue.v2"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
    ]
   },
   {
@@ -805,9 +1585,15 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_revenue.v1"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1"
    ]
   },
   {
@@ -817,8 +1603,12 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
-   "dbt_ids": []
+   "dbt_ids": [],
+   "dbt_test_ids": []
   },
   {
    "label": "version none + exclude group",
@@ -829,6 +1619,9 @@
     "group:finance"
    ],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -843,6 +1636,14 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
    ]
   },
   {
@@ -850,9 +1651,360 @@
    "select": [],
    "exclude": [],
    "selector": "finance_group_public",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "test_type generic",
+   "select": [
+    "test_type:generic"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
+   ]
+  },
+  {
+   "label": "test_type schema, the older name",
+   "select": [
+    "test_type:schema"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
+   ]
+  },
+  {
+   "label": "test_type singular",
+   "select": [
+    "test_type:singular"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments"
+   ]
+  },
+  {
+   "label": "test_type data",
+   "select": [
+    "test_type:data"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
+   ]
+  },
+  {
+   "label": "test_type unit",
+   "select": [
+    "test_type:unit"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "all but unit tests",
+   "select": [],
+   "exclude": [
+    "test_type:unit"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
+   ]
+  },
+  {
+   "label": "a model's unit tests",
+   "select": [
+    "fct_orders,test_type:unit"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a model without its data tests",
+   "select": [
+    "fct_orders"
+   ],
+   "exclude": [
+    "test_type:data"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a folder without its unit tests",
+   "select": [
+    "marts"
+   ],
+   "exclude": [
+    "test_type:unit"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd"
+   ]
+  },
+  {
+   "label": "parents of singular tests",
+   "select": [
+    "1+test_type:singular"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders",
+    "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a tag only tests have",
+   "select": [
+    "tag:nightly_checks"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a singular test by name",
+   "select": [
+    "assert_every_customer_has_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv"
+   ]
+  },
+  {
+   "label": "a singular test's folder",
+   "select": [
+    "path:tests/finance"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments"
+   ]
+  },
+  {
+   "label": "an excluded model takes the tests it shares",
+   "select": [
+    "dim_customers"
+   ],
+   "exclude": [
+    "customer_ltv"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers"
+   ],
+   "dbt_test_ids": [
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd"
+   ]
+  },
+  {
+   "label": "tests of a config",
+   "select": [
+    "config.severity:warn"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv"
+   ]
+  },
+  {
+   "label": "yaml selector without unit tests",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_but_unit_tests",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4"
    ]
   },
   {
@@ -862,6 +2014,9 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.customer_ltv",
@@ -875,6 +2030,18 @@
     "model.shop.stg_orders",
     "model.shop.stg_payments",
     "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
   },
   {
@@ -884,11 +2051,1793 @@
    ],
    "exclude": [],
    "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
    "dbt_returncode": 0,
    "dbt_ids": [
     "model.shop.dim_customers",
     "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
    ]
+  },
+  {
+   "label": "yaml selector, cautious",
+   "select": [],
+   "exclude": [],
+   "selector": "cautious_orders",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "yaml selector, cautious parts that share a test",
+   "select": [],
+   "exclude": [],
+   "selector": "cautious_parts",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "yaml selector, buildable and empty parts",
+   "select": [],
+   "exclude": [],
+   "selector": "buildable_and_empty",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "yaml selector, an exclusion without its tests",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_but_orders_alone",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "yaml selector, a cautious one by name",
+   "select": [],
+   "exclude": [],
+   "selector": "cautious_orders_and_products",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_products",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a model that shares a test, cautious",
+   "select": [
+    "fct_orders"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a test whose parents two parts select, cautious",
+   "select": [
+    "fct_orders",
+    "dim_customers"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a test that only an intersection reaches, cautious",
+   "select": [
+    "fct_orders,dim_customers"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "an intersection that has a test's parents, cautious",
+   "select": [
+    "tag:core,customer_ltv+ 1+customer_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "parents above, cautious",
+   "select": [
+    "customer_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": [
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "a model and its parents, cautious",
+   "select": [
+    "+fct_orders"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.int_order_items",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "an exclusion that shares a test, cautious",
+   "select": [
+    "tag:core"
+   ],
+   "exclude": [
+    "customer_ltv"
+   ],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd"
+   ]
+  },
+  {
+   "label": "an exclusion alone, cautious",
+   "select": [],
+   "exclude": [
+    "dim_customers"
+   ],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_products",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "tests by their type, cautious",
+   "select": [
+    "fct_orders,test_type:generic"
+   ],
+   "exclude": [
+    "test_type:unit"
+   ],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0"
+   ]
+  },
+  {
+   "label": "a source and what reads it, cautious",
+   "select": [
+    "source:raw+1"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
+   ]
+  },
+  {
+   "label": "yaml selector that does not say, cautious",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_but_unit_tests",
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0"
+   ]
+  },
+  {
+   "label": "yaml selector that says, cautious",
+   "select": [],
+   "exclude": [],
+   "selector": "cautious_parts",
+   "indirect_selection": "cautious",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a model that shares a test, buildable",
+   "select": [
+    "fct_orders"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a test whose parents two parts select, buildable",
+   "select": [
+    "fct_orders",
+    "dim_customers"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a test that only an intersection reaches, buildable",
+   "select": [
+    "fct_orders,dim_customers"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "an intersection that has a test's parents, buildable",
+   "select": [
+    "tag:core,customer_ltv+ 1+customer_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "parents above, buildable",
+   "select": [
+    "customer_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "a model and its parents, buildable",
+   "select": [
+    "+fct_orders"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.int_order_items",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "an exclusion that shares a test, buildable",
+   "select": [
+    "tag:core"
+   ],
+   "exclude": [
+    "customer_ltv"
+   ],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd"
+   ]
+  },
+  {
+   "label": "an exclusion alone, buildable",
+   "select": [],
+   "exclude": [
+    "dim_customers"
+   ],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_products",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "tests by their type, buildable",
+   "select": [
+    "fct_orders,test_type:generic"
+   ],
+   "exclude": [
+    "test_type:unit"
+   ],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0"
+   ]
+  },
+  {
+   "label": "a source and what reads it, buildable",
+   "select": [
+    "source:raw+1"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a"
+   ]
+  },
+  {
+   "label": "yaml selector that does not say, buildable",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_but_unit_tests",
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0"
+   ]
+  },
+  {
+   "label": "yaml selector that says, buildable",
+   "select": [],
+   "exclude": [],
+   "selector": "cautious_parts",
+   "indirect_selection": "buildable",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a model that shares a test, empty",
+   "select": [
+    "fct_orders"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a test whose parents two parts select, empty",
+   "select": [
+    "fct_orders",
+    "dim_customers"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a test that only an intersection reaches, empty",
+   "select": [
+    "fct_orders,dim_customers"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "an intersection that has a test's parents, empty",
+   "select": [
+    "tag:core,customer_ltv+ 1+customer_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "parents above, empty",
+   "select": [
+    "customer_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a model and its parents, empty",
+   "select": [
+    "+fct_orders"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.int_order_items",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "an exclusion that shares a test, empty",
+   "select": [
+    "tag:core"
+   ],
+   "exclude": [
+    "customer_ltv"
+   ],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.py_scores"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "an exclusion alone, empty",
+   "select": [],
+   "exclude": [
+    "dim_customers"
+   ],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_products",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "tests by their type, empty",
+   "select": [
+    "fct_orders,test_type:generic"
+   ],
+   "exclude": [
+    "test_type:unit"
+   ],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a source and what reads it, empty",
+   "select": [
+    "source:raw+1"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "yaml selector that does not say, empty",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_but_unit_tests",
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "yaml selector that says, empty",
+   "select": [],
+   "exclude": [],
+   "selector": "cautious_parts",
+   "indirect_selection": "empty",
+   "default_selector": null,
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "default selector",
+   "select": [],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": "nightly",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "default selector, an exclusion alone",
+   "select": [],
+   "exclude": [
+    "dim_customers"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": "nightly",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_products",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "default selector, a selection",
+   "select": [
+    "stg_payments"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": "nightly",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.stg_payments"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments"
+   ]
+  },
+  {
+   "label": "default selector, another by name",
+   "select": [],
+   "exclude": [],
+   "selector": "core_not_python",
+   "indirect_selection": null,
+   "default_selector": "nightly",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.py_scores"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "default selector, cautious",
+   "select": [],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "cautious",
+   "default_selector": "nightly",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "default selector, empty",
+   "select": [],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": "empty",
+   "default_selector": "nightly",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "default selector that says which tests",
+   "select": [],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": "cautious_parts",
+   "command": null,
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a named selector and its children, run",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_below",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector and its children, test",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_below",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4"
+   ]
+  },
+  {
+   "label": "a named selector and its children, build",
+   "select": [],
+   "exclude": [],
+   "selector": "finance_below",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "a named selector and one level of parents, run",
+   "select": [],
+   "exclude": [],
+   "selector": "ltv_one_up",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector and one level of parents, test",
+   "select": [],
+   "exclude": [],
+   "selector": "ltv_one_up",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "a named selector and one level of parents, build",
+   "select": [],
+   "exclude": [],
+   "selector": "ltv_one_up",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "a named selector less a model, run",
+   "select": [],
+   "exclude": [],
+   "selector": "below_less_one",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector less a model, test",
+   "select": [],
+   "exclude": [],
+   "selector": "below_less_one",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector less a model, build",
+   "select": [],
+   "exclude": [],
+   "selector": "below_less_one",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.rpt_weekly"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "a named selector of sources and its children, run",
+   "select": [],
+   "exclude": [],
+   "selector": "raw_below",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector of sources and its children, test",
+   "select": [],
+   "exclude": [],
+   "selector": "raw_below",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector of sources and its children, build",
+   "select": [],
+   "exclude": [],
+   "selector": "raw_below",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector with @, run",
+   "select": [],
+   "exclude": [],
+   "selector": "orders_around",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector with @, test",
+   "select": [],
+   "exclude": [],
+   "selector": "orders_around",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "a named selector with @, build",
+   "select": [],
+   "exclude": [],
+   "selector": "orders_around",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders",
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "a named selector that excludes, in a union, run",
+   "select": [],
+   "exclude": [],
+   "selector": "named_with_its_exclude",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.stg_customers"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a named selector that excludes, in a union, test",
+   "select": [],
+   "exclude": [],
+   "selector": "named_with_its_exclude",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "a named selector that excludes, in a union, build",
+   "select": [],
+   "exclude": [],
+   "selector": "named_with_its_exclude",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.fct_revenue.v1",
+    "model.shop.fct_revenue.v2",
+    "model.shop.fin_daily_summary",
+    "model.shop.stg_customers"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "unit_test.shop.fct_orders.orders_keep_their_amount",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "a part of a union that excludes, run",
+   "select": [],
+   "exclude": [],
+   "selector": "written_with_its_exclude",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.stg_customers"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "a part of a union that excludes, test",
+   "select": [],
+   "exclude": [],
+   "selector": "written_with_its_exclude",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada"
+   ]
+  },
+  {
+   "label": "a part of a union that excludes, build",
+   "select": [],
+   "exclude": [],
+   "selector": "written_with_its_exclude",
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.stg_customers"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_stg_customers_customer_id.c7614daada"
+   ]
+  },
+  {
+   "label": "selector: in --select, run",
+   "select": [
+    "selector:just_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: in --select, test",
+   "select": [
+    "selector:just_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "selector: in --select, build",
+   "select": [
+    "selector:just_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "selector: with parents, run",
+   "select": [
+    "1+selector:just_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: with parents, test",
+   "select": [
+    "1+selector:just_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "selector: with parents, build",
+   "select": [
+    "1+selector:just_ltv"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv",
+    "model.shop.dim_customers",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "selector: with a wildcard, run",
+   "select": [
+    "selector:cautious_*"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: with a wildcard, test",
+   "select": [
+    "selector:cautious_*"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "selector: with a wildcard, build",
+   "select": [
+    "selector:cautious_*"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.fct_orders"
+   ],
+   "dbt_test_ids": [
+    "test.shop.not_null_fct_orders_order_id.4e687af8d0",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "unit_test.shop.fct_orders.orders_keep_their_amount"
+   ]
+  },
+  {
+   "label": "selector: in an intersection, run",
+   "select": [
+    "selector:finance_below,tag:core"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: in an intersection, test",
+   "select": [
+    "selector:finance_below,tag:core"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4"
+   ]
+  },
+  {
+   "label": "selector: in an intersection, build",
+   "select": [
+    "selector:finance_below,tag:core"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.customer_ltv"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders"
+   ]
+  },
+  {
+   "label": "selector: in --exclude, run",
+   "select": [],
+   "exclude": [
+    "selector:cautious_orders+1"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: in --exclude, test",
+   "select": [],
+   "exclude": [
+    "selector:cautious_orders+1"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.assert_orders_have_payments",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.relationships_fct_orders_customer_id__customer_id__ref_dim_customers_.d5636051d4",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "selector: in --exclude, build",
+   "select": [],
+   "exclude": [
+    "selector:cautious_orders+1"
+   ],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [
+    "model.shop.dim_customers",
+    "model.shop.dim_products",
+    "model.shop.int_customer_orders",
+    "model.shop.int_order_items",
+    "model.shop.py_scores",
+    "model.shop.rpt_legacy",
+    "model.shop.rpt_weekly",
+    "model.shop.stg_customers",
+    "model.shop.stg_orders",
+    "model.shop.stg_payments",
+    "model.shop.stg_products"
+   ],
+   "dbt_test_ids": [
+    "test.shop.assert_every_customer_has_ltv",
+    "test.shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+    "test.shop.unique_dim_customers_customer_id.15c9f1e2fd",
+    "test.shop.unique_stg_customers_customer_id.c7614daada",
+    "test.shop.unique_stg_orders_order_id.e3b841c71a",
+    "unit_test.shop.customer_ltv.ltv_adds_up_orders",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v1",
+    "unit_test.shop.fct_revenue.revenue_has_one_row_per_day_v2"
+   ]
+  },
+  {
+   "label": "selector: of sources, run",
+   "select": [
+    "selector:raw_sources+"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "run",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: of sources, test",
+   "select": [
+    "selector:raw_sources+"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "test",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
+  },
+  {
+   "label": "selector: of sources, build",
+   "select": [
+    "selector:raw_sources+"
+   ],
+   "exclude": [],
+   "selector": null,
+   "indirect_selection": null,
+   "default_selector": null,
+   "command": "build",
+   "dbt_returncode": 0,
+   "dbt_ids": [],
+   "dbt_test_ids": []
   }
  ]
 }

@@ -148,11 +148,33 @@ class TestUnknowns:
         assert found["deps_unknown"]["category"] == "not_literal"
 
     def test_specs_worked_out_are_a_loop_or_factory(self, repo):
-        body = '@multi_asset(specs=[AssetSpec(n) for n in ["a", "b"]])\ndef many(): ...\n'
+        body = "@multi_asset(specs=[AssetSpec(n) for n in names()])\ndef many(): ...\n"
         found = only(read(repo, body, "many"))
         assert found["category"] == "loop_or_factory"
 
+    def test_specs_a_comprehension_over_a_literal_list_makes_are_each_read(self, repo):
+        """As Python works them out, pass by pass (LP-nle4)."""
+        body = (
+            '@multi_asset(specs=[AssetSpec(n, deps=["orders"]) for n in ["a", "b"]])\n'
+            "def many(): ...\n"
+        )
+        scan = read(repo, body, "many")
+        assert sorted(a["name"] for a in scan["assets"]) == ["a", "b"]
+        assert all("category" not in a for a in scan["assets"])
+
     def test_an_asset_in_a_loop_that_reads_dbt_is_dynamic(self, repo):
+        body = """
+        made = []
+        for n in names():
+            @asset(name=n, deps=["orders"])
+            def one(): ...
+            made.append(one)
+        """
+        found = only(read(repo, body, "*made"))
+        assert found["category"] == "loop_or_factory"
+
+    def test_one_in_a_loop_over_a_literal_list_is_made_by_each_pass(self, repo):
+        """As Python runs the loop, pass by pass (LP-nle4)."""
         body = """
         made = []
         for n in ["a", "b"]:
@@ -160,8 +182,9 @@ class TestUnknowns:
             def one(): ...
             made.append(one)
         """
-        found = only(read(repo, body, "*made"))
-        assert found["category"] == "loop_or_factory"
+        scan = read(repo, body, "*made")
+        assert sorted(a["name"] for a in scan["assets"]) == ["a", "b"]
+        assert all("category" not in a for a in scan["assets"])
 
     def test_a_key_that_may_be_a_hidden_dbt_key(self, repo):
         found = only(
@@ -206,6 +229,14 @@ class TestLinked:
     def test_a_change_reaches_it(self, graph):
         assert "dagster:orch.defs.ml/features" in impact(graph, [f"{S}.orders"]).nodes
 
+    def test_the_summary_counts_what_it_reads_as_links(self, graph):
+        """Until LP-q4c8 a Dagster summary counted what its tasks ran, and not what they read."""
+        ours = [n for n in graph.nodes.values() if n.tool == DAGSTER]
+        ran = sum(len(graph.out_edges(n.id, (EdgeKind.ORCHESTRATES,))) for n in ours)
+        read = sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours)
+        assert ran > 0 and read == 2
+        assert graph.readers[DAGSTER].links == ran + read
+
     def test_the_pipelines_view_lists_it_under_its_code_location(self, graph):
         view = pipelines_view(graph, [f"{S}.orders"], [DAGSTER])
         [location] = [p for p in view["pipelines"] if p["id"] == "dagster:orch.defs"]
@@ -240,3 +271,64 @@ def test_the_review_lists_a_downstream_asset_in_pipelines_with_what_it_reads(rep
     assert "| `orch.defs` | asset `features` | reads, as a Dagster asset: `orders` |" in pipelines
     # Not a consumer: the review has no Consumers section for it (D-b)
     assert "### Consumers" not in markdown
+
+
+def versioned(repo: Path, versions: tuple[int, ...] = (2, 1)) -> None:
+    """Versions of a model ``mart`` in the manifest, in this order, each a copy of ``orders``."""
+    path = repo / "dbt" / "target" / "manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    orders = data["nodes"][f"{S}.orders"]
+    for v in versions:
+        uid = f"{S}.mart.v{v}"
+        data["nodes"][uid] = {**orders, "unique_id": uid, "name": "mart", "version": v}
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+BY_NAME = '@asset(deps=[get_asset_key_for_model([shop], "{name}")])\ndef out(): ...\n'
+WITH_NAME = "from dagster_dbt import get_asset_key_for_model\n" + BY_NAME
+
+
+class TestGetAssetKeyForModel:
+    """It takes the first node of the name in manifest.json, as Dagster does (LP-zju)."""
+
+    def test_a_versioned_models_name_is_its_first_version_in_the_manifest(self, repo):
+        versioned(repo, (2, 1))
+        found = only(read(repo, WITH_NAME.format(name="mart"), "out"))
+        assert (found["status"], found["nodes"]) == ("resolved", [f"{S}.mart.v2"])
+
+    def test_in_the_other_order_the_other_one(self, repo):
+        versioned(repo, (1, 2))
+        found = only(read(repo, WITH_NAME.format(name="mart"), "out"))
+        assert found["nodes"] == [f"{S}.mart.v1"]
+
+    def test_a_name_no_node_has_says_so(self, repo):
+        found = only(read(repo, WITH_NAME.format(name="nowhere"), "out"))
+        assert found["status"] == "unknown"
+        assert found["reason"] == "get_asset_key_for_model() names 'nowhere', not a dbt node here"
+
+    def test_without_a_manifest_several_versions_are_not_known(self, repo):
+        (repo / "dbt" / "target" / "manifest.json").unlink()
+        (repo / "dbt" / "models" / "mart_versions.yml").write_text(
+            "version: 2\nmodels:\n  - name: mart\n    latest_version: 2\n"
+            "    versions:\n      - v: 1\n      - v: 2\n",
+            encoding="utf-8",
+        )
+        (repo / "dbt" / "models" / "mart_v1.sql").write_text("select 1 as id\n", encoding="utf-8")
+        (repo / "dbt" / "models" / "mart_v2.sql").write_text("select 2 as id\n", encoding="utf-8")
+        found = only(read(repo, WITH_NAME.format(name="mart"), "out"))
+        assert found["status"] == "unknown"
+        assert "names 'mart', which is 2 dbt nodes here" in found["reason"]
+        assert "there is none to say which" in found["reason"]
+
+    def test_a_definition_not_dbts_says_so(self, repo):
+        body = (
+            "from dagster_dbt import get_asset_key_for_model\n"
+            "@asset\ndef plain(): ...\n"
+            '@asset(deps=["orders", get_asset_key_for_model([plain], "orders")])\n'
+            "def out(): ...\n"
+        )
+        found = only(read(repo, body, "plain, out"))
+        assert found["nodes"] == [f"{S}.orders"]
+        assert found["deps_unknown"]["reason"] == (
+            "get_asset_key_for_model() is given an asset definition not dbt's"
+        )

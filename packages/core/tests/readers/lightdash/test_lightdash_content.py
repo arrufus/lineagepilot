@@ -162,7 +162,7 @@ class TestDashboards:
     def test_its_charts_and_its_filters(self, tmp_path):
         [board] = read(tmp_path, {"lightdash/dashboards/sales.yml": DASHBOARD})["dashboards"]
         assert (board["slug"], board["name"], board["line"]) == ("sales", "Sales", 3)
-        assert board["charts"] == [{"slug": "revenue", "line": 8}]
+        assert board["charts"] == [{"slug": "revenue", "line": 8}, {"slug": "raw", "line": 12}]
         assert board["filters"] == [
             {"field": "orders_status", "table": "orders", "line": 15},
             {"field": "orders_total", "table": "orders", "line": 19},
@@ -240,6 +240,130 @@ class TestUnknowns:
         monkeypatch.setattr(discovery, "FILE_SIZE_CAP", 4)
         scan = read(tmp_path, {"charts/a.yml": CHART})
         assert unknowns(scan)[0][:2] == ("limit", "charts/a.yml")
+
+
+class TestHostileFiles:
+    """What a repository's own files can do to the reader: each costs only that file (LP-lny)."""
+
+    @staticmethod
+    def nested(depth: int) -> str:
+        """A chart whose dimension filters nest ``depth`` and-groups, one per line, with a field
+        at the top and one at the bottom."""
+        group = "{target: {fieldId: orders_deep}}"
+        for _ in range(depth):
+            group = "{and: [\n" + group + "\n]}"
+        return (
+            "version: 1\nname: Deep\nslug: deep\ntableName: orders\nmetricQuery:\n"
+            "  exploreName: orders\n  dimensions: [orders_id]\n  filters:\n"
+            f"    dimensions: {{and: [{{target: {{fieldId: orders_status}}}}, {group}]}}\n"
+        )
+
+    def test_filters_nested_past_the_limit_say_so(self, tmp_path):
+        text = self.nested(content.MAX_FILTER_DEPTH + 10)
+        scan = read(tmp_path, {"lightdash/charts/deep.yml": text})
+        [chart] = scan["charts"]
+        assert [f["id"] for f in chart["fields"]] == ["orders_id", "orders_status"]
+        [(category, file, line, subject, reason)] = unknowns(scan)
+        assert (category, file, subject) == (
+            "limit",
+            "lightdash/charts/deep.yml",
+            "lightdash:chart.deep",
+        )
+        assert reason == (
+            f"its filters nest groups more than {content.MAX_FILTER_DEPTH} deep, and the fields "
+            "of those below that are not read"
+        )
+        # The first group not read: the top group is depth 0, and each group starts a line
+        assert line == 9 + content.MAX_FILTER_DEPTH
+        assert chart["unknown"] is False
+
+    def test_filters_at_the_limit_are_read(self, tmp_path):
+        # The field at the bottom is one deeper than the group it is in
+        text = self.nested(content.MAX_FILTER_DEPTH - 1)
+        scan = read(tmp_path, {"lightdash/charts/deep.yml": text})
+        assert "orders_deep" in [f["id"] for f in scan["charts"][0]["fields"]]
+        assert unknowns(scan) == []
+
+    def test_an_alias_bomb(self, tmp_path):
+        bomb = "version: 1\nslug: bomb\na: &a [x, x, x, x, x, x, x, x, x, x]\n"
+        for name, previous in zip("bcdefghi", "abcdefgh", strict=True):
+            bomb += f"{name}: &{name} [{', '.join(f'*{previous}' for _ in range(10))}]\n"
+        scan = read(tmp_path, {"lightdash/charts/bomb.yml": bomb, "lightdash/charts/ok.yml": CHART})
+        assert [c["slug"] for c in scan["charts"]] == ["revenue"]
+        [(category, file, _, subject, reason)] = unknowns(scan)
+        assert (category, file, subject) == ("syntax_error", "lightdash/charts/bomb.yml", None)
+        assert reason == "the YAML cannot be parsed: the YAML's aliases expand past 1000000 values"
+
+    def test_yaml_nested_too_deeply(self, tmp_path):
+        deep = "version: 1\nslug: deep\nx: " + "[" * 20_000 + "]" * 20_000 + "\n"
+        scan = read(tmp_path, {"lightdash/charts/deep.yml": deep, "lightdash/charts/ok.yml": CHART})
+        assert [c["slug"] for c in scan["charts"]] == ["revenue"]
+        [(category, _, _, _, reason)] = unknowns(scan)
+        assert (category, reason) == (
+            "syntax_error",
+            "the YAML cannot be parsed: the YAML is nested too deeply",
+        )
+
+
+class TestLooseFiles:
+    """Below charts/ or dashboards/, as content kept by space is: what its contentType says, as
+    ``lightdash upload`` reads it (readLooseCodeFiles at 3.240.3; LP-jx5)."""
+
+    def test_a_chart_and_a_dashboard_by_their_content_type(self, tmp_path):
+        scan = read(
+            tmp_path,
+            {
+                "content/charts/engineering/revenue.yml": "contentType: chart\n" + CHART,
+                "content/dashboards/engineering/sales.yml": "contentType: dashboard\n" + DASHBOARD,
+            },
+        )
+        [chart], [board] = scan["charts"], scan["dashboards"]
+        assert (chart["slug"], chart["file"], chart["line"]) == (
+            "revenue",
+            "content/charts/engineering/revenue.yml",
+            4,
+        )
+        assert chart["fields"] and chart["dashboard"] == "sales"
+        charts = [{"slug": "revenue", "line": 9}, {"slug": "raw", "line": 13}]
+        assert (board["slug"], board["charts"]) == ("sales", charts)
+        assert scan["files"]["charts"] == ["content/charts/engineering/revenue.yml"]
+        assert scan["files"]["dashboards"] == ["content/dashboards/engineering/sales.yml"]
+        assert set(scan["hashes"]) == set(scan["files"]["charts"] + scan["files"]["dashboards"])
+        assert scan["unknowns"] == []
+
+    def test_its_content_type_and_not_its_folder_says_what_it_is(self, tmp_path):
+        scan = read(tmp_path, {"charts/space/sales.yml": "contentType: dashboard\n" + DASHBOARD})
+        assert [b["slug"] for b in scan["dashboards"]] == ["sales"] and scan["charts"] == []
+
+    def test_a_sql_chart(self, tmp_path):
+        text = "contentType: sql_chart\nversion: 1\nslug: raw\nsql: select 1\n"
+        [chart] = read(tmp_path, {"charts/space/raw.sql.yml": text})["charts"]
+        assert chart["unknown"] is True
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "contentType: space\nname: Shop\n",
+            "contentType: alert\nversion: 1\nslug: a\n",
+            "version: 1\nslug: revenue\n",
+            "version: 2\nslug: revenue\n",
+            "- a\n- b\n",
+            "",
+        ],
+    )
+    def test_any_other_is_passed_over(self, tmp_path, text):
+        scan = read(tmp_path, {"charts/space/notes.yml": text})
+        assert (scan["charts"], scan["dashboards"], scan["unknowns"]) == ([], [], [])
+        assert scan["hashes"] == {} and scan["files"]["charts"] == []
+
+    def test_one_that_cannot_be_parsed_may_be_a_chart(self, tmp_path):
+        scan = read(tmp_path, {"charts/space/c.yml": "contentType: chart\nname: [\n"})
+        [(category, file, _, subject, _)] = unknowns(scan)
+        assert (category, file, subject) == ("syntax_error", "charts/space/c.yml", None)
+
+    def test_a_chart_of_another_version_is_said(self, tmp_path):
+        scan = read(tmp_path, {"charts/space/c.yml": "contentType: chart\nversion: 2\nslug: c\n"})
+        assert unknowns(scan)[0][0] == "format_version"
 
 
 class TestTheScan:

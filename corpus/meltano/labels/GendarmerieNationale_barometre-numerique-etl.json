@@ -1,0 +1,1348 @@
+{
+ "repo": "GendarmerieNationale/barometre-numerique-etl",
+ "url": "https://github.com/GendarmerieNationale/barometre-numerique-etl",
+ "sha": "ded300559e9aee8e5150d0829470ed2370e9c04c",
+ "license": "Apache-2.0",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v2.1.0, the version the repository pins: docker-compose.yml:4 runs the project in the image meltano/meltano:v2.1.0-python3.8 (released 2022-06-17); the crontab scripts/make_crontab.py writes calls a Meltano installed with pipx, which the README leaves unpinned. Read at v2.1.0: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir); runner/dbt.py (legacy elt transform: dbt clean, dbt deps, then the run command); schedule.py (a schedule runs a job or an elt command). The fallback, v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), has the same rules for everything this label uses, so it gives the same namespaces, schemas, stream sets and dbt commands",
+  "plugin_definitions": "no lock files are committed, so meltano/hub at 0ca47f5 (2026-12-17), for plugin definitions the repository has no lock file for (target-postgres transferwise; dbt dbt-labs, whose run command is 'run --models $DBT_MODELS'); the taps are custom definitions or inherit from tap-spreadsheets-anywhere (ets)",
+  "target-postgres": "2.1.1, pinned by pip_url pipelinewise-target-postgres==2.1.1, and used (db_sync.py at v2.1.1: table = the stream name's table part, '.' and '-' as '_', lower-cased; schema = schema_mapping, else default_target_schema). The fallback, 2.1.2, names tables and schemas the same way",
+  "taps": "each pinned by pip_url, and used: tap-spreadsheets-anywhere (ets) at 5d91159, one stream per tables: entry, named by name; tap-partoo, tap-atinternet and tap-perceval at v1.0 and tap-twitter at d0cca59, whose discover_streams at those refs return businesses, groups, reviews; hourly_visits, geo_visits, pages_visits, sources_visits, devices_visits; age_categories_month, amount_of_money_day, dpt_report_month, nb_report_day; and tweets, users. v1.0 is each tap's only tag, so the fallback is the same",
+  "mapper": "meltano-map-transformer (meltano variant) at v0.0.4, pinned by pip_url, and used: stream_maps keep a stream's name unless they set __alias__, which hash-ids does not",
+  "dbt": "dbt-core~=1.0.0 with dbt-postgres ~=1.0.0 and other adapters (the transformer's pip_url); package dbt_utils 0.8.1"
+ },
+ "dbt_projects": [
+  "transform"
+ ],
+ "meltano_projects": {
+  "meltano.yml": {
+   "include_paths": null,
+   "default_environment": "my_env",
+   "environments": {
+    "my_env": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "my_env",
+   "why": "default_environment: my_env",
+   "jobs": {
+    "csv-easiware-to-postgres-with-hash-ids": [
+     "tap-csv-easiware hash-ids target-postgres dbt:run"
+    ],
+    "atinternet-to-postgres": [
+     "tap-atinternet-gn target-postgres",
+     "tap-atinternet-sp target-postgres",
+     "dbt:run"
+    ]
+   },
+   "schedules": {
+    "daily-csv-easiware-load": {
+     "interval": "@daily",
+     "job": "csv-easiware-to-postgres-with-hash-ids"
+    },
+    "daily-ppel-load": {
+     "interval": "@daily",
+     "extractor": "tap-csv-ppel",
+     "loader": "target-postgres",
+     "transform": "run"
+    },
+    "daily-twitter-load": {
+     "interval": "@daily",
+     "extractor": "tap-twitter",
+     "loader": "target-postgres",
+     "transform": "run"
+    },
+    "daily-partoo-load": {
+     "interval": "@daily",
+     "extractor": "tap-partoo",
+     "loader": "target-postgres",
+     "transform": "run"
+    },
+    "hourly-atinternet-load": {
+     "interval": "@hourly",
+     "job": "atinternet-to-postgres"
+    },
+    "csv-voxusagers": {
+     "interval": "@once",
+     "extractor": "tap-csv-voxusagers",
+     "loader": "target-postgres",
+     "transform": "run"
+    },
+    "perceval-load": {
+     "interval": "@once",
+     "extractor": "tap-perceval",
+     "loader": "target-postgres",
+     "transform": "run"
+    }
+   },
+   "notes": "One environment, my_env, which sets nothing. Connection settings and dbt's DBT_PG_* variables are in the git-ignored .env. The seed easiware_categories, which easiware_requests_clean refs, is git-ignored (transform/data/easiware_categories.csv) and is not in the repository. tap-spreadsheets-anywhere, tap-atinternet and target-jsonl are run by no job or schedule."
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_gn.hourly_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_gn.hourly_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_gn.geo_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_gn.geo_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_gn.pages_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_gn.pages_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_gn.sources_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_gn.sources_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_gn.devices_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_gn.devices_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_sp.hourly_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_sp.hourly_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_sp.geo_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_sp.geo_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_sp.pages_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_sp.pages_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_sp.sources_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_sp.sources_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_atinternet_sp.devices_visits",
+   "relation": "$DBT_PG_DATABASE.tap_atinternet_sp.devices_visits",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_csv_easiware.easiware_requests",
+   "relation": "$DBT_PG_DATABASE.tap_csv_easiware.easiware_requests",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_csv_ppel.ppel_logs",
+   "relation": "$DBT_PG_DATABASE.tap_csv_ppel.ppel_logs",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_csv_voxusagers.experiences",
+   "relation": "$DBT_PG_DATABASE.tap_csv_voxusagers.experiences",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_partoo.businesses",
+   "relation": "$DBT_PG_DATABASE.tap_partoo.businesses",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_partoo.groups",
+   "relation": "$DBT_PG_DATABASE.tap_partoo.groups",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_partoo.reviews",
+   "relation": "$DBT_PG_DATABASE.tap_partoo.reviews",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_perceval.age_categories_month",
+   "relation": "$DBT_PG_DATABASE.tap_perceval.age_categories_month",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_perceval.dpt_report_month",
+   "relation": "$DBT_PG_DATABASE.tap_perceval.dpt_report_month",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_perceval.amount_of_money_day",
+   "relation": "$DBT_PG_DATABASE.tap_perceval.amount_of_money_day",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_perceval.nb_report_day",
+   "relation": "$DBT_PG_DATABASE.tap_perceval.nb_report_day",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  },
+  {
+   "id": "source.cyberimpact_dbt.tap_twitter.users",
+   "relation": "$DBT_PG_DATABASE.tap_twitter.users",
+   "from": "database: the target's dbname, env_var('DBT_PG_DATABASE'), from the git-ignored .env (the README names the database cyberimpact_dwh); schema: the source's name (no schema:); identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_devices_visits_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_geo_visits_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_hourly_visits_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_pages_visits_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_sources_visits_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_device",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_device",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_geo",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_geo",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_geo_city",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_geo_country",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_geo_region",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_hour",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_hour",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_page",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_page",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_source",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_source",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+   "relation": "$DBT_PG_DATABASE.analytics.atinternet_visits_per_subsite",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.easiware_n_contacts_category",
+   "relation": "$DBT_PG_DATABASE.analytics.easiware_n_contacts_category",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.easiware_n_contacts_date",
+   "relation": "$DBT_PG_DATABASE.analytics.easiware_n_contacts_date",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.easiware_n_contacts_hour",
+   "relation": "$DBT_PG_DATABASE.analytics.easiware_n_contacts_hour",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.easiware_n_contacts_total",
+   "relation": "$DBT_PG_DATABASE.analytics.easiware_n_contacts_total",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.easiware_requests_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.easiware_requests_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.exp_count_day",
+   "relation": "$DBT_PG_DATABASE.analytics.exp_count_day",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.exp_geo",
+   "relation": "$DBT_PG_DATABASE.analytics.exp_geo",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.exp_tags",
+   "relation": "$DBT_PG_DATABASE.analytics.exp_tags",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.exp_total",
+   "relation": "$DBT_PG_DATABASE.analytics.exp_total",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.exp_typologie",
+   "relation": "$DBT_PG_DATABASE.analytics.exp_typologie",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.iggn_effectifs_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.iggn_effectifs_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.perceval_age_cat",
+   "relation": "$DBT_PG_DATABASE.analytics.perceval_age_cat",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.perceval_daily",
+   "relation": "$DBT_PG_DATABASE.analytics.perceval_daily",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.perceval_geo",
+   "relation": "$DBT_PG_DATABASE.analytics.perceval_geo",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.perceval_monthly",
+   "relation": "$DBT_PG_DATABASE.analytics.perceval_monthly",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.ppel_clean_logs",
+   "relation": "$DBT_PG_DATABASE.analytics.ppel_clean_logs",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.ppel_daily",
+   "relation": "$DBT_PG_DATABASE.analytics.ppel_daily",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.ppel_geo",
+   "relation": "$DBT_PG_DATABASE.analytics.ppel_geo",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.ppel_person_type",
+   "relation": "$DBT_PG_DATABASE.analytics.ppel_person_type",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.recrutement_visits_per_metier",
+   "relation": "$DBT_PG_DATABASE.analytics.recrutement_visits_per_metier",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.reseaux_sociaux_followers",
+   "relation": "$DBT_PG_DATABASE.analytics.reseaux_sociaux_followers",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.twitter_followers",
+   "relation": "$DBT_PG_DATABASE.analytics.twitter_followers",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "model.cyberimpact_dbt.voxusagers_clean",
+   "relation": "$DBT_PG_DATABASE.analytics.voxusagers_clean",
+   "from": "target postgres: schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics by the Hub default unless .env sets it; +materialized table"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.fra_iso_3166_2",
+   "relation": "$DBT_PG_DATABASE.analytics.fra_iso_3166_2",
+   "from": "transform/data/; as the models"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.iggn_effectifs_raw",
+   "relation": "$DBT_PG_DATABASE.analytics.iggn_effectifs_raw",
+   "from": "transform/data/; as the models"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.iggn_nb_reclamations",
+   "relation": "$DBT_PG_DATABASE.analytics.iggn_nb_reclamations",
+   "from": "transform/data/; as the models"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.iggn_pourcentage_manquements",
+   "relation": "$DBT_PG_DATABASE.analytics.iggn_pourcentage_manquements",
+   "from": "transform/data/; as the models"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.iggn_stop_discri",
+   "relation": "$DBT_PG_DATABASE.analytics.iggn_stop_discri",
+   "from": "transform/data/; as the models"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.recrutement_noms_metiers",
+   "relation": "$DBT_PG_DATABASE.analytics.recrutement_noms_metiers",
+   "from": "transform/data/; as the models"
+  },
+  {
+   "id": "seed.cyberimpact_dbt.test_code_postaux",
+   "relation": "$DBT_PG_DATABASE.analytics.test_code_postaux",
+   "from": "transform/data/; as the models"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "scripts/make_crontab.py",
+   "what": "writes a crontab that runs the Meltano schedules (also make_initial_run_script.py, build.sh, clean.sh, load_dbt_env.sh); scripts, not Meltano units"
+  },
+  {
+   "file": "docker-compose.yml",
+   "what": "a container set-up for the Meltano project"
+  },
+  {
+   "file": "meltano.yml",
+   "what": "mapper meltano-map-transformer (mapping hash-ids): runs inside the easiware job's extract-load block; recorded on that stream's link"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-csv-easiware.easiware_requests@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 21,
+   "extractor": "tap-csv-easiware",
+   "extractor_variant": null,
+   "inherit_from": "tap-spreadsheets-anywhere",
+   "namespace": "tap_csv_easiware",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "easiware_requests",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "csv-easiware-to-postgres-with-hash-ids",
+     "file": "meltano.yml",
+     "line": 269
+    },
+    {
+     "kind": "schedule",
+     "name": "daily-csv-easiware-load",
+     "file": "meltano.yml",
+     "line": 232,
+     "job": "csv-easiware-to-postgres-with-hash-ids"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "the extractor's tables: config (one entry, name easiware_requests); no select:, so *.*",
+   "load_schema": "tap_csv_easiware",
+   "load_schema_from": "an inherited plugin's namespace defaults to its own name with '-' as '_'",
+   "table": "cyberimpact_dwh.tap_csv_easiware.easiware_requests",
+   "writes": [
+    "source.cyberimpact_dbt.tap_csv_easiware.easiware_requests"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The job's block is tap-csv-easiware hash-ids target-postgres: the mapper's stream_maps for easiware_requests keep the stream's name (no __alias__), adding reference_hash and dropping the other properties. Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table.",
+   "mapper": "hash-ids (meltano-map-transformer)"
+  },
+  {
+   "id": "meltano_stream:tap-csv-ppel.ppel_logs@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 39,
+   "extractor": "tap-csv-ppel",
+   "extractor_variant": null,
+   "inherit_from": "tap-spreadsheets-anywhere",
+   "namespace": "tap_csv_ppel",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "ppel_logs",
+   "run_by": [
+    {
+     "kind": "schedule",
+     "name": "daily-ppel-load",
+     "file": "meltano.yml",
+     "line": 235
+    }
+   ],
+   "pair_from": "schedule (legacy elt)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "the extractor's tables: config (one entry, name ppel_logs)",
+   "load_schema": "tap_csv_ppel",
+   "load_schema_from": "an inherited plugin's namespace defaults to its own name with '-' as '_'",
+   "table": "cyberimpact_dwh.tap_csv_ppel.ppel_logs",
+   "writes": [
+    "source.cyberimpact_dbt.tap_csv_ppel.ppel_logs"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_stream:tap-twitter.users@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 96,
+   "extractor": "tap-twitter",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_twitter",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "users",
+   "run_by": [
+    {
+     "kind": "schedule",
+     "name": "daily-twitter-load",
+     "file": "meltano.yml",
+     "line": 241
+    }
+   ],
+   "pair_from": "schedule (legacy elt)",
+   "select_as_written": [
+    "users.created_at",
+    "users.username",
+    "users.name",
+    "users.verified",
+    "users.public_metrics",
+    "users.public_metrics.*"
+   ],
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "select: names properties of the stream users only",
+   "load_schema": "tap_twitter",
+   "load_schema_from": "the plugin's namespace, written",
+   "table": "cyberimpact_dwh.tap_twitter.users",
+   "writes": [
+    "source.cyberimpact_dbt.tap_twitter.users"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_stream:tap-partoo.*@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 51,
+   "extractor": "tap-partoo",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_partoo",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "*",
+   "run_by": [
+    {
+     "kind": "schedule",
+     "name": "daily-partoo-load",
+     "file": "meltano.yml",
+     "line": 247
+    }
+   ],
+   "pair_from": "schedule (legacy elt)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select: and no catalog: the tap (another repository) decides its streams at discovery; at the pinned v1.0, its discover_streams returns businesses, groups and reviews",
+   "load_schema": "tap_partoo",
+   "load_schema_from": "the plugin's namespace, written",
+   "table": "cyberimpact_dwh.tap_partoo.<stream>",
+   "writes": [
+    "source.cyberimpact_dbt.tap_partoo.businesses",
+    "source.cyberimpact_dbt.tap_partoo.groups",
+    "source.cyberimpact_dbt.tap_partoo.reviews"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The stream set is discovered at run time, but the dbt sources make clear what it loads: the source tap_partoo (schema tap_partoo, the extractor's load_schema) declares businesses, groups and reviews. Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_stream:tap-atinternet-gn.*@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 90,
+   "extractor": "tap-atinternet-gn",
+   "extractor_variant": null,
+   "inherit_from": "tap-atinternet",
+   "namespace": "tap_atinternet_gn",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "*",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "atinternet-to-postgres",
+     "file": "meltano.yml",
+     "line": 272
+    },
+    {
+     "kind": "schedule",
+     "name": "hourly-atinternet-load",
+     "file": "meltano.yml",
+     "line": 253,
+     "job": "atinternet-to-postgres"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select: and no catalog: the tap (another repository) decides its streams at discovery; at the pinned v1.0, its discover_streams returns hourly_visits, geo_visits, pages_visits, sources_visits and devices_visits; the parent's metadata: names a stream visits",
+   "load_schema": "tap_atinternet_gn",
+   "load_schema_from": "an inherited plugin's namespace defaults to its own name with '-' as '_'",
+   "table": "cyberimpact_dwh.tap_atinternet_gn.<stream>",
+   "writes": [
+    "source.cyberimpact_dbt.tap_atinternet_gn.hourly_visits",
+    "source.cyberimpact_dbt.tap_atinternet_gn.geo_visits",
+    "source.cyberimpact_dbt.tap_atinternet_gn.pages_visits",
+    "source.cyberimpact_dbt.tap_atinternet_gn.sources_visits",
+    "source.cyberimpact_dbt.tap_atinternet_gn.devices_visits"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The stream set is discovered at run time, but the dbt source tap_atinternet_gn (schema tap_atinternet_gn, this inherited extractor's load_schema) declares the five tables it loads. Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_stream:tap-atinternet-sp.*@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 92,
+   "extractor": "tap-atinternet-sp",
+   "extractor_variant": null,
+   "inherit_from": "tap-atinternet",
+   "namespace": "tap_atinternet_sp",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "*",
+   "run_by": [
+    {
+     "kind": "job",
+     "name": "atinternet-to-postgres",
+     "file": "meltano.yml",
+     "line": 272
+    },
+    {
+     "kind": "schedule",
+     "name": "hourly-atinternet-load",
+     "file": "meltano.yml",
+     "line": 253,
+     "job": "atinternet-to-postgres"
+    }
+   ],
+   "pair_from": "job",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select: and no catalog; as tap-atinternet-gn, with filter_str gendarmerie",
+   "load_schema": "tap_atinternet_sp",
+   "load_schema_from": "an inherited plugin's namespace defaults to its own name with '-' as '_'",
+   "table": "cyberimpact_dwh.tap_atinternet_sp.<stream>",
+   "writes": [
+    "source.cyberimpact_dbt.tap_atinternet_sp.hourly_visits",
+    "source.cyberimpact_dbt.tap_atinternet_sp.geo_visits",
+    "source.cyberimpact_dbt.tap_atinternet_sp.pages_visits",
+    "source.cyberimpact_dbt.tap_atinternet_sp.sources_visits",
+    "source.cyberimpact_dbt.tap_atinternet_sp.devices_visits"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "As tap-atinternet-gn: the source tap_atinternet_sp declares the five tables. Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_stream:tap-csv-voxusagers.experiences@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 9,
+   "extractor": "tap-csv-voxusagers",
+   "extractor_variant": null,
+   "inherit_from": "tap-spreadsheets-anywhere",
+   "namespace": "tap_csv_voxusagers",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "experiences",
+   "run_by": [
+    {
+     "kind": "schedule",
+     "name": "csv-voxusagers",
+     "file": "meltano.yml",
+     "line": 256
+    }
+   ],
+   "pair_from": "schedule (legacy elt)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "the extractor's tables: config (one entry, name experiences)",
+   "load_schema": "tap_csv_voxusagers",
+   "load_schema_from": "an inherited plugin's namespace defaults to its own name with '-' as '_'",
+   "table": "cyberimpact_dwh.tap_csv_voxusagers.experiences",
+   "writes": [
+    "source.cyberimpact_dbt.tap_csv_voxusagers.experiences"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_stream:tap-perceval.*@target-postgres",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 181,
+   "extractor": "tap-perceval",
+   "extractor_variant": null,
+   "inherit_from": null,
+   "namespace": "tap_perceval",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano.yml",
+   "loader_line": 195,
+   "loader_schema_as_written": "default_target_schema not set; the Hub definition's default is $MELTANO_EXTRACT__LOAD_SCHEMA (no lock files are committed)",
+   "resolved_under_environment": "my_env",
+   "database": "cyberimpact_dwh",
+   "database_from": "target-postgres config dbname: cyberimpact_dwh",
+   "table_naming": "pipelinewise-target-postgres 2.1.1: the stream name's table part (the stream itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), '.' and '-' as '_', lower-cased",
+   "stream": "*",
+   "run_by": [
+    {
+     "kind": "schedule",
+     "name": "perceval-load",
+     "file": "meltano.yml",
+     "line": 262
+    }
+   ],
+   "pair_from": "schedule (legacy elt)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select: and no catalog: the tap (another repository) decides its streams at discovery; at the pinned v1.0, its discover_streams returns age_categories_month, amount_of_money_day, dpt_report_month and nb_report_day",
+   "load_schema": "tap_perceval",
+   "load_schema_from": "the plugin's namespace, written",
+   "table": "cyberimpact_dwh.tap_perceval.<stream>",
+   "writes": [
+    "source.cyberimpact_dbt.tap_perceval.age_categories_month",
+    "source.cyberimpact_dbt.tap_perceval.dpt_report_month",
+    "source.cyberimpact_dbt.tap_perceval.amount_of_money_day",
+    "source.cyberimpact_dbt.tap_perceval.nb_report_day"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "The stream set is discovered at run time, but the dbt source tap_perceval declares the four tables it loads. Every dbt source here has no schema:, so dbt reads the schema named after the source, which is the extractor's load_schema; dbt's database is env_var('DBT_PG_DATABASE') from the git-ignored .env, so the link is made on schema and table."
+  },
+  {
+   "id": "meltano_dbt:csv-easiware-to-postgres-with-hash-ids.dbt:run",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 271,
+   "job": "csv-easiware-to-postgres-with-hash-ids",
+   "task_index": 0,
+   "schedules": [
+    "daily-csv-easiware-load"
+   ],
+   "task_as_written": "tap-csv-easiware hash-ids target-postgres dbt:run",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "the Hub definition of the dbt transformer (dbt-labs, its default variant)",
+   "dbt_command": "dbt run --models *",
+   "models_setting": "* (config models: '*', passed as DBT_MODELS)",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "--models * selects every node by fqn; run builds the 37 models (all tables), none disabled or ephemeral. on-run-start calls define_utils(), a macro."
+  },
+  {
+   "id": "meltano_dbt:atinternet-to-postgres.dbt:run",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 276,
+   "job": "atinternet-to-postgres",
+   "task_index": 2,
+   "schedules": [
+    "hourly-atinternet-load"
+   ],
+   "task_as_written": "dbt:run",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "the Hub definition of the dbt transformer (dbt-labs, its default variant)",
+   "dbt_command": "dbt run --models *",
+   "models_setting": "* (config models: '*', passed as DBT_MODELS)",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "--models * selects every node by fqn; run builds the 37 models (all tables), none disabled or ephemeral. on-run-start calls define_utils(), a macro."
+  },
+  {
+   "id": "meltano_dbt:daily-ppel-load.transform",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 239,
+   "job": null,
+   "task_index": null,
+   "schedules": [
+    "daily-ppel-load"
+   ],
+   "task_as_written": "transform: run (legacy elt schedule)",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "meltano elt --transform=run: DbtRunner runs dbt clean, dbt deps, then the transformer's run command (Hub definition)",
+   "dbt_command": "dbt clean; dbt deps; dbt run --models *",
+   "models_setting": "* (config models: '*')",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "A legacy schedule with extractor, loader and transform: run runs meltano elt with --transform=run: after the extract-load, dbt run --models * builds all 37 models."
+  },
+  {
+   "id": "meltano_dbt:daily-twitter-load.transform",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 245,
+   "job": null,
+   "task_index": null,
+   "schedules": [
+    "daily-twitter-load"
+   ],
+   "task_as_written": "transform: run (legacy elt schedule)",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "meltano elt --transform=run: DbtRunner runs dbt clean, dbt deps, then the transformer's run command (Hub definition)",
+   "dbt_command": "dbt clean; dbt deps; dbt run --models *",
+   "models_setting": "* (config models: '*')",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "A legacy schedule with extractor, loader and transform: run runs meltano elt with --transform=run: after the extract-load, dbt run --models * builds all 37 models."
+  },
+  {
+   "id": "meltano_dbt:daily-partoo-load.transform",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 251,
+   "job": null,
+   "task_index": null,
+   "schedules": [
+    "daily-partoo-load"
+   ],
+   "task_as_written": "transform: run (legacy elt schedule)",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "meltano elt --transform=run: DbtRunner runs dbt clean, dbt deps, then the transformer's run command (Hub definition)",
+   "dbt_command": "dbt clean; dbt deps; dbt run --models *",
+   "models_setting": "* (config models: '*')",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "A legacy schedule with extractor, loader and transform: run runs meltano elt with --transform=run: after the extract-load, dbt run --models * builds all 37 models."
+  },
+  {
+   "id": "meltano_dbt:csv-voxusagers.transform",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 260,
+   "job": null,
+   "task_index": null,
+   "schedules": [
+    "csv-voxusagers"
+   ],
+   "task_as_written": "transform: run (legacy elt schedule)",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "meltano elt --transform=run: DbtRunner runs dbt clean, dbt deps, then the transformer's run command (Hub definition)",
+   "dbt_command": "dbt clean; dbt deps; dbt run --models *",
+   "models_setting": "* (config models: '*')",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "A legacy schedule with extractor, loader and transform: run runs meltano elt with --transform=run: after the extract-load, dbt run --models * builds all 37 models."
+  },
+  {
+   "id": "meltano_dbt:perceval-load.transform",
+   "unit": "meltano_dbt_run",
+   "meltano_project": "meltano.yml",
+   "file": "meltano.yml",
+   "line": 266,
+   "job": null,
+   "task_index": null,
+   "schedules": [
+    "perceval-load"
+   ],
+   "task_as_written": "transform: run (legacy elt schedule)",
+   "plugin": "dbt",
+   "plugin_type": "transformers",
+   "plugin_file": "meltano.yml",
+   "plugin_line": 207,
+   "command": "run",
+   "command_args": "run --models $DBT_MODELS",
+   "command_from": "meltano elt --transform=run: DbtRunner runs dbt clean, dbt deps, then the transformer's run command (Hub definition)",
+   "dbt_command": "dbt clean; dbt deps; dbt run --models *",
+   "models_setting": "* (config models: '*')",
+   "project_dir": "transform",
+   "project_dir_from": "the Hub default, $MELTANO_PROJECT_ROOT/transform",
+   "profiles_dir": "transform/profile",
+   "profile_target": "postgres (written)",
+   "resolved_under_environment": "my_env",
+   "project_path": "transform",
+   "package": "cyberimpact_dbt",
+   "runs": [
+    "model.cyberimpact_dbt.atinternet_devices_visits_clean",
+    "model.cyberimpact_dbt.atinternet_geo_visits_clean",
+    "model.cyberimpact_dbt.atinternet_hourly_visits_clean",
+    "model.cyberimpact_dbt.atinternet_pages_visits_clean",
+    "model.cyberimpact_dbt.atinternet_sources_visits_clean",
+    "model.cyberimpact_dbt.atinternet_visits_per_device",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_city",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_country",
+    "model.cyberimpact_dbt.atinternet_visits_per_geo_region",
+    "model.cyberimpact_dbt.atinternet_visits_per_hour",
+    "model.cyberimpact_dbt.atinternet_visits_per_page",
+    "model.cyberimpact_dbt.atinternet_visits_per_source",
+    "model.cyberimpact_dbt.atinternet_visits_per_subsite",
+    "model.cyberimpact_dbt.easiware_n_contacts_category",
+    "model.cyberimpact_dbt.easiware_n_contacts_date",
+    "model.cyberimpact_dbt.easiware_n_contacts_hour",
+    "model.cyberimpact_dbt.easiware_n_contacts_total",
+    "model.cyberimpact_dbt.easiware_requests_clean",
+    "model.cyberimpact_dbt.exp_count_day",
+    "model.cyberimpact_dbt.exp_geo",
+    "model.cyberimpact_dbt.exp_tags",
+    "model.cyberimpact_dbt.exp_total",
+    "model.cyberimpact_dbt.exp_typologie",
+    "model.cyberimpact_dbt.iggn_effectifs_clean",
+    "model.cyberimpact_dbt.perceval_age_cat",
+    "model.cyberimpact_dbt.perceval_daily",
+    "model.cyberimpact_dbt.perceval_geo",
+    "model.cyberimpact_dbt.perceval_monthly",
+    "model.cyberimpact_dbt.ppel_clean_logs",
+    "model.cyberimpact_dbt.ppel_daily",
+    "model.cyberimpact_dbt.ppel_geo",
+    "model.cyberimpact_dbt.ppel_person_type",
+    "model.cyberimpact_dbt.recrutement_visits_per_metier",
+    "model.cyberimpact_dbt.reseaux_sociaux_followers",
+    "model.cyberimpact_dbt.twitter_followers",
+    "model.cyberimpact_dbt.voxusagers_clean"
+   ],
+   "reads": [],
+   "writes": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [],
+   "notes": "A legacy schedule with extractor, loader and transform: run runs meltano elt with --transform=run: after the extract-load, dbt run --models * builds all 37 models."
+  }
+ ]
+}

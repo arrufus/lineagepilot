@@ -17,7 +17,9 @@ from lineagepilot_core.graph import (
     UntrustedParseResult,
     build_dbt_graph,
 )
+from lineagepilot_core.graph.build import settings_sha256
 from lineagepilot_core.parsers import DbtParser
+from lineagepilot_core.parsers.base import source_sha256
 
 
 def build(name: str, catalog: bool = True) -> MetadataGraph:
@@ -204,3 +206,28 @@ def test_catalog_presence_is_recorded():
         "sql",
         "target/compiled/pilot_shop/models/marts/customers.sql",
     )
+
+
+class TestWhatTheReviewComparesWith:
+    """What a review needs to compare a node's SQL with a baseline's (LP-85e)."""
+
+    def test_settings_but_those_that_only_document_a_node(self):
+        table = settings_sha256({"materialized": "table", "tags": ["a"]})
+        assert table == settings_sha256({"meta": {"x": 1}, "materialized": "table", "group": "g"})
+        assert table != settings_sha256({"materialized": "view"})
+        assert settings_sha256({"b": 1, "a": [2]}) == settings_sha256({"a": [2], "b": 1})
+        assert settings_sha256({"tags": ["a"], "docs": {"show": True}}) is None
+
+    def test_the_compiled_sql_the_manifest_has(self):
+        graph = build("pilot-1.12")
+        manifest = json.loads((DBT_FIXTURES / "pilot-1.12" / "manifest.json").read_bytes())
+        found = 0
+        for node_id, raw in manifest["nodes"].items():
+            node = graph.nodes.get(node_id)
+            if node is None:
+                continue
+            compiled = raw.get("compiled_code")
+            assert node.compiled_sha256 == (source_sha256(compiled) if compiled else None)
+            assert node.settings_sha256 == settings_sha256(raw["config"])
+            found += bool(compiled)
+        assert found

@@ -42,6 +42,8 @@ packages = ["src/lineagepilot_lsp"]
 [tool.uv]
 # The Homebrew Pythons on the development machine are x86_64 builds under Rosetta.
 python-preference = "only-managed"
+# The version is read from __init__.py, so a change to it rebuilds the package (LP-16z)
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/lineagepilot_lsp/__init__.py" }]
 # Resolve only releases at least two weeks old, as packages/core does.
 exclude-newer = "2026-10-19T00:00:00Z"
 

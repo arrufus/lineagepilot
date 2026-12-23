@@ -10,9 +10,18 @@ import * as vscode from 'vscode';
 import type { ReviewResult } from '../../protocol';
 import type { ReviewPanel } from '../../reviewPanel';
 import type { PipelineItem, TaskItem } from '../../views/pipelinesTree';
-import { api, ran, readDone, readerOf, readersSettled, readyServer, root, until } from '../integration/helpers';
+import {
+  api, clipboardHolds, keepingClipboard, ran, readDone, readerOf, readersSettled, readyServer, root, until,
+} from '../integration/helpers';
 
 const S = 'model.impact_shop';
+
+// How long to wait for VS Code's file watcher, and the reads and the review that a change starts. On
+// runners of our own these took up to 30 s where hosted runners took 4 s, while the machine's file
+// events came late (LP-f7ry). A wait ends as soon as what it waits for holds, so a green run is no slower
+const AFTER_A_CHANGE = 60_000;
+// The longest test here waits four times
+const CHANGE_TEST_TIMEOUT = 300_000;
 
 function git(...args: string[]): void {
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root(), stdio: 'pipe' });
@@ -128,7 +137,9 @@ suite('acceptance: rename a mart column', () => {
 
   test('the review lists the Airflow task and its owner', () => {
     assert.deepEqual(review.pipelines?.map((r) => [r.tool, r.analysed]),
-      [['airflow', true], ['dagster', true], ['databricks', true], ['github_actions', true]]);
+      // Each reader of pipelines that read the workspace, by tool
+      [['airflow', true], ['dagster', true], ['databricks', true], ['dlt', true], ['github_actions', true],
+        ['meltano', true], ['openlineage', true]]);
     const group = review.impacted.find((n) => n.id === 'airflow:daily_marts.marts');
     // Protocol 2's words (D-9): a task, of Airflow, that Airflow calls a task group
     assert.deepEqual([group?.kind, group?.tool, group?.subkind], ['task', 'airflow', 'task_group']);
@@ -144,7 +155,8 @@ suite('acceptance: rename a mart column', () => {
   test('heuristic links are shown, and labelled', () => {
     const shell = review.impacted.find((n) => n.id === 'airflow:operations.export_orders');
     assert.equal(shell?.confidence, 'heuristic');
-    assert.match(review.markdown, /\| `operations` \| `export_orders` \| reads: `orders` \| heuristic \|/);
+    // It runs after refresh_counts, which the change reaches at model level (LP-60p)
+    assert.match(review.markdown, /\| `operations` \| `export_orders` \| reads: `orders`; runs after `refresh_counts` \| heuristic \|/);
   });
 
   test('a task that runs after the changed one is listed too', () => {
@@ -207,9 +219,24 @@ suite('acceptance: rename a mart column', () => {
     assert.match(review.markdown, /\n1 workflow that runs on pull requests only also runs a changed or downstream node: counted, not listed\.\n/);
   });
 
-  test('a Python notebook, and models typed in when a workflow is started, are unknowns', () => {
-    const notebook = review.unknowns.find((u) => u.subject === 'databricks:impact_shop/job/nightly.customer_scores');
-    assert.match(notebook?.reason ?? '', /^resources\/nightly\.job\.yml:\d+: the notebook src\/customer_scores\.py is not a SQL notebook/);
+  // Phase 11's tools in the shop (task 11.7): the dbt that a dlt pipeline and a Meltano job run, and
+  // a job whose OpenLineage events show it reading the mart
+  test('the review lists the dbt runs of the dlt pipeline and the Meltano job, and the OpenLineage job that reads the mart', () => {
+    const rows = new Map(review.impacted.filter((n) => ['dlt', 'meltano', 'openlineage'].includes(n.tool ?? '')).map((n) => [n.id, n]));
+    assert.deepEqual([...rows.keys()].sort(),
+      ['dlt:shop.dbt:impact_shop', 'meltano:meltano/job/daily.dbt-duckdb:build', 'openlineage:finance/export_orders.export_orders']);
+    assert.deepEqual(rows.get('dlt:shop.dbt:impact_shop')?.pipeline?.how, ['dbt, through dlt']);
+    assert.ok(rows.get('meltano:meltano/job/daily.dbt-duckdb:build')?.pipeline?.runs.includes('customer_revenue'));
+    assert.deepEqual(rows.get('openlineage:finance/export_orders.export_orders')?.pipeline?.runs, ['orders']);
+    assert.match(review.markdown, /#### dlt \(1 task in 1 pipeline\)\n/);
+    assert.match(review.markdown, /#### Meltano \(1 task in 1 pipeline\)\n/);
+    assert.match(review.markdown, /\| `finance\/export_orders` \| `export_orders` \| reads, as its OpenLineage events show: `orders` \|/);
+  });
+
+  test('a Python notebook reads the mart, and models typed in when a workflow is started are unknowns', () => {
+    // What the notebook reads is read (LP-p38q), so it is downstream of the mart and no unknown
+    assert.equal(review.unknowns.some((u) => u.subject === 'databricks:impact_shop/job/nightly.customer_scores'), false);
+    assert.match(review.markdown, /\| `customer_scores` \| reads, in Databricks Python: `customer_revenue`; runs after `build`/);
     const typed = review.unknowns.find((u) => u.subject === 'github_actions:rebuild.yml.rebuild');
     assert.match(typed?.reason ?? '', /^\.github\/workflows\/rebuild\.yml:\d+: GitHub Actions expression in --select/);
   });
@@ -310,27 +337,32 @@ suite('acceptance: rename a mart column', () => {
   });
 
   test('Copy as Markdown gives the review, ready for a pull request', async () => {
-    await panel.handle({ type: 'copyMarkdown' });
-    const text = await vscode.env.clipboard.readText();
-    assert.equal(text, review.markdown);
+    // The clipboard may be the machine owner's: never show it, and put it back (LP-1b9a)
+    await keepingClipboard(async () => {
+      await panel.handle({ type: 'copyMarkdown' });
+      await clipboardHolds(review.markdown, 'the copy is the review');
+    });
+    const text = review.markdown;
     assert.match(text, /Removed: `order_total`/);
     assert.match(text, /\| `customer_revenue` \| Column `lifetime_value` \| inferred \| compiled SQL, from `orders\.order_total` \| `growth-analytics` \|/);
     // The model that cannot be parsed, the DAG made in a loop, the Dagster asset that runs dbt,
-    // the Liquid view and the M query (task 9.9), the Python notebook, and the workflow's input
-    assert.match(text, /### Unknowns \(7\)/);
+    // the Liquid view and the M query (task 9.9), and the workflow's input. The Python notebook
+    // is read (LP-p38q)
+    assert.match(text, /### Unknowns \(6\)/);
   });
 
   // Through VS Code's own file watchers, not a simulated event: the demo script relies on these
-  test('a changed DAG file is read again, and the view and the review follow', async () => {
+  test('a changed DAG file is read again, and the view and the review follow', async function () {
+    this.timeout(CHANGE_TEST_TIMEOUT);
     const server = await readyServer();
     const dag = path.join(root(), 'dags', 'operations.py');
     const before = fs.readFileSync(dag, 'utf8');
     const generation = readerOf(server.status)!.generation;
     fs.writeFileSync(dag, before.replace('--select order_counts', '--select nothing_called_this'));
     try {
-      await until('the DAG file to be read again', 30_000, () =>
+      await until('the DAG file to be read again', AFTER_A_CHANGE, () =>
         readerOf(server.status)!.generation > generation && readerOf(server.status)!.stage === 'done');
-      const edited = await until('the review to follow', 30_000, async () => {
+      const edited = await until('the review to follow', AFTER_A_CHANGE, async () => {
         await panel.run();
         return panel.latest?.unknowns.some((u) => u.reference === 'selects nothing') ? panel.latest : undefined;
       });
@@ -343,7 +375,7 @@ suite('acceptance: rename a mart column', () => {
     } finally {
       fs.writeFileSync(dag, before);
     }
-    await until('the DAG file to be restored', 30_000, async () => {
+    await until('the DAG file to be restored', AFTER_A_CHANGE, async () => {
       await panel.run();
       return panel.latest?.unknowns.some((u) => u.reference === 'selects nothing') ? undefined : true;
     });
@@ -351,25 +383,35 @@ suite('acceptance: rename a mart column', () => {
 
   // 10.2's exit (LP-d1q): a reader's own loads edge, in a real VS Code. The ingest DAG's SQL task
   // fills the table the source raw_orders reads, so it is upstream of the source. So is a task of the
-  // Databricks job, and the streaming table of its pipeline that raw_customers reads (task 10.9)
-  test('a changed source lists the tasks that load it, under Upstream, and they open', async () => {
+  // Databricks job, and the streaming table of its pipeline that raw_customers reads (task 10.9), and
+  // the ingest DAG's Airflow 3 asset, the dlt pipeline, the Meltano job and a Spark job (task 11.7)
+  test('a changed source lists the tasks that load it, under Upstream, and they open', async function () {
+    this.timeout(CHANGE_TEST_TIMEOUT);
     const sources = path.join(root(), 'models', 'staging', '__sources.yml');
     const before = fs.readFileSync(sources, 'utf8');
     fs.writeFileSync(sources, before.replace('Orders as the shop writes them.', 'Orders as they land.'));
     try {
-      const loaded = await until('the review to list the loader', 30_000, async () => {
+      const loaded = await until('the review to list the loader', AFTER_A_CHANGE, async () => {
         await panel.run();
         return panel.latest?.upstream.length ? panel.latest : undefined;
       });
       assert.ok(loaded.changedNodes.some((n) => n.id === 'source.impact_shop.shop.raw_orders'));
-      const loader = loaded.upstream.find((n) => n.tool === 'airflow')!;
-      assert.deepEqual([loader.id, loader.owner], ['airflow:ingest.load_orders', 'ingest-eng']);
+      const loader = loaded.upstream.find((n) => n.id === 'airflow:ingest.load_orders')!;
+      assert.deepEqual([loader.tool, loader.owner], ['airflow', 'ingest-eng']);
       assert.deepEqual(loader.pipeline?.loads, ['raw_orders']);
-      assert.match(loaded.markdown, /### Upstream\n\n#### Airflow \(1 task in 1 DAG\)/);
-      assert.match(loaded.markdown, /\| `ingest` \| `load_orders` \| loads `raw_orders` \| heuristic \|/);
+      assert.match(loaded.markdown, /### Upstream\n\n#### Airflow \(2 tasks in 1 DAG\)/);
+      // Its SQL is a heuristic match, and the shop's OpenLineage run of the task shows it (D-ai)
+      assert.match(loaded.markdown, /\| `ingest` \| `load_orders` \| loads `raw_orders` \| observed \|/);
+      assert.deepEqual(loader.origins, ['dag_static', 'openlineage']);
+      // An Airflow 3 asset in a task's outlets
+      assert.match(loaded.markdown, /\| `ingest` \| `load_customers` \| loads `raw_customers` \| inferred \|/);
       const loads = new Map(loaded.upstream.map((n) => [n.id, n.pipeline?.loads]));
       assert.deepEqual(loads.get('databricks:impact_shop/job/nightly.load_orders'), ['raw_orders']);
       assert.deepEqual(loads.get('databricks:impact_shop/pipeline/landing.raw_customers'), ['raw_customers']);
+      assert.deepEqual(loads.get('dlt:shop.raw_orders'), ['raw_orders']);
+      assert.deepEqual(loads.get('meltano:meltano/job/daily.tap-csv-to-target-duckdb'), ['raw_customers', 'raw_orders']);
+      assert.deepEqual(loads.get('openlineage:spark/customer_load.execute_insert_into_hadoop_fs_relation_command'), ['raw_customers']);
+      assert.equal(loaded.upstream.length, 8);
       await panel.handle({ type: 'openFile', location: loaded.locations[loader.id] });
       const editor = await until('the DAG file to open', 10_000, () => vscode.window.visibleTextEditors.find(
         (e) => e.document.uri.fsPath.endsWith('ingest.py')));
@@ -377,7 +419,7 @@ suite('acceptance: rename a mart column', () => {
     } finally {
       fs.writeFileSync(sources, before);
     }
-    await until('the source to be as it was', 30_000, async () => {
+    await until('the source to be as it was', AFTER_A_CHANGE, async () => {
       await panel.run();
       return panel.latest?.upstream.length === 0 ? true : undefined;
     });
@@ -385,14 +427,15 @@ suite('acceptance: rename a mart column', () => {
 
   // The Phase 10 exit, the other way round: the pipeline's file changes, and the review follows the
   // source it loads to the models below it (task 10.9)
-  test('a change to a pipeline that loads a source is reviewed through to the models below it', async () => {
+  test('a change to a pipeline that loads a source is reviewed through to the models below it', async function () {
+    this.timeout(CHANGE_TEST_TIMEOUT);
     const stream = path.join(root(), 'src', 'landing', 'customers.sql');
     const before = fs.readFileSync(stream, 'utf8');
     const staging = `${S}.stg_customers`;
     assert.ok(!review.impacted.some((n) => n.id === staging), 'only the pipeline reaches it');
     fs.writeFileSync(stream, `${before.trimEnd()}\n-- one more line\n`);
     try {
-      const edited = await until('the review to follow the pipeline', 30_000, async () => {
+      const edited = await until('the review to follow the pipeline', AFTER_A_CHANGE, async () => {
         await panel.run();
         return panel.latest?.impacted.some((n) => n.id === staging) ? panel.latest : undefined;
       });
@@ -401,16 +444,20 @@ suite('acceptance: rename a mart column', () => {
       assert.match(edited.markdown, /\n- `raw_customers` \(Databricks streaming table, modified\): `src\/landing\/customers\.sql`\n/);
       assert.ok(edited.impacted.some((n) => n.id === 'source.impact_shop.shop.raw_customers'));
       assert.ok(edited.impacted.some((n) => n.id === `${S}.customer_revenue`));
+      // A changed loader is upstream of dbt, with what it loads (task 11.7)
+      assert.deepEqual(edited.upstream.map((n) => n.id), ['databricks:impact_shop/pipeline/landing.raw_customers']);
+      assert.match(edited.markdown, /\n### Upstream\n\n#### Databricks \(1 dataset in 1 pipeline\)\n/);
     } finally {
       fs.writeFileSync(stream, before);
     }
-    await until('the pipeline to be as it was', 30_000, async () => {
+    await until('the pipeline to be as it was', AFTER_A_CHANGE, async () => {
       await panel.run();
       return panel.latest?.impacted.some((n) => n.id === staging) ? undefined : true;
     });
   });
 
-  test('the annotation file answers an unknown, and the review follows', async () => {
+  test('the annotation file answers an unknown, and the review follows', async function () {
+    this.timeout(CHANGE_TEST_TIMEOUT);
     const server = await readyServer();
     const file = path.join(root(), '.lineagepilot', 'airflow.yml');
     const generation = readerOf(server.status)!.generation;
@@ -426,9 +473,9 @@ suite('acceptance: rename a mart column', () => {
       '',
     ].join('\n'));
     try {
-      await until('the annotation file to be read', 30_000, () =>
+      await until('the annotation file to be read', AFTER_A_CHANGE, () =>
         readerOf(server.status)!.generation > generation && readerOf(server.status)!.stage === 'done');
-      const answered = await until('the review to follow', 30_000, async () => {
+      const answered = await until('the review to follow', AFTER_A_CHANGE, async () => {
         await panel.run();
         return panel.latest?.impacted.some((n) => n.id === 'airflow:backfill.backfill_all') ? panel.latest : undefined;
       });
@@ -437,7 +484,7 @@ suite('acceptance: rename a mart column', () => {
     } finally {
       fs.rmSync(file, { force: true });
     }
-    await until('the annotation file to be gone', 30_000, async () => {
+    await until('the annotation file to be gone', AFTER_A_CHANGE, async () => {
       await panel.run();
       return panel.latest?.unknowns.some((u) => u.subject === 'airflow:backfill') ? true : undefined;
     });
@@ -445,12 +492,13 @@ suite('acceptance: rename a mart column', () => {
 
   // VS Code reports a deleted folder as one event, for the folder alone, and only to a watcher whose
   // glob matches the folder, so the server watches the folders its readers read files in (LP-3wq)
-  test('a deleted folder of DAG files is read again, by the readers that read files in it', async () => {
+  test('a deleted folder of DAG files is read again, by the readers that read files in it', async function () {
+    this.timeout(CHANGE_TEST_TIMEOUT);
     const server = await readyServer();
     const folder = path.join(root(), 'dags', 'extra');
     const files = () => readerOf(server.status)!.summary.files;
     const others = () => ['looker', 'lightdash', 'powerbi'].map((tool) => readerOf(server.status, tool)?.generation);
-    await until('every reader to finish', 30_000, () => readersSettled(server.status));
+    await until('every reader to finish', AFTER_A_CHANGE, () => readersSettled(server.status));
     const before = files();
     fs.mkdirSync(folder);
     fs.writeFileSync(path.join(folder, 'extra_dag.py'), [
@@ -462,14 +510,14 @@ suite('acceptance: rename a mart column', () => {
       '',
     ].join('\n'));
     try {
-      await until('the new DAG file to be read', 30_000, () => readDone(server.status) && files() === before + 1);
+      await until('the new DAG file to be read', AFTER_A_CHANGE, () => readDone(server.status) && files() === before + 1);
       // Its folder is watched once the server has linked the scan, and told VS Code
       await new Promise((resolve) => setTimeout(resolve, 1_000));
-      await until('every reader to finish', 30_000, () => readersSettled(server.status));
+      await until('every reader to finish', AFTER_A_CHANGE, () => readersSettled(server.status));
       const generation = readerOf(server.status)!.generation;
       const unchanged = others();
       fs.rmSync(folder, { recursive: true, force: true });
-      await until('the deleted folder to be read again', 30_000, () =>
+      await until('the deleted folder to be read again', AFTER_A_CHANGE, () =>
         readerOf(server.status)!.generation > generation && readDone(server.status) && files() === before);
       assert.deepEqual(others(), unchanged, 'a reader that read no file in the folder read again');
     } finally {

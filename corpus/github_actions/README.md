@@ -57,14 +57,14 @@ Every link's outcome is in [results/rescored.json](results/rescored.json). The 3
 |---|---|---|---|
 | 12 | The command uses `test_type:unit`, a selector method the static selector does not have: 10 times to leave unit tests out, and twice to run them (bqbooster/dbt-bigquery-monitoring) | Unknown | LP-9329 |
 | 12 | The step runs dbt through a third-party action, `mwhitaker/dbt-action`, whose inputs are not read (2 repositories, both found by the search for that action). 7 of the 12 only run `dbt deps`, which builds nothing | Unknown | LP-deda |
-| 5 | `--select "${ci_selectors[@]}"`, a bash array filled from a value another job's script computes (tuva-health/tuva-core) | Unknown | LP-xc0w |
-| 1 | pytest runs dbt (dataforgoodfr/quotaclimat) | Unknown | LP-xc0w |
-| 1 | An Nx target runs dbt (microsoft/dbt-fabricspark). Nothing in the workflow says dbt, so the workflow is left out | **Nothing** | LP-xc0w |
-| 1 | `docker compose up` starts services that run dbt (dataforgoodfr/quotaclimat), which the label expects to be unknown | **Nothing** | LP-xc0w |
+| 5 | `--select "${ci_selectors[@]}"`, a bash array filled from a value another job's script computes (tuva-health/tuva-core) | Unknown | None: rightly unknown (LP-xc0w) |
+| 1 | pytest runs dbt (dataforgoodfr/quotaclimat) | Unknown | None: rightly unknown (LP-xc0w) |
+| 1 | An Nx target runs dbt (microsoft/dbt-fabricspark). Nothing in the workflow says dbt, so the workflow is left out | **Nothing** | None: out of reach (LP-xc0w) |
+| 1 | `docker compose up` starts services that run dbt (dataforgoodfr/quotaclimat), which the label expects to be unknown | **Nothing** | LP-xc0w (fixed: [what only names dbt](#what-only-names-dbt-lp-xc0w)) |
 
 The two silent links were fixed after this score, before the release: see [After the freeze](#after-the-freeze).
 
-The 7 unknowns that no label expects are on steps that name dbt and do not run it: a script, an Nx project or a secret with dbt in its name, and two `actions/github-script` steps with the word in their code. They are part of LP-xc0w.
+The 7 unknowns that no label expects are on steps that name dbt and do not run it: a script, an Nx project or a secret with dbt in its name, and two `actions/github-script` steps with the word in their code. They are part of LP-xc0w, [fixed since](#what-only-names-dbt-lp-xc0w).
 
 ## After the freeze
 
@@ -75,6 +75,80 @@ The reader counted a job whose script it does not read only in a workflow that r
 A job that only starts a task runner (`make`, `npm run`, Nx) and names neither dbt nor a script is still not counted: most repositories have such jobs, and few run dbt.
 
 [results/after-silent-fixes.json](results/after-silent-fixes.json) has this run, on the reader `18212b5f…4047` at `73aff6e`. **It is not a new out-of-sample result:** the fix was made after reading this corpus. The result to quote is the frozen one.
+
+### `test_type:` (LP-9329, LP-2stu)
+
+After 0.6.0 the selector learnt `test_type:`, the cause of 12 of the 32 misses.
+
+| | Frozen | After |
+|---|---|---|
+| Correct | 47 | 53 |
+| Misses | 32 (37.6%) | 26 (30.6%) |
+| Links to dbt found, of 38 | 14 | 20 |
+| False positives | 0 | 0 |
+
+Six of the 12 are right now. The other six stay unknown, for another reason: `dbt run -s jobs_from_audit_logs+` selects a model that is disabled unless the step sets `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS`, so a manifest made without it has no such model. With `test_type:` alone these six would have become silent, as a command that selects nothing was not reported. It is now, as "selects nothing".
+
+Every other link's outcome and reason is as before, and so is every link of the Databricks, Dagster and both Airflow corpora, whose readers share the selector. [results/after-test-type.json](results/after-test-type.json) has this run, on the reader `5c79f5b4…43af` at `fa760d0`. Like the run above, **it is not a new out-of-sample result.**
+
+### `mwhitaker/dbt-action` (LP-deda)
+
+Then the reader learnt to read the inputs of `mwhitaker/dbt-action`, the cause of 12 of the 32 misses. It runs `dbt_command` in `dbt_project_folder`, as the action's entrypoint shows, and `/github/workspace` is the repository's root in its container.
+
+| | Frozen | After `test_type:` | After |
+|---|---|---|---|
+| Correct | 47 | 53 | 65 |
+| Misses | 32 (37.6%) | 26 (30.6%) | 14 (16.5%) |
+| Without the labels marked `UNSURE:` | 19 (27.1%) | 15 (21.4%) | 3 (4.3%) |
+| Links to dbt found, of 38 | 14 | 20 | 25 |
+| False positives | 0 | 0 | 0 |
+
+All 12 are right now: the step in `1ambda/lakehouse` and the 11 in `everpeace/dbt-models-metadata`. The 7 that only run `dbt deps` build nothing, and the 5 that run `dbt build` run their project's nodes. Both repositories were found by the search for this action, so it counts for more here than it would in the wild.
+
+Every other link's outcome and reason is as before, and so are the 7 unknowns that no label expects. [results/after-known-actions.json](results/after-known-actions.json) has this run, on the reader `2cc7a1f5…d089` at `ae651ee`. Like the runs above, **it is not a new out-of-sample result.**
+
+### What only names dbt (LP-xc0w)
+
+The 7 unknowns that no label expects were on steps that name dbt and do not run it. A step now may run dbt only by what it runs, not by a name in it:
+
+- **A secret's name**, `${{ secrets.DBT_ENV_SECRET_PROJECT }}`, says nothing of what runs (bqbooster/dbt-bigquery-monitoring, 2).
+- **Of Nx's `project:target`**, the target says what runs, not the project: `npx nx run dbt-fabricspark:build` builds the adapter's package (microsoft/dbt-fabricspark, 2).
+- **Python that runs a file of the workspace** may run dbt only if the file's code names dbt as a word of its own, or the command gives it dbt. `tests/unit/test_dbt_var_inventory.py` reads `dbt_project.yml` and runs nothing (tuva-health/tuva-core, 1). The file is then watched, as the workflows are. A file that is not in the workspace may still run dbt, as before.
+- **`actions/github-script`** runs JavaScript, which runs dbt only by calling a program, such as `exec.exec('dbt', …)`. Its script is no longer read as shell, which it cannot be (tuva-health/tuva-core, 2: a status message with dbt in it).
+
+A step that names no dbt and runs `docker compose up`, `run` or `start` now reads its compose file: the file given with `-f`, or else the first of `compose.yaml`, `compose.yml`, `docker-compose.yaml` and `docker-compose.yml`. The services it starts, or all of them, whose `command` or `entrypoint` names dbt, or whose `environment` sets a `DBT_` variable, are an unknown at the step. quotaclimat's `docker compose up -d` starts services that set `DBT_PROFILES_DIR` and `DBT_PROJECT_DIR`, and is now rightly unknown, as its label expects.
+
+| | After LP-deda | After |
+|---|---|---|
+| Correct | 65 | 65 |
+| Misses | 14 (16.5%) | 13 (15.3%) |
+| Rightly unknown | 6 | 7 |
+| Unknowns no label expects | 7 | 0 |
+| False positives | 0 | 0 |
+
+Of the other three causes the issue lists, two need no change: tuva-core's array is filled from what another job's script computes, so its unknown is right, and pytest on a folder whose tests run dbt is rightly unknown. The third, Nx's `affected`, names nothing the reader could follow. Every other link's outcome and reason is as before. [results/after-named-only.json](results/after-named-only.json) has this run, on the reader `feeda094…588e` at `d26ba73`. **It is not a new out-of-sample result.**
+
+### dbt-coves (LP-9mhm)
+
+A step that runs `dbt-coves dbt` or `dbt-coves blue-green` is now read as the dbt command each runs, from dbt-coves 1.12.5's source, and any other program whose name starts `dbt-` is an unknown that names it ([fresh/README.md](fresh/README.md#dbt-coves-lp-9mhm-22-december-2026)). No repository of this corpus runs one, and no link changed: [results/after-dbt-coves.json](results/after-dbt-coves.json), on the reader `1c9d6218…8a1b` at `e40df74`. **It is not a new out-of-sample result.**
+
+### The container's checkout (LP-3ohh)
+
+`${{ github.workspace }}`, a script's `$GITHUB_WORKSPACE`, and in a container job `/__w/<name>/<name>`, are now where the repository is checked out ([fresh/README.md](fresh/README.md#the-containers-checkout-lp-3ohh-22-december-2026)). The repositories of this corpus use `$GITHUB_WORKSPACE` only in steps that run no dbt, and no link changed: [results/after-checkout.json](results/after-checkout.json), on the reader `1e851dd6…1ba7` at `30ae541`. **It is not a new out-of-sample result.**
+
+### Shell scripts (LP-669c)
+
+A shell script of the repository that a step runs is now read one level ([fresh/README.md](fresh/README.md#a-script-of-the-repository-lp-669c-22-december-2026)). On this corpus no outcome changed: 65 links right, 13 misses, 7 rightly unknown, no false positives ([results/after-scripts.json](results/after-scripts.json), on the reader `8f6bd308…43a7` at `c38c939`). In `mlegall-ippon/deploy-dbt-github-actions`, the step that runs `./cicd/publish_docs.sh` is now read: the script runs `dbt deps` and `dbt docs generate`, which build nothing, so its job is read rather than only counted. In `microsoft/dbt-fabricspark`, `tools/scripts/run.sh` names dbt only in comments and messages, and runs other scripts by its argument, so its job is still only counted. That repository's one miss is as it was. **It is not a new out-of-sample result.**
+
+### A script after a `cd` (LP-8jmx)
+
+A script that a step runs after a `cd`, `pushd` or `popd` to a path it writes out is now read from there ([fresh/README.md](fresh/README.md#a-script-after-a-cd-lp-8jmx-22-december-2026)). In this corpus, 45 steps (counted with the fresh corpus's) move, and none runs a shell script after it. No outcome changed: 65 links right, 13 misses, 7 rightly unknown, and no false positives ([results/after-cd.json](results/after-cd.json), on the reader `7976a8c6…86ca` at `612f207`). **It is not a new out-of-sample result.**
+
+## The fresh corpus: search 4 as it was meant (LP-6vp4)
+
+`gh search code` puts quotes around a query argument that holds a space, so search 4, `"state:modified" pull_request path:.github/workflows`, looked for the whole string as one phrase and found nothing. It was run again on 21 December 2026, once, through the endpoint gh calls (`gh api -X GET search/code -f q=...`), and returned 207 hits, of which the plan reads the first 100: [searches/q4_planned.json](searches/q4_planned.json). Its first two hits both qualified, which is its quota, so the plan takes 2 more repositories. They were labelled blind into [fresh/](fresh/README.md); this corpus is kept as it was.
+
+On them the reader, unchanged since `591071d`, got 29 of 35 links right, gave 2 of the 3 links that expect `unknown` an unknown, and found 10 of the 11 links to dbt: a miss rate of 11.4%, with no false positives ([fresh/results/first.json](fresh/results/first.json)). Its 4 misses are a container job's working directory (LP-3ohh) and `dbt-coves`, which it drops without a word (LP-9mhm). `dbt-coves` is read since: 30 of 35 are right ([fresh/README.md](fresh/README.md#after-the-first-run)). The 2 misses left ran a script that the reader did not read. Placing the container's checkout (LP-3ohh) did not change them. Reading the script (LP-669c) made both right: 32 of 35, with no misses.
 
 ## How it was scored
 
@@ -96,7 +170,7 @@ A job that only starts a task runner (`make`, `npm run`, Nx) and names neither d
 3. Hits were taken in the order returned. None was skipped for being easy or hard. A repository was judged at its first hit; later hits in it were passed over.
 4. A repository was taken only if it holds a `dbt_project.yml` of its own and a workflow directly under `.github/workflows/` has a step that runs dbt, directly, through a wrapper, through a script, task runner or Python file in the repository, or through an action, on a dbt project in the same repository. Forks, unchanged copies of tutorials or templates, and repositories over 200 MB at HEAD were turned down. Hits in the `dbt-labs`, `github` and `actions` organisations were passed over, not counted as turned down.
 5. Each candidate was checked with `gh api` (fork flag, size, default branch, license, template repository) and by listing its tree at the default branch's HEAD, and its workflows were read as text before it was taken or turned down.
-6. Each search stopped at its quota or after hit 100. No search was topped up from another, and none was added. Search 4 returned no hits, twice, so the corpus has 10 repositories against a quota of 12; the shortfall is recorded in repos.json for the owner to decide on.
+6. Each search stopped at its quota or after hit 100. No search was topped up from another, and none was added. Search 4 returned no hits, twice, so the corpus has 10 repositories against a quota of 12; the shortfall is recorded in repos.json. It found nothing because gh sent it as one quoted phrase: see [fresh/](fresh/README.md).
 7. Each repository is pinned to the HEAD commit of its default branch when it was checked.
 8. The repositories were fetched as data, the way [corpus/score.py](../score.py) `fetch` does: `git init`, `remote add`, a shallow fetch of the pinned SHA and a checkout of `FETCH_HEAD`, with `-c core.hooksPath=/dev/null`, no submodules and `GIT_LFS_SKIP_SMUDGE=1`. Nothing from a repository was imported, executed, installed or built.
 

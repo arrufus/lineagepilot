@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from lineagepilot_core.parsers.sql_parser import TableReference, parse_sql, parse_sql_file
+from lineagepilot_core.parsers.sql_parser import TableReference, parse_sql
 
 
 class TestSqlParser:
@@ -282,25 +282,6 @@ class TestSqlParser:
         result = sql_parser.parse_sql("SELECT 1")
         assert not result.is_valid
         assert result.errors == ["Unexpected error: boom"]
-
-
-class TestParseSqlFile:
-    def test_reads_the_file(self, tmp_path):
-        path = tmp_path / "q.sql"
-        path.write_text("SELECT * FROM customers", encoding="utf-8")
-        assert [r.table for r in parse_sql_file(str(path)).reads] == ["customers"]
-
-    def test_missing_file(self, tmp_path):
-        result = parse_sql_file(str(tmp_path / "missing.sql"))
-        assert not result.is_valid
-        assert result.errors[0].startswith("File not found")
-
-    def test_unreadable_file(self, tmp_path):
-        path = tmp_path / "bad.sql"
-        path.write_bytes(b"\xff\xfe\x00not utf-8")
-        result = parse_sql_file(str(path))
-        assert not result.is_valid
-        assert result.errors[0].startswith("Error reading file")
 
 
 class TestTableReference:

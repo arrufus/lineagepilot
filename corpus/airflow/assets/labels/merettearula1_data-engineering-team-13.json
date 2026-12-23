@@ -1,0 +1,285 @@
+{
+  "repo": "merettearula1/data-engineering-team-13",
+  "url": "https://github.com/merettearula1/data-engineering-team-13",
+  "sha": "7dd53ef3805dc69ed6bb24a24fff2b7f50ff6b45",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.1.0, the version data_warehouse/Dockerfile pins (FROM apache/airflow:3.1.0-python3.12). The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.1.0; they give the same name and uri for these assets as the 3.1 fallback (read at 3.1.8), whose _sanitize_uri differs only in how user info in a uri is dropped",
+    "cosmos": null,
+    "dbt": "dbt-core==1.9.8, dbt-postgres==1.9.0 (data_warehouse/requirements.txt, installed into /opt/airflow/dbt_venv by the Dockerfile)"
+  },
+  "airflow": {
+    "version_used": "3.1.0",
+    "from": "data_warehouse/Dockerfile",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "data_warehouse/dbt"
+  ],
+  "dbt_project_names": {
+    "data_warehouse/dbt": "tartu_transit"
+  },
+  "dbt_targets": {
+    "data_warehouse/dbt": "profile tartu_transit, target dev (profiles.yml in the project; DBT_PROFILES_DIR=/opt/airflow/dbt): type postgres, dbname from env WAREHOUSE_DB (docker-compose.yml sets warehouse), schema public. macros/generate_schema_name.sql uses a custom schema as it is, so models build in silver and gold, the seed in silver, and the snapshot in its target_schema history"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.tartu_transit.bronze.raw_events",
+      "relation": "warehouse.bronze.raw_events",
+      "from": "database: the target's dbname, env WAREHOUSE_DB = warehouse in data_warehouse/docker-compose.yml (the source sets none); schema: schema: bronze in models/sources.yml; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.tartu_transit.dim_date": "warehouse.gold.dim_date",
+    "model.tartu_transit.dim_route": "warehouse.gold.dim_route",
+    "model.tartu_transit.dim_stop": "warehouse.gold.dim_stop",
+    "model.tartu_transit.dim_time": "warehouse.gold.dim_time",
+    "model.tartu_transit.dim_trip": "warehouse.gold.dim_trip",
+    "model.tartu_transit.fact_bus_performance": "warehouse.gold.fact_bus_performance",
+    "model.tartu_transit.fact_weather": "warehouse.gold.fact_weather",
+    "model.tartu_transit.silver_live_positions": "warehouse.silver.silver_live_positions",
+    "model.tartu_transit.silver_routes": "warehouse.silver.silver_routes",
+    "model.tartu_transit.silver_section_speeds": "warehouse.silver.silver_section_speeds",
+    "model.tartu_transit.silver_stop_events": "warehouse.silver.silver_stop_events",
+    "model.tartu_transit.silver_stops": "warehouse.silver.silver_stops",
+    "model.tartu_transit.silver_trips": "warehouse.silver.silver_trips",
+    "model.tartu_transit.silver_weather": "warehouse.silver.silver_weather",
+    "seed.tartu_transit.tartu_district_centres": "warehouse.silver.tartu_district_centres",
+    "snapshot.tartu_transit.snap_stops": "warehouse.history.snap_stops"
+  },
+  "out_of_scope": [
+    {
+      "file": "data_warehouse/dags/tartu_bronze.py",
+      "what": "tasks resolve_date_range, ingest_weather and ingest_bus declare no assets: not units (ingest_weather and ingest_bus load bronze.raw_events, the table of source bronze.raw_events, through ingestion/pipeline.py)"
+    },
+    {
+      "file": "data_warehouse/dags/tartu_silver.py",
+      "what": "tasks dbt_seed, dbt_run_silver and dbt_test_silver declare no assets: not units; the dbt nodes they run are in asset_schedule:tartu_silver's runs"
+    },
+    {
+      "file": "data_warehouse/dags/tartu_gold.py",
+      "what": "task dbt_run_gold declares no assets: not a unit; the dbt nodes it runs are in asset_schedule:tartu_gold's runs"
+    },
+    {
+      "file": "data_warehouse/ingestion/",
+      "what": "the Python loader the bronze tasks call; not Airflow assets"
+    },
+    {
+      "file": "data_warehouse/docker-compose.yml",
+      "what": "the local stack (Postgres, Airflow, pgAdmin); not assets"
+    },
+    {
+      "file": "data_warehouse/Dockerfile",
+      "what": "the Airflow image with a dbt virtualenv; not assets"
+    },
+    {
+      "file": "data_warehouse/sql/init/01_create_warehouse.sh",
+      "what": "creates the warehouse database and the bronze, silver and gold schemas; not assets"
+    },
+    {
+      "file": "raw_data_collection/",
+      "what": "a separate collector that uploads raw files to blob storage; no Airflow"
+    },
+    {
+      "file": "datasets_architecture/",
+      "what": "data discovery scripts and documents; no Airflow"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:tartu_bronze.dq_check_bronze",
+      "unit": "asset_task",
+      "file": "data_warehouse/dags/tartu_bronze.py",
+      "line": 65,
+      "dag_id": "tartu_bronze",
+      "task_id": "dq_check_bronze",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "BRONZE_ASSET",
+          "kind": "Asset",
+          "defined_at": "data_warehouse/dags/tartu_common.py:11",
+          "name": "tartu_bronze",
+          "uri": "tartu_bronze",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"tartu_bronze\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "A layer marker: the asset's name, tartu_bronze, names no relation (the bronze layer's table bronze.raw_events is source bronze.raw_events, which the DAG's ingest tasks load, but the asset does not name it). The task runs no dbt."
+    },
+    {
+      "id": "asset_task:tartu_silver.dbt_snapshot_stops",
+      "unit": "asset_task",
+      "file": "data_warehouse/dags/tartu_silver.py",
+      "line": 40,
+      "dag_id": "tartu_silver",
+      "task_id": "dbt_snapshot_stops",
+      "operator": "BashOperator",
+      "outlets": [
+        {
+          "as_written": "SILVER_ASSET",
+          "kind": "Asset",
+          "defined_at": "data_warehouse/dags/tartu_common.py:12",
+          "name": "tartu_silver",
+          "uri": "tartu_silver",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"tartu_silver\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "dbt(\"snapshot\", \"--select snap_stops\")",
+          "resolved": "dbt snapshot --project-dir /opt/airflow/dbt --select snap_stops",
+          "project_path": "data_warehouse/dbt"
+        }
+      ],
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "snapshot.tartu_transit.snap_stops"
+      ],
+      "expect": "resolved",
+      "notes": "The asset tartu_silver names no relation, so writes is empty. The task runs dbt snapshot --select snap_stops. data_warehouse/dags/tartu_common.py:18 builds 'dbt {cmd} --project-dir /opt/airflow/dbt {args}'; docker-compose.yml mounts ./dbt at /opt/airflow/dbt and sets DBT_PROFILES_DIR=/opt/airflow/dbt, so the project is data_warehouse/dbt"
+    },
+    {
+      "id": "asset_task:tartu_gold.dbt_test_gold",
+      "unit": "asset_task",
+      "file": "data_warehouse/dags/tartu_gold.py",
+      "line": 30,
+      "dag_id": "tartu_gold",
+      "task_id": "dbt_test_gold",
+      "operator": "BashOperator",
+      "outlets": [
+        {
+          "as_written": "GOLD_ASSET",
+          "kind": "Asset",
+          "defined_at": "data_warehouse/dags/tartu_common.py:13",
+          "name": "tartu_gold",
+          "uri": "tartu_gold",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"tartu_gold\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [
+        {
+          "as_written": "dbt(\"test\", \"--select path:models/gold\")",
+          "resolved": "dbt test --project-dir /opt/airflow/dbt --select path:models/gold",
+          "project_path": "data_warehouse/dbt"
+        }
+      ],
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.tartu_transit.dim_date",
+        "model.tartu_transit.dim_route",
+        "model.tartu_transit.dim_stop",
+        "model.tartu_transit.dim_time",
+        "model.tartu_transit.dim_trip",
+        "model.tartu_transit.fact_bus_performance",
+        "model.tartu_transit.fact_weather"
+      ],
+      "expect": "resolved",
+      "notes": "The asset tartu_gold names no relation, and no DAG is scheduled on it. runs: the nodes the selected tests depend on (eager indirect selection; the schema tests in models/gold/schema.yml and the singular tests in tests/, which ref only gold models). data_warehouse/dags/tartu_common.py:18 builds 'dbt {cmd} --project-dir /opt/airflow/dbt {args}'; docker-compose.yml mounts ./dbt at /opt/airflow/dbt and sets DBT_PROFILES_DIR=/opt/airflow/dbt, so the project is data_warehouse/dbt"
+    },
+    {
+      "id": "asset_schedule:tartu_silver",
+      "unit": "asset_schedule",
+      "file": "data_warehouse/dags/tartu_silver.py",
+      "line": 20,
+      "dag_id": "tartu_silver",
+      "schedule_as_written": "[BRONZE_ASSET]",
+      "condition": {
+        "all": [
+          "tartu_bronze"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "BRONZE_ASSET",
+          "kind": "Asset",
+          "defined_at": "data_warehouse/dags/tartu_common.py:11",
+          "name": "tartu_bronze",
+          "uri": "tartu_bronze",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"tartu_bronze\")",
+          "producers": [
+            "asset_task:tartu_bronze.dq_check_bronze"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.tartu_transit.silver_live_positions",
+        "model.tartu_transit.silver_routes",
+        "model.tartu_transit.silver_section_speeds",
+        "model.tartu_transit.silver_stop_events",
+        "model.tartu_transit.silver_stops",
+        "model.tartu_transit.silver_trips",
+        "model.tartu_transit.silver_weather",
+        "seed.tartu_transit.tartu_district_centres",
+        "snapshot.tartu_transit.snap_stops"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: tartu_bronze names no relation, and its producer runs no dbt and writes nothing an outlet names. runs: the DAG's dbt seed (every seed), dbt run --select path:models/silver, dbt test --select path:models/silver --indirect-selection cautious (the nodes its tests depend on) and dbt snapshot --select snap_stops. data_warehouse/dags/tartu_common.py:18 builds 'dbt {cmd} --project-dir /opt/airflow/dbt {args}'; docker-compose.yml mounts ./dbt at /opt/airflow/dbt and sets DBT_PROFILES_DIR=/opt/airflow/dbt, so the project is data_warehouse/dbt"
+    },
+    {
+      "id": "asset_schedule:tartu_gold",
+      "unit": "asset_schedule",
+      "file": "data_warehouse/dags/tartu_gold.py",
+      "line": 18,
+      "dag_id": "tartu_gold",
+      "schedule_as_written": "[SILVER_ASSET]",
+      "condition": {
+        "all": [
+          "tartu_silver"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "SILVER_ASSET",
+          "kind": "Asset",
+          "defined_at": "data_warehouse/dags/tartu_common.py:12",
+          "name": "tartu_silver",
+          "uri": "tartu_silver",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"tartu_silver\")",
+          "producers": [
+            "asset_task:tartu_silver.dbt_snapshot_stops"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [
+        "snapshot.tartu_transit.snap_stops"
+      ],
+      "runs": [
+        "model.tartu_transit.dim_date",
+        "model.tartu_transit.dim_route",
+        "model.tartu_transit.dim_stop",
+        "model.tartu_transit.dim_time",
+        "model.tartu_transit.dim_trip",
+        "model.tartu_transit.fact_bus_performance",
+        "model.tartu_transit.fact_weather"
+      ],
+      "expect": "resolved",
+      "notes": "reads: what the producer asset_task:tartu_silver.dbt_snapshot_stops runs (snapshot snap_stops); tartu_silver itself names no relation. runs: dbt run --select path:models/gold and dbt test --select path:models/gold. data_warehouse/dags/tartu_common.py:18 builds 'dbt {cmd} --project-dir /opt/airflow/dbt {args}'; docker-compose.yml mounts ./dbt at /opt/airflow/dbt and sets DBT_PROFILES_DIR=/opt/airflow/dbt, so the project is data_warehouse/dbt"
+    }
+  ]
+}

@@ -114,7 +114,8 @@ class TestExpressions:
         assert isinstance(parse("x as nullable number"), Binary)
         assert parse("t[[A], [B]]").kind == "projection"  # type: ignore[union-attr]
         assert parse("[[A], [B]]").kind == "projection"  # type: ignore[union-attr]
-        assert parse("[Amount]?").kind == "field"  # type: ignore[union-attr]
+        assert parse("[Amount]?") == Other("field", 1, [Text("Amount", 1)])
+        assert parse('[#"Base Line"]') == Other("field", 1, [Text("Base Line", 1)])
 
     def test_lists_ranges_hash_words_and_scoping(self):
         tree = parse("{1..3, 5}")

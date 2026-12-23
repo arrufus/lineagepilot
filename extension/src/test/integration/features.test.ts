@@ -93,9 +93,11 @@ suite('LineagePilot features', () => {
     const orders = uri('models', 'marts', 'orders.sql');
     // The CodeLens command needs the document loaded
     await vscode.workspace.openTextDocument(orders);
+    // Once every reader has read: until then the lens names those still reading (LP-vd1), and a
+    // reader links again when the graph is whole (LP-yq7p)
     const lens = await until('the CodeLens', 60_000, async () => {
       const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', orders);
-      return lenses?.find((l) => l.command?.command === 'lineagePilot.showImpact');
+      return lenses?.find((l) => l.command?.command === 'lineagePilot.showImpact' && !l.command.title.includes('still reading'));
     });
     // The semantic layer is counted by what each node is
     assert.equal(lens.command!.title, '↓ 1 model · 2 semantic models · 4 metrics · 1 saved query');
@@ -182,6 +184,12 @@ suite('LineagePilot features', () => {
     const graph = vscode.Uri.file(path.join(folder, 'lineage.mmd'));
     await vscode.commands.executeCommand('lineagePilot.exportGraph', graph, 'mermaid');
     assert.match(fs.readFileSync(graph.fsPath, 'utf8'), /^flowchart/);
+    // The server sends JSON without its last line break, which the file has (LP-1uhu)
+    const json = vscode.Uri.file(path.join(folder, 'lineage.json'));
+    await vscode.commands.executeCommand('lineagePilot.exportGraph', json, 'json');
+    const text = fs.readFileSync(json.fsPath, 'utf8');
+    assert.ok(text.endsWith('}\n') && !text.endsWith('\n\n'));
+    assert.ok(JSON.parse(text).nodes.length > 0);
     const pii = vscode.Uri.file(path.join(folder, 'pii.csv'));
     await vscode.commands.executeCommand('lineagePilot.exportPiiInventory', pii, 'pii-csv');
     assert.ok(fs.readFileSync(pii.fsPath, 'utf8').length > 0);

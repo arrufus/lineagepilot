@@ -309,6 +309,47 @@ class TestReviewCommand:
         review = json.loads(out.getvalue())
         assert review["outsideWorkspace"] == 2 and review["changedNodes"] == []
 
+    @pytest.mark.parametrize(
+        "path, changed, upstream",
+        [
+            (
+                "load/shop.py",
+                "- `raw_orders` (dlt resource, modified): `load/shop.py`",
+                "| `shop` | `raw_orders` | loads `raw_orders` | inferred | dlt pipeline code "
+                "`load/shop.py` | No owner |",
+            ),
+            (
+                "meltano/meltano.yml",
+                "- `tap-csv-to-target-duckdb` (Meltano extract-load block, modified): "
+                "`meltano/meltano.yml`",
+                "| `meltano/job/daily` | `tap-csv-to-target-duckdb` | loads `raw_customers`, "
+                "`raw_orders`; cron `@daily` | inferred | Meltano project `meltano/meltano.yml`",
+            ),
+        ],
+    )
+    def test_a_changed_dlt_or_meltano_file_is_reviewed_through_to_the_models_below(
+        self, tmp_path, path, changed, upstream
+    ):
+        """Phase 11's exit (design_next_phase section 6.7): the sources it loads, the staging
+        models and the mart below them, and its loaders under Upstream (LP-256.7)."""
+        root = committed(copy_impact_shop(tmp_path / "impact_shop", dlt=True, meltano=True))
+        file = root / path
+        file.write_text(file.read_text(encoding="utf-8") + "# a change\n", encoding="utf-8")
+        code, text = run("--project-dir", str(root), "--base", "main", "--no-cache")
+        assert code == EXIT_OK
+        assert changed in text
+        assert "#### Sources (2)" in text
+        assert "| `stg_orders` | Model level: " in text and "| `orders` | Model level: " in text
+        assert "\n### Upstream\n" in text and upstream in text
+        out = io.StringIO()
+        args = ["review", "--project-dir", str(root), "--base", "main", "--json", "--no-cache"]
+        assert main(args, out) == EXIT_OK
+        review = json.loads(out.getvalue())
+        assert review["markdown"] == text and review["otherFiles"] == []
+        assert {"model.impact_shop.stg_customers", "model.impact_shop.customer_revenue"} <= {
+            n["id"] for n in review["impacted"]
+        }
+
     def test_json_is_the_whole_review(self, repo):
         apply_rename(repo)
         code, text = run("--project-dir", str(repo), "--base", "main", "--json")
@@ -374,6 +415,33 @@ class TestAirflowInTheCommands:
         airflow = airflow[: airflow.index("\n###", 1)]
         assert "Not analysed: --no-airflow was given." in airflow
         assert "Problems:" in airflow and "- consumers is not a list; ignored" in airflow
+
+    def test_acknowledged_answers_a_semantic_layer_unknown(self, repo):
+        """LP-xv6: at its line of the properties file, and answered by the annotation file."""
+        apply_rename(repo)
+        manifest_path = repo / "target" / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        semantic = manifest["semantic_models"]["semantic_model.impact_shop.orders"]
+        size = next(d for d in semantic["dimensions"] if d["name"] == "order_size")
+        size["expr"] = "{{ var('size_column') }}"
+        manifest_path.write_text(json.dumps(manifest))
+        properties = "models/marts/semantic.yml"
+        lines = (repo / properties).read_text().splitlines()
+        line = next(i for i, text in enumerate(lines, 1) if text.strip() == "- name: order_size")
+
+        def unknowns() -> list[str]:
+            code, text = run("--project-dir", str(repo), "--base", "main", "--json", "--no-cache")
+            assert code == EXIT_OK
+            subject = "semantic_model.impact_shop.orders#order_size"
+            return [u["reason"] for u in json.loads(text)["unknowns"] if u["subject"] == subject]
+
+        (reason,) = unknowns()
+        assert reason.startswith(f"{properties}:{line}: the expression is templated.")
+        (repo / ".lineagepilot").mkdir(exist_ok=True)
+        (repo / ".lineagepilot" / "lineage.yml").write_text(
+            f"acknowledged:\n  - file: {properties}\n    line: {line}\n"
+        )
+        assert unknowns() == []
 
     def test_dag_folders_and_the_workspace_can_be_named(self, repo):
         apply_rename(repo)

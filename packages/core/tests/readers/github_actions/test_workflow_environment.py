@@ -70,6 +70,15 @@ class TestScript:
         assert found.without(["A"]).script("$A $B") == "$A two"
         assert found.without([]) is found
 
+    def test_the_values_the_shell_parser_is_given(self):
+        """Each as a string, with ``${{ env.X }}`` filled in; not a secret, nor syntax (LP-ur9p)."""
+        found = env(
+            {"A": "one", "N": 3, "T": True, "E": None, "LIST": [1], "SYNTAX": "a; b"},
+            {"B": "${{ env.A }} two", "S": "${{ secrets.X }}", "OPEN": "${{"},
+        )
+        assert found.literals() == {"A": "one", "B": "one two", "E": "", "N": "3", "T": "true"}
+        assert "A" not in found.without(["A"]).literals()
+
     def test_no_env_adds_no_layer(self):
         found = Environment()
         assert found.within(None) is found and found.script("$A") == "$A"

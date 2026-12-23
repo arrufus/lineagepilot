@@ -7,14 +7,33 @@ milliseconds.
 - A task that runs dbt gets an ``orchestrates`` edge to each node it selects. A Cosmos ``DbtDag`` or
   ``DbtTaskGroup`` gets one edge per node at the level of the DAG or group, which is what the file
   states; the per-model task ids Cosmos would render are derived and kept beside it.
-- A SQL operator gets one to each dbt node whose table its SQL reads or writes.
-- An annotation adds a declared edge, and answers the scanner's unknown about that task. The
-  annotation file's declared consumers are linked here too (``readers.common.declared``).
+- A SQL operator ``consumes`` each dbt node whose table its SQL reads, and loads or runs each it
+  writes into (``written``).
+- An asset in a task's outlets that names a dbt node's relation is ``written`` too: it loads a
+  source, and runs a model, as the task that runs dbt most often declares (D-z). One in its inlets
+  ``consumes`` the node. A DAG scheduled on assets runs after each task whose outlets hold one,
+  ``task_depends_on``, and either DAG puts the other in the graph (D-y). The rules are the Phase 11
+  mapping note's (design §7.1, task 11.3), in ``assets``.
+- An annotation adds a declared edge, and answers the scanner's unknown about that task: what it
+  ``consumes:`` it consumes, what it ``produces:`` it loads or runs, and what it ``transforms:`` or
+  ``validates:`` it runs, as for every reader's tasks. The annotation file's declared consumers
+  are not linked here but before, in the server's or the CLI's own process
+  (``readers.common.declared.annotate``), so a DAG scan that fails does not lose them (LP-zng);
+  this summary counts them and says the file's problems, as it did.
+- What a task reads is data flow, so a change to it reaches what the task loads; what the task
+  runs is control flow, which carries no change on (LP-5d3, LP-2r6).
+- A DAG's node and its tasks' have, besides the DAG file, the workspace modules that it imports or
+  reads in, and those that they do in turn (``config_paths``, LP-7po5): a change to a module of
+  shared commands or names is a change to them.
 - Whatever the scan could not resolve becomes an ``Unresolved`` record, at the call site. A task
   whose command cannot be read and does not mention dbt is counted, not listed: it is usually
   nothing to do with dbt, and one line per such task would bury the rest.
 
 Only DAGs that touch this project are added. Every other DAG file is only counted.
+
+An OpenLineage job of Airflow's integration adds its datasets to the task it names, as ``observed``
+edges (D-ai, task 11.6). That reader's part is a guest of this one's (``readers.common.guests``):
+it is taken out before this part is, and put back once the new part is in.
 """
 
 from __future__ import annotations
@@ -39,10 +58,16 @@ from lineagepilot_core.graph.model import (
     Origin,
     Unresolved,
 )
+from lineagepilot_core.readers.airflow.assets import PROVIDER, Table, identity, table_of
 from lineagepilot_core.readers.common.categories import explanation, label
-from lineagepilot_core.readers.common.declared import link_declared, unlink_declared
-from lineagepilot_core.readers.common.references import References, written
+from lineagepilot_core.readers.common.declared import is_declared
+from lineagepilot_core.readers.common.folders import WORKSPACE
+from lineagepilot_core.readers.common.guests import attach_guests, detach_guests
+from lineagepilot_core.readers.common.references import References, link_annotated, written
+from lineagepilot_core.readers.common.scan_file import strings
+from lineagepilot_core.readers.common.summary import links_to_dbt
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
+from lineagepilot_core.readers.common.values import weakest
 from lineagepilot_core.steps import Steps, finish
 
 AIRFLOW_ORIGINS = frozenset({Origin.DAG_STATIC, Origin.ANNOTATION})
@@ -52,6 +77,13 @@ _RECORDS_A_STEP = 200
 # A longer ID would not fit the protocol, and nobody names a DAG or task like this but on purpose
 MAX_NAME = 1000
 _WITH_SELECTION = frozenset({"run", "build", "seed", "snapshot"})
+# The relations an unknown about a partial name names, at most
+_SEVERAL_SHOWN = 3
+# The assets a task's outlets, inlets or a DAG's schedule list, at most, as its notes are
+_ASSETS_KEPT = 20
+# What the protocol 2 view shows: what a task runs, and what it reads, which were both
+# orchestrates before LP-2r6
+RUNS_OR_READS = (EdgeKind.ORCHESTRATES, EdgeKind.CONSUMES)
 
 
 def is_airflow(node: Node) -> bool:
@@ -60,18 +92,22 @@ def is_airflow(node: Node) -> bool:
 
 
 def unlink_airflow(graph: MetadataGraph) -> None:
-    """Remove everything an earlier scan added, leaving the dbt graph as it was indexed."""
+    """Remove everything an earlier scan added, leaving the dbt graph as it was indexed. What
+    another reader added to its tasks goes with them, onto that reader's own nodes (D-ai)."""
+    finish(detach_guests(graph, AIRFLOW))
     finish(_unlink_in_steps(graph))
     graph.airflow = None
+    finish(attach_guests(graph, AIRFLOW))
 
 
 def _unlink_in_steps(graph: MetadataGraph) -> Steps[None]:
     """What ``unlink_airflow`` takes out, but its summary, a few nodes at a step."""
     yield from remove_nodes_in_steps(graph, [n.id for n in graph.nodes.values() if is_airflow(n)])
     yield
-    unlink_declared(graph)
     others = other_readers()
-    graph.unresolved = [u for u in graph.unresolved if not _airflow_unknown(u, others)]
+    # What the annotation file declares is ``annotate``'s, and stays until it links again
+    declared = frozenset(n.id for n in graph.nodes.values() if is_declared(n))
+    graph.unresolved = [u for u in graph.unresolved if not _airflow_unknown(u, others, declared)]
 
 
 def other_readers() -> tuple[str, ...]:
@@ -82,18 +118,29 @@ def other_readers() -> tuple[str, ...]:
     return tuple(f"{tool}:" for tool in READERS if tool != AIRFLOW)
 
 
-def _airflow_unknown(unknown: Unresolved, others: tuple[str, ...]) -> bool:
+def _airflow_unknown(
+    unknown: Unresolved, others: tuple[str, ...], declared: frozenset[str]
+) -> bool:
     """One of this reader's: from the DAG scan, or from the annotation file about anything but
-    another reader's node (``others``), such as a Dagster task the Dagster linker declared."""
+    another reader's node (``others``), such as a Dagster task the Dagster linker declared, or a
+    declared consumer (``declared``)."""
     if unknown.evidence.origin is Origin.ANNOTATION:
-        return not unknown.subject.startswith(others)
+        return not unknown.subject.startswith(others) and unknown.subject not in declared
     return unknown.evidence.origin in AIRFLOW_ORIGINS
 
 
 def mark_not_analysed(graph: MetadataGraph, reason: str) -> None:
-    """Say why this graph has no Airflow nodes, so nobody reads that as "no task is affected"."""
+    """Say why this graph has no Airflow nodes, so nobody reads that as "no task is affected".
+    The consumers the annotation file declares are linked all the same (LP-zng), and counted."""
     unlink_airflow(graph)
-    graph.airflow = AirflowSummary(analysed=False, reason=reason)
+    declared = graph.declared
+    graph.airflow = AirflowSummary(
+        analysed=False,
+        reason=reason,
+        annotation_file=declared.file if declared is not None else None,
+        problems=declared.problems if declared is not None else (),
+        consumers=declared.consumers if declared is not None else 0,
+    )
 
 
 def link_airflow(graph: MetadataGraph, scan: Mapping[str, Any]) -> AirflowSummary:
@@ -108,12 +155,18 @@ def link_airflow_in_steps(
     graph.airflow = None
     if reading is not None:
         graph.airflow = AirflowSummary(analysed=False, reason=reading)
+    # What another reader adds to the tasks is taken out first, and put back on the new ones
+    # once they are in, so it never depends on which reader linked last (D-ai). The summary is
+    # this reader's alone, so it is counted before, and said once the last step is done.
+    yield from detach_guests(graph, AIRFLOW)
     yield from _unlink_in_steps(graph)
     linker = _Linker(graph, scan)
     yield from linker.run()
     yield
-    graph.airflow = linker.summary()
-    return graph.airflow
+    summary = linker.summary()
+    yield from attach_guests(graph, AIRFLOW)
+    graph.airflow = summary
+    return summary
 
 
 def _named_sensibly(record: dict[str, Any]) -> bool:
@@ -135,9 +188,13 @@ class _Linker:
         self.annotated: set[tuple[str, str]] = set()
         self.opaque = 0
         self.problems: list[str] = list(scan.get("problems") or [])
+        # The scan's assets, kept for the order they give (D-y); and its unknowns about them,
+        # listed once their DAG is known to be in the graph
+        self.assets: list[dict[str, Any]] = []
+        self.asset_unknowns: list[dict[str, Any]] = []
+        self._by_name: dict[str, str | None] = {}
         self._artifacts: dict[str, ArtifactVersion] = {}
         self.references = References(graph)
-        self.declared = 0
 
     def _named(self, key: str) -> Iterator[dict[str, Any]]:
         """The records of one of the scan's lists, one at a time, but those named too long to be
@@ -145,7 +202,7 @@ class _Linker:
         for record in self.scan.get(key) or ():
             if _named_sensibly(record):
                 yield record
-            elif key in ("links", "sql", "unresolved"):
+            elif key in ("links", "sql", "assets", "unresolved"):
                 self.dropped += 1
 
     def run(self) -> Steps[None]:
@@ -157,18 +214,14 @@ class _Linker:
             if task["dag_id"] is not None and task["task_id"] is not None:
                 self.tasks.setdefault((task["dag_id"], task["task_id"]), task)
         annotations = self.scan.get("annotations") or {}
-        self.problems += annotations.get("problems", [])
+        # The file's problems as ``annotate`` read them, once for every reader; else the scan's
+        declared = self.graph.declared
+        self.problems += (
+            declared.problems if declared is not None else annotations.get("problems", [])
+        )
         for annotation in annotations.get("tasks", []):
             yield
             self._annotation(annotation, annotations.get("file"))
-        yield
-        file = annotations.get("file")
-        self.declared = link_declared(
-            self.graph,
-            annotations.get("consumers", []),
-            self._path(file) if file else None,
-            self.references,
-        )
         for link in self._named("links"):
             yield
             if link["status"] == "resolved":
@@ -177,36 +230,49 @@ class _Linker:
             yield
             if record["status"] == "resolved":
                 self._sql(record)
+        yield from self._asset_links()
         yield
         self._unknowns(annotations.get("acknowledged", []))
+        yield from self._asset_order()
+        self._unknown_assets(annotations.get("acknowledged", []))
         yield from self._dependencies()
+        self._asset_properties()
 
     def summary(self) -> AirflowSummary:
         airflow = [n for n in self.graph.nodes.values() if is_airflow(n)]
         files = len(self.scan.get("files", {}))
         folders = tuple(self.scan.get("patterns", ()))
+        whole = bool(self.scan.get("whole_workspace"))
         reason = None
-        if not files:
+        if not files and whole:
+            # No folder called dags held one, and the workspace was read for them (LP-nqk)
+            reason = (
+                f"no DAG files were found in {', '.join(folders)} or anywhere else in the workspace"
+            )
+        elif not files:
             where = ", ".join(folders) or "the DAG folders"
             reason = (
                 f"no DAG files were found in {where}; set lineagePilot.airflow.dagFolders "
                 "if they are elsewhere"
             )
+        if whole:
+            folders = (WORKSPACE,)
         unknowns = sum(1 for u in self.graph.unresolved if u.evidence.origin in AIRFLOW_ORIGINS)
         annotations = self.scan.get("annotations") or {}
+        consumers = self.graph.declared.consumers if self.graph.declared is not None else 0
         return AirflowSummary(
-            analysed=files > 0 or bool(annotations.get("tasks")) or self.declared > 0,
+            analysed=files > 0 or bool(annotations.get("tasks")) or consumers > 0,
             reason=reason,
             folders=folders,
             dag_files=files,
             dags=sum(n.kind is NodeKind.PIPELINE for n in airflow),
             tasks=sum(n.kind is NodeKind.TASK for n in airflow),
-            links=sum(len(self.graph.out_edges(n.id, (EdgeKind.ORCHESTRATES,))) for n in airflow),
+            links=links_to_dbt(self.graph, airflow),
             unknowns=unknowns,
             opaque_tasks=self.opaque + self.dropped,
             annotation_file=annotations.get("file"),
             problems=tuple(self.problems),
-            consumers=self.declared,
+            consumers=consumers,
         )
 
     # Paths and evidence
@@ -214,6 +280,13 @@ class _Linker:
     def _path(self, file: str) -> str:
         """A path in the workspace, relative to the project, as every other path in the graph."""
         return file if self.project == "." else posixpath.relpath(file, self.project)
+
+    def _modules(self, file: str | None) -> list[str]:
+        """The workspace modules that reading a DAG file read: its code runs theirs, so a change
+        to one may change what it makes (LP-7po5)."""
+        modules = self.scan.get("modules")
+        found = modules.get(file) if isinstance(modules, Mapping) and file else None
+        return [self._path(m) for m in strings(found) if m]
 
     def _artifact(self, file: str) -> ArtifactVersion:
         if file not in self._artifacts:
@@ -250,6 +323,7 @@ class _Linker:
                 subkind="dag",
                 owner=dag.get("owner"),
                 file_path=self._path(file) if file else None,
+                config_paths=self._modules(file),
                 properties={
                     "dag": dag_id,
                     "operator": dag.get("how"),
@@ -281,6 +355,7 @@ class _Linker:
                 subkind="task_group" if operator == "DbtTaskGroup" else "task",
                 owner=record.get("owner") or known.get("owner"),
                 file_path=self._path(file) if file else None,
+                config_paths=self._modules(file),
                 properties={
                     "dag": dag_id,
                     "operator": operator or known.get("operator"),
@@ -344,7 +419,8 @@ class _Linker:
         )
 
     def _selects_nothing(self, node: Node, link: dict[str, Any]) -> None:
-        selection = " ".join(link.get("select") or []) or link.get("selector") or "everything"
+        selection = " ".join(link.get("select") or []) or link.get("selector")
+        selection = selection or link.get("default_selector") or "everything"
         self.graph.add_unresolved(
             Unresolved(
                 subject=node.id,
@@ -367,7 +443,7 @@ class _Linker:
                     )
                     confidence = "heuristic" if partial else record["confidence"]
                     evidence = self._evidence(record["location"], confidence)
-                    kind = written(self.graph, target) if how == "writes" else EdgeKind.ORCHESTRATES
+                    kind = written(self.graph, target) if how == "writes" else EdgeKind.CONSUMES
                     self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
         if node is not None:
             self._note(node, record["notes"])
@@ -385,23 +461,7 @@ class _Linker:
         evidence = Evidence(
             Origin.ANNOTATION, Confidence.DECLARED, self._artifact(file), Location(self._path(file))
         )
-        for how in ("consumes", "produces", "transforms", "validates"):
-            for reference in annotation.get(how, []):
-                found, _ = self.references.resolve(reference, writing=how == "produces")
-                for target in found:
-                    kind = (
-                        written(self.graph, target) if how == "produces" else EdgeKind.ORCHESTRATES
-                    )
-                    self.graph.add_edge(kind, node.id, target, evidence, transformation=how)
-                if not found:
-                    self.graph.add_unresolved(
-                        Unresolved(
-                            subject=node.id,
-                            reference=reference,
-                            reason=f"{file} says this task {how} it, and no dbt node matches",
-                            evidence=evidence,
-                        )
-                    )
+        link_annotated(self.graph, self.references, node.id, annotation, file, evidence)
 
     # Unknowns
 
@@ -409,6 +469,9 @@ class _Linker:
         for record in self._named("unresolved"):
             dag_id, task_id = record.get("dag_id"), record.get("task_id")
             if self._answered(record, acknowledged) or (dag_id, task_id) in self.annotated:
+                continue
+            if record.get("asset"):
+                self.asset_unknowns.append(record)
                 continue
             if record.get("mentions_dbt") is False:
                 self.opaque += 1
@@ -459,6 +522,169 @@ class _Linker:
             )
         )
 
+    # Assets (task 11.3)
+
+    def _asset_links(self) -> Steps[None]:
+        """Each outlet and inlet that names a dbt node's relation (D-w to D-z). The scan's assets
+        are kept, without their notes, for the order they give."""
+        for n, record in enumerate(self._named("assets")):
+            if n % _RECORDS_A_STEP == 0:
+                yield
+            if _asset_record(record):
+                self.assets.append(record)
+                if record["kind"] == "asset" and record["name"]:
+                    self._by_name.setdefault(record["name"], record["uri"])
+        yield
+        for n, record in enumerate(self.assets):
+            if n % _RECORDS_A_STEP == 0:
+                yield
+            if record["role"] in ("outlet", "inlet"):
+                self._asset_link(record)
+
+    def _uri_of(self, record: dict[str, Any]) -> str | None:
+        """The URI an asset has: its own, or for a reference by name, that of the asset of that
+        name in the scan, or else the name itself, as an asset given only a name has (D-x). An
+        alias's assets are known only when it runs."""
+        if record["kind"] == "asset":
+            return record["uri"]
+        if record["kind"] == "ref":
+            name = record["name"]
+            return self._by_name.get(name, name) if name else record["uri"]
+        return None
+
+    def _asset_link(self, record: dict[str, Any]) -> None:
+        uri = self._uri_of(record)
+        table = table_of(uri)
+        if table is None:
+            return
+        writing = record["role"] == "outlet"
+        found = self.references.match(list(table.parts), writing)
+        if not (found.nodes or found.several):
+            return
+        known = self.tasks.get((record["dag_id"], record["task_id"]))
+        node = self._task_node(record["dag_id"], record["task_id"], None, known or record)
+        if found.several:
+            self._several(record, uri or "", table, found.several)
+        note = _asset_note(uri or "", table)
+        if note and found.nodes:
+            self._note(node, [note])
+        sure = table.how == PROVIDER and not found.partial
+        confidence = weakest(record["confidence"], "inferred" if sure else "heuristic")
+        evidence = self._evidence(record["location"], confidence)
+        for target in found.nodes:
+            kind = written(self.graph, target) if writing else EdgeKind.CONSUMES
+            self.graph.add_edge(kind, node.id, target, evidence, transformation=record["role"])
+
+    def _several(self, record: dict[str, Any], uri: str, table: Table, several: list[str]) -> None:
+        """An asset whose table is a partial name that several relations end with (D-m)."""
+        name = ".".join(table.parts)
+        shown = ", ".join(r.removeprefix("relation:") for r in several[:_SEVERAL_SHOWN])
+        more = len(several) - _SEVERAL_SHOWN
+        location = record["location"]
+        self._unknown(
+            {
+                "file": location["file"],
+                "line": location["line"],
+                "col": location.get("col") or 0,
+                "dag_id": record["dag_id"],
+                "task_id": record["task_id"],
+                "category": "not_literal",
+                "reason": f"the asset {uri!r} names the table {name!r}, the end of {len(several)} "
+                f"relations' names, {shown}" + (f", and {more} more" if more > 0 else ""),
+            }
+        )
+
+    def _asset_order(self) -> Steps[None]:
+        """A DAG scheduled on assets runs after each task whose outlets hold one of them (D-y):
+        ``task_depends_on`` from that task to the DAG. Two assets are one when Airflow's
+        normalised URIs are; a reference matches by the name or URI it gives. Either DAG puts the
+        other in the graph, and so on along the assets, so the review can show what runs before
+        a DAG that runs dbt and what runs after it."""
+        by_uri: dict[str, set[tuple[str, str]]] = {}
+        by_name: dict[str, set[tuple[str, str]]] = {}
+        for record in self.assets:
+            if record["role"] == "outlet" and record["kind"] == "asset" and record["uri"]:
+                task = (record["dag_id"], record["task_id"])
+                by_uri.setdefault(identity(record["uri"]), set()).add(task)
+                by_name.setdefault(record["name"] or record["uri"], set()).add(task)
+        pairs: list[tuple[tuple[str, str], dict[str, Any]]] = []
+        for record in self.assets:
+            if record["role"] != "schedule":
+                continue
+            if record["kind"] == "ref" and record["name"]:
+                producers = by_name.get(record["name"], set())
+            elif record["kind"] in ("asset", "ref") and record["uri"]:
+                producers = by_uri.get(identity(record["uri"]), set())
+            else:
+                producers = set()
+            pairs += [(p, record) for p in sorted(producers) if p[0] != record["dag_id"]]
+        yield
+        if not pairs:
+            return
+        linked: dict[str, set[str]] = {}
+        for (dag_id, _), record in pairs:
+            linked.setdefault(dag_id, set()).add(record["dag_id"])
+            linked.setdefault(record["dag_id"], set()).add(dag_id)
+        in_graph = {n.name for n in self._airflow(NodeKind.PIPELINE)}
+        waiting = sorted(in_graph & set(linked))
+        while waiting:
+            for other in sorted(linked.get(waiting.pop(), ())):
+                if other not in in_graph:
+                    in_graph.add(other)
+                    waiting.append(other)
+        for n, ((dag_id, task_id), record) in enumerate(pairs):
+            if n % _RECORDS_A_STEP == 0:
+                yield
+            if dag_id not in in_graph:
+                continue
+            known = self.tasks.get((dag_id, task_id)) or {}
+            producer = self._task_node(dag_id, task_id, known.get("operator"), known)
+            consumer = self._dag_node(record["dag_id"], self.dags.get(record["dag_id"]))
+            evidence = self._evidence(record["location"], record["confidence"])
+            self.graph.add_edge(
+                EdgeKind.TASK_DEPENDS_ON,
+                producer.id,
+                consumer.id,
+                evidence,
+                transformation="asset schedule",
+            )
+
+    def _unknown_assets(self, acknowledged: list[dict[str, Any]]) -> None:
+        """What could not be read of an asset: listed for a DAG in the graph, else counted, as
+        for every task that cannot be read and does not mention dbt (LP-4dz6)."""
+        for record in self.asset_unknowns:
+            if record.get("dag_id") and self._has_dag(record["dag_id"]):
+                self._unknown(record)
+            else:
+                self.opaque += 1
+        self.asset_unknowns = []
+
+    def _asset_properties(self) -> None:
+        """Each task's outlets and inlets, and each DAG's assets that it is scheduled on, with the
+        dbt nodes each names, on the nodes in the graph: the review and the corpus read them."""
+        for record in self.assets:
+            role = record["role"]
+            subject = (
+                airflow_dag_id(record["dag_id"])
+                if role == "schedule"
+                else airflow_task_id(record["dag_id"], record["task_id"])
+            )
+            node = self.graph.nodes.get(subject)
+            if node is None:
+                continue
+            uri = self._uri_of(record)
+            entry: dict[str, Any] = {"asset": record["name"] or uri, "kind": record["kind"]}
+            if uri and uri != entry["asset"]:
+                entry["uri"] = uri
+            # What it names: an outlet's table is written, so a source's is the source (D-z)
+            table = table_of(uri)
+            found = self.references.match(list(table.parts), role == "outlet") if table else None
+            entry["nodes"] = found.nodes if found is not None else []
+            key = "schedule" if role == "schedule" else f"{role}s"  # as design §7.1 names them
+            kept = node.properties.setdefault(key, [])
+            if entry not in kept and len(kept) < _ASSETS_KEPT:
+                kept.append(entry)
+
     # Task order
 
     def _dependencies(self) -> Steps[None]:
@@ -499,3 +725,30 @@ class _Linker:
                         self._evidence(location, Confidence.DECLARED.value),
                         transformation="in group",
                     )
+
+
+def _asset_record(record: Mapping[str, Any]) -> bool:
+    """A scan's asset record the linker can take: its DAG and, but for a schedule, its task."""
+    if record.get("role") not in ("outlet", "inlet", "schedule"):
+        return False
+    if not isinstance(record.get("dag_id"), str):
+        return False
+    if record["role"] != "schedule" and not isinstance(record.get("task_id"), str):
+        return False
+    return isinstance(record.get("location"), Mapping) and record.get("kind") in (
+        "asset",
+        "alias",
+        "ref",
+    )
+
+
+def _asset_note(uri: str, table: Table) -> str | None:
+    """What a link from an asset that is not in its provider's form says (D-x)."""
+    if table.how == "name":
+        return f"the asset {uri!r} has no scheme: read as the name of a table"
+    if table.how == "form":
+        return (
+            f"the asset {uri!r} is not in the form Airflow's {table.scheme} provider gives a "
+            "URI, which Airflow refuses where that provider is installed: read by its path"
+        )
+    return None

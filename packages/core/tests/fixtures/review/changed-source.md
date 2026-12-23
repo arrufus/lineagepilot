@@ -2,7 +2,7 @@
 
 Compared with the merge-base of `HEAD` and `origin/main` (`0123456789ab`). Manifest written `2026-11-17T19:15:14.054099Z` by dbt `1.12.6`.
 
-**2 changed nodes · 0 changed columns · nothing downstream · 3 upstream · 2 unknowns**
+**2 changed nodes · 0 changed columns · nothing downstream · 4 upstream · 2 unknowns**
 
 ### Changed
 
@@ -49,10 +49,11 @@ No consumer in the 13 files read uses a changed or downstream node.
 
 ### Upstream
 
-#### Airflow (1 task in 1 DAG)
+#### Airflow (2 tasks in 1 DAG)
 
 | DAG | Task | What it has to do with this | Confidence | Evidence | Owner |
 |---|---|---|---|---|---|
+| `ingest` | `load_customers` | loads `raw_customers` | inferred | DAG file `dags/ingest.py` | `ingest-eng` |
 | `ingest` | `load_orders` | loads `raw_orders` | heuristic | DAG file `dags/ingest.py` | `ingest-eng` |
 
 #### Databricks (1 task and 1 dataset in 1 job and 1 pipeline)

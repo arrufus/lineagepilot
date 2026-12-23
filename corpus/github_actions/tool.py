@@ -52,6 +52,8 @@ import dbt_files  # noqa: E402
 # reading and matching code, which reads a dbt command and selects its nodes; the parsers it
 # reads YAML and JSON with; the dbt parser; and how identifiers are folded. More than may be
 # needed, so that the freeze is strict.
+# Since LP-5hw it also holds every parser and rule these import, and what those import
+# (test_corpus_score.py checks it), so results scored before then have other hashes.
 HASH_FILES = (
     "readers/github_actions/*.py",
     "readers/common/*.py",
@@ -62,6 +64,9 @@ HASH_FILES = (
     "parsers/dbt_parser.py",
     "parsers/dbt_config.py",
     "graph/ids.py",
+    "parsers/base.py",
+    "parsers/dbt_semantic.py",
+    "parsers/sql_parser.py",
 )
 # What the results are broken down by: what the label expects, as every unit is a step
 GROUP = "expect"

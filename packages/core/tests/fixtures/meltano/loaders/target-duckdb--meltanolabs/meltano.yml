@@ -1,0 +1,21 @@
+# MeltanoLabs' target-duckdb, a PipelineWise target: its lock file's default_target_schema is
+# $MELTANO_EXTRACT__LOAD_SCHEMA, the extractor's load_schema
+version: 1
+default_environment: dev
+environments:
+  - name: dev
+plugins:
+  extractors:
+    - name: tap-csv
+      variant: meltanolabs
+      load_schema: main_raw
+      select:
+        - raw_orders.*
+        - raw_customers.*
+  loaders:
+    - name: target-duckdb
+      variant: meltanolabs
+jobs:
+  - name: daily
+    tasks:
+      - tap-csv target-duckdb

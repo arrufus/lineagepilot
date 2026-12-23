@@ -48,6 +48,8 @@ packages = ["src/lineagepilot_core"]
 [tool.uv]
 # The Homebrew Pythons on the development machine are x86_64 builds under Rosetta.
 python-preference = "only-managed"
+# The version is read from __init__.py, so a change to it rebuilds the package (LP-16z)
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/lineagepilot_core/__init__.py" }]
 # Resolve only releases at least two weeks old. Move this date forward deliberately,
 # in its own commit, and re-run the audit job.
 exclude-newer = "2026-10-19T00:00:00Z"
@@ -82,8 +84,9 @@ skip_covered = true
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-# DAG fixtures, including one that is deliberately not valid Python
-extend-exclude = ["tests/fixtures"]
+# DAG fixtures, including one that is deliberately not valid Python, and the Meltano Hub's table,
+# which scripts/meltano_hub.py writes
+extend-exclude = ["tests/fixtures", "src/lineagepilot_core/readers/meltano/hub.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "T20"]  # T20: no print(), it would corrupt LSP stdio

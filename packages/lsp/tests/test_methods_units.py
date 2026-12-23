@@ -43,6 +43,17 @@ class TestCollectorPaused:
             assert not gc.isenabled()
         assert gc.isenabled()
 
+    def test_one_that_ends_first_leaves_it_to_one_begun_after_it(self, collector):
+        """A reader's link holds a pause across the event loop's turns, and a request's may
+        begin in it and end after it (LP-5lr)."""
+        link, request = methods.collector_paused(), methods.collector_paused()
+        link.__enter__()
+        request.__enter__()
+        link.__exit__(None, None, None)
+        assert not gc.isenabled()
+        request.__exit__(None, None, None)
+        assert gc.isenabled() and methods._pauses == 0
+
 
 class TestBatched:
     def test_a_handler_runs_in_a_batch_with_the_collector_paused(self, collector):

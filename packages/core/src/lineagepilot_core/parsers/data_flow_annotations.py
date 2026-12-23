@@ -355,12 +355,6 @@ class DataFlowAnnotationLoader:
                     f"acknowledged: {shown(entry)} names no file, DAG or task; ignored"
                 )
 
-    def get_annotation(self, task_id: str) -> DataFlowAnnotation | None:
-        return self._annotations.get(task_id)
-
-    def has_annotation(self, task_id: str) -> bool:
-        return task_id in self._annotations
-
     def get_all_annotations(self) -> dict[str, DataFlowAnnotation]:
         return self._annotations.copy()
 

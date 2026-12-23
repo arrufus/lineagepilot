@@ -1,0 +1,177 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 22 December 2026 from each repository's own files, before the dlt reader was run on it. A dlt table links to a dbt source by its relation, so the database and schema decide what can link. The target is the one dbt runs with under the same defaults the dlt pipelines are read with: the profile's default target, or the target an orchestrator, a run script or dlt's dbt runner passes. Environment values come from committed defaults, .env examples, the devcontainer and compose files; where nothing gives one, the variable's name stands in. Where no profile is committed, the values are those the repository's other files imply, as each entry says. One target differs from dbt's own default: mitodl/ol-data-platform's starrocks_local, which its own files name as the target that reads what dlt's default profile loads. dbt-duckdb's database is the file's stem unless the profile names one. StarRocks has no database level in a relation, so none is given there.",
+ "AndrewStaus/data-platform": {
+  "packages/data_foundation/dbt": {
+   "adapter": "snowflake",
+   "database": "_dev_analytics",
+   "schema": "DESTINATION__USER",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "jinja": {
+    "{{ '_'+target.name+'_' if not target.name == ('prod') -}} raw": "_dev_raw",
+    "accounts_db {{- '__'+target.user if not target.name == ('prod') }}": "accounts_db__DESTINATION__USER",
+    "adobe_experience {{- '__'+target.user if not target.name == ('prod') }}": "adobe_experience__DESTINATION__USER",
+    "entity_resolution {{- '__'+target.user if not target.name == ('prod') }}": "entity_resolution__DESTINATION__USER",
+    "exchange_rate {{- '__'+target.user if not target.name == ('prod') }}": "exchange_rate__DESTINATION__USER",
+    "facebook_ads {{- '__'+target.user if not target.name == ('prod') }}": "facebook_ads__DESTINATION__USER",
+    "google_ads {{- '__'+target.user if not target.name == ('prod') }}": "google_ads__DESTINATION__USER",
+    "inventory_db {{- '__'+target.user if not target.name == ('prod') }}": "inventory_db__DESTINATION__USER",
+    "open_data {{- '__'+target.user if not target.name == ('prod') }}": "open_data__DESTINATION__USER",
+    "transaction_db {{- '__'+target.user if not target.name == ('prod') }}": "transaction_db__DESTINATION__USER"
+   },
+   "source": "packages/data_foundation/dbt/profiles.yml, profile dbt, target {{ env_var('TARGET', 'dev') }}: dev, which .env.example also sets (TARGET=dev) and the Dagster DbtProject defaults to (defs/dbt/definitions.py, target=os.getenv('TARGET', 'dev')). dev is snowflake, database _dev_analytics, schema and user {{ env_var('DESTINATION__USER') }}, which nothing commits (.env.example has only a placeholder), so the variable's name stands in. The built image sets TARGET=prod (.docker/data_foundation.dockerfile); prod is database analytics, schema prod. Each source's database is {{ '_'+target.name+'_' if not target.name == ('prod') -}} raw, so _dev_raw, and its schema <name> {{- '__'+target.user if not target.name == ('prod') }}, so <name>__DESTINATION__USER. state/manifest.json is not used: it is the prod deferral state (dbt 1.10.13, generated 30 October 2025, before the pinned commit of 12 November 2025) and still holds the source race_db.race and the model stg_race_db__race, whose files are gone. Not expressible: macros/control/generate_schema_name.sql takes the schema from the custom schema, else from the model name's prefix (stg_google_ads__campaigns gives google_ads), and under dev adds __<target.user>; generate_alias_name.sql takes the alias from the name after its first __; generate_database_name.sql gives a custom database X as _dev_X under dev. dbt_files has no setting for these, so custom stands in and models' relations are not dbt's. The dbt_utils package is not installed."
+  }
+ },
+ "FriedrichtenHagen/marketing_data_engineering_project": {
+  "dbt/marketing_dwh": {
+   "adapter": "duckdb",
+   "database": "facebook_insights_pipeline",
+   "schema": "dbt_transformations",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/marketing_dwh/profiles.yml, default target dev: duckdb at an absolute path on the author's machine ending in dlt/facebook_insights_pipeline.duckdb, the file dlt's duckdb destination names after the pipeline facebook_insights_pipeline (dlt/facebook_ads_pipeline.py), so the database is the file's stem; schema dbt_transformations. No generate_schema_name macro (macros/ holds only .gitkeep): dbt's default, so the folder's +schema dbt_transformations gives dbt_transformations_dbt_transformations."
+  }
+ },
+ "Sital1/healthcare-data-engineering": {
+  "healthcare_dbtpipeline/healthcare_dbt": {
+   "adapter": "postgres",
+   "database": "healthcare",
+   "schema": "dbt_ssitoula",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "No profiles.yml is committed: healthcare_dbtpipeline/airflow/docker-compose.yaml mounts the user's own ~/.dbt/profiles.yml. The README says it is profile healthcare_dbt, target dev, postgres. The compose file gives the warehouse database healthcare (HEALTHCARE_PG_DB, POSTGRES_DB) and HEALTHCARE_DBT_SCHEMA dbt_ssitoula, which scripts/ingest/config.py calls the profile's schema and warehouse/init/01_schemas.sql creates for the dbt models; models/staging/sources.yml's comment gives the profile's dbname healthcare. The DAGs run dbt with --project-dir and --profiles-dir and no --target. No generate_schema_name macro, and no model sets a custom schema. The dbt_utils package is not installed."
+  }
+ },
+ "Taidung/ripe-atlas-lakehouse": {
+  "transformation/dbt": {
+   "adapter": "trino",
+   "database": "lakehouse",
+   "schema": "work",
+   "schema_rule": "custom",
+   "target_name": "prod",
+   "jinja": {
+    "{{ env_var('LAKEHOUSE_CATALOG', 'lakehouse') }}": "lakehouse",
+    "{{ var('work_schema', 'work') }}": "work"
+   },
+   "source": "transformation/dbt/profiles.yml, default target prod: trino, database (catalog) {{ env_var('LAKEHOUSE_CATALOG', 'lakehouse') }}, schema work. No compose, Docker or .env file sets LAKEHOUSE_CATALOG, so lakehouse, its default (the README says so too; lakehouse_dqtest is for a data-quality test branch only). The runner (transformation/lakehouse/dbt_runner.py) runs dbt with --project-dir and --profiles-dir and no --target. macros/common.sql's generate_schema_name gives a custom schema as it is, and var('work_schema', 'work') for none or for work: custom, as the var's default is the target's schema. The runner passes a work_schema of its own for each run; with no vars set it is work, which the source runner's schema also takes. The source staging_files names its own database staging and schema ripe_atlas."
+  }
+ },
+ "arsalann/data_playground": {
+  "contoso-dbt": {
+   "adapter": "bigquery",
+   "database": "bruin-playground-arsalan",
+   "schema": "contoso_dbt",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "contoso-dbt/profiles.yml, default target dev: bigquery, project bruin-playground-arsalan, dataset contoso_dbt. contoso-dbt/run_pipeline.sh runs dlt and then dbt build with --project-dir and --profiles-dir the project and no --target. macros/generate_schema_name.sql gives target.schema, or target.schema ~ '_' ~ the custom schema: dbt's default rule, despite its comment. The dbt_utils package is not installed."
+  }
+ },
+ "chaimaaAZ/Airbnb_etl_and_analytics_project": {
+  "dbt/airbnb_pipeline_dbt": {
+   "adapter": "snowflake",
+   "database": "airbnb_db",
+   "schema": "target_schema",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "No profiles.yml is committed. dbt/logs/dbt.log shows dbt init (dbt 1.8.7) writing the profile airbnb_pipeline_dbt to the user's home, and Airbnb_pipeline.py's Prefect task runs dbt run with --profiles-dir there and no --target. Snowflake is the warehouse: the dlt destination, the README, and the dbt-snowflake in the committed virtualenv. The target's database and schema are known from no file: the database most plausibly airbnb_db, the one the sources name (models/sources/sources.yml, database airbnb_db, schema airbnb, the schema dlt's dataset Airbnb gives), and target_schema stands in for the schema. The target's name dev is dbt init's default. The sources name their own database and schema, so the stand-ins change only the models' relations. No generate_schema_name macro. The arbnb-venv/ folder is a committed virtualenv whose dbt_project.yml files are dbt's own, not the repository's. The dbt_utils package is not installed."
+  }
+ },
+ "euanjohnston-dev/idealista_dbt_pipeline": {
+  "dbt/property_analytics": {
+   "adapter": "bigquery",
+   "database": "propertyanalytics-404010",
+   "schema": "dbt",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt/property_analytics/profiles.yml, default target dev: bigquery, project propertyanalytics-404010, dataset dbt. dbt runs through dlt's dbt runner (dbt_run_pipeline.py: dlt.dbt.package on the pipeline dbt_pipeline, bigquery, dataset_name dbt, then run_all), which uses dlt's own profile with the pipeline's dataset as the schema, dbt, the same as the committed profile, and the project from credentials that are not committed (.dlt/secrets.toml has no project_id), so the committed profile's project is used. No generate_schema_name macro: dbt's default, such as dbt_staging."
+  }
+ },
+ "farrux05-ai/b2b-saas-revops-intelligence": {
+  ".": {
+   "adapter": "snowflake",
+   "database": "REVOPS_INTELLIGENCE",
+   "schema": "MARTS",
+   "schema_rule": "default",
+   "target_name": "snowflake",
+   "source": "profiles.yml, profile revops_intelligence_engine, default target snowflake: database {{ env_var('SNOWFLAKE_DATABASE', 'REVOPS_INTELLIGENCE') }}, which .env.example also sets to REVOPS_INTELLIGENCE, schema MARTS. dagster_pipeline.py's DbtProject and DbtCliResource pass no target; the workflows use --target snowflake, and ci only for the slim CI build. No generate_schema_name macro (macros/ holds calculate_mrr.sql and elementary_duckdb_compat.sql): dbt's default, such as MARTS_marts. state/manifest.json is not used: it is Slim CI's state, generated on 16 August 2026 by dbt 1.11.13, months before the pinned commit of 20 December 2026, and has 39 models where the files have 40. Its relations agree with this target (REVOPS_INTELLIGENCE.raw_data.* sources, REVOPS_INTELLIGENCE.MARTS_marts.* marts). The packages dbt_utils, dbt_expectations and elementary are not installed, so elementary's models are absent."
+  }
+ },
+ "marci640/herding_cats": {
+  "dbt_project": {
+   "adapter": "duckdb",
+   "database": "warehouse",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "dbt_project/profiles.yml, default target dev: duckdb at {{ env_var('DBT_DUCKDB_PATH') }}, schema main. dags/dbt_pipeline_dag.py's Cosmos ProfileConfig uses that profiles.yml with target dev, and gives DBT_DUCKDB_PATH the default <AIRFLOW_HOME>/warehouse.duckdb, the path the dlt task loads too (.gitignore lists dbt_project/warehouse.duckdb); so the database is the file's stem, warehouse. No macros, and no generate_schema_name. The source sql_server names its own database, attached by on-run-start."
+  }
+ },
+ "mitodl/ol-data-platform": {
+  "src/ol_dbt": {
+   "adapter": "starrocks",
+   "database": null,
+   "schema": "ol_warehouse_local",
+   "schema_rule": "default",
+   "target_name": "starrocks_local",
+   "jinja": {
+    "{{ target.schema.replace(var(\"schema_suffix\", \"\"), \"\").rstrip(\"_\") }}_raw": "ol_warehouse_local_raw",
+    "{{ target.database | default(none) }}": null,
+    "{{ var(\"dagster_source_schema\", target.schema) }}_intermediate": "ol_warehouse_local_intermediate",
+    "{{ var(\"dagster_source_schema\", target.schema) }}_reporting": "ol_warehouse_local_reporting",
+    "ol_data_lake_{{ env_var('DBT_DATA_LAKE_ENV', 'production') }}": "ol_data_lake_local",
+    "ol_warehouse_{{ env_var('DBT_DATA_LAKE_ENV', 'production') }}_dimensional": "ol_warehouse_local_dimensional",
+    "{{ target.type == 'starrocks' and target.catalog == 'default_catalog' }}": false,
+    "{{ courseware_local_tables_enabled('courseware_tagging_in_warehouse') }}": false,
+    "{{ courseware_local_tables_enabled(\"courseware_tagging_in_warehouse\") }}": false,
+    "{{ courseware_local_tables_enabled('courseware_answer_check_in_warehouse') }}": false,
+    "{{ var('courseware_tagging_in_warehouse') or target.type == 'duckdb' }}": false,
+    "{{ var('courseware_answer_check_in_warehouse') or target.type == 'duckdb' }}": false,
+    "{{ var('courseware_release_in_warehouse') }}": false
+   },
+   "source": "src/ol_dbt/profiles.yml's starrocks_local: starrocks, catalog ol_data_lake_local, schema ol_warehouse_local. The repository's own files pair it with dlt's default profile: src/ol_dlt/ol_dlt/config.py (DLT_PROFILE, default dev, dataset ol_warehouse_local_raw, 'the schema the starrocks_local dbt profile reads sources from') and src/ol_dlt/README.md (the local lake, read under ol-dbt starrocks --env dev). That command (src/ol_dbt_cli/ol_dbt_cli/commands/starrocks.py, _ENVS['dev']) runs dbt with --target starrocks_local and DBT_DATA_LAKE_ENV=local. dbt's own default target is dev_local, DuckDB at $HOME/.ol-dbt/local.duckdb (database local, schema main, raw sources main_raw), whose source() override reads views over the production tables; Dagster's dev deployment uses dev_production (Trino, ol_data_lake_production, ol_warehouse_production_<schema_suffix>), whose raw sources are ol_warehouse_production_raw. Neither reads what dlt's dev profile loads. A StarRocks node has no database (macros/starrocks_snapshot.sql: relations resolve in the profile's catalog), so database is left out and {{ target.database | default(none) }} is none. The raw sources' schema strips the var schema_suffix (dev, from dbt_project.yml) from target.schema, which has none, and adds _raw: ol_warehouse_local_raw. The var dagster_source_schema is not set, so target.schema. macros/generate_schema_name.sql keeps dbt's <target schema>_<custom> on a StarRocks target whose catalog is not default_catalog: default. Jinja: the b2b_analytics and b2b_learner_records folders are enabled only on default_catalog, so disabled; the courseware tables and their models are enabled only on DuckDB or when the vars courseware_*_in_warehouse are true, and dbt_project.yml sets them false. Not expressible: dbt-starrocks quotes with backticks, and dbt_files quotes starrocks with double quotes. The packages codegen, dbt_expectations, dbt_utils, audit_helper and dbt_date are not installed."
+  }
+ },
+ "munimulislam/potato-platform": {
+  "apps/dbt/transformation": {
+   "adapter": "postgres",
+   "database": "potato_dev",
+   "schema": "dbt",
+   "schema_rule": "custom",
+   "target_name": "dev",
+   "source": "apps/dbt/transformation/profiles.yml, target {{ env_var('APP_ENV', 'dev') }}: dev, which .env.dev also sets (APP_ENV=dev). dev is postgres, schema dbt, dbname {{ env_var('DB_NAME') }}, which .env.dev sets to potato_dev (.env.prod: potato); the dlt pipeline loads the same DB_NAME (apps/pipeline/.../ingestion/pipeline.py). The Dagster DbtProject and DbtCliResource pass no target. macros/generate_schema_name.sql gives a custom schema as it is, else target.schema: custom. The dbt_utils package is not installed."
+  }
+ },
+ "wisemuffin/nsw-doe-data-stack-in-a-box": {
+  "transformation/transformation_nsw_doe": {
+   "adapter": "duckdb",
+   "database": "nsw_doe_data_stack_in_a_box__dev",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "jinja": {
+    "{{ env_var('NSW_DOE_DATA_STACK_IN_A_BOX_DB_NAME') }}": "nsw_doe_data_stack_in_a_box__dev",
+    "{{ env_var('NSW_DOE_DATA_STACK_IN_A_BOX_TARGET_SCHEMA') }}": "analytics"
+   },
+   "source": "transformation/transformation_nsw_doe/profiles.yml, target {{ env_var('NSW_DOE_DATA_STACK_IN_A_BOX__ENV') }}, which .devcontainer/devcontainer.json sets to dev. dev is duckdb at ../../ and the path NSW_DOE_DATA_STACK_IN_A_BOX_DB_PATH_AND_DB (reports/sources/nsw_doe_data_stack_in_a_box/nsw_doe_data_stack_in_a_box__dev.duckdb), database NSW_DOE_DATA_STACK_IN_A_BOX_DB_NAME (nsw_doe_data_stack_in_a_box__dev) and schema NSW_DOE_DATA_STACK_IN_A_BOX_TARGET_SCHEMA (analytics), all from the devcontainer; the dlt destination there (DESTINATION__DUCKDB__CREDENTIALS) is the same file. The sources' database and schema and the snapshot's target_schema take the same variables. The Dagster DbtCliResource passes no target. No generate_schema_name macro. The packages dbt_utils, dbt_date, dbt_expectations, codegen and dbt_project_evaluator are not installed."
+  },
+  "transformation/demo_transformation_scaling_tpch": {
+   "adapter": "duckdb",
+   "database": "demo_tpch__dev",
+   "schema": "tpch",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "transformation/demo_transformation_scaling_tpch/profiles.yml, target {{ env_var('TPCH__ENV') }}, which .devcontainer/devcontainer.json sets to dev: duckdb, database {{ env_var('TPCH_DB_NAME') }} (demo_tpch__dev in the devcontainer), schema tpch. No generate_schema_name macro. The packages dbt_utils, dbt_date and codegen are not installed."
+  },
+  "transformation/demo_transformation_jaffle_shop": {
+   "adapter": "duckdb",
+   "database": "DEMO_JAFFLE_SHOP_DB_NAME__DEV",
+   "schema": "DEMO_JAFFLE_SHOP_TARGET_SCHEMA__DEV",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "jinja": {
+    "{%- if target.name == \"dev\" -%} {{ env_var('DEMO_JAFFLE_SHOP_DB_NAME__DEV') }} {%- elif target.name == \"prod\" -%} {{ env_var('DEMO_JAFFLE_SHOP_DB_NAME__PROD') }} {%- else -%} invalid_database {%- endif -%}": "DEMO_JAFFLE_SHOP_DB_NAME__DEV"
+   },
+   "source": "transformation/demo_transformation_jaffle_shop/profiles.yml, target {{ env_var('DEMO_JAFFLE_SHOP__ENV') }}, which orchestration/demo_pipeline_jaffle_shop/__init__.py defaults to dev. dev is duckdb with database {{ env_var('DEMO_JAFFLE_SHOP_DB_NAME__DEV') }} and schema {{ env_var('DEMO_JAFFLE_SHOP_TARGET_SCHEMA__DEV') }}, which no committed file sets (the devcontainer sets only the nsw_doe and tpch variables), so the variables' names stand in; the source raw's database is the same variable under target dev. dbt_project.yml's materialized: table at the top of models: applies to every model; its staging: is not the project's name, so dbt applies none of it. No generate_schema_name macro. The packages dbt_utils, dbt_date and codegen are not installed."
+  }
+ }
+}

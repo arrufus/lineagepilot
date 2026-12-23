@@ -6,6 +6,14 @@ has yet opened and saved them in Power BI Desktop, which runs only on Windows. T
 before 0.5.0: commit what Desktop saves over these files, and treat any difference as a finding for
 task 9.6 (the model) or 9.7 (the report).
 
+What can be checked without Desktop is (LP-40d): each JSON file here, and in
+`fixtures/impact-shop/powerbi`, is valid by the schema its `$schema` names. The schemas are in
+`schema/`, pinned by commit and hash with every schema they refer to, from
+[microsoft/json-schemas](https://github.com/microsoft/json-schemas), and
+`tests/readers/powerbi/test_pbir_schema.py` validates the files against them offline. So do the
+files the tests' helpers write. TMDL and the legacy `model.bim` and `report.json` have no schema
+there, and a valid file can still be one Desktop would change when it saves it.
+
 ## What is here
 
 - `shop/`: a Power BI Project, `Shop.pbip`, with its semantic model saved as TMDL

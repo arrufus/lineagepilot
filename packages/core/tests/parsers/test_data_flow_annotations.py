@@ -100,7 +100,7 @@ class TestDataFlowAnnotationLoader:
 
     def test_load_json(self, json_file):
         loader = load(json_file)
-        assert loader.has_annotation("airflow:customer_pipeline.extract_customers")
+        assert "airflow:customer_pipeline.extract_customers" in loader.get_all_annotations()
 
     def test_missing_file(self):
         assert not DataFlowAnnotationLoader("/nonexistent/file.yaml").load_annotations()
@@ -116,34 +116,35 @@ class TestDataFlowAnnotationLoader:
     def test_argument_overrides_constructor(self, yaml_file, json_file):
         loader = DataFlowAnnotationLoader(json_file)
         assert loader.load_annotations(yaml_file)
-        assert loader.has_annotation(LOAD_GL)
+        assert LOAD_GL in loader.get_all_annotations()
 
     def test_task_id_follows_the_design(self, yaml_file):
         """Design section 5.1; the server's instance segment is ignored."""
         assert airflow_task_id("dag", "task") == "airflow:dag.task"
-        assert load(yaml_file).has_annotation(
+        assert (
             "airflow:finance_gl_pipeline.validate_chart_of_accounts"
+            in load(yaml_file).get_all_annotations()
         )
 
-    def test_get_and_has(self, yaml_file):
+    def test_each_task_by_its_id(self, yaml_file):
         loader = load(yaml_file)
-        annotation = loader.get_annotation(LOAD_GL)
+        annotation = loader.get_all_annotations().get(LOAD_GL)
         assert annotation is not None and annotation.task_id == LOAD_GL
-        assert not loader.has_annotation("airflow:finance_gl_pipeline.nonexistent")
-        assert loader.get_annotation("airflow:nope.nope") is None
+        assert "airflow:finance_gl_pipeline.nonexistent" not in loader.get_all_annotations()
+        assert loader.get_all_annotations().get("airflow:nope.nope") is None
 
     def test_consumes_with_access_pattern(self, yaml_file):
-        annotation = load(yaml_file).get_annotation(LOAD_GL)
+        annotation = load(yaml_file).get_all_annotations().get(LOAD_GL)
         assert annotation.consumes == [STG_ACCOUNTS, RAW_TRANSACTIONS]
         assert annotation.access_patterns == {RAW_TRANSACTIONS: "incremental"}
 
     def test_produces_with_operation(self, yaml_file):
-        annotation = load(yaml_file).get_annotation(LOAD_GL)
+        annotation = load(yaml_file).get_all_annotations().get(LOAD_GL)
         assert annotation.produces == [GL_TRANSACTIONS]
         assert annotation.operations == {GL_TRANSACTIONS: "insert"}
 
     def test_transforms_and_validates(self, yaml_file):
-        annotation = load(yaml_file).get_annotation(REPORT)
+        annotation = load(yaml_file).get_all_annotations().get(REPORT)
         assert annotation.transforms == [REVENUE]
         assert annotation.validates == [GL_TRANSACTIONS]
 
@@ -233,7 +234,7 @@ class TestTools:
     """``tool`` on a pipeline (task 7.4, D-14)."""
 
     def test_the_tool_defaults_to_airflow(self, yaml_file):
-        annotation = load(yaml_file).get_annotation(LOAD_GL)
+        annotation = load(yaml_file).get_all_annotations().get(LOAD_GL)
         assert annotation.tool == "airflow" and annotation.to_json()["tool"] == "airflow"
 
     def test_a_task_of_another_tool_is_named_by_it(self, tmp_path):

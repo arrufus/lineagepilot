@@ -13,9 +13,11 @@ A name that matches no node, or a column its node does not list, is an unknown, 
 consumer whose every name is a column it found reads by column (``graph.consumer_lineage``); any
 other is impacted whenever a node it names is.
 
-The annotation file is read with the DAG files, in the scan's child process, and the Airflow linker
-links its consumers with its tasks; the CLI's ``--no-airflow`` reads the file alone
-(``read_declared``). Like everything a reader adds, they are never part of a snapshot.
+They are linked by ``annotate``, which the language server and the CLI run on each graph and
+again when the file changes: the file is read once there, in their own process, for these and for
+what it acknowledges of the semantic layer's. So they no longer wait for the DAG scan, and are
+linked when it cannot run or fails (LP-zng); the Airflow reader's summary still counts them and
+says the file's problems. Like everything a reader adds, they are never part of a snapshot.
 
 A consumer declared with the tool of a reader of consumers (``owned``: Looker from task 9.4,
 Lightdash from 9.5, Power BI from 9.6) is that reader's: it takes the place of the reader's node
@@ -35,6 +37,7 @@ from lineagepilot_core.graph.model import (
     ArtifactVersion,
     ColumnLineageStatus,
     Confidence,
+    DeclaredRead,
     EdgeKind,
     Evidence,
     LineageState,
@@ -45,10 +48,15 @@ from lineagepilot_core.graph.model import (
     Origin,
     Unresolved,
 )
+from lineagepilot_core.graph.semantic import answer_semantic_unknowns
 from lineagepilot_core.parsers.data_flow_annotations import DataFlowAnnotationLoader
 from lineagepilot_core.readers.common.references import References
 from lineagepilot_core.readers.common.safe_io import to_posix
-from lineagepilot_core.readers.common.workspace import load_annotations, project_and_workspace
+from lineagepilot_core.readers.common.workspace import (
+    annotation_problems,
+    load_annotations,
+    project_and_workspace,
+)
 from lineagepilot_core.steps import Steps, finish
 
 # Marks a node as one the annotation file declares, so it can be taken out again
@@ -56,16 +64,39 @@ DECLARED = "declared"
 
 
 def read_declared(project_root: str | Path, workspace: str | Path | None = None) -> dict[str, Any]:
-    """The project's declared consumers, without the DAG files: what ``--no-airflow`` reads."""
+    """The project's declared consumers, and the annotation file's path, relative to the
+    project, and problems."""
     root, space = project_and_workspace(project_root, workspace)
-    loader = DataFlowAnnotationLoader()
+    return _read(DataFlowAnnotationLoader(), root, space)
+
+
+def _read(loader: DataFlowAnnotationLoader, root: str, space: str) -> dict[str, Any]:
     file = load_annotations(loader, root, space)
     relative = to_posix(os.path.relpath(os.path.join(space, file), root)) if file else None
     return {
         "file": relative,
         "consumers": [c.to_json() for c in loader.get_consumers().values()],
-        "problems": loader.problems,
+        "problems": annotation_problems(loader, root, space),
     }
+
+
+def annotate(
+    graph: MetadataGraph, project_root: str | Path, workspace: str | Path | None = None
+) -> bool:
+    """Apply the project's annotation file to ``graph``, read once: answer the semantic layer's
+    unknowns it acknowledges (LP-xv6), and link the consumers it declares that no reader links,
+    in place of those linked before (LP-zng). Whether the graph changed."""
+    root, space = project_and_workspace(project_root, workspace)
+    loader = DataFlowAnnotationLoader()
+    found = _read(loader, root, space)
+    acknowledged = answer_semantic_unknowns(
+        graph, loader.acknowledged, to_posix(os.path.relpath(root, space))
+    )
+    before = graph.declared
+    had = any(is_declared(n) and n.tool not in owned() for n in graph.nodes.values())
+    added = link_declared(graph, found["consumers"], found["file"])
+    graph.declared = DeclaredRead(found["file"], added, tuple(found["problems"]))
+    return acknowledged or had or added > 0 or graph.declared != before
 
 
 def owned() -> frozenset[str]:

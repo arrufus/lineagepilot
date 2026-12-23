@@ -21,7 +21,9 @@ name. A reference just after a ``$`` is not one: ``$${x}`` reaches Databricks as
   follows them (task 10.4). An ``id``, or anything else it does not have, Databricks sets when the
   bundle is deployed.
 - ``${workspace.<...>}`` is not known: the CLI makes the workspace's paths, and asks the workspace
-  who the user is. Nor is ``${artifacts.<...>}``, which is built when the bundle is deployed.
+  who the user is. A path that starts where the bundle's own files are copied to still names one
+  of them (``databricks/deployed.py``). Nor is ``${artifacts.<...>}`` known, which is built when
+  the bundle is deployed.
 - Anything else is left as written, as the CLI leaves it.
 
 A value that is one reference alone becomes what it names, whatever its type. A reference inside
@@ -235,7 +237,14 @@ class BundleReferences:
             value, size = (
                 (_MISSING, 1) if raw is _MISSING else self._value(raw, (*seen, path), inner)
             )
-            self._found[path] = (value, size, inner.unfilled, inner.variables)
+            # Each once: a list of ten references to a list of ten references would otherwise
+            # hold ten times its children's, at each level, 10^7 at eight levels (LP-g8p1)
+            self._found[path] = (
+                value,
+                size,
+                list(dict.fromkeys(inner.unfilled)),
+                list(dict.fromkeys(inner.variables)),
+            )
         value, size, unfilled, variables = self._found[path]
         out.unfilled.extend(unfilled)
         out.variables.extend(variables)

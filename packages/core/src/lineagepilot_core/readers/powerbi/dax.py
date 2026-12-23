@@ -6,7 +6,8 @@ DAX names a model's objects in three ways (learn.microsoft.com/dax/dax-syntax-re
   which may be written with its table. Single quotes are needed for a table's name with spaces or
   other characters, ``''`` being one quote; in brackets, ``]]`` is one bracket;
 - ``[Total Sales]``: a measure, or a column of the table the expression is evaluated over;
-- ``'Sales Targets'`` or ``Orders`` alone: a table, as ``COUNTROWS(Orders)`` reads its rows.
+- ``'Sales Targets'`` or ``Orders`` alone: a table, as ``COUNTROWS(Orders)`` reads its rows; a
+  measure reads such a table at node level (``scan``, LP-ngf).
 
 Strings (``"..."``, with ``""``) and comments (``//``, ``--`` and ``/* */``) are skipped first, so a
 name in them is not read. A word followed by ``(`` is a function. Which object each name is, the

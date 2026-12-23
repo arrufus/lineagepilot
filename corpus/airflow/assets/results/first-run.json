@@ -1,0 +1,1447 @@
+{
+ "tool": "airflow",
+ "reader_sha256": "351bbfb97face337f9e2ab899527ba7689b414f314a86081a18c314e39830698",
+ "commit": "94d48629a2fa897b6cb5441c96f2d1ff9ff90ea3",
+ "summary": {
+  "labelled_folders": {
+   "expected_links": 64,
+   "expected_resolvable": 40,
+   "expected_unknown": 24,
+   "correct": 35,
+   "misses": 29,
+   "legit_unknowns": 0,
+   "false_positives": 0,
+   "unexpected_unknown_links": 0,
+   "miss_rate": 0.4531,
+   "other_nodes_wrong": 0,
+   "confidence_of_correct": {
+    "declared": 3,
+    "heuristic": 9
+   },
+   "without_unsure_labels": {
+    "expected_links": 45,
+    "expected_resolvable": 23,
+    "expected_unknown": 22,
+    "correct": 34,
+    "misses": 11,
+    "legit_unknowns": 0,
+    "false_positives": 0,
+    "unexpected_unknown_links": 0,
+    "miss_rate": 0.2444,
+    "other_nodes_wrong": 0,
+    "confidence_of_correct": {
+     "declared": 3,
+     "heuristic": 8
+    }
+   },
+   "by_operator": {
+    "(schedule)": {
+     "expected_links": 27,
+     "correct": 11,
+     "misses": 16,
+     "miss_rate": 0.5926
+    },
+    "@task": {
+     "expected_links": 11,
+     "correct": 9,
+     "misses": 2,
+     "miss_rate": 0.1818
+    },
+    "BashOperator": {
+     "expected_links": 2,
+     "correct": 2,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "BashOperator (built by the helper dbt())": {
+     "expected_links": 2,
+     "correct": 0,
+     "misses": 2,
+     "miss_rate": 1.0
+    },
+    "BashOperator (made by the helper gold_task_group() in TaskGroup gold)": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "DbtRunLocalOperator (made by Cosmos DbtTaskGroup intermediate_f1)": {
+     "expected_links": 1,
+     "correct": 0,
+     "misses": 1,
+     "miss_rate": 1.0
+    },
+    "DockerOperator": {
+     "expected_links": 1,
+     "correct": 0,
+     "misses": 1,
+     "miss_rate": 1.0
+    },
+    "EmptyOperator (made by the helper dbt_layer_dag())": {
+     "expected_links": 5,
+     "correct": 5,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)": {
+     "expected_links": 5,
+     "correct": 5,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "GoogleCloudStorageToBigQueryOperator (airflow.contrib.operators.gcs_to_bq)": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "PythonOperator": {
+     "expected_links": 5,
+     "correct": 0,
+     "misses": 5,
+     "miss_rate": 1.0
+    },
+    "aql.load_file (astro-sdk LoadFileOperator)": {
+     "expected_links": 3,
+     "correct": 1,
+     "misses": 2,
+     "miss_rate": 0.6667
+    }
+   },
+   "miss_reasons": {
+    "not found: no link and no unresolved record": 14,
+    "wrong node set": 7,
+    "only an unresolved record": 6,
+    "silently dropped: no link and no unresolved record": 2
+   }
+  },
+  "default_folders": {
+   "expected_links": 64,
+   "expected_resolvable": 40,
+   "expected_unknown": 24,
+   "correct": 35,
+   "misses": 29,
+   "legit_unknowns": 0,
+   "false_positives": 0,
+   "unexpected_unknown_links": 0,
+   "miss_rate": 0.4531,
+   "other_nodes_wrong": 0,
+   "confidence_of_correct": {
+    "declared": 3,
+    "heuristic": 9
+   },
+   "without_unsure_labels": {
+    "expected_links": 45,
+    "expected_resolvable": 23,
+    "expected_unknown": 22,
+    "correct": 34,
+    "misses": 11,
+    "legit_unknowns": 0,
+    "false_positives": 0,
+    "unexpected_unknown_links": 0,
+    "miss_rate": 0.2444,
+    "other_nodes_wrong": 0,
+    "confidence_of_correct": {
+     "declared": 3,
+     "heuristic": 8
+    }
+   },
+   "by_operator": {
+    "(schedule)": {
+     "expected_links": 27,
+     "correct": 11,
+     "misses": 16,
+     "miss_rate": 0.5926
+    },
+    "@task": {
+     "expected_links": 11,
+     "correct": 9,
+     "misses": 2,
+     "miss_rate": 0.1818
+    },
+    "BashOperator": {
+     "expected_links": 2,
+     "correct": 2,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "BashOperator (built by the helper dbt())": {
+     "expected_links": 2,
+     "correct": 0,
+     "misses": 2,
+     "miss_rate": 1.0
+    },
+    "BashOperator (made by the helper gold_task_group() in TaskGroup gold)": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "DbtRunLocalOperator (made by Cosmos DbtTaskGroup intermediate_f1)": {
+     "expected_links": 1,
+     "correct": 0,
+     "misses": 1,
+     "miss_rate": 1.0
+    },
+    "DockerOperator": {
+     "expected_links": 1,
+     "correct": 0,
+     "misses": 1,
+     "miss_rate": 1.0
+    },
+    "EmptyOperator (made by the helper dbt_layer_dag())": {
+     "expected_links": 5,
+     "correct": 5,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)": {
+     "expected_links": 5,
+     "correct": 5,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "GoogleCloudStorageToBigQueryOperator (airflow.contrib.operators.gcs_to_bq)": {
+     "expected_links": 1,
+     "correct": 1,
+     "misses": 0,
+     "miss_rate": 0.0
+    },
+    "PythonOperator": {
+     "expected_links": 5,
+     "correct": 0,
+     "misses": 5,
+     "miss_rate": 1.0
+    },
+    "aql.load_file (astro-sdk LoadFileOperator)": {
+     "expected_links": 3,
+     "correct": 1,
+     "misses": 2,
+     "miss_rate": 0.6667
+    }
+   },
+   "miss_reasons": {
+    "not found: no link and no unresolved record": 14,
+    "wrong node set": 7,
+    "only an unresolved record": 6,
+    "silently dropped: no link and no unresolved record": 2
+   }
+  }
+ },
+ "repos": [
+  {
+   "repo": "DanhTrannn/dk-ecommerce-data-platform",
+   "sha": "dd7ab5c868106bb66800d43433050b2f3a6bbf28",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:lakehouse_oltp_incremental_daily.gold.publish",
+      "file": "airflow/tasks/dbt.py",
+      "operator": "BashOperator (made by the helper gold_task_group() in TaskGroup gold)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:lakehouse_oltp_sync",
+      "file": "airflow/dags/lakehouse_oltp_sync.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "runs": {
+       "missing": [
+        "model.retail_lakehouse.customers",
+        "model.retail_lakehouse.dim_customer",
+        "model.retail_lakehouse.dim_date",
+        "model.retail_lakehouse.dim_staff",
+        "model.retail_lakehouse.fact_return",
+        "model.retail_lakehouse.fact_review",
+        "model.retail_lakehouse.fact_shipment",
+        "model.retail_lakehouse.inbound_receipt_items",
+        "model.retail_lakehouse.inventory_transactions",
+        "model.retail_lakehouse.mart_cancellations_daily",
+        "model.retail_lakehouse.mart_coupon_daily",
+        "model.retail_lakehouse.mart_customer_cohort_monthly",
+        "model.retail_lakehouse.mart_customer_value",
+        "model.retail_lakehouse.mart_delivery_daily",
+        "model.retail_lakehouse.mart_fulfilment_backlog_daily",
+        "model.retail_lakehouse.mart_inventory_current",
+        "model.retail_lakehouse.mart_inventory_health_daily",
+        "model.retail_lakehouse.mart_pos_hourly",
+        "model.retail_lakehouse.mart_returns_daily",
+        "model.retail_lakehouse.mart_reviews_daily",
+        "model.retail_lakehouse.order_items",
+        "model.retail_lakehouse.order_status_history",
+        "model.retail_lakehouse.orders",
+        "model.retail_lakehouse.payments",
+        "model.retail_lakehouse.product_reviews",
+        "model.retail_lakehouse.refunds",
+        "model.retail_lakehouse.return_items",
+        "model.retail_lakehouse.return_requests",
+        "model.retail_lakehouse.shipments"
+       ],
+       "extra": []
+      }
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 1,
+     "misses": 1,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.5,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 7,
+     "unresolved_records": 18,
+     "assets": 2
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 1,
+     "misses": 1,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.5,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 5,
+     "unresolved_records": 11,
+     "assets": 2
+    }
+   }
+  },
+  {
+   "repo": "Rafid-Bin-Sadeque/de-agent",
+   "sha": "75dc8dbe9721b09c485ab5ca36ac939b1e1a96c6",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:extract_shop.extract_customers",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "operator": "PythonOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:extract_shop.extract_products",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "operator": "PythonOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:extract_shop.extract_orders",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "operator": "PythonOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:extract_shop.extract_order_items",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "operator": "PythonOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:extract_shop.extract_events",
+      "file": "demo/airflow/dags/extract_shop.py",
+      "operator": "PythonOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_schedule:dbt_build",
+      "file": "demo/airflow/dags/dbt_build.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "reads": {
+       "missing": [
+        "source.acme.raw.order_items",
+        "source.acme.raw.orders"
+       ],
+       "extra": []
+      }
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 6,
+     "expected_resolvable": 6,
+     "expected_unknown": 0,
+     "correct": 0,
+     "misses": 6,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 1.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 4,
+     "unresolved_records": 0,
+     "assets": 7
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 6,
+     "expected_resolvable": 6,
+     "expected_unknown": 0,
+     "correct": 0,
+     "misses": 6,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 1.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 19,
+     "unresolved_records": 1,
+     "assets": 14
+    }
+   }
+  },
+  {
+   "repo": "Swagatd/gcphandson",
+   "sha": "391d0f1ace7751f83d1c42a7a0f78833c2378a56",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:retail.gcs_to_bq_reopened",
+      "file": "dbt_bq_airflow/dags/gcs_bq_dbt.py",
+      "operator": "GoogleCloudStorageToBigQueryOperator (airflow.contrib.operators.gcs_to_bq)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:scheduled_dbt_daily",
+      "file": "dbt_bq_airflow/dags/bq_dbt.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "declared"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "declared": 1
+     },
+     "dag_files": 2,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "declared": 1
+     },
+     "dag_files": 3,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   }
+  },
+  {
+   "repo": "abyssnlp/artemis",
+   "sha": "5e460fbf5e8f81151864268b891094d2f1ea2f49",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:f1_with_asset.validate_meetings",
+      "file": "artemis/dags/f1_with_asset.py",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_task:f1_with_asset.validate_sessions",
+      "file": "artemis/dags/f1_with_asset.py",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_task:f1_with_asset.validate_drivers",
+      "file": "artemis/dags/f1_with_asset.py",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_task:f1_with_asset.validate_laps",
+      "file": "artemis/dags/f1_with_asset.py",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_task:f1_with_asset.validate_stints",
+      "file": "artemis/dags/f1_with_asset.py",
+      "operator": "F1ValidateOperator (a BaseOperator subclass, common/components/f1_validate.py)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_task:staging_intermediate_asset.intermediate_f1.int_laps_with_stint.run",
+      "file": "artemis/dags/staging_intermediate_asset.py",
+      "operator": "DbtRunLocalOperator (made by Cosmos DbtTaskGroup intermediate_f1)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "only an unresolved record",
+      "detail": "declared manifest /opt/airflow/dbt/f1/target/manifest.json not found in the workspace"
+     },
+     {
+      "id": "asset_schedule:staging_intermediate_asset",
+      "file": "artemis/dags/staging_intermediate_asset.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "runs": {
+       "missing": [
+        "model.f1.int_laps_with_stint",
+        "model.f1.stg_drivers",
+        "model.f1.stg_laps",
+        "model.f1.stg_meetings",
+        "model.f1.stg_sessions",
+        "model.f1.stg_stints"
+       ],
+       "extra": []
+      }
+     },
+     {
+      "id": "asset_schedule:marts_asset",
+      "file": "artemis/dags/marts_asset.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 8,
+     "expected_resolvable": 8,
+     "expected_unknown": 0,
+     "correct": 5,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.375,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 5
+     },
+     "dag_files": 6,
+     "unresolved_records": 8,
+     "assets": 11
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 8,
+     "expected_resolvable": 8,
+     "expected_unknown": 0,
+     "correct": 5,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.375,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 5
+     },
+     "dag_files": 6,
+     "unresolved_records": 8,
+     "assets": 11
+    }
+   }
+  },
+  {
+   "repo": "alexeyserdtse/hm_retail_analytics",
+   "sha": "6bff28b990802f6548d1258a6d797e5d81eaadfe",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:hm_ingestion.load_transactions",
+      "file": "dags/hm_ingestion.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:dbt_job",
+      "file": "dags/dbt_job.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "declared"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "declared": 1
+     },
+     "dag_files": 2,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "declared": 1
+     },
+     "dag_files": 3,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   }
+  },
+  {
+   "repo": "jimvekemans/dbt-workshop",
+   "sha": "c052d1e7c13bf52bd1fb0b1acf02e0dc536ff867",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:dbt_daily_load.emit_asset_events",
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py",
+      "operator": "@task",
+      "expect": "unknown",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "silently dropped: no link and no unresolved record"
+     },
+     {
+      "id": "asset_schedule:dbt_daily_load",
+      "file": "dbt-singlestore-workshop/airflow/dags/dbt_daily_load.py",
+      "operator": "(schedule)",
+      "expect": "unknown",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "silently dropped: no link and no unresolved record"
+     },
+     {
+      "id": "asset_schedule:report_refreshed_notice",
+      "file": "dbt-singlestore-workshop/airflow/dags/report_refreshed_notice.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:smoke_producer.publish",
+      "file": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:smoke_consumer",
+      "file": "playbooks/airflow-on-singlestore/harness/dags/s2_smoke.py",
+      "operator": "(schedule)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 5,
+     "expected_resolvable": 1,
+     "expected_unknown": 4,
+     "correct": 2,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.6,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 7,
+     "unresolved_records": 9,
+     "assets": 3
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 5,
+     "expected_resolvable": 1,
+     "expected_unknown": 4,
+     "correct": 2,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.6,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 1,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   }
+  },
+  {
+   "repo": "klaudiawolinska/airflow-openaq-medallion",
+   "sha": "7b84c864d58c4e09804664c0da87bb8651aa5c9e",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:openaq_ingest.record_summary_and_emit_asset",
+      "file": "dags/openaq_ingest.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:openaq_transform",
+      "file": "dags/openaq_transform.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": null
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 5,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 2,
+     "expected_resolvable": 1,
+     "expected_unknown": 1,
+     "correct": 2,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 5,
+     "unresolved_records": 0,
+     "assets": 2
+    }
+   }
+  },
+  {
+   "repo": "merettearula1/data-engineering-team-13",
+   "sha": "7dd53ef3805dc69ed6bb24a24fff2b7f50ff6b45",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:tartu_bronze.dq_check_bronze",
+      "file": "data_warehouse/dags/tartu_bronze.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:tartu_silver.dbt_snapshot_stops",
+      "file": "data_warehouse/dags/tartu_silver.py",
+      "operator": "BashOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_task:tartu_gold.dbt_test_gold",
+      "file": "data_warehouse/dags/tartu_gold.py",
+      "operator": "BashOperator",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     },
+     {
+      "id": "asset_schedule:tartu_silver",
+      "file": "data_warehouse/dags/tartu_silver.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "declared"
+     },
+     {
+      "id": "asset_schedule:tartu_gold",
+      "file": "data_warehouse/dags/tartu_gold.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 5,
+     "expected_resolvable": 4,
+     "expected_unknown": 1,
+     "correct": 5,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 3,
+      "declared": 1
+     },
+     "dag_files": 4,
+     "unresolved_records": 0,
+     "assets": 5
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 5,
+     "expected_resolvable": 4,
+     "expected_unknown": 1,
+     "correct": 5,
+     "misses": 0,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.0,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 3,
+      "declared": 1
+     },
+     "dag_files": 4,
+     "unresolved_records": 0,
+     "assets": 5
+    }
+   }
+  },
+  {
+   "repo": "owshq-academy/ws-airflow-pipelines-modernos",
+   "sha": "b46400cf6ef19327aaf85516cf6b81cb9928f566",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:airbyte-sync-astro-sdk-bq.users_parquet",
+      "file": "dags/airbyte-sync-astro-sdk-bq.py",
+      "operator": "aql.load_file (astro-sdk LoadFileOperator)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:airbyte-sync-astro-sdk-bq.payments_parquet",
+      "file": "dags/airbyte-sync-astro-sdk-bq.py",
+      "operator": "aql.load_file (astro-sdk LoadFileOperator)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:elt-uber-eats.Orders.load_orders_json_file",
+      "file": "dags/elt-uber-eats.py",
+      "operator": "aql.load_file (astro-sdk LoadFileOperator)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:prd-users-orders-sensor-transformer.transform_users.write_users_to_gcs",
+      "file": "dags/prd-users-orders-sensor-transformer.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:prd-users-orders-sensor-transformer.transform_orders.write_orders_to_gcs",
+      "file": "dags/prd-users-orders-sensor-transformer.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:csm-bq-dbt-datasets",
+      "file": "dags/csm-bq-dbt-datasets.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "reads": {
+       "missing": [
+        "source.analytics.OwsHQ.payments",
+        "source.analytics.OwsHQ.users"
+       ],
+       "extra": []
+      }
+     },
+     {
+      "id": "asset_schedule:bq-orders-dataset",
+      "file": "dags/bq-orders-dataset.py",
+      "operator": "(schedule)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:consumer-users-orders-json-files",
+      "file": "dags/consumer-users-orders-json-files.py",
+      "operator": "(schedule)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 8,
+     "expected_resolvable": 3,
+     "expected_unknown": 5,
+     "correct": 5,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.375,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 23,
+     "unresolved_records": 5,
+     "assets": 7
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 8,
+     "expected_resolvable": 3,
+     "expected_unknown": 5,
+     "correct": 5,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.375,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 23,
+     "unresolved_records": 5,
+     "assets": 7
+    }
+   }
+  },
+  {
+   "repo": "simcetin/DWH",
+   "sha": "2fc43c8c2eb97b9b6b44c52cf11ff750dd85a18c",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:dwh_seeds.layer_done",
+      "file": "dags/dbt_dags.py",
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:dwh_staging.layer_done",
+      "file": "dags/dbt_dags.py",
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:dwh_snapshots.layer_done",
+      "file": "dags/dbt_dags.py",
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:dwh_intermediate.layer_done",
+      "file": "dags/dbt_dags.py",
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:dwh_core.layer_done",
+      "file": "dags/dbt_dags.py",
+      "operator": "EmptyOperator (made by the helper dbt_layer_dag())",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:dwh_staging",
+      "file": "dags/dbt_dags.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "only an unresolved record",
+      "detail": "declared manifest <workspace>/target/manifest.json not found in the workspace"
+     },
+     {
+      "id": "asset_schedule:dwh_snapshots",
+      "file": "dags/dbt_dags.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "only an unresolved record",
+      "detail": "declared manifest <workspace>/target/manifest.json not found in the workspace"
+     },
+     {
+      "id": "asset_schedule:dwh_intermediate",
+      "file": "dags/dbt_dags.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "only an unresolved record",
+      "detail": "declared manifest <workspace>/target/manifest.json not found in the workspace"
+     },
+     {
+      "id": "asset_schedule:dwh_core",
+      "file": "dags/dbt_dags.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_schedule:dwh_finance",
+      "file": "dags/dbt_dags.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "only an unresolved record",
+      "detail": "declared manifest <workspace>/target/manifest.json not found in the workspace"
+     },
+     {
+      "id": "asset_schedule:dwh_product",
+      "file": "dags/dbt_dags.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "only an unresolved record",
+      "detail": "declared manifest <workspace>/target/manifest.json not found in the workspace"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 11,
+     "expected_resolvable": 6,
+     "expected_unknown": 5,
+     "correct": 5,
+     "misses": 6,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.5455,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 1,
+     "unresolved_records": 7,
+     "assets": 12
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 11,
+     "expected_resolvable": 6,
+     "expected_unknown": 5,
+     "correct": 5,
+     "misses": 6,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.5455,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 1,
+     "unresolved_records": 7,
+     "assets": 12
+    }
+   }
+  },
+  {
+   "repo": "stailer37/impacta-labs",
+   "sha": "2de76a8fea7f5187b8075b01222d2fdbfb96b0ae",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:ingest_sales_db.ingest_sales_db",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "operator": "DockerOperator",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:dbt_silver.dbt_test_silver",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "operator": "BashOperator (built by the helper dbt())",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "writes": {
+       "missing": [
+        "model.sales_lakehouse.stg_app_events",
+        "model.sales_lakehouse.stg_customers",
+        "model.sales_lakehouse.stg_employees",
+        "model.sales_lakehouse.stg_order_items",
+        "model.sales_lakehouse.stg_orders",
+        "model.sales_lakehouse.stg_pos_transactions",
+        "model.sales_lakehouse.stg_products",
+        "model.sales_lakehouse.stg_shipments",
+        "model.sales_lakehouse.stg_stores"
+       ],
+       "extra": []
+      }
+     },
+     {
+      "id": "asset_task:dbt_gold.dbt_test_gold",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "operator": "BashOperator (built by the helper dbt())",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "writes": {
+       "missing": [
+        "model.sales_lakehouse.churn_risk",
+        "model.sales_lakehouse.customer_quarter_activity",
+        "model.sales_lakehouse.delivery_performance",
+        "model.sales_lakehouse.dim_channel",
+        "model.sales_lakehouse.dim_customer",
+        "model.sales_lakehouse.dim_date",
+        "model.sales_lakehouse.dim_product",
+        "model.sales_lakehouse.dim_store",
+        "model.sales_lakehouse.fct_sales",
+        "model.sales_lakehouse.fct_shipments",
+        "model.sales_lakehouse.repurchase_90d",
+        "model.sales_lakehouse.repurchase_by_delivery",
+        "model.sales_lakehouse.sales_by_channel"
+       ],
+       "extra": []
+      }
+     },
+     {
+      "id": "asset_schedule:dbt_silver",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "miss",
+      "reason": "wrong node set",
+      "reads": {
+       "missing": [
+        "source.sales_lakehouse.bronze_sales_db.customers",
+        "source.sales_lakehouse.bronze_sales_db.employees",
+        "source.sales_lakehouse.bronze_sales_db.order_items",
+        "source.sales_lakehouse.bronze_sales_db.orders",
+        "source.sales_lakehouse.bronze_sales_db.products",
+        "source.sales_lakehouse.bronze_sales_db.shipments",
+        "source.sales_lakehouse.bronze_sales_db.stores"
+       ],
+       "extra": []
+      }
+     },
+     {
+      "id": "asset_schedule:dbt_gold",
+      "file": "modern-data-stack/volumes/airflow/dags/sales_lakehouse_dag.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": true,
+      "outcome": "correct",
+      "confidence": "heuristic"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 5,
+     "expected_resolvable": 5,
+     "expected_unknown": 0,
+     "correct": 1,
+     "misses": 4,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.8,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 1
+     },
+     "dag_files": 1,
+     "unresolved_records": 0,
+     "assets": 5
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 5,
+     "expected_resolvable": 5,
+     "expected_unknown": 0,
+     "correct": 1,
+     "misses": 4,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.8,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {
+      "heuristic": 1
+     },
+     "dag_files": 1,
+     "unresolved_records": 0,
+     "assets": 5
+    }
+   }
+  },
+  {
+   "repo": "wujjwalreddy/Enterprise-Real-Time-Stock-Market-Analytics-Platform",
+   "sha": "be63d720b5b3ddba9e6f0692e25f97e59b3b199a",
+   "labelled_folders": {
+    "rows": [
+     {
+      "id": "asset_task:bronze_streaming_supervision.supervise.verify_bronze_flowing",
+      "file": "airflow/dags/streaming_dag.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:gold_build.gold.run_gold",
+      "file": "airflow/dags/gold_dag.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_task:dbt_marts_build.dbt.dbt_run",
+      "file": "airflow/dags/dbt_dag.py",
+      "operator": "@task",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_task:postgres_warehouse_load.load.run_loader",
+      "file": "airflow/dags/postgres_load_dag.py",
+      "operator": "@task",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:gold_build",
+      "file": "airflow/dags/gold_dag.py",
+      "operator": "(schedule)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     },
+     {
+      "id": "asset_schedule:dbt_marts_build",
+      "file": "airflow/dags/dbt_dag.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_schedule:postgres_warehouse_load",
+      "file": "airflow/dags/postgres_load_dag.py",
+      "operator": "(schedule)",
+      "expect": "resolved",
+      "unsure": false,
+      "outcome": "miss",
+      "reason": "not found: no link and no unresolved record"
+     },
+     {
+      "id": "asset_schedule:streamlit_health",
+      "file": "airflow/dags/streamlit_health_dag.py",
+      "operator": "(schedule)",
+      "expect": "none",
+      "unsure": false,
+      "outcome": "correct"
+     }
+    ],
+    "false_positives": [],
+    "unexpected_unknown_links": [],
+    "metrics": {
+     "expected_links": 8,
+     "expected_resolvable": 3,
+     "expected_unknown": 5,
+     "correct": 5,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.375,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 10,
+     "unresolved_records": 0,
+     "assets": 8
+    }
+   },
+   "default_folders": {
+    "metrics": {
+     "expected_links": 8,
+     "expected_resolvable": 3,
+     "expected_unknown": 5,
+     "correct": 5,
+     "misses": 3,
+     "legit_unknowns": 0,
+     "false_positives": 0,
+     "unexpected_unknown_links": 0,
+     "miss_rate": 0.375,
+     "other_nodes_wrong": 0,
+     "confidence_of_correct": {},
+     "dag_files": 10,
+     "unresolved_records": 0,
+     "assets": 8
+    }
+   }
+  }
+ ],
+ "corpus": "assets"
+}

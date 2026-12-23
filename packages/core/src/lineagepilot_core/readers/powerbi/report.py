@@ -26,11 +26,20 @@ in Microsoft's ``semanticQuery`` schema:
 
 A field's name is never taken from ``queryRef``, ``Name`` or ``nativeQueryRef``, which Power BI
 does not keep in step with the field. Values (``Literal``) are never kept: they can be the model's
-data. A measure defined in the report (``"Schema": "extension"``), which only a report on a model in
-the service can have, is ``not_literal``.
+data.
+
+**A measure the report defines** (LP-hd1), in a PBIR report's ``reportExtensions.json``, is on a
+table of its model, as its ``entity`` names it. Its name is unique across the model and the
+report's other measures, as Microsoft's ``reportExtension`` schema has it. A field the report's
+pages name, with ``"Schema": "extension"`` or without it, is such a measure when the report
+defines one of that name; the scan adds each to its table as a measure (``scan``). One on a table
+the model does not have, or with the name of a field of the model, is ``not_literal``. So is a
+measure named with ``"Schema"`` in a report that defines none of that name, such as a legacy
+``report.json``.
 
 **Versions** (D-k): each PBIR file says its schema's version in ``$schema``. The pins are
-``visualContainer`` 2.13.0, ``page`` 2.1.0, ``report`` 3.3.0 and ``definitionProperties`` 2.0.0. An
+``visualContainer`` 2.13.0, ``page`` 2.1.0, ``report`` 3.3.0, ``reportExtension`` 1.0.0 and
+``definitionProperties`` 2.0.0. An
 older version is read: none since 1.0.0 changed the parts read. A newer minor version is read, and
 the summary names it. A newer major version is ``format_version``, and the file is not read. The
 legacy format has no version of its own, and is read as it is.
@@ -38,14 +47,14 @@ legacy format has no version of its own, and is read as it is.
 
 from __future__ import annotations
 
-import json
 import posixpath
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from lineagepilot_core.parsers import _json
+from lineagepilot_core.parsers import safe_json
+from lineagepilot_core.parsers.safe_json import ValueLines, error_line, key_line
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.powerbi.discovery import Report
 from lineagepilot_core.readers.powerbi.model import MEASURE, Model
@@ -56,11 +65,14 @@ PINS = {
     "page": (2, 1),
     "report": (3, 3),
     "definitionProperties": (2, 0),
+    "reportExtension": (1, 0),
 }
 _SCHEMA = re.compile(r"/item/report/(?:definition/)?([A-Za-z]+)/(\d+)\.(\d+)\.(\d+)/schema\.json$")
-_NAMED = re.compile(r'"(?:Property|Level|Hierarchy)"\s*:\s*("(?:[^"\\]|\\.)*")')
+# The keys that name a field, a level or a hierarchy in a PBIR file
+_NAMED = ("Property", "Level", "Hierarchy")
 # A measure defined in the report, not in the model
 EXTENSION = "extension"
+EXTENSIONS = "reportExtensions.json"
 
 Unknown = Callable[[UnknownCategory, str, str, int], None]
 Read = Callable[[str], bytes | None]
@@ -75,6 +87,28 @@ class FieldRef:
     name: str
     kind: str = "field"  # field, level, or hierarchy
     hierarchy: str | None = None
+    schema: str | None = None  # an extension's, for a measure the report defines
+
+
+@dataclass(frozen=True, slots=True)
+class ReportMeasure:
+    """A measure a PBIR report defines, on a table of its model (LP-hd1)."""
+
+    table: str  # as the model names it
+    name: str
+    expression: str  # DAX
+    file: str
+    line: int
+    type: str | None = None
+
+
+@dataclass
+class ReportMeasures:
+    """The measures one report defines, for the model of ``folder``."""
+
+    report: str
+    folder: str
+    measures: list[ReportMeasure] = field(default_factory=list)
 
 
 @dataclass
@@ -174,15 +208,7 @@ def _field(
     table = _table(expression, aliases, found)
     if table is None:
         return
-    if table[1] == EXTENSION:
-        found.problems.append(
-            (
-                f"{table[0]}[{node['Property']}]",
-                "it is a measure defined in the report, which the reader does not read",
-            )
-        )
-        return
-    found.fields.append(FieldRef(table[0], node["Property"]))
+    found.fields.append(FieldRef(table[0], node["Property"], schema=table[1]))
 
 
 def _hierarchy(
@@ -252,6 +278,8 @@ class Reports:
         self.unknown = unknown
         self.newer: dict[tuple[str, str], int] = {}
         self.indexes: dict[str, _Index] = {}
+        # Each report's own measures, which the scan adds to its model's tables
+        self.measures: list[ReportMeasures] = []
 
     def problems(self) -> list[str]:
         """The files of a newer minor version than the pin, read as the pinned one (D-k)."""
@@ -269,10 +297,10 @@ class Reports:
         if index is None:
             index = self.indexes[model.folder] = _Index(model)
         if found.pbir:
-            pages = self._pbir(found, index)
+            pages = self._pbir(found, _ReportIndex(index, self._extensions(found, model, index)))
             file, form = found.pointer or found.pbir[0], "pbir"
         elif found.legacy is not None:
-            pages = self._legacy(found.legacy, index)
+            pages = self._legacy(found.legacy, _ReportIndex(index, None))
             file, form = found.pointer or found.legacy, "legacy"
         else:
             return None
@@ -348,13 +376,13 @@ class Reports:
         if data is None:
             return _NOT_READ
         try:
-            document = _json.loads(data)
-        except (ValueError, RecursionError) as error:
+            document = safe_json.loads(data)
+        except ValueError as error:
             self.unknown(
                 UnknownCategory.SYNTAX_ERROR,
                 f"the file is not JSON: {_short(error)}",
                 file,
-                _error_line(error),
+                error_line(error),
             )
             return _NOT_READ
         if isinstance(document, dict) and not self._version(document, kind, file):
@@ -384,7 +412,59 @@ class Reports:
 
     # PBIR
 
-    def _pbir(self, found: Report, index: _Index) -> list[Page]:
+    def _extensions(
+        self, found: Report, model: Model, index: _Index
+    ) -> dict[str, tuple[str, str]] | None:
+        """The measures ``reportExtensions.json`` defines, by name in lower case, to their table
+        and name; None when the report has no such file, or it cannot be read."""
+        file = f"{found.folder}/definition/{EXTENSIONS}"
+        if file not in found.pbir:
+            return None
+        document = self._document(file, "reportExtension")
+        if document is _NOT_READ:
+            return None
+        if not isinstance(document, dict):
+            self.unknown(
+                UnknownCategory.SYNTAX_ERROR, f"{EXTENSIONS} is not a JSON object", file, 1
+            )
+            return None
+        lines = ValueLines((self.read(file) or b"").decode("utf-8", "replace"))
+        defined = ReportMeasures(found.name, model.folder)
+        names: dict[str, tuple[str, str]] = {}
+        at = 1
+        for entity in document.get("entities") or []:
+            if not isinstance(entity, dict) or not isinstance(entity.get("name"), str):
+                continue
+            table = index.tables.get(entity["name"].lower())
+            measures = entity.get("measures")
+            for measure in measures if isinstance(measures, list) else ():
+                if not isinstance(measure, dict) or not isinstance(measure.get("name"), str):
+                    continue
+                name = measure["name"]
+                at = lines.find(name, at)  # each measure's name, in the file's order
+                expression = measure.get("expression")
+                if table is None:
+                    why = f"is on the table {entity['name']!r}, which its model does not have"
+                elif name.lower() in names or index.named(table.name, name):
+                    why = "has the name of a field of its model, or of another of its measures"
+                elif not isinstance(expression, str):
+                    why = "has no DAX expression"
+                else:
+                    kind = measure.get("dataType")
+                    type_ = kind if isinstance(kind, str) else None
+                    defined.measures.append(
+                        ReportMeasure(table.name, name, expression, file, at, type_)
+                    )
+                    names[name.lower()] = (table.name, name)
+                    continue
+                self.unknown(
+                    UnknownCategory.NOT_LITERAL, f"the report's measure {name!r} {why}", file, at
+                )
+        if defined.measures:
+            self.measures.append(defined)
+        return names
+
+    def _pbir(self, found: Report, index: _ReportIndex) -> list[Page]:
         prefix = f"{found.folder}/definition/"
         shared = Page("", None, "", 1)
         report_file = f"{prefix}report.json"
@@ -427,7 +507,7 @@ class Reports:
 
     # The legacy format
 
-    def _legacy(self, file: str, index: _Index) -> list[Page]:
+    def _legacy(self, file: str, index: _ReportIndex) -> list[Page]:
         document = self._document(file, "")
         if not isinstance(document, dict):
             if document is not _NOT_READ:
@@ -436,7 +516,7 @@ class Reports:
                 )
             return []
         data = self.read(file) or b""
-        text = data.decode("utf-8", "replace")
+        names = ValueLines(data.decode("utf-8", "replace"))
         shared = Page("", None, file, 1)
         self._strings(shared, document, ("filters",), file, 1, index)
         pages = []
@@ -444,7 +524,7 @@ class Reports:
             if not isinstance(section, dict) or not isinstance(section.get("name"), str):
                 continue
             name = section["name"]
-            line = _line_of_name(text, name)
+            line = names.find(name)
             display = section.get("displayName")
             page = Page(name, display if isinstance(display, str) else None, file, line)
             self._strings(page, section, ("filters",), file, line, index)
@@ -464,7 +544,7 @@ class Reports:
         keys: tuple[str, ...],
         file: str,
         line: int,
-        index: _Index,
+        index: _ReportIndex,
     ) -> None:
         """The JSON a legacy record holds as strings, read for its fields, at the page's line."""
         for key in keys:
@@ -472,8 +552,8 @@ class Reports:
             if not isinstance(value, str) or not value.strip():
                 continue
             try:
-                document = _json.loads(value)
-            except (ValueError, RecursionError) as error:
+                document = safe_json.loads(value)
+            except ValueError as error:
                 page.unknowns.append(
                     _unknown(
                         UnknownCategory.SYNTAX_ERROR,
@@ -488,11 +568,15 @@ class Reports:
 
     # Fields
 
-    def _reads(self, page: Page, document: Any, file: str, line: int | None, index: _Index) -> None:
+    def _reads(
+        self, page: Page, document: Any, file: str, line: int | None, index: _ReportIndex
+    ) -> None:
         """What a document names, as the model's fields, each at its line: ``line``, or the line
         of its name in ``file``."""
         found = fields_of(document)
-        lines = None if line is not None else _Names(self.read(file) or b"")
+        lines = None
+        if line is None:
+            lines = ValueLines((self.read(file) or b"").decode("utf-8", "replace"), _NAMED)
         for ref in found.fields:
             at = line if line is not None else lines.find(ref.name) if lines else 1
             resolved, reason = index.resolve(ref)
@@ -555,32 +639,38 @@ class _Index:
             return out, f"a level of the hierarchy {ref.hierarchy!r} names no column of the table"
         return out, None
 
+    def named(self, table: str, name: str) -> bool:
+        """Whether a column of ``table``, or a measure of the model, has ``name``."""
+        return name.lower() in self.fields[table.lower()] or name.lower() in self.measures
+
+
+class _ReportIndex:
+    """A model's fields, and the measures one report defines on them, by name in lower case;
+    ``measures`` is None when the report defines none that were read."""
+
+    def __init__(self, index: _Index, measures: dict[str, tuple[str, str]] | None) -> None:
+        self.index = index
+        self.measures = measures
+
+    def resolve(self, ref: FieldRef) -> tuple[list[tuple[str, str]], str | None]:
+        own = self.measures.get(ref.name.lower()) if self.measures and ref.kind == "field" else None
+        if ref.schema is not None:
+            if own is not None:
+                return [own], None
+            if self.measures is None:
+                return [], "it is a measure defined in the report, which the reader does not read"
+            return [], f"it is a measure defined in the report, which {EXTENSIONS} does not define"
+        found, reason = self.index.resolve(ref)
+        if reason is not None and own is not None and ref.table.lower() in self.index.tables:
+            return [own], None
+        return found, reason
+
 
 class _NotRead:
     pass
 
 
 _NOT_READ = _NotRead()
-
-
-class _Names:
-    """The first line of each name a PBIR file gives a field, a level or a hierarchy."""
-
-    def __init__(self, data: bytes) -> None:
-        text = data.decode("utf-8", "replace")
-        self.lines: dict[str, int] = {}
-        line, last = 1, 0
-        for match in _NAMED.finditer(text):
-            line += text.count("\n", last, match.start())
-            last = match.start()
-            try:
-                value = json.loads(match.group(1))
-            except ValueError:  # pragma: no cover - the document parsed
-                continue
-            self.lines.setdefault(value, line)
-
-    def find(self, name: str) -> int:
-        return self.lines.get(name, 1)
 
 
 def _unknown(
@@ -596,21 +686,9 @@ def _unknown(
 
 
 def _line_of(data: bytes | None, key: str) -> int:
-    text = (data or b"").decode("utf-8", "replace")
-    at = text.find(f'"{key}"')
-    return text.count("\n", 0, at) + 1 if at >= 0 else 1
-
-
-def _line_of_name(text: str, name: str) -> int:
-    found = re.search(r'"name"\s*:\s*' + re.escape(json.dumps(name)), text)
-    return text.count("\n", 0, found.start()) + 1 if found else 1
+    return key_line((data or b"").decode("utf-8", "replace"), key)
 
 
 def _short(error: Exception) -> str:
     text = str(error).splitlines()[0] if str(error) else type(error).__name__
     return text if len(text) <= 200 else text[:199] + "…"
-
-
-def _error_line(error: Exception) -> int:
-    line = getattr(error, "lineno", None)
-    return line if isinstance(line, int) and line > 0 else 1

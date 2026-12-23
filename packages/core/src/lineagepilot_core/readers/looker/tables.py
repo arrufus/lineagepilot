@@ -13,7 +13,9 @@ reads, as Looker does:
 - **else the table named like the view.** Looker's reference says a view with neither reads the
   table of its own name, and that this is common (the owner's decision, 28 November 2026).
 
-``${view.SQL_TABLE_NAME}`` in either is the other view's table, so the view reads that view.
+``${view.SQL_TABLE_NAME}`` in either is the other view's table, so the view reads that view. A
+derived table's column from it is that view's table's column, ``[view, column]``, which the linker
+follows through the other view's own table (LP-vyq).
 
 **The dialect** is ``lineagePilot.looker.sqlDialect`` if it is set, else the dbt manifest's
 ``metadata.adapter_type``, because the Looker connection's dialect is not in the files.
@@ -32,7 +34,10 @@ A value with Liquid or with a constant that is not literal is already an unknown
 and its table is not known. One exception, by the owner's decision of 28 November 2026: Liquid
 that stands for whole leading parts of a ``sql_table_name``, as in
 ``{{ _user_attributes['schema'] }}.orders``, leaves the rest of the name, which is read as a
-partial name (``prefix``).
+partial name (``prefix``). The same holds where Liquid is only some of a leading part, as in
+``{{ db }}.{{ dataset }}_ARTIFACTS.MODEL_DAGS_DIM``, and where the only Liquid in a derived table's
+SQL is in its tables' leading parts, as in ``FROM {{ db }}.metadata_vw`` (LP-idv). The Liquid is
+still an unknown, as ``structure`` reports it, since the rest of the name may be any relation's.
 """
 
 from __future__ import annotations
@@ -59,8 +64,6 @@ _REF = "lp_ref_{}"
 _LIQUID = "lp_liquid_{}"
 _REF_MARK = re.compile(r"lp_ref_(\d+)", re.IGNORECASE)
 _LIQUID_MARK = re.compile(r"lp_liquid_\d+", re.IGNORECASE)
-# A part of a name that is all Liquid: one tag, or several, as in {% if %}{{ a }}{% endif %}
-_ALL_LIQUID = re.compile(r"(?:lp_liquid_\d+)+", re.IGNORECASE)
 _REFERENCE = re.compile(r"\$\{([^{}]*)\}")
 _SQL_TABLE_NAME = re.compile(r"\s*([A-Za-z_]\w*)\.SQL_TABLE_NAME\s*")
 
@@ -156,10 +159,10 @@ class Tables:
     def _derived(self, derived: dict[str, Any]) -> None:
         sql, source = derived.get("sql"), derived.get("explore_source")
         if sql is not None:
-            if sql.get("liquid") or sql.get("unread"):
+            if sql.get("unread"):
                 self.out["unknown"] = True
             else:
-                self._sql(sql["text"], sql, "derived_table")
+                self._sql(sql["text"], sql, "derived_table", liquid=bool(sql.get("liquid")))
         elif source is not None:
             self._explore_source(source)
         else:
@@ -249,8 +252,10 @@ class Tables:
 
     # SQL
 
-    def _sql(self, text: str, value: dict[str, Any], how: str) -> None:
-        """The tables ``text`` reads, after its ``${…}`` references are set aside."""
+    def _sql(self, text: str, value: dict[str, Any], how: str, liquid: bool = False) -> None:
+        """The tables ``text`` reads, after its ``${…}`` references are set aside. With
+        ``liquid``, the text has Liquid, which ``structure`` has said: the tables are read only if
+        it is all in their leading parts, and then as partial names (LP-idv)."""
         file, line = value["file"], value["line"]
         if self.parsed + len(text) > MAX_SQL_TOTAL:
             self._not_known(
@@ -268,12 +273,15 @@ class Tables:
             references.append(found.group(1))
             return _REF.format(len(references) - 1)
 
-        sql = _REFERENCE.sub(placeholder, text)
+        sql = _REFERENCE.sub(placeholder, _marked(text) if liquid else text)
         from sqlglot import exp, parse
 
         try:
             trees = [t for t in parse(sql, read=self.dialect) if t is not None]
         except Exception as error:  # sqlglot raises several types; hostile SQL recurses deeply
+            if liquid:  # most likely the Liquid, which is said already
+                self.out["unknown"] = True
+                return
             self._not_known(
                 UnknownCategory.SQL,
                 f"{how}: the SQL cannot be parsed: {short_error(error)}",
@@ -289,30 +297,79 @@ class Tables:
             self._not_known(UnknownCategory.SQL, f"{how}: it is not one table's name", file, line)
             return
         if not all(isinstance(tree, exp.Query) for tree in trees):
+            if liquid:
+                self.out["unknown"] = True
+                return
             self._not_known(UnknownCategory.SQL, f"{how}: the SQL is not a query", file, line)
             return
+        partial: set[int] = set()  # the tables whose leading parts were Liquid
+        if liquid:
+            found = _liquid_qualifiers(trees, sql.count("lp_liquid_"))
+            if found is None:
+                self.out["unknown"] = True
+                return
+            partial = found
         for tree in trees:
             ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
             for table in tree.find_all(exp.Table):
                 parts = [p.name for p in table.parts]
                 if not parts or not parts[-1]:
                     continue  # a table function, such as generate_series, names no table
-                if len(parts) == 1 and parts[0].lower() in ctes:
+                if len(parts) == 1 and parts[0].lower() in ctes and id(table) not in partial:
                     continue
-                self._read(parts, references, file, line, how)
+                self._read(parts, references, file, line, how, prefix=id(table) in partial)
         if how == "derived_table" and len(trees) == 1:
-            self.out["columns"] = self._columns(trees[0], len(text))
+            self.out["columns"] = self._columns(trees[0], len(text), references)
 
-    def _columns(self, tree: Any, size: int) -> dict[str, Any] | None:
+    def _columns(self, tree: Any, size: int, references: list[str]) -> dict[str, Any] | None:
         """Each output column of a derived table, with the table columns it comes from
-        (``sql_columns.trace_columns``), within the read's budget for tracing (task 9.4)."""
+        (``sql_columns.trace_columns``), within the read's budget for tracing (task 9.4). One
+        from another view's table, ``${view.SQL_TABLE_NAME}``, is ``[view, column]``."""
         if self.traced + size > MAX_TRACED_TOTAL:
             return None
         self.traced += size
-        return trace_columns(tree, self.dialect)
+        traced = trace_columns(tree, self.dialect, placeholders=True)
+        if traced is None:
+            return None
+        out: dict[str, Any] = {}
+        for name, reads in traced.items():
+            if name == "*":
+                out[name] = self._of_view(reads, references)
+                if out[name] is None:
+                    return None  # the one table it passes on is not known
+                continue
+            if reads is None:
+                out[name] = None
+                continue
+            pairs: list[Any] | None = []
+            for parts, column in reads:
+                table = self._of_view(parts, references)
+                if table is None:
+                    pairs = None  # a column of a table that is not known
+                    break
+                pairs.append([table, column])
+            out[name] = pairs
+        return out
+
+    def _of_view(self, parts: list[str | None], references: list[str]) -> Any:
+        """A traced table: its parts, the view whose table a placeholder names, or None for
+        another reference."""
+        marked = _REF_MARK.fullmatch(parts[2] or "") if parts[:2] == [None, None] else None
+        if marked is None:
+            return None if any(_REF_MARK.search(p or "") for p in parts) else parts
+        other = _SQL_TABLE_NAME.fullmatch(references[int(marked.group(1))])
+        if other is None or other.group(1) not in self.names:
+            return None
+        return other.group(1)
 
     def _read(
-        self, parts: list[str], references: list[str], file: str, line: int, how: str
+        self,
+        parts: list[str],
+        references: list[str],
+        file: str,
+        line: int,
+        how: str,
+        prefix: bool = False,
     ) -> None:
         marked = _REF_MARK.fullmatch(parts[0]) if len(parts) == 1 else None
         if marked is not None:
@@ -328,7 +385,7 @@ class Tables:
                 UnknownCategory.NOT_LITERAL, f"{how}: a table is named by {shown}", file, line
             )
             return
-        self._record(parts, file, line, how)
+        self._record(parts, file, line, how, prefix=prefix)
 
     def _record(
         self, parts: list[str], file: str, line: int, how: str, prefix: bool = False
@@ -351,29 +408,21 @@ class Tables:
         self.out["views"].append({"name": name, "file": file, "line": line, "how": how})
 
     def _liquid_prefix(self, text: str) -> list[str] | None:
-        """The parts of a table name after the leading parts that are Liquid: ``orders`` in
-        ``{{ x }}.orders``. None if the Liquid is anywhere else, or is the whole name."""
-        out: list[str] = []
-        pos = 0
-        for i, tag in enumerate(liquid.tags(text)):
-            out += [text[pos : tag.start], _LIQUID.format(i)]
-            pos = tag.end
-        out.append(text[pos:])
+        """The parts of a table name after the leading parts with Liquid in them: ``orders`` in
+        ``{{ x }}.orders`` or ``{{ x }}_raw.orders``. None if the Liquid is anywhere else, or is
+        in the table's own name."""
         from sqlglot import exp, parse
 
         try:
-            trees = [t for t in parse(f"SELECT * FROM {''.join(out)}", read=self.dialect) if t]
+            trees = [t for t in parse(f"SELECT * FROM {_marked(text)}", read=self.dialect) if t]
         except Exception:  # Liquid anywhere else: the unknown says so already
             return None
         tables = [t for tree in trees for t in tree.find_all(exp.Table)]
         if len(trees) != 1 or len(tables) != 1 or trees[0].find(exp.Subquery) is not None:
             return None
         parts = [p.name for p in tables[0].parts]
-        leading = 0
-        while leading < len(parts) and _ALL_LIQUID.fullmatch(parts[leading]):
-            leading += 1
-        rest = parts[leading:]
-        if not leading or not rest or any(_LIQUID_MARK.search(p) for p in rest):
+        rest = _after_liquid(parts)
+        if rest is None or len(rest) == len(parts):
             return None
         return rest
 
@@ -382,10 +431,64 @@ class Tables:
         self.unknown(category, reason, file, line, self.subject)
 
 
+def _marked(text: str) -> str:
+    """``text`` with each Liquid tag in it a placeholder that sqlglot reads as a name."""
+    out: list[str] = []
+    pos = 0
+    for i, tag in enumerate(liquid.tags(text)):
+        out += [text[pos : tag.start], _LIQUID.format(i)]
+        pos = tag.end
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _after_liquid(parts: list[str]) -> list[str] | None:
+    """A table name's parts after its leading parts with Liquid in them; None if Liquid is in
+    its own name, or in a part after one without."""
+    leading = 0
+    while leading < len(parts) and _LIQUID_MARK.search(parts[leading]):
+        leading += 1
+    rest = parts[leading:]
+    if not rest or any(_LIQUID_MARK.search(p) for p in rest):
+        return None
+    return rest
+
+
+def _liquid_qualifiers(trees: list[Any], marks: int) -> set[int] | None:
+    """Where every one of the ``marks`` Liquid placeholders in ``trees`` is in a table's leading
+    parts, those parts taken out of the trees, and the tables they were in, by ``id``; else None,
+    as the Liquid may change what the SQL reads."""
+    from sqlglot import exp
+
+    found: dict[int, tuple[Any, int]] = {}  # each table, and how many leading parts to take out
+    seen = 0
+    for tree in trees:
+        for table in tree.find_all(exp.Table):
+            parts = [p.name for p in table.parts]
+            if not any(_LIQUID_MARK.search(p) for p in parts):
+                continue
+            rest = _after_liquid(parts)
+            if rest is None or len(table.parts) > 3:
+                return None
+            leading = len(parts) - len(rest)
+            seen += sum(len(_LIQUID_MARK.findall(p)) for p in parts[:leading])
+            found[id(table)] = (table, leading)
+    if seen != marks:
+        return None  # Liquid elsewhere: in a column, a value, a condition
+    for table, leading in found.values():
+        for key in ("catalog", "db")[3 - len(table.parts) :][:leading]:
+            table.set(key, None)
+    return set(found)
+
+
 def view_of(explore: dict[str, Any], alias: str) -> str | None:
-    """The view an explore's field prefix names: its own name, or a join's."""
-    if alias == explore["name"]:
-        return _text(explore.get("from")) or _text(explore.get("view_name")) or explore["name"]
+    """The view an explore's field prefix names: the base view's, or a join's. The base view's
+    fields are named by its ``view_name`` when the explore sets one, as a dashboard on
+    ``explore: headcount { view_name: fct_headcount_daily }`` names ``fct_headcount_daily.x``
+    (LP-v8n); the explore's own name is taken too, as it was before."""
+    view_name = _text(explore.get("view_name"))
+    if alias == explore["name"] or (view_name is not None and alias == view_name):
+        return _text(explore.get("from")) or view_name or explore["name"]
     for join in explore["joins"]:
         if join["name"] == alias:
             return _text(join.get("from")) or join["name"]

@@ -12,7 +12,7 @@ import json
 import pytest
 
 from lineagepilot_core.analysis import Direction, Granularity, impact, steps, traverse
-from lineagepilot_core.analysis.pii import pii_exposure, pii_index
+from lineagepilot_core.analysis.pii import pii_index
 from lineagepilot_core.analysis.review import KIND_ORDER
 from lineagepilot_core.export import export_graph, graph_view
 from lineagepilot_core.export.graph import ExportFormat
@@ -245,10 +245,6 @@ class TestRulesAndPII:
         index = pii_index(graph)
         assert set(index.indicators) == {f"{ORDERS}#email"}
         assert index.nodes() == {ORDERS}
-
-    def test_the_consumers_of_pii_are_listed(self):
-        report = pii_exposure(tool_graph())
-        assert report.consumers[ORDERS] == sorted([METRIC, VIEW])
 
 
 class TestExports:

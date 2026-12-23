@@ -297,6 +297,47 @@ def reviews(draw) -> tuple[dict[str, Any], list[str]]:
             "exports": names(3),
         }
     )
+    # A consumer of each BI reader, one of them a dashboard a dbt exposure names, with each
+    # tool's boundary line, its unlinked consumers and its problems printed too (LP-lny)
+    for tool, subkind in (("looker", "dashboard"), ("lightdash", "chart"), ("powerbi", "page")):
+        review["impacted"].append(
+            {
+                **model,
+                "id": f"{tool}:{subkind}.{text()}",
+                "kind": "consumer",
+                "tool": tool,
+                "subkind": subkind,
+                "name": name(),
+                "owner": maybe(),
+                "file": text(),  # not printed for a consumer
+                "columns": names(3),
+                "reach": draw(st.sampled_from(["column", "model"])),
+                "reason": text(),
+                "via": [{**model["via"][0], "source": f"model.s.b#{text()}"}],
+                "sameAs": [
+                    {
+                        "id": f"exposure.s.{text()}",
+                        "name": name(),
+                        "kind": "exposure",
+                        "tool": None,
+                        "subkind": None,
+                    }
+                ],
+            }
+        )
+    review["consumers"] = [
+        {
+            **review["pipelines"][0],
+            "tool": tool,
+            "paths": ["."],
+            "pipelines": 0,
+            "tasks": 0,
+            "consumers": 1,
+            "unlinked": draw(st.integers(0, 3)),
+            "problems": [text() for _ in range(draw(st.integers(0, 2)))],
+        }
+        for tool in ("looker", "lightdash", "powerbi")
+    ]
     review["owners"] = [{"owner": maybe(), "nodes": [f"model.s.{text()}"]}]
     review["unknowns"] = [{"subject": name(), "reference": name(), "reason": text()}]
     review["otherFiles"] = [

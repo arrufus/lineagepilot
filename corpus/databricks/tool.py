@@ -19,7 +19,11 @@ What a unit does is three lists, each compared with the label's:
   is there too when the reader says the unit writes it: no label has one.
 
 A ``pipeline_task`` reads and writes what the datasets of the pipeline it refreshes do, as its label
-does: the reader links the task to the pipeline, and the pipeline's datasets to the tables.
+does: the reader links the task to the pipeline, and the pipeline's datasets to the tables. A
+``run_job_task`` runs, reads and writes what the tasks of the job it runs do, as the convention the
+fresh corpus added labels it: the reader makes each of them ``part_of`` it. That rule was added on
+22 December 2026, after the fresh corpus was first scored, with the reader's change (LP-yn14).
+Before it, the scorer counted only a unit's own edges, and a ``run_job_task`` has none.
 
 A link is **correct** when the models and sources of all three are the label's. Seeds, snapshots
 and functions are compared apart, as ``other_nodes``, so a wrong one is reported without changing
@@ -66,6 +70,8 @@ import dbt_files  # noqa: E402
 # describe what it links, not only what it reads; the shared reading and matching code; the
 # parsers it reads YAML, JSON, SQL and Jinja with; the dbt parser, whose graph it links to; and how
 # identifiers are folded. More than may be needed, so that the freeze is strict.
+# Since LP-5hw it also holds every parser and rule these import, and what those import
+# (test_corpus_score.py checks it), so results scored before then have other hashes.
 HASH_FILES = (
     "readers/databricks/*.py",
     "readers/common/*.py",
@@ -77,6 +83,8 @@ HASH_FILES = (
     "parsers/dbt_parser.py",
     "parsers/dbt_config.py",
     "graph/ids.py",
+    "parsers/base.py",
+    "parsers/dbt_semantic.py",
 )
 # What the results are broken down by: a job task's type, or that it is a pipeline's dataset
 GROUP = "type"
@@ -141,6 +149,7 @@ def _units(graph: Any, scan: dict[str, Any]) -> Iterable[dict[str, Any]]:
         for task in job["tasks"]
     )
     counts_all = graph.readers["databricks"].opaque_tasks >= unread
+    records = _records(scan)
     for unit, resources, children, part in (
         (JOB_TASK, scan["jobs"], "tasks", "job"),
         (PIPELINE_TABLE, scan["pipelines"], "datasets", "pipeline"),
@@ -159,7 +168,9 @@ def _units(graph: Any, scan: dict[str, Any]) -> Iterable[dict[str, Any]]:
                     "file": child["file"],
                     "line": child["line"],
                     "state": {
-                        **_state(graph, parent, task_node_id(parent, child["key"]), child, scan),
+                        **_state(
+                            graph, parent, task_node_id(parent, child["key"]), child, scan, records
+                        ),
                         "unread": unit == JOB_TASK and _unread(child, parent in graph.nodes),
                         "counted": parent in graph.nodes or counts_all,
                     },
@@ -167,20 +178,19 @@ def _units(graph: Any, scan: dict[str, Any]) -> Iterable[dict[str, Any]]:
 
 
 def _state(
-    graph: Any, parent: str, node_id: str, child: dict[str, Any], scan: dict[str, Any]
+    graph: Any,
+    parent: str,
+    node_id: str,
+    child: dict[str, Any],
+    scan: dict[str, Any],
+    records: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
     """What a unit does in one dbt project's graph. One that is not in the graph does nothing."""
     from lineagepilot_core.readers.databricks.link import DATABRICKS_ORIGINS
 
-    lists, confidences = _edges(graph, node_id)
-    for dataset in _refreshed(graph, node_id, scan):
-        more, how = _edges(graph, dataset)
-        lists["reads"] |= more["reads"]
-        lists["writes"] |= more["writes"]
-        confidences += how
+    lists, confidences, links = _done(graph, node_id, child, scan, records, set())
     unknowns = bi.unknowns_at(graph, [node_id], DATABRICKS_ORIGINS)
     linked = any(lists.values())
-    links = child.get("runs") or []
     built, tested = (
         {n for link in links if (link["dbt_command"] == "test") is test for n in _nodes(link)}
         for test in (False, True)
@@ -201,6 +211,57 @@ def _state(
         "unknowns": unknowns,
         "parent_unknowns": bi.unknowns_at(graph, [parent], DATABRICKS_ORIGINS),
         "runs_dbt": child.get("dbt") is True,
+    }
+
+
+def _done(
+    graph: Any,
+    node_id: str,
+    child: dict[str, Any] | None,
+    scan: dict[str, Any],
+    records: dict[str, dict[str, Any]],
+    seen: set[str],
+) -> tuple[dict[str, set[str]], list[str], list[dict[str, Any]]]:
+    """What a unit does, by list, how sure each edge is, and the dbt commands it runs: its own
+    edges, what the datasets of the pipeline it refreshes read and write, and what its parts do,
+    the tasks of the job a ``run_job_task`` runs, each as its own unit's (LP-yn14). How sure a
+    part is is how sure it is that it is one, as well. Each unit once, so a loop of jobs ends."""
+    from lineagepilot_core.graph.model import EdgeKind
+
+    seen.add(node_id)
+    lists, confidences = _edges(graph, node_id)
+    links = list(child.get("runs") or []) if child is not None else []
+    for dataset in _refreshed(graph, node_id, scan):
+        more, how = _edges(graph, dataset)
+        lists["reads"] |= more["reads"]
+        lists["writes"] |= more["writes"]
+        confidences += how
+    parts = graph.in_edges(node_id, (EdgeKind.PART_OF,)) if node_id in graph.nodes else []
+    for edge in parts:
+        if edge.upstream in seen:
+            continue
+        more, how, runs = _done(
+            graph, edge.upstream, records.get(edge.upstream), scan, records, seen
+        )
+        for name in LISTS:
+            lists[name] |= more[name]
+        if any(more.values()):
+            confidences += [*how, edge.confidence.value]
+        links += runs
+    return lists, confidences, links
+
+
+def _records(scan: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Each job task's record, by its node's ID."""
+    from lineagepilot_core.graph.ids import pipeline_node_id, task_node_id
+
+    return {
+        task_node_id(
+            pipeline_node_id("databricks", job["bundle"], "job", job["key"]), task["key"]
+        ): task
+        for job in scan["jobs"]
+        for task in job["tasks"]
+        if task["key"]
     }
 
 

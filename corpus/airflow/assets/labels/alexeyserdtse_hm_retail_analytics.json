@@ -1,0 +1,165 @@
+{
+  "repo": "alexeyserdtse/hm_retail_analytics",
+  "url": "https://github.com/alexeyserdtse/hm_retail_analytics",
+  "sha": "6bff28b990802f6548d1258a6d797e5d81eaadfe",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.3.0, the version the Dockerfile pins (FROM astrocrpublic.azurecr.io/runtime:3.3-2; Astronomer's release notes give Astro Runtime 3.3-2 as Airflow 3.3.0+astro.2). The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.3.0; the 3.1 fallback (read at 3.1.8) has the same _sanitize_uri. No provider registers a normaliser for the duckdb scheme",
+    "cosmos": null,
+    "dbt": "dbt-duckdb==1.10.1 in /usr/local/dbt-venv (Dockerfile); packages dbt_utils, dbt_expectations, dbt_project_evaluator and codegen from packages.yml (packages, not labelled)"
+  },
+  "airflow": {
+    "version_used": "3.3.0 (Astro Runtime 3.3-2)",
+    "from": "Dockerfile",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "include/hm_dwh"
+  ],
+  "dbt_project_names": {
+    "include/hm_dwh": "hm_dwh"
+  },
+  "dbt_targets": {
+    "include/hm_dwh": "profile hm_dwh, target dev (include/hm_dwh/profiles.yml, read through --profiles-dir): type duckdb, path env HM_DB_PATH, which the Dockerfile sets to /usr/local/airflow/dev.duckdb, so the database is dev and the default schema main. macros/generate_schema_name.sql uses a custom schema as it is, so models build in raw, stg and dwh, seeds in dwh and the snapshot (schema config, dbt 1.10) in stg"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.hm_dwh.raw.articles",
+      "relation": "dev.raw.articles",
+      "from": "database: the target's database dev (the source sets none); schema: schema: raw in models/raw/_raw__sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.hm_dwh.raw.customers",
+      "relation": "dev.raw.customers",
+      "from": "database: the target's database dev (the source sets none); schema: schema: raw in models/raw/_raw__sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.hm_dwh.raw.load_log",
+      "relation": "dev.raw.load_log",
+      "from": "database: the target's database dev (the source sets none); schema: schema: raw in models/raw/_raw__sources.yml; identifier: the table name"
+    },
+    {
+      "id": "source.hm_dwh.raw.transactions",
+      "relation": "dev.raw.transactions",
+      "from": "database: the target's database dev (the source sets none); schema: schema: raw in models/raw/_raw__sources.yml; identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.hm_dwh.dim_article": "dev.dwh.dim_article",
+    "model.hm_dwh.dim_article_price_history": "dev.dwh.dim_article_price_history",
+    "model.hm_dwh.dim_channel": "dev.dwh.dim_channel",
+    "model.hm_dwh.dim_customer": "dev.dwh.dim_customer",
+    "model.hm_dwh.dim_date": "dev.dwh.dim_date",
+    "model.hm_dwh.fct_sales": "dev.dwh.fct_sales",
+    "model.hm_dwh.raw_articles": "dev.raw.raw_articles",
+    "model.hm_dwh.raw_customers": "dev.raw.raw_customers",
+    "model.hm_dwh.raw_transactions": "dev.raw.raw_transactions",
+    "model.hm_dwh.stg_hm__articles": "dev.stg.stg_hm__articles",
+    "model.hm_dwh.stg_hm__customers": "dev.stg.stg_hm__customers",
+    "model.hm_dwh.stg_hm__transactions": "dev.stg.stg_hm__transactions",
+    "seed.hm_dwh.dbt_project_evaluator_exceptions": "dev.dwh.dbt_project_evaluator_exceptions",
+    "seed.hm_dwh.seed_age_bands": "dev.dwh.seed_age_bands",
+    "seed.hm_dwh.seed_sales_channels": "dev.dwh.seed_sales_channels",
+    "snapshot.hm_dwh.snap_article_price": "dev.stg.snap_article_price"
+  },
+  "out_of_scope": [
+    {
+      "file": "dags/hm_ingestion.py",
+      "what": "tasks load_articles and load_customers declare no assets: not units (they load raw.articles and raw.customers, the tables of sources raw.articles and raw.customers, through include/scripts/loader.py)"
+    },
+    {
+      "file": "dags/dbt_job.py",
+      "what": "tasks dbt_build and dbt_source_freshness declare no assets: not units; what dbt_build runs is in asset_schedule:dbt_job's runs, and source freshness builds nothing"
+    },
+    {
+      "file": "include/scripts/",
+      "what": "the loader and the CSV to Parquet converter the ingestion tasks call; not Airflow assets"
+    },
+    {
+      "file": ".astro/test_dag_integrity_default.py",
+      "what": "Astro's DAG import test; not a DAG"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:hm_ingestion.load_transactions",
+      "unit": "asset_task",
+      "file": "dags/hm_ingestion.py",
+      "line": 42,
+      "dag_id": "hm_ingestion",
+      "task_id": "load_transactions",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "RAW_HM_ASSET",
+          "kind": "Asset",
+          "defined_at": "dags/hm_ingestion.py:9",
+          "name": "duckdb://raw/hm",
+          "uri": "duckdb://raw/hm",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"duckdb://raw/hm\")"
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task loads a month of transactions into raw.transactions (the table of source raw.transactions) through include/scripts/loader.py, but its outlet duckdb://raw/hm spells the schema raw followed by hm, which is no table in it, so it names no relation and writes is empty; it runs no dbt."
+    },
+    {
+      "id": "asset_schedule:dbt_job",
+      "unit": "asset_schedule",
+      "file": "dags/dbt_job.py",
+      "line": 16,
+      "dag_id": "dbt_job",
+      "schedule_as_written": "[Asset(\"duckdb://raw/hm\")]",
+      "condition": {
+        "all": [
+          "duckdb://raw/hm"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "Asset(\"duckdb://raw/hm\")",
+          "kind": "Asset",
+          "defined_at": "dags/dbt_job.py:16",
+          "name": "duckdb://raw/hm",
+          "uri": "duckdb://raw/hm",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"duckdb://raw/hm\")",
+          "producers": [
+            "asset_task:hm_ingestion.load_transactions"
+          ]
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.hm_dwh.dim_article",
+        "model.hm_dwh.dim_article_price_history",
+        "model.hm_dwh.dim_channel",
+        "model.hm_dwh.dim_customer",
+        "model.hm_dwh.dim_date",
+        "model.hm_dwh.fct_sales",
+        "model.hm_dwh.raw_articles",
+        "model.hm_dwh.raw_customers",
+        "model.hm_dwh.raw_transactions",
+        "model.hm_dwh.stg_hm__articles",
+        "model.hm_dwh.stg_hm__customers",
+        "model.hm_dwh.stg_hm__transactions",
+        "seed.hm_dwh.dbt_project_evaluator_exceptions",
+        "seed.hm_dwh.seed_age_bands",
+        "seed.hm_dwh.seed_sales_channels",
+        "snapshot.hm_dwh.snap_article_price"
+      ],
+      "expect": "resolved",
+      "notes": "reads is empty: duckdb://raw/hm names no relation, and its producer runs no dbt and writes nothing an outlet names. runs: dbt build with no selection, every model, seed and snapshot of the project (the packages' nodes, such as dbt_project_evaluator's models, also build but are not labelled). dags/dbt_job.py:26 runs '/usr/local/dbt-venv/bin/dbt build --project-dir /usr/local/airflow/include/hm_dwh --profiles-dir /usr/local/airflow/include/hm_dwh'; the Astro image puts the repository at /usr/local/airflow, so the project is include/hm_dwh"
+    }
+  ]
+}

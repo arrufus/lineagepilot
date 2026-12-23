@@ -301,6 +301,19 @@ def to_posix(path: str) -> str:
     return path.replace(os.sep, "/")
 
 
+class Workspace:
+    """A workspace's root, and paths relative to it: what a reader of Python needs whether or not
+    the workspace holds a dbt project (LP-0v2). ``ProjectIndex`` is one, with the dbt projects
+    found in it."""
+
+    def __init__(self, workspace: str) -> None:
+        self.workspace = os.path.realpath(workspace)
+
+    def relative(self, path: str) -> str:
+        """A path inside the workspace, relative to it with forward slashes."""
+        return to_posix(os.path.relpath(path, self.workspace))
+
+
 def is_absolute(path: str) -> bool:
     """A POSIX path, or a Windows one in forward slashes such as ``C:/dags/x.py``."""
     return path.startswith("/") or _DRIVE.match(path) is not None

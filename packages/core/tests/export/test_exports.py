@@ -27,7 +27,7 @@ from lineagepilot_core.export.escape import (
     mermaid_label,
     xml_text,
 )
-from lineagepilot_core.export.graph import ExportNode, GraphView
+from lineagepilot_core.export.graph import ExportEdge, ExportNode, GraphView, to_json
 from lineagepilot_core.graph import build_dbt_graph
 from lineagepilot_core.graph.column_lineage import add_column_lineage, compiled_sql
 from lineagepilot_core.parsers import DbtParser
@@ -151,7 +151,58 @@ def test_json_export_shape(pilot):
         "domain",
         "owner",
         "file_path",
+        "tool",
+        "subkind",
     }
+    assert data["edges"][0].keys() == {
+        "kind",
+        "upstream",
+        "downstream",
+        "confidence",
+        "transformation",
+        "origins",
+    }
+
+
+def test_each_node_has_its_tool_and_subkind_and_each_edge_its_origins(pilot):
+    """LP-5vm: a consumer is told apart by more than its ID, and an edge says where its evidence
+    was read from."""
+    view = graph_view(pilot, columns=True)
+    metric = next(n for n in view.nodes if n.id == "metric.pilot_shop.revenue")
+    assert (metric.kind, metric.tool, metric.subkind) == ("consumer", "dbt_semantic", "metric")
+    model = next(n for n in view.nodes if n.id == "model.pilot_shop.orders")
+    assert (model.tool, model.subkind) == (None, None)
+    by_kind = {e.kind: e.origins for e in view.edges}
+    assert by_kind["depends_on"] == ("manifest",)
+    assert by_kind["derives"] == ("compiled_sql",)
+    assert by_kind["has_column"] == ()
+    data = json.loads(export_graph(view, ExportFormat.JSON))
+    found = next(n for n in data["nodes"] if n["id"] == "metric.pilot_shop.revenue")
+    assert (found["tool"], found["subkind"]) == ("dbt_semantic", "metric")
+    assert {tuple(e["origins"]) for e in data["edges"]} >= {("manifest",), ("compiled_sql",)}
+
+
+def test_graphml_and_cypher_carry_them_too():
+    view = GraphView(
+        nodes=[
+            ExportNode(id="a", kind="task", name="a", tool="airflow", subkind="task"),
+            ExportNode(id="b", kind="model", name="b"),
+        ],
+        edges=[
+            ExportEdge("orchestrates", "a", "b", "inferred", None, ("annotation", "dag_static"))
+        ],
+    )
+    ns = {"g": "http://graphml.graphdrawing.org/xmlns"}
+    root = ET.fromstring(export_graph(view, ExportFormat.GRAPHML))
+    task = root.find("g:graph/g:node[@id='a']", ns)
+    assert task.find("g:data[@key='n_tool']", ns).text == "airflow"
+    assert task.find("g:data[@key='n_subkind']", ns).text == "task"
+    assert root.find("g:graph/g:node[@id='b']/g:data[@key='n_tool']", ns) is None
+    edge = root.find("g:graph/g:edge", ns)
+    assert edge.find("g:data[@key='e_origins']", ns).text == "annotation,dag_static"
+    cypher = export_graph(view, ExportFormat.CYPHER)
+    assert 'tool: "airflow", subkind: "task"' in cypher
+    assert 'origins: "annotation,dag_static"' in cypher
 
 
 def test_json_export_is_what_it_was_with_every_mapping_made_first(pilot):
@@ -166,6 +217,8 @@ def test_json_export_is_what_it_was_with_every_mapping_made_first(pilot):
     }
     expected = json.dumps(whole, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     assert export_graph(view, ExportFormat.JSON) == expected
+    # The language server's, without its last line break (LP-1uhu)
+    assert to_json(view, end="") == expected[:-1]
     view.nodes.append(ExportNode(id="x", kind="model", name="naïve ✓"))
     assert '"name": "naïve ✓"' in export_graph(view, ExportFormat.JSON)
     view.nodes.append(object())

@@ -1,0 +1,20 @@
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T08:00:00.000Z",
+  "producer": "https://example.com/lineagepilot/tests",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "run": {
+    "runId": "1dcf7db0-6345-5fae-a70d-ba26db40bd14"
+  },
+  "job": {
+    "namespace": "loads",
+    "name": "load_fabric"
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "namespace": "fabric-warehouse://shop.datawarehouse.fabric.microsoft.com",
+      "name": "impact_shop.main_raw.raw_orders"
+    }
+  ]
+}

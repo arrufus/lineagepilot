@@ -123,7 +123,7 @@ _ALIASES = {
 _BACKTICK_ADAPTERS = frozenset({"bigquery", "databricks", "spark"})
 _UNQUOTED_ADAPTERS = frozenset({"snowflake"})
 _REF = re.compile(
-    r"""\bref\(\s*(['"])([^'"]+)\1\s*(?:,\s*(['"])([^'"]+)\3\s*)?(?:,\s*v(?:ersion)?\s*=\s*['"]?\w+['"]?\s*)?\)"""
+    r"""\bref\(\s*(['"])([^'"]+)\1\s*(?:,\s*(['"])([^'"]+)\3\s*)?(?:,\s*v(?:ersion)?\s*=\s*['"]?([\w.]+)['"]?\s*)?\)"""
 )
 _SOURCE = re.compile(r"""\bsource\(\s*(['"])([^'"]+)\1\s*,\s*(['"])([^'"]+)\3\s*\)""")
 _CONFIG_CALL = re.compile(r"\bconfig\s*\(")
@@ -481,7 +481,7 @@ class Package:
     project: dict[str, Any]
     found: dict[tuple[str, str], dict[str, Any]]
     nodes: dict[str, dict[str, Any]]
-    sources: dict[str, dict[str, Any]]
+    sources: dict[str, list[dict[str, Any]]]  # each source's YAML entries, in order
     written_sources: dict[str, dict[str, Any]]
     unit_tests: list[tuple[dict[str, Any], str]]
     in_folders: dict[str, list[str]]  # each YAML file's folders, for its tests' fqn
@@ -521,8 +521,9 @@ def write_manifest(
         # A name is the package's own node first, then the project's, then any other's
         order = [package, *(p for p in packages if p is not package)]
         depends_on = _Dependencies(order)
+        by_id = {f["unique_id"]: f for f in package.found.values() if "unique_id" in f}
         for node in package.nodes.values():
-            found = package.found[(node["resource_type"], node["name"])]
+            found = by_id[node["unique_id"]]
             node["depends_on"]["nodes"] = depends_on(found["refs"], found["sources"])
         nodes.update(_tests(package, depends_on, values))
         unit_tests.update(_unit_tests(package))
@@ -553,25 +554,92 @@ class _Dependencies:
 
     def __init__(self, packages: list[Package]) -> None:
         self.packages = packages
+        # A versioned model's latest version, by package and name
+        self.latest = {
+            (p.name, n["name"]): n["latest_version"]
+            for p in packages
+            for n in p.nodes.values()
+            if "latest_version" in n
+        }
 
     def __call__(
-        self, refs: list[tuple[str, str | None]], tables: list[tuple[str, str]]
+        self, refs: list[tuple[str, str | None, str | None]], tables: list[tuple[str, str]]
     ) -> list[str]:
-        deps = [self._ref(name, package) for name, package in refs]
+        deps = [self._ref(name, package, version) for name, package, version in refs]
         deps += [self._source(source, table) for source, table in tables]
         return list(dict.fromkeys(d for d in deps if d is not None))
 
-    def _ref(self, name: str, package: str | None) -> str | None:
+    def _ref(self, name: str, package: str | None, version: str | None = None) -> str | None:
         for found in self.packages:
-            if package in (None, found.name):
-                for kind in ("model", "seed", "snapshot"):
-                    if (uid := f"{kind}.{found.name}.{name}") in found.nodes:
-                        return uid
+            if package not in (None, found.name):
+                continue
+            for kind in ("model", "seed", "snapshot"):
+                if version is None and (uid := f"{kind}.{found.name}.{name}") in found.nodes:
+                    return uid
+            # A versioned model: the version named, or else its latest
+            v = version if version is not None else self.latest.get((found.name, name))
+            if v is not None and (uid := f"model.{found.name}.{name}.v{v}") in found.nodes:
+                return uid
         return None
 
     def _source(self, source: str, table: str) -> str | None:
         ids = [(p, f"source.{p.name}.{source}.{table}") for p in self.packages]
         return next((uid for p, uid in ids if uid in p.written_sources), None)
+
+
+def _version_order(v: Any) -> tuple[int, float, str]:
+    """dbt compares versions as numbers when both are, and as text otherwise."""
+    try:
+        return (0, float(v), "")
+    except (TypeError, ValueError):
+        return (1, 0.0, str(v))
+
+
+def _patch_versions(
+    found: dict[tuple[str, str], dict[str, Any]],
+    item: dict[str, Any],
+    patch_path: str,
+    rel: str,
+    notes: list[str],
+) -> None:
+    """A model's versions, as dbt's parser makes them: each version is the model file named
+    ``defined_in``, or ``<name>_v<v>``, or for the latest version ``<name>`` itself, given the
+    model's YAML with the version's over it. A version with no file is left out, as dbt warns."""
+    model = item["name"]
+    versions = [v for v in _list(item.get("versions")) if isinstance(v, dict) and "v" in v]
+    if not versions:
+        return
+    latest = item.get("latest_version")
+    if latest is None:
+        latest = max((v["v"] for v in versions), key=_version_order)
+    shared = {k: v for k, v in item.items() if k not in ("versions", "latest_version")}
+    for version in versions:
+        v = version["v"]
+        defined_in = version.get("defined_in")
+        file = defined_in if isinstance(defined_in, str) else f"{model}_v{v}"
+        node = found.get(("model", file))
+        if node is None and str(v) == str(latest):
+            node = found.get(("model", model))
+        if node is None or "version" in node:
+            notes.append(
+                f"model {model}'s version {v} has no file of its own, so it is not written"
+            )
+            continue
+        own = {k: x for k, x in version.items() if k not in ("v", "defined_in")}
+        apart = ("columns", "tests", "data_tests")
+        yaml = _merged(shared, {k: x for k, x in own.items() if k not in apart})
+        named = {
+            c["name"]: c for c in _list(own.get("columns")) if isinstance(c, dict) and "name" in c
+        }
+        yaml["columns"] = [
+            named.pop(c["name"], c) if isinstance(c, dict) and "name" in c else c
+            for c in _list(shared.get("columns"))
+        ] + list(named.values())
+        for key in ("tests", "data_tests"):
+            if own.get(key) is not None:
+                yaml[key] = _list(shared.get(key)) + _list(own.get(key))
+        node.update(version=v, model=model, latest_version=latest, yaml=yaml)
+        node.update(patch_path=patch_path, yaml_file=rel)
 
 
 def _local_packages(project_dir: Path, root: Path, notes: list[str]) -> list[Path]:
@@ -664,7 +732,8 @@ def _package(
                 add("snapshot", match.group(1), file, [], body, file_configs(body, values))
 
     # The YAML properties
-    sources: dict[str, dict[str, Any]] = {}
+    sources: dict[str, list[dict[str, Any]]] = {}
+    versioned: list[tuple[dict[str, Any], str]] = []
     unit_tests: list[tuple[dict[str, Any], str]] = []
     in_folders: dict[str, list[str]] = {}
     for folder in dict.fromkeys(str(f) for f in yaml_paths):
@@ -686,8 +755,9 @@ def _package(
                     if kind == "snapshot" and isinstance(item.get("relation"), str):
                         # dbt 1.9's snapshots are YAML alone
                         add(kind, item["name"], file, [], item["relation"], {})
-                    if item.get("versions"):
-                        notes.append(f"{kind} {item['name']} has versions, which are not written")
+                    if kind == "model" and _list(item.get("versions")):
+                        versioned.append((item, rel))
+                        continue
                     node = found.get((kind, item["name"]))
                     if node is None:
                         continue
@@ -697,14 +767,23 @@ def _package(
                         node["yaml_file"] = rel
             for source in _list(doc.get("sources")):
                 if isinstance(source, dict) and isinstance(source.get("name"), str):
-                    sources.setdefault(source["name"], {"yaml": source, "file": rel})
+                    # dbt keys a source by its table, so one source's tables may be split
+                    # over several entries, in one file or more: each is written with its
+                    # own database, schema and config
+                    sources.setdefault(source["name"], []).append({"yaml": source, "file": rel})
+
+    for item, rel in versioned:
+        _patch_versions(found, item, f"{name}://{rel}", rel, notes)
 
     nodes: dict[str, dict[str, Any]] = {}
     for (kind, node_name), node in sorted(found.items()):
         item = node["yaml"]
         config = {"materialized": {"model": "view", "seed": "seed", "snapshot": "snapshot"}[kind]}
+        # A version is named after its model, and its fqn ends in the version (dbt's parser)
+        version = node.get("version")
+        shown = node_name if version is None else node["model"]
         # Every level of its fqn, its own name included
-        fqn = [name, *node["folders"], node_name]
+        fqn = [name, *node["folders"], shown, *([] if version is None else [f"v{version}"])]
         config = _apply(config, target.named(folder_config(trees[kind], fqn, values)))
         yaml_config = values.value(_dict(item.get("config")))
         config = _apply(config, target.named(yaml_config))
@@ -720,7 +799,10 @@ def _package(
             continue
         materialized = config.get("materialized")
         materialized = materialized if isinstance(materialized, str) else "view"
-        alias = _literal(config.get("alias")) or node_name
+        # dbt's generate_alias_name gives a version <name>_v<version>
+        alias = _literal(config.get("alias")) or (
+            node_name if version is None else f"{shown}_v{str(version).replace('.', '_')}"
+        )
         if kind == "snapshot" and _literal(config.get("target_schema")):
             schema = _literal(config.get("target_schema"))
         else:
@@ -732,11 +814,12 @@ def _package(
         )
         meta = _dict(config.get(_META))
         config[_META] = meta
-        uid = f"{kind}.{name}.{node_name}"
+        uid = f"{kind}.{name}.{shown}" + ("" if version is None else f".v{version}")
+        node["unique_id"] = uid
         nodes[uid] = {
             "unique_id": uid,
             "resource_type": kind,
-            "name": node_name,
+            "name": shown,
             "package_name": name,
             "path": node["file"],
             "original_file_path": node["file"],
@@ -758,9 +841,12 @@ def _package(
             "depends_on": {"nodes": [], "macros": []},
             "language": "python" if node["file"].endswith(".py") else "sql",
         }
+        if version is not None:
+            nodes[uid].update(version=version, latest_version=node["latest_version"])
 
     manifest_sources: dict[str, dict[str, Any]] = {}
-    for source_name, found_source in sorted(sources.items()):
+    entries = ((source, entry) for source, found in sorted(sources.items()) for entry in found)
+    for source_name, found_source in entries:
         source = target.named(found_source["yaml"])
         source_config = _apply(
             folder_config(sources_tree, [name, source_name], values),
@@ -781,6 +867,9 @@ def _package(
                 continue
             identifier = _literal(values.value(table.get("identifier"))) or table["name"]
             uid = f"source.{name}.{source_name}.{table['name']}"
+            if uid in manifest_sources:
+                # dbt refuses a table declared twice; the first is kept
+                continue
             meta = _merged(
                 _merged(_dict(values.value(source.get("meta"))), _dict(table_config.get(_META))),
                 _dict(values.value(table.get("meta"))),
@@ -881,16 +970,21 @@ def _tests(package: Package, depends_on: _Dependencies, values: Values) -> dict[
                     },
                 )
 
-    for (kind, node_name), node in sorted(package.found.items()):
-        uid = f"{kind}.{name}.{node_name}"
+    for (_kind, node_name), node in sorted(package.found.items()):
+        uid = node.get("unique_id")
         if uid in package.nodes and node.get("yaml_file"):
-            generic_tests(node["yaml"], uid, node_name, node["yaml_file"])
-    for source_name, found_source in sorted(package.sources.items()):
-        for table in _list(found_source["yaml"].get("tables")):
-            uid = f"source.{name}.{source_name}.{_dict(table).get('name')}"
-            if uid in package.written_sources:
-                label = f"source_{source_name}_{table['name']}"
-                generic_tests(table, uid, label, found_source["file"])
+            # dbt names a version's tests after the model and the version
+            label = node_name if "version" not in node else f"{node['model']}_v{node['version']}"
+            generic_tests(node["yaml"], uid, label, node["yaml_file"])
+    tested: set[str] = set()
+    for source_name, entries in sorted(package.sources.items()):
+        for found_source in entries:
+            for table in _list(found_source["yaml"].get("tables")):
+                uid = f"source.{name}.{source_name}.{_dict(table).get('name')}"
+                if uid in package.written_sources and uid not in tested:
+                    tested.add(uid)
+                    label = f"source_{source_name}_{table['name']}"
+                    generic_tests(table, uid, label, found_source["file"])
     for folder in _list(project.get("test-paths") or ["tests"]):
         base = project_dir / str(folder)
         for file in _walk(base, (".sql",)):
@@ -930,15 +1024,17 @@ def _unit_tests(package: Package) -> dict[str, Any]:
     return written
 
 
-def _calls(value: Any) -> tuple[list[tuple[str, str | None]], list[tuple[str, str]]]:
-    """The literal ``ref()`` calls, each with the package it names, and ``source()`` calls in a
-    text, or in the texts of a YAML value."""
+def _calls(
+    value: Any,
+) -> tuple[list[tuple[str, str | None, str | None]], list[tuple[str, str]]]:
+    """The literal ``ref()`` calls, each with the package and the version it names, and
+    ``source()`` calls in a text, or in the texts of a YAML value."""
     if isinstance(value, NotLiteral):
         value = value.text
     if isinstance(value, str):
         return (
             [
-                (m.group(4) or m.group(2), m.group(2) if m.group(4) else None)
+                (m.group(4) or m.group(2), m.group(2) if m.group(4) else None, m.group(5))
                 for m in _REF.finditer(value)
             ],
             [(m.group(2), m.group(4)) for m in _SOURCE.finditer(value)],
@@ -1057,7 +1153,20 @@ def index(root: Path, project: str, entry: dict[str, Any], scratch: Path):
 
 
 def targets(path: Path) -> dict[str, Any]:
-    """A tool's ``targets.json``: each repository's dbt projects' entries."""
+    """A tool's ``targets.json``: each repository's dbt projects' entries, with those of the tool's
+    other corpora (``corpus/<tool>/<name>/targets.json``, such as a fresh corpus). A repository is
+    in one corpus only: if two name it, the tool's own entry stands."""
+    found = _read_targets(path)
+    for other in sorted(path.parent.glob(f"*/{path.name}")):
+        if not (other.parent / "labels").is_dir():  # a corpus has labels; work/ holds repositories
+            continue
+        for repo, entry in _read_targets(other).items():
+            if repo != "about":
+                found.setdefault(repo, entry)
+    return found
+
+
+def _read_targets(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 

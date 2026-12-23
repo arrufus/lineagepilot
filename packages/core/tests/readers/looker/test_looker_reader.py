@@ -44,9 +44,12 @@ class TestRegistry:
             "airflow",
             "dagster",
             "databricks",
+            "dlt",
             "github_actions",
             "lightdash",
             LOOKER,
+            "meltano",
+            "openlineage",
             "powerbi",
         ]
         assert LOOKER_READER.option == "lookerPaths" and LOOKER_READER.default_paths == (".",)

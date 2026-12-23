@@ -142,7 +142,7 @@ def index_project(
         return result
 
     built_at = time.perf_counter()
-    graph = build_dbt_graph(parse)
+    graph = build_dbt_graph(parse, project_root=project_dir)
     result.seconds["graph"] = time.perf_counter() - built_at
     if staged and not model_stage_sent:
         stage = _copy(result)

@@ -12,11 +12,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, GitCompare, Loader2, Network, RefreshCw } from 'lucide-react';
 
 import {
-  boundaryOf, bundleTarget, DERIVED_TASKS, fileWord, inWords, isKnownTool, notListed, pullRequestOnly, subkindLabel, toolOfId,
-  wholeWord, withoutTool,
+  boundaryOf, bundleTarget, DERIVED_TASKS, fileWord, inWords, isKnownTool, notListed, ORIGIN_LABELS, pullRequestOnly, subkindLabel,
+  toolOfId, wholeWord, withoutTool,
 } from '../../../src/kinds';
 import type {
-  ChangedNode, ColumnDiff, Confidence, ImpactPipeline, Location, NodeKind, Origin, ReaderBundle, ReaderSummary, ReviewImpacted,
+  ChangedNode, ColumnDiff, Confidence, ImpactPipeline, Location, NodeKind, ReaderBundle, ReaderSummary, ReviewImpacted,
   ReviewResult, ReviewSameAs, Unknown,
 } from '../../../src/protocol';
 import type { ReviewHostMessage, ReviewProblem } from '../../../src/reviewMessages';
@@ -33,13 +33,6 @@ const KIND_HEADINGS: Partial<Record<NodeKind, string>> = {
 const PIPELINE_KINDS: NodeKind[] = ['pipeline', 'task'];
 // Consumers that are dbt's own, listed with dbt's nodes rather than with the other tools'
 const DBT_TOOLS = new Set(['dbt_semantic']);
-const ORIGIN_LABELS: Record<Origin, string> = {
-  manifest: 'the manifest', compiled_sql: 'compiled SQL', catalog: 'the catalog', dag_static: 'the DAG file', annotation: 'an annotation',
-  dagster_defs: 'the Dagster definitions', lookml: 'the LookML files', lightdash: 'the Lightdash files',
-  powerbi_project: 'the Power BI Project files', databricks_bundle: 'the Databricks bundle',
-  github_workflow: 'the GitHub Actions workflow', dlt_static: 'the dlt pipeline code', meltano: 'the Meltano project',
-  openlineage: 'the OpenLineage events', export: 'an export',
-};
 const BASELINE_LABELS: Record<ColumnDiff['baseline'], string> = {
   baseline_manifest: 'the baseline manifest', catalog: 'catalog.json', none: 'no baseline',
 };
@@ -466,7 +459,7 @@ function UpstreamSection({ result, actions }: { result: ReviewResult; actions: N
         return (
           <div key={tool}>
             <h3>{name}{counted(found)}</h3>
-            <TaskTable label={`${name} ${listed(found)} that load a changed source`} nodes={found} actions={actions} />
+            <TaskTable label={`${name} ${listed(found)} upstream of the change`} nodes={found} actions={actions} />
           </div>
         );
       })}

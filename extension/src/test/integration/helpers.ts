@@ -61,6 +61,32 @@ export function readersSettled(status: Status | undefined): boolean {
   return (status?.readers ?? []).every((reader) => reader.stage === 'done' || reader.stage === 'failed');
 }
 
+/**
+ * Run ``body``, and put back what was on the clipboard. The clipboard is the machine's: on a
+ * runner of our own it is its owner's, who may have copied anything to it (LP-1b9a).
+ */
+export async function keepingClipboard(body: () => Promise<void>): Promise<void> {
+  const theirs = await vscode.env.clipboard.readText();
+  try {
+    await body();
+  } finally {
+    await vscode.env.clipboard.writeText(theirs);
+  }
+}
+
+/**
+ * Fail unless the clipboard holds ``expected``, without showing what it holds: it may be another
+ * test's, or the machine's owner's (LP-1b9a).
+ */
+export async function clipboardHolds(expected: string, what: string): Promise<void> {
+  const text = await vscode.env.clipboard.readText();
+  if (text !== expected) {
+    const held = text.startsWith('## Change impact review') ? 'a review, not this one'
+      : `${text.length} characters, not shown`;
+    throw new Error(`${what}: the clipboard holds ${held}`);
+  }
+}
+
 export async function api(): Promise<LineagePilotApi> {
   const extension = vscode.extensions.getExtension<LineagePilotApi>(EXTENSION_ID);
   if (!extension) {

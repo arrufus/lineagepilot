@@ -227,20 +227,15 @@ class RawSavedQuery:
     exports: list[dict[str, Any]] = field(default_factory=list)
 
 
-@dataclass
-class RawDomain:
-    """A business domain."""
+@dataclass(frozen=True, slots=True)
+class RawMacro:
+    """A macro of the manifest: where it is, and the macros it calls (LP-a04)."""
 
+    unique_id: str
     name: str
-    description: str | None = None
-
-
-@dataclass
-class RawTag:
-    """A tag, with a category when one can be inferred."""
-
-    name: str
-    category: str | None = None
+    package_name: str | None = None
+    original_file_path: str | None = None
+    calls: tuple[str, ...] = ()
 
 
 class SchemaSupport(str, Enum):
@@ -268,8 +263,9 @@ class ParseResult:
     semantic_models: list[RawSemanticModel] = field(default_factory=list)
     metrics: list[RawMetric] = field(default_factory=list)
     saved_queries: list[RawSavedQuery] = field(default_factory=list)
-    domains: list[RawDomain] = field(default_factory=list)
-    tags: list[RawTag] = field(default_factory=list)
+    # The macros, and those each model, seed and snapshot calls, for the review (LP-a04)
+    macros: list[RawMacro] = field(default_factory=list)
+    node_macros: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     errors: list[ParseError] = field(default_factory=list)
 
@@ -319,8 +315,6 @@ class ParseResult:
             "columns": len(self.columns),
             "edges": len(self.edges),
             "unresolved": len(self.unresolved),
-            "domains": len(self.domains),
-            "tags": len(self.tags),
             "warnings": self.warning_count,
             "errors": self.error_count,
         }

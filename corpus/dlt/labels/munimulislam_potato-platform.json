@@ -1,0 +1,108 @@
+{
+  "repo": "munimulislam/potato-platform",
+  "url": "https://github.com/munimulislam/potato-platform",
+  "sha": "5f53dba243f84c1cec40f05da4035debb408b5ab",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "dlt[postgres]==1.30.0 and dagster-dlt==0.29.25 (apps/pipeline/pyproject.toml); dlt 1.30.0 in uv.lock",
+    "dlt_labelled_against": "1.30.0",
+    "dlt_why": "the repository pins it: dlt[postgres]==1.30.0 in apps/pipeline/pyproject.toml, locked as 1.30.0 in uv.lock; its naming (snake_case, table names broken on '__' and normalised part by part, child tables <parent>__<field>), default dataset and dev_mode suffix, read from dlt's source at that tag, are those of 1.33.0, so no name in this label differs",
+    "dbt": "dbt-postgres==1.11.0 (apps/pipeline/pyproject.toml)"
+  },
+  "dbt_projects": [
+    "apps/dbt/transformation"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.transformation.raw_trial_data.valids",
+      "relation": "<DB_NAME>.raw.valids",
+      "from": "database: the target's dbname, env_var('DB_NAME') in apps/dbt/transformation/profiles.yml (potato_dev in the committed .env.dev, potato in .env.prod); schema raw (source schema:); identifier = table name"
+    },
+    {
+      "id": "source.transformation.raw_trial_data.rejects",
+      "relation": "<DB_NAME>.raw.rejects",
+      "from": "database: the target's dbname, env_var('DB_NAME') in apps/dbt/transformation/profiles.yml (potato_dev in the committed .env.dev, potato in .env.prod); schema raw (source schema:); identifier = table name"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "apps/pipeline/src/potato_pipeline/defs/ingestion/pipeline.py",
+      "what": "resource excel_data (line 20), write_disposition='skip': dlt loads no table for it; it only feeds the transformers valids and rejects"
+    },
+    {
+      "file": "apps/pipeline/src/potato_pipeline/defs/transform/assets.py",
+      "what": "Dagster's dbt assets (dagster-dbt), not dlt's dbt runner"
+    },
+    {
+      "file": "compose.yaml",
+      "what": "Docker Compose services; the code server runs dbt deps and dbt parse"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_table:dlt_trial_ingestion.raw.valids",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "apps/pipeline/src/potato_pipeline/defs/ingestion/pipeline.py",
+      "line": 41,
+      "resource": "valids",
+      "resource_kind": "dlt.transformer decorator",
+      "table_name_as_written": null,
+      "table_name": "valids",
+      "pipeline_name": "dlt_trial_ingestion",
+      "pipeline_name_from": "pipeline_name= in trial_data_pipeline()",
+      "dataset_name": "raw",
+      "dataset_name_from": "dataset_name= in trial_data_pipeline()",
+      "destination": "postgres",
+      "destination_from": "dlt.destinations.postgres(credentials={... 'database': os.environ['DB_NAME'] ...}): the same DB_NAME as the dbt profile's dbname (potato_dev in .env.dev, potato in .env.prod)",
+      "relation": "<DB_NAME>.raw.valids",
+      "write_disposition": "merge",
+      "write_disposition_from": "transformer",
+      "pipeline_file": "apps/pipeline/src/potato_pipeline/defs/ingestion/pipeline.py",
+      "pipeline_line": 71,
+      "run_file": "apps/pipeline/src/potato_pipeline/defs/ingestion/assets.py",
+      "run_line": 81,
+      "other_runs": [],
+      "writes": [
+        "source.transformation.raw_trial_data.valids"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "Source potato_trial returns [load_data(file_path) | ingest_valid_rows, load_data(file_path) | ingest_quarantine_rows]. The run is the @dlt_assets asset trial_raw_data, whose DagsterDltResource.run() (dagster-dlt) runs the pipeline on the source. Transformer name='valids' (function ingest_valid_rows)."
+    },
+    {
+      "id": "dlt_table:dlt_trial_ingestion.raw.rejects",
+      "unit": "dlt_table",
+      "dlt_version": "1.30.0",
+      "file": "apps/pipeline/src/potato_pipeline/defs/ingestion/pipeline.py",
+      "line": 53,
+      "resource": "rejects",
+      "resource_kind": "dlt.transformer decorator",
+      "table_name_as_written": null,
+      "table_name": "rejects",
+      "pipeline_name": "dlt_trial_ingestion",
+      "pipeline_name_from": "pipeline_name= in trial_data_pipeline()",
+      "dataset_name": "raw",
+      "dataset_name_from": "dataset_name= in trial_data_pipeline()",
+      "destination": "postgres",
+      "destination_from": "dlt.destinations.postgres(credentials={... 'database': os.environ['DB_NAME'] ...}): the same DB_NAME as the dbt profile's dbname (potato_dev in .env.dev, potato in .env.prod)",
+      "relation": "<DB_NAME>.raw.rejects",
+      "write_disposition": "merge",
+      "write_disposition_from": "transformer",
+      "pipeline_file": "apps/pipeline/src/potato_pipeline/defs/ingestion/pipeline.py",
+      "pipeline_line": 71,
+      "run_file": "apps/pipeline/src/potato_pipeline/defs/ingestion/assets.py",
+      "run_line": 81,
+      "other_runs": [],
+      "writes": [
+        "source.transformation.raw_trial_data.rejects"
+      ],
+      "reads": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "Source potato_trial returns [load_data(file_path) | ingest_valid_rows, load_data(file_path) | ingest_quarantine_rows]. The run is the @dlt_assets asset trial_raw_data, whose DagsterDltResource.run() (dagster-dlt) runs the pipeline on the source. Transformer name='rejects' (function ingest_quarantine_rows)."
+    }
+  ]
+}

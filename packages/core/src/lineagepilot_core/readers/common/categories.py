@@ -24,6 +24,7 @@ class UnknownCategory(str, Enum):
     LOOP_OR_FACTORY = "loop_or_factory"
     GENERATED_PROJECT = "generated_project"
     UNSUPPORTED_SELECTOR = "unsupported_selector"
+    SELECTS_NOTHING = "selects_nothing"
     JINJA = "jinja"
     LIQUID = "liquid"
     DAG_NOT_LOADABLE = "dag_not_loadable"
@@ -73,6 +74,10 @@ _EXPLANATIONS = {
     UnknownCategory.UNSUPPORTED_SELECTOR: (
         "unsupported selector",
         "This selector needs state dbt has at run time, or a method the reader does not support.",
+    ),
+    UnknownCategory.SELECTS_NOTHING: (
+        "selects nothing",
+        "Nothing dbt runs in the manifest matches the selection, so what it runs is not known.",
     ),
     UnknownCategory.JINJA: (
         "Jinja",

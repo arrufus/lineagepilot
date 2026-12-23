@@ -60,6 +60,12 @@ def shop(work: Path) -> Path:
     return work / "example_impact-shop"
 
 
+def unread(work: Path) -> None:
+    """The notebook customer_scores runs reads a table that only a run names: an unknown."""
+    notebook = "# Databricks notebook source\nspark.table(dbutils.widgets.get('table'))\n"
+    (shop(work) / "src" / "customer_scores.py").write_text(notebook, encoding="utf-8")
+
+
 NOTHING = {"models": [], "other_nodes": [], "sources": []}
 
 
@@ -119,8 +125,8 @@ def label(*links: dict, projects: tuple[str, ...] = (".",)) -> dict:
 BUILT = ["broken_report", "customer_revenue", "order_counts", "orders", "revenue_tiers"]
 LOAD = task("load_orders", "sql_task", writes={"sources": ["shop.raw_orders"]})
 BUILD = task("build", "dbt_task", runs={"models": BUILT, "other_nodes": []})
-# The reader does not read Python notebooks, and says so
-SCORES = task("customer_scores", "notebook_task", expect="unknown", unknown_reason="a notebook")
+# The reader reads what a Python notebook reads (LP-p38q)
+SCORES = task("customer_scores", "notebook_task", reads={**NOTHING, "models": ["customer_revenue"]})
 REPORT = task("revenue_report", "sql_task", reads={**NOTHING, "models": ["customer_revenue"]})
 FILES = dataset("customer_files", expect="none")
 CUSTOMERS = dataset("raw_customers", loads={"sources": ["shop.raw_customers"]})
@@ -146,7 +152,6 @@ def test_a_repository_is_scored_unit_by_unit(databricks, work, entry):
     use(databricks, root=entry)
     rows, found = scored(databricks, work, *EVERY)
     outcomes = {name: row["outcome"] for name, row in rows.items()}
-    assert outcomes.pop("nightly.customer_scores") == "unknown_legit"
     assert set(outcomes.values()) == {"correct"}, rows
     assert rows["nightly.build"]["confidence"] == "inferred"
     assert found["false_positives"] == found["unexpected_unknown_links"] == []
@@ -155,6 +160,14 @@ def test_a_repository_is_scored_unit_by_unit(databricks, work, entry):
     by_type = found["summary"]["by_type"]
     assert by_type["pipeline_table"]["expected_links"] == 5
     assert by_type["sql_task"]["correct"] == 2
+
+
+def test_an_unknown_that_the_label_expects(databricks, work):
+    unread(work)
+    unknown = {**SCORES, "expect": "unknown", "unknown_reason": "a widget", "reads": NOTHING}
+    rows, found = scored(databricks, work, unknown)
+    assert rows["nightly.customer_scores"]["outcome"] == "unknown_legit"
+    assert found["unexpected_unknown_links"] == []
 
 
 def test_each_list_is_compared_with_its_own(databricks, work):
@@ -176,6 +189,7 @@ def test_each_list_is_compared_with_its_own(databricks, work):
 
 
 def test_a_link_where_the_label_expects_none_is_a_miss_and_a_false_positive(databricks, work):
+    unread(work)
     links = [link for link in EVERY if link not in (REPORT, CUSTOMERS, SCORES)]
     rows, found = scored(databricks, work, *links, {**REPORT, "expect": "none"})
     row = rows["nightly.revenue_report"]
@@ -193,6 +207,7 @@ def test_a_link_where_the_label_expects_none_is_a_miss_and_a_false_positive(data
 
 
 def test_an_unknown_answers_only_a_label_that_expects_one(databricks, work):
+    unread(work)
     rows, _ = scored(
         databricks,
         work,
@@ -208,7 +223,9 @@ def test_an_unknown_answers_only_a_label_that_expects_one(databricks, work):
     reads = {**NOTHING, "models": ["orders"]}
     rows, _ = scored(databricks, work, {**SCORES, "expect": "resolved", "reads": reads})
     assert rows["nightly.customer_scores"]["reason"] == "unknown"
-    assert "SQL notebooks" in rows["nightly.customer_scores"]["detail"]
+    assert (
+        "the widget table is given when the job runs" in rows["nightly.customer_scores"]["detail"]
+    )
 
 
 def test_a_unit_the_reader_does_not_find_or_links_to_nothing_is_a_miss(databricks, work):
@@ -366,6 +383,43 @@ def test_what_is_only_tested_or_ephemeral_is_left_out_as_the_labels_leave_it(dat
     # It is a link all the same, where the label expects none
     rows, _ = scored(databricks, work, task("test", "dbt_task", job="checks", expect="none"))
     assert rows["checks.test"]["got"] == {"only_tested": ["orders"]}
+
+
+def test_a_task_that_runs_a_job_does_what_its_tasks_do(databricks, work):
+    """As the fresh corpus's convention labels it: what each task of the job it runs does,
+    pipelines included, with what is only tested or ephemeral left out of them all (LP-yn14)."""
+    add_job(
+        work,
+        TESTS
+        + """
+    weekly:
+      tasks:
+        - task_key: checks
+          run_job_task: {job_id: "${resources.jobs.checks.id}"}
+    monthly:
+      tasks:
+        - task_key: weekly
+          run_job_task: {job_id: "${resources.jobs.weekly.id}"}
+""",
+    )
+    (shop(work) / "models" / "marts" / "stg_once.sql").write_text(
+        "{{ config(materialized='ephemeral') }} select 1", encoding="utf-8"
+    )
+    does = {
+        "runs": {"models": ["customer_revenue"], "other_nodes": []},
+        "reads": {**NOTHING, "models": ["customer_revenue", "orders"]},
+        "writes": {"sources": ["shop.raw_customers"]},
+    }
+    rows, _ = scored(
+        databricks,
+        work,
+        task("checks", "run_job_task", job="weekly", **does),
+        task("weekly", "run_job_task", job="monthly", **does),
+    )
+    for name in ("weekly.checks", "monthly.weekly"):
+        row = rows[name]
+        assert row["outcome"] == "correct", row
+        assert (row["only_tested"], row["ephemeral"]) == (["orders"], ["stg_once"])
 
 
 def test_seeds_and_snapshots_are_scored_apart_from_models(databricks, work):

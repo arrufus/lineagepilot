@@ -39,6 +39,14 @@ class TestWhatIsAFile:
             ("lightdash/revenue.yml", None),
             ("revenue.yml", None),
             ("lightdash/charts/revenue.json", None),
+            # Loose: below charts/ or dashboards/, a chart or a dashboard by its contentType
+            ("content/charts/engineering/daily-events.yml", "loose"),
+            ("content/dashboards/engineering/overview.yml", "loose"),
+            ("content/charts/a/b/c.yml", "loose"),
+            ("content/charts/engineering/main.space.yml", None),
+            ("content/charts/engineering/daily-events.yaml", None),
+            ("content/engineering/daily-events.yml", None),
+            ("content/virtual-views/x/v.yml", None),
         ],
     )
     def test_by_its_folder_and_name(self, relative, kind):
@@ -64,6 +72,24 @@ class TestDiscover:
         assert found.virtual_views == ["lightdash/virtual-views/v.yml"]
         assert found.files == 4 and found.problems == []
         assert found.to_json()["over_cap"] == []
+
+    def test_content_kept_by_space_is_loose(self, tmp_path):
+        """As ``charts/<space>/<slug>.yml``: read by its contentType (LP-jx5)."""
+        for relative in (
+            "content/charts/trading/b.yml",
+            "content/charts/engineering/a.yml",
+            "content/dashboards/engineering/d.yml",
+            "content/charts/top.yml",
+        ):
+            write(tmp_path, relative)
+        found = discover(str(tmp_path), READER.default_paths)
+        assert found.charts == ["content/charts/top.yml"] and found.dashboards == []
+        assert found.loose == [
+            "content/charts/engineering/a.yml",
+            "content/charts/trading/b.yml",
+            "content/dashboards/engineering/d.yml",
+        ]
+        assert found.files == 4 and "loose" not in found.to_json()
 
     def test_only_the_setting_s_folders(self, tmp_path):
         write(tmp_path, "bi/charts/a.yml")

@@ -294,8 +294,13 @@ def cases() -> list[tuple[str, str]]:
 def main() -> int:
     options = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     options.add_argument("--record", type=Path, help="write lkml's trees for the fixture files")
+    options.add_argument(
+        "--any-version",
+        action="store_true",
+        help=f"compare with the lkml installed, not only {LKML_VERSION}: the drift watch's newest",
+    )
     args = options.parse_args()
-    if version("lkml") != LKML_VERSION:
+    if version("lkml") != LKML_VERSION and not args.any_version:
         sys.stderr.write(f"lkml is {version('lkml')}, not {LKML_VERSION}\n")
         return 2
 

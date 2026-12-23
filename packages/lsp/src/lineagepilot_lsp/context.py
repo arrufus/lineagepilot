@@ -24,6 +24,7 @@ from lineagepilot_core.graph.model import (
     MetadataGraph,
     Node,
 )
+from lineagepilot_core.readers.exposures import folded, match_exposures
 from lineagepilot_core.steps import Steps, finish
 
 from lineagepilot_lsp.locate import Locator, location_json
@@ -189,10 +190,12 @@ class GraphContext:
         self._pii_steps: Steps[PIIIndex] | None = None  # building it, a step at a time
         self._pii_nodes: set[str] | None = None
         self._downstream: dict[str, dict[tuple[str, str | None], int]] = {}
+        self._same_as: dict[str, str] | None = None  # match_exposures, once a lens asks
 
     def forget_derived(self) -> None:
-        """A DAG scan changed what is downstream of what."""
+        """A reader's scan changed what is downstream of what, or what an exposure names."""
         self._downstream.clear()
+        self._same_as = None
 
     def columns_computing(self) -> bool:
         """Whether the indexer is still adding column lineage to this graph."""
@@ -257,10 +260,16 @@ class GraphContext:
         )
 
     def downstream_counts(self, node_id: str) -> dict[tuple[str, str | None], int]:
-        """Impacted nodes per kind and tool, at model level (CodeLens)."""
+        """Impacted nodes per kind and tool, at model level (CodeLens). Without the unknowns,
+        which a lens does not show (LP-y3w). A dbt exposure and the dashboard it names count as
+        one, the dashboard, when both are downstream, as in the review (LP-4fe)."""
         counts = self._downstream.get(node_id)
         if counts is None:
-            counts = self._downstream[node_id] = impact(self.graph, [node_id]).counts_by_tool()
+            found = impact(self.graph, [node_id], unknowns=False)
+            if self._same_as is None:
+                self._same_as = match_exposures(self.graph)
+            skip = folded(self._same_as, found.nodes) if self._same_as else ()
+            counts = self._downstream[node_id] = found.counts_by_tool(skip)
         return counts
 
     # Files

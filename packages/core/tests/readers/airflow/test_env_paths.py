@@ -253,3 +253,24 @@ def test_plain_and_text_of():
     assert isinstance(plain(env), Unknown) and not isinstance(plain(env), EnvPath)
     assert plain(env).reason == "why"
     assert text_of(env) == "${X}/a" and text_of(Unknown("u")) is None
+
+
+def test_a_variable_the_dag_file_reads_is_not_the_one_the_task_sets(ws):
+    """``os.environ["DBT_DIR"]`` is read when the DAG file is parsed. The task's ``env=`` sets
+    the shell's variable of that name when the command runs, so it does not fill in the
+    placeholder (LP-vbch)."""
+    link = only_link(
+        run(
+            ws,
+            """
+            with DAG("d") as dag:
+                BashOperator(
+                    task_id="t",
+                    bash_command=f"dbt run -s stg_orders --project-dir {os.environ['DBT_DIR']}",
+                    env={"DBT_DIR": "/elsewhere"},
+                )
+            """,
+        )
+    )
+    assert link["status"] == "unknown"
+    assert any("shell variable in --project-dir: ${DBT_DIR}" in r for r in link["unknown_reasons"])

@@ -1,0 +1,639 @@
+{
+  "selected_on": "2026-12-21",
+  "search_plan": {
+    "written": "2026-12-21, before any search was run. Not changed after seeing hits.",
+    "queries": [
+      {
+        "number": 1,
+        "reaches": "Python that runs a dbt project with dlt's dbt runner (dlt.dbt.package), so dlt and dbt are in the same code",
+        "search": "\"dlt.dbt.package\" in Python files",
+        "command": "gh search code '\"dlt.dbt.package\"' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 2,
+        "reaches": "dbt SQL that reads tables dlt loaded: _dlt_load_id is the load-id column dlt adds to every table it loads",
+        "search": "\"_dlt_load_id\" in SQL files",
+        "command": "gh search code '\"_dlt_load_id\"' --language sql --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 3,
+        "reaches": "Python files that build a dlt pipeline and also name dbt (a script or orchestrator that loads with dlt and then runs dbt)",
+        "search": "\"dlt.pipeline\" and dbt in Python files",
+        "command": "gh search code '\"dlt.pipeline\" dbt' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 4,
+        "reaches": "YAML that names dlt's load-id column: dbt sources or model properties over dlt-loaded tables (dlt's own exported schema files also match)",
+        "search": "\"_dlt_load_id\" in YAML files",
+        "command": "gh search code '\"_dlt_load_id\"' --language yaml --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      },
+      {
+        "number": 5,
+        "reaches": "Any dlt resource in Python, for repositories that also hold a dbt project reading what it loads",
+        "search": "\"@dlt.resource\" in Python files",
+        "command": "gh search code '\"@dlt.resource\"' --language python --limit 100 --json repository,path,url,sha",
+        "limit": 100,
+        "max_hits_examined": 100
+      }
+    ],
+    "procedure": [
+      "Each query is run once, in the order 1 to 5, and its hits are saved as returned (hits/q<N>.json) before any is examined. Hits are numbered from 1 in that saved order and taken in that order; none is skipped for being easy or hard. On a rate-limit error the same command is retried after a wait; that is not a second run.",
+      "A hit whose repository is in an excluded organisation (dlt-hub, dlthub, dbt-labs, databricks), or that is a repository already taken, rejected or passed over earlier (in this query or an earlier one), is passed over: it is recorded by hit number and not counted as a rejection.",
+      "Every other hit's repository is a candidate. It is checked with gh api repos/<owner>/<name> (fork flag, size, default branch, license) and its tree at the default branch's HEAD is listed with gh api repos/<owner>/<name>/git/trees/<sha>?recursive=1; if it still may qualify, it is fetched at that commit as data and its dlt code and dbt project are read. It is then taken or rejected with a reason."
+    ]
+  },
+  "acceptance_criteria": [
+    "Not a fork, by GitHub's record, and not in an excluded organisation.",
+    "The repository holds a dbt project: a dbt_project.yml among its own files (not under dbt_packages/, dbt_modules/, node_modules/, a virtualenv or site-packages).",
+    "The repository holds dlthub dlt pipeline code: Python that calls dlt.pipeline(...) and runs a source or resource, or that defines @dlt.source / @dlt.resource (or dlt.resource(...) / dlt.source(...) calls), or uses a dlt verified source, or a .dlt/ config folder. Databricks Delta Live Tables code, which also imports dlt (@dlt.table, @dlt.view, dlt.read, dlt.read_stream, @dlt.expect and the like), does not count.",
+    "A dbt project in the same repository reads a table that a dlt pipeline in the repository loads, as one of its dbt sources (schema and identifier as dbt resolves them matching the pipeline's dataset and table as dlt resolves them, from the files), or is run by dlt's dbt runner (dlt.dbt.package(...), dlt.helpers.dbt) from code in the repository.",
+    "Not an unchanged copy of a template, tutorial or example: dlt init output (a verified source with its example pipeline script), dlt-hub's examples, demos and courses, dbt Labs' tutorials such as jaffle_shop, or a copy that changes only names, comments, IDs or other cosmetics. A repository that adds its own pipelines, resources, sources or models is not a copy; a suspected copy is checked against its original by blob SHA.",
+    "Its files at the default branch's HEAD total 200 MB or less (the sum of blob sizes in the git tree, from the GitHub API).",
+    "It can be fetched at the pinned commit, the 40-character SHA of its default branch's HEAD when it was checked."
+  ],
+  "excluded": [
+    "Forks (counted as rejections).",
+    "Repositories in the dlt-hub, dlthub, dbt-labs and databricks organisations: passed over, not counted as rejections.",
+    "Repositories whose only dlt code is Databricks' Delta Live Tables.",
+    "Unchanged copies of a template, tutorial or example, as the acceptance criteria say.",
+    "Repositories whose dbt project reads no table a dlt pipeline in the repository loads and is not run by dlt's dbt runner (for example a dbt project over tables some other tool loads, or a dlt pipeline whose tables no dbt source names).",
+    "Repositories whose files at HEAD total over 200 MB.",
+    "Repositories that cannot be fetched."
+  ],
+  "stopping_rule": [
+    "Pass 1: queries 1 to 5 in order. Each query is read down its hits until it has taken 2 repositories, or until its hits run out or reach max_hits_examined (100), whichever comes first. Its stopping point is recorded.",
+    "Pass 2, only if pass 1 took fewer than 12: round-robin over queries 1 to 5 in order, each resuming at the hit after its stopping point and reading on until it takes 1 more repository or its hits run out or reach 100. Rounds repeat until 12 repositories are taken or every query's hits have run out or reached 100.",
+    "Selection stops as soon as 12 repositories are taken. No query is added or changed after seeing hits, and no query is read past its 100th hit. If fewer than 10 are taken, the shortfall is recorded with counts per query and the plan is not widened: the owner decides whether to amend it."
+  ],
+  "queries": [
+    {
+      "number": 1,
+      "command": "gh search code '\"dlt.dbt.package\"' --language python --limit 100 --json repository,path,url,sha",
+      "hits_returned": 0,
+      "repositories_returned": 0,
+      "hits_examined": 0,
+      "taken": {},
+      "passed_over": {},
+      "rejected_hits": {},
+      "stopped_after": "no hits: the search returned none"
+    },
+    {
+      "number": 2,
+      "command": "gh search code '\"_dlt_load_id\"' --language sql --limit 100 --json repository,path,url,sha",
+      "hits_returned": 48,
+      "repositories_returned": 16,
+      "hits_examined": 44,
+      "taken": {
+        "6": "wisemuffin/nsw-doe-data-stack-in-a-box (pass 1)",
+        "11": "Taidung/ripe-atlas-lakehouse (pass 1)",
+        "30": "munimulislam/potato-platform (pass 2, round 1)",
+        "38": "AndrewStaus/data-platform (round 2)",
+        "40": "Sital1/healthcare-data-engineering (round 3)",
+        "44": "FriedrichtenHagen/marketing_data_engineering_project (round 4, the 12th repository)"
+      },
+      "passed_over": {
+        "3-4": "pavlokurochka/data-engineering-zoomcamp2024-project2 (already rejected at hit 1)",
+        "5": "idalbo/oura_ring_pipeline (already rejected at hit 2)",
+        "8": "wisemuffin/nsw-doe-data-stack-in-a-box (already taken at hit 6)",
+        "9": "mattiasthalen/adventure-works (already rejected at hit 7)",
+        "10": "wisemuffin/nsw-doe-data-stack-in-a-box (already taken)",
+        "12-22": "wisemuffin/nsw-doe-data-stack-in-a-box (already taken)",
+        "24-28": "wisemuffin/nsw-doe-data-stack-in-a-box (already taken)",
+        "32-37": "amokhtar18/NovaSight (already rejected at hit 29)",
+        "41": "Taidung/ripe-atlas-lakehouse (already taken at hit 11)",
+        "42": "wisemuffin/nsw-doe-data-stack-in-a-box (already taken)"
+      },
+      "rejected_hits": {
+        "1": "pavlokurochka/data-engineering-zoomcamp2024-project2",
+        "2": "idalbo/oura_ring_pipeline",
+        "7": "mattiasthalen/adventure-works",
+        "23": "Zifeng-Ma/rpki_history_dbt",
+        "29": "amokhtar18/NovaSight",
+        "31": "datacoves/cartage",
+        "39": "GuilleCuestaCivica/prFinal",
+        "43": "JesusFVv/dst_airlines_de"
+      },
+      "stopped_after": "pass 1 after hit 11 (second repository taken); pass 2 resumed at hit 12 and took one repository in each of rounds 1 to 4 (hits 30, 38, 40, 44). Hit 44 was the 12th repository, so selection stopped there; hits 45 to 48, the last it returned, were not read"
+    },
+    {
+      "number": 3,
+      "command": "gh search code '\"dlt.pipeline\" dbt' --language python --limit 100 --json repository,path,url,sha",
+      "hits_returned": 0,
+      "repositories_returned": 0,
+      "stopped_after_first_run": "no hits: the search returned none (hits/q3.json)",
+      "rerun": {
+        "why": "gh search code wraps a query argument that contains a space in double quotes, so '\"dlt.pipeline\" dbt' reached the API as one exact phrase and matched nothing. Query 3 is the only planned query with a space in it.",
+        "command": "gh api -X GET search/code -f q='\"dlt.pipeline\" dbt language:python' -f per_page=100 -f page=1",
+        "saved_as": "hits/q3_planned.json",
+        "run_on": "2026-12-21",
+        "total_count": 454,
+        "hits_returned": 100,
+        "repositories_returned": 74,
+        "hit_numbers": "the hits of hits/q3_planned.json, numbered from 1 in the order returned"
+      },
+      "hits_examined": 45,
+      "taken": {
+        "22": "euanjohnston-dev/idealista_dbt_pipeline (pass 1)",
+        "25": "chaimaaAZ/Airbnb_etl_and_analytics_project (pass 1)",
+        "27": "marci640/herding_cats (pass 2, round 1)",
+        "41": "arsalann/data_playground (round 2)",
+        "45": "mitodl/ol-data-platform (round 3)"
+      },
+      "passed_over": {
+        "1-3": "dlt-hub/dlt and dlt-hub/dlt-dbt-shopify (dlt-hub organisation)",
+        "4": "dbt-labs/dbt-proserv (dbt-labs organisation)",
+        "5-20": "dlt-hub repositories (dlt-hub organisation)",
+        "29": "dlt-hub/dlt (dlt-hub organisation)",
+        "32-33": "dlt-hub (dlt-hub organisation)",
+        "37": "dlt-hub/dlt (dlt-hub organisation)",
+        "39": "dlt-hub/dlt_demos (dlt-hub organisation)",
+        "40": "motherduckdb/agent-skills (already rejected at hit 36)",
+        "42-44": "motherduckdb/agent-skills (already rejected at hit 36)"
+      },
+      "rejected_hits": {
+        "21": "Qaladid/sales-analytics-pipeline",
+        "23": "Thanhhuong0209/DLT-Normalization",
+        "24": "NicolasImagawa/e-commerce-sales-pipeline",
+        "26": "Doreen970/Data_Enginnering",
+        "28": "datacoves/dbt-coves",
+        "30": "wendyhb/data-engineering-zoomcamp",
+        "31": "mbaula/dlt-dagster-pokemon-demo",
+        "34": "bruin-data/ingestr",
+        "35": "vecten/vecten-open",
+        "36": "motherduckdb/agent-skills",
+        "38": "kiteoki26/data-engineering-zoomcamp"
+      },
+      "stopped_after": "pass 1 after hit 25 (second repository taken); pass 2 resumed at hit 26 and took one repository in each of rounds 1 to 3 (hits 27, 41, 45). Selection stopped in round 4, before query 3's turn, so hits 46 to 100 were not read"
+    },
+    {
+      "number": 4,
+      "command": "gh search code '\"_dlt_load_id\"' --language yaml --limit 100 --json repository,path,url,sha",
+      "hits_returned": 3,
+      "repositories_returned": 3,
+      "hits_examined": 3,
+      "taken": {
+        "1": "farrux05-ai/b2b-saas-revops-intelligence (pass 1)"
+      },
+      "passed_over": {},
+      "rejected_hits": {
+        "2": "ssp-data/de-ecosystem-digest",
+        "3": "OurHike/OurHike"
+      },
+      "stopped_after": "pass 1: its hits ran out after hit 3 with one repository taken; nothing left for pass 2"
+    },
+    {
+      "number": 5,
+      "command": "gh search code '\"@dlt.resource\"' --language python --limit 100 --json repository,path,url,sha",
+      "hits_returned": 2,
+      "repositories_returned": 2,
+      "hits_examined": 2,
+      "taken": {},
+      "passed_over": {
+        "1": "dlt-hub/dlt (dlt-hub organisation)",
+        "2": "Thanhhuong0209/DLT-Normalization (already rejected at query 3, hit 23)"
+      },
+      "rejected_hits": {},
+      "stopped_after": "pass 1: its hits ran out after hit 2 with none taken; nothing left for pass 2"
+    }
+  ],
+  "repos": [
+    {
+      "repo": "wisemuffin/nsw-doe-data-stack-in-a-box",
+      "url": "https://github.com/wisemuffin/nsw-doe-data-stack-in-a-box",
+      "sha": "1101f11d62d959bedd4b60c61e3ea804a4071abb",
+      "license": "MIT",
+      "query": 2,
+      "hit": 6,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 442,
+      "size_mb_at_head": 51.07,
+      "dbt_projects": [
+        "transformation/transformation_nsw_doe",
+        "transformation/demo_transformation_jaffle_shop",
+        "transformation/demo_transformation_scaling_tpch"
+      ],
+      "dlt_labelled_against": "1.2.0",
+      "dlt_table_links": 38,
+      "dlt_dbt_run_links": 0,
+      "links": 38,
+      "resolved": 22,
+      "none": 12,
+      "unknown": 4,
+      "unsure": 0
+    },
+    {
+      "repo": "Taidung/ripe-atlas-lakehouse",
+      "url": "https://github.com/Taidung/ripe-atlas-lakehouse",
+      "sha": "2f016bfe63a52adfbe9a1a5937b269ea9571435e",
+      "license": "none found",
+      "query": 2,
+      "hit": 11,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 210,
+      "size_mb_at_head": 2.09,
+      "dbt_projects": [
+        "transformation/dbt"
+      ],
+      "dlt_labelled_against": "1.32.0",
+      "dlt_table_links": 4,
+      "dlt_dbt_run_links": 0,
+      "links": 4,
+      "resolved": 4,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 4
+    },
+    {
+      "repo": "euanjohnston-dev/idealista_dbt_pipeline",
+      "url": "https://github.com/euanjohnston-dev/idealista_dbt_pipeline",
+      "sha": "abaa0bc10e92bcb73cf5b32c65c258da1c37f33c",
+      "license": "none found",
+      "query": 3,
+      "hit": 22,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 42,
+      "size_mb_at_head": 0.04,
+      "dbt_projects": [
+        "dbt/property_analytics"
+      ],
+      "dlt_labelled_against": "0.3.24",
+      "dlt_table_links": 0,
+      "dlt_dbt_run_links": 1,
+      "links": 1,
+      "resolved": 1,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "chaimaaAZ/Airbnb_etl_and_analytics_project",
+      "url": "https://github.com/chaimaaAZ/Airbnb_etl_and_analytics_project",
+      "sha": "74239455b3e519552e56246b6fa0186712aec27c",
+      "license": "none found",
+      "query": 3,
+      "hit": 25,
+      "taken_in": "pass 1",
+      "default_branch": "master",
+      "files_at_head": 13904,
+      "size_mb_at_head": 192.04,
+      "dbt_projects": [
+        "dbt/airbnb_pipeline_dbt"
+      ],
+      "dlt_labelled_against": "1.33.0",
+      "dlt_table_links": 4,
+      "dlt_dbt_run_links": 0,
+      "links": 4,
+      "resolved": 4,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 4
+    },
+    {
+      "repo": "farrux05-ai/b2b-saas-revops-intelligence",
+      "url": "https://github.com/farrux05-ai/b2b-saas-revops-intelligence",
+      "sha": "9358cf3d8049ba7f811c9e7fe7d30b942f5636a5",
+      "license": "MIT",
+      "query": 4,
+      "hit": 1,
+      "taken_in": "pass 1",
+      "default_branch": "main",
+      "files_at_head": 299,
+      "size_mb_at_head": 40.9,
+      "dbt_projects": [
+        "."
+      ],
+      "dlt_labelled_against": "1.29.1 for the b2b_dlt/ pipelines; 1.33.0 for ingestion/ and scripts/",
+      "dlt_table_links": 95,
+      "dlt_dbt_run_links": 0,
+      "links": 95,
+      "resolved": 14,
+      "none": 81,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "munimulislam/potato-platform",
+      "url": "https://github.com/munimulislam/potato-platform",
+      "sha": "5f53dba243f84c1cec40f05da4035debb408b5ab",
+      "license": "none found",
+      "query": 2,
+      "hit": 30,
+      "taken_in": "pass 2, round 1",
+      "default_branch": "master",
+      "files_at_head": 185,
+      "size_mb_at_head": 10.81,
+      "dbt_projects": [
+        "apps/dbt/transformation"
+      ],
+      "dlt_labelled_against": "1.30.0",
+      "dlt_table_links": 2,
+      "dlt_dbt_run_links": 0,
+      "links": 2,
+      "resolved": 2,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "marci640/herding_cats",
+      "url": "https://github.com/marci640/herding_cats",
+      "sha": "4ebbbdbfcdb5912429b46f40362c509d51f3bf38",
+      "license": "none found",
+      "query": 3,
+      "hit": 27,
+      "taken_in": "pass 2, round 1",
+      "default_branch": "main",
+      "files_at_head": 42,
+      "size_mb_at_head": 0.08,
+      "dbt_projects": [
+        "dbt_project"
+      ],
+      "dlt_labelled_against": "1.33.0",
+      "dlt_table_links": 2,
+      "dlt_dbt_run_links": 0,
+      "links": 2,
+      "resolved": 2,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "AndrewStaus/data-platform",
+      "url": "https://github.com/AndrewStaus/data-platform",
+      "sha": "e3f535adc85889c694fbf733a0de5e2fe90d0475",
+      "license": "none found",
+      "query": 2,
+      "hit": 38,
+      "taken_in": "pass 2, round 2",
+      "default_branch": "main",
+      "files_at_head": 273,
+      "size_mb_at_head": 27.96,
+      "dbt_projects": [
+        "packages/data_foundation/dbt"
+      ],
+      "dlt_labelled_against": "1.17.1",
+      "dlt_table_links": 1,
+      "dlt_dbt_run_links": 0,
+      "links": 1,
+      "resolved": 0,
+      "none": 0,
+      "unknown": 1,
+      "unsure": 0
+    },
+    {
+      "repo": "arsalann/data_playground",
+      "url": "https://github.com/arsalann/data_playground",
+      "sha": "2dbcf00bb89cb6a728fb6f1020d16f45ebf5002c",
+      "license": "none found",
+      "query": 3,
+      "hit": 41,
+      "taken_in": "pass 2, round 2",
+      "default_branch": "main",
+      "files_at_head": 1208,
+      "size_mb_at_head": 25.32,
+      "dbt_projects": [
+        "contoso-dbt"
+      ],
+      "dlt_labelled_against": "1.33.0",
+      "dlt_table_links": 23,
+      "dlt_dbt_run_links": 0,
+      "links": 23,
+      "resolved": 23,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "Sital1/healthcare-data-engineering",
+      "url": "https://github.com/Sital1/healthcare-data-engineering",
+      "sha": "a714792f1129f292e584cba4b75a36bd818315d1",
+      "license": "none found",
+      "query": 2,
+      "hit": 40,
+      "taken_in": "pass 2, round 3",
+      "default_branch": "main",
+      "files_at_head": 94,
+      "size_mb_at_head": 0.54,
+      "dbt_projects": [
+        "healthcare_dbtpipeline/healthcare_dbt"
+      ],
+      "dlt_labelled_against": "1.30.0",
+      "dlt_table_links": 7,
+      "dlt_dbt_run_links": 0,
+      "links": 7,
+      "resolved": 7,
+      "none": 0,
+      "unknown": 0,
+      "unsure": 0
+    },
+    {
+      "repo": "mitodl/ol-data-platform",
+      "url": "https://github.com/mitodl/ol-data-platform",
+      "sha": "09f50f631db974868c11164427f83493e70f0c84",
+      "license": "BSD-3-Clause",
+      "query": 3,
+      "hit": 45,
+      "taken_in": "pass 2, round 3",
+      "default_branch": "main",
+      "files_at_head": 2794,
+      "size_mb_at_head": 27.61,
+      "dbt_projects": [
+        "src/ol_dbt"
+      ],
+      "dlt_labelled_against": "1.33.0",
+      "dlt_table_links": 567,
+      "dlt_dbt_run_links": 0,
+      "links": 567,
+      "resolved": 430,
+      "none": 137,
+      "unknown": 0,
+      "unsure": 430
+    },
+    {
+      "repo": "FriedrichtenHagen/marketing_data_engineering_project",
+      "url": "https://github.com/FriedrichtenHagen/marketing_data_engineering_project",
+      "sha": "c7edceb2eb3e8b929c38b1e8958f4725149be121",
+      "license": "none found",
+      "query": 2,
+      "hit": 44,
+      "taken_in": "pass 2, round 4",
+      "default_branch": "main",
+      "files_at_head": 56,
+      "size_mb_at_head": 0.21,
+      "dbt_projects": [
+        "dbt/marketing_dwh"
+      ],
+      "dlt_labelled_against": "1.33.0",
+      "dlt_table_links": 9,
+      "dlt_dbt_run_links": 0,
+      "links": 9,
+      "resolved": 3,
+      "none": 6,
+      "unknown": 0,
+      "unsure": 0
+    }
+  ],
+  "totals": {
+    "repositories": 12,
+    "links": 753,
+    "dlt_table_links": 752,
+    "dlt_dbt_run_links": 1,
+    "resolved": 512,
+    "none": 236,
+    "unknown": 5,
+    "unsure": 438,
+    "candidates_rejected": 21
+  },
+  "rejected": [
+    {
+      "repo": "pavlokurochka/data-engineering-zoomcamp2024-project2",
+      "query": 2,
+      "hit": 1,
+      "reason": "no dbt project: no dbt_project.yml in its tree; the SQL over dlt tables is SQLMesh models and mock-ups"
+    },
+    {
+      "repo": "idalbo/oura_ring_pipeline",
+      "query": 2,
+      "hit": 2,
+      "reason": "no dbt project: no dbt_project.yml in its tree; the models over dlt tables are SQLMesh"
+    },
+    {
+      "repo": "mattiasthalen/adventure-works",
+      "query": 2,
+      "hit": 7,
+      "reason": "no dbt project: no dbt_project.yml in its tree; its transformations are SQLMesh"
+    },
+    {
+      "repo": "ssp-data/de-ecosystem-digest",
+      "query": 4,
+      "hit": 2,
+      "reason": "no dbt project: no dbt_project.yml in its tree"
+    },
+    {
+      "repo": "OurHike/OurHike",
+      "query": 4,
+      "hit": 3,
+      "reason": "no dbt source reads a table dlt loads: its dlt pipeline loads only a filesystem destination (an R2 raw store, dataset raw), and the dbt sources read a DuckDB warehouse's raw schema that pipeline/extract/_warehouse.py fills with CREATE OR REPLACE TABLE ... AS SELECT copies; no dlt dbt runner"
+    },
+    {
+      "repo": "Thanhhuong0209/DLT-Normalization",
+      "query": 3,
+      "hit": 23,
+      "reason": "a copy of dlt-hub/dlt's repository; its only dbt project, docs/examples/chess/dbt_transform, is blob-identical to dlt-hub/dlt's docs example at 1.30.0 (an example, not the repository's own pipeline)"
+    },
+    {
+      "repo": "Zifeng-Ma/rpki_history_dbt",
+      "query": 2,
+      "hit": 23,
+      "reason": "no dlt pipeline code: a dbt project only, over tables loaded outside the repository"
+    },
+    {
+      "repo": "amokhtar18/NovaSight",
+      "query": 2,
+      "hit": 29,
+      "reason": "no committed dlt pipeline: its dlt code is Jinja templates (backend/templates/dlt/*.py.j2) that the application renders at run time; the hit is a compiled file under dbt/target/"
+    },
+    {
+      "repo": "datacoves/cartage",
+      "query": 2,
+      "hit": 31,
+      "reason": "no dbt project: no dbt_project.yml in its tree; the hit is a committed dlt load package"
+    },
+    {
+      "repo": "GuilleCuestaCivica/prFinal",
+      "query": 2,
+      "hit": 39,
+      "reason": "no dlt pipeline code: a dbt project only"
+    },
+    {
+      "repo": "JesusFVv/dst_airlines_de",
+      "query": 2,
+      "hit": 43,
+      "reason": "no dbt project: no dbt_project.yml in its tree"
+    },
+    {
+      "repo": "Qaladid/sales-analytics-pipeline",
+      "query": 3,
+      "hit": 21,
+      "reason": "over 200 MB: its files at HEAD total 374.74 MB, most of them a committed virtualenv, where the hit (dlt's own dlt/pipeline/dbt.py) is"
+    },
+    {
+      "repo": "NicolasImagawa/e-commerce-sales-pipeline",
+      "query": 3,
+      "hit": 24,
+      "reason": "over 200 MB: its files at HEAD total 441.69 MB, most of them a committed virtualenv, where the hit is"
+    },
+    {
+      "repo": "Doreen970/Data_Enginnering",
+      "query": 3,
+      "hit": 26,
+      "reason": "no dbt project: no dbt_project.yml among its own files (the hit is dlt's source in a committed virtualenv); it is also over 200 MB (367.07 MB)"
+    },
+    {
+      "repo": "datacoves/dbt-coves",
+      "query": 3,
+      "hit": 28,
+      "reason": "no dbt source reads a table dlt loads, and no dlt dbt runner: dlt is used only by its data-sync command, whose tables are named when it runs, and its dbt projects are test fixtures with no sources over them"
+    },
+    {
+      "repo": "wendyhb/data-engineering-zoomcamp",
+      "query": 3,
+      "hit": 30,
+      "reason": "no dbt source reads a table dlt loads: its dlt code is a workshop notebook that loads its own sample datasets, and the dbt project reads BigQuery tables in trips_data_all that other code loads; the hit is dlt's source in a committed virtualenv"
+    },
+    {
+      "repo": "mbaula/dlt-dagster-pokemon-demo",
+      "query": 3,
+      "hit": 31,
+      "reason": "no dbt project: no dbt_project.yml among its own files; it is also over 200 MB (348.56 MB)"
+    },
+    {
+      "repo": "bruin-data/ingestr",
+      "query": 3,
+      "hit": 34,
+      "reason": "no dbt project: no dbt_project.yml in its tree (the hit is a benchmark script)"
+    },
+    {
+      "repo": "vecten/vecten-open",
+      "query": 3,
+      "hit": 35,
+      "reason": "no dbt source reads a table dlt loads: its only dbt project is a test fixture with no models or sources over the tables its dlt code loads"
+    },
+    {
+      "repo": "motherduckdb/agent-skills",
+      "query": 3,
+      "hit": 36,
+      "reason": "an example, not a repository's own pipeline: the hit is the reference project of an agent skill (dlt, dbt and MotherDuck), which its README calls a minimal reference example, committed in five identical copies (the same blob SHAs)"
+    },
+    {
+      "repo": "kiteoki26/data-engineering-zoomcamp",
+      "query": 3,
+      "hit": 38,
+      "reason": "no dbt project: no dbt_project.yml among its own files; it is also over 200 MB (1401.56 MB)"
+    }
+  ],
+  "shortfalls": "No shortfall: 12 repositories were taken, the plan's target, and selection stopped at the 12th (query 2, hit 44, pass 2 round 4). Before the rerun of query 3 (see selection_notes) only 8 had been taken; that count was a shortfall of the search, not of the plan, and it is superseded. Gaps against the plan's intent: one repository uses dlt's dbt runner, so there is one dlt_dbt_run unit; one repository, mitodl/ol-data-platform, holds 567 of the 753 links (430 resolved, all UNSURE, and 137 none); the destinations covered are DuckDB, Postgres, Snowflake, BigQuery, filesystem stores (one of them Iceberg tables in a catalog) and one custom destination, so no label covers Redshift, Databricks or another warehouse.",
+  "selection_notes": "The plan (search_plan, acceptance_criteria, excluded, stopping_rule) was written on 2026-12-21 before any search and was not changed. The five searches were run once each on 2026-12-21 with gh search code, in the order 1 to 5, each with --limit 100; the hits were saved as returned in hits/q<N>.json and numbered from 1 in that order. GitHub's code search returned far fewer hits than the limit (0, 48, 0, 3 and 2). Query 3 returned nothing because of how gh builds the query, not because nothing matched: gh search code wraps any query argument that contains a space in double quotes, so '\"dlt.pipeline\" dbt' reached the API as the single exact phrase \"\\\"dlt.pipeline\\\" dbt\". Query 3 is the only planned query with a space (queries 1, 2, 4 and 5 are one quoted term each, which gh sends unchanged, so they were not rerun). As the workaround, the planned string was sent unchanged, once, to the endpoint gh itself calls: gh api -X GET search/code -f q='\"dlt.pipeline\" dbt language:python' -f per_page=100 -f page=1 (language:python is what gh's --language python adds). The response, cut to each hit's repository, name, path, sha and URL in their order, is saved as hits/q3_planned.json (total_count 454, 100 hits returned); query 3's hit numbers refer to that file, and hits/q3.json, the empty first run, is kept. The selection was then redone with the same method and limits: the same pass order, the same target of 12, the plan not widened. Query 3's hits enter pass 1 in its place (after query 2, before queries 4 and 5), so Thanhhuong0209/DLT-Normalization, first met at query 3 hit 23, is rejected there and passed over at query 5 hit 2; and the 12th repository is taken in round 4 (query 2, hit 44). PrathamGitHub/vegan-basket-analytics (query 2, hit 48, taken in round 5 before the rerun) and radium226/studies (query 2, hit 45, rejected before the rerun) lie past that point: neither is in the corpus or the rejections now, and the earlier label of the first was taken out. Hits were taken in order and none was skipped for being easy or hard; hits in the excluded organisations, and repositories already seen, were passed over and are not counted as rejections. Each other candidate was checked with gh api (fork flag, size, default branch, license) and by listing its tree at the default branch's HEAD; none was a fork, and five were over 200 MB (Qaladid/sales-analytics-pipeline, NicolasImagawa/e-commerce-sales-pipeline, Doreen970/Data_Enginnering, mbaula/dlt-dagster-pokemon-demo and kiteoki26/data-engineering-zoomcamp, each with a committed virtualenv). Candidates that might qualify were fetched at that commit as data: git init, remote add, a shallow fetch of the SHA with --no-recurse-submodules, and checkout of FETCH_HEAD, with git run as 'git -c core.hooksPath=/dev/null', protocol.file.allow=never, the LFS filters emptied and GIT_LFS_SKIP_SMUDGE=1. Nothing from a repository was imported, executed, installed or built. Each repository is pinned to the 40-character SHA of its default branch's HEAD when it was checked (the default branch of munimulislam/potato-platform and of chaimaaAZ/Airbnb_etl_and_analytics_project is master). Sizes are the sum of blob sizes in the tree at HEAD, from the GitHub API; the largest taken is chaimaaAZ/Airbnb_etl_and_analytics_project at 192 MB, nearly all of it a committed Windows virtualenv. Thanhhuong0209/DLT-Normalization was compared with dlt-hub/dlt by blob SHA: its dbt project matches dlt-hub/dlt's docs/examples/chess at tag 1.30.0; motherduckdb/agent-skills' five reference projects were compared with each other by blob SHA. 9 of the 12 taken repositories have no license file; they are read as data only.",
+  "conventions": [
+    "A unit is a dlt table (id dlt_table:<pipeline_name>.<dataset_name>.<table_name>) or a use of dlt's dbt runner (id dlt_dbt:<file>:<line>, at the dlt.dbt.package( call; one in this corpus). Every table that a dlt pipeline run in the repository loads is a link, with expect none when no dbt source (or dbt-built relation) is its table.",
+    "Each label follows the dlt version the repository itself runs, as a label describes what the repository runs. If the repository pins or locks one version (a lock file, a requirements or Dockerfile line with ==, or a constraint a committed lock settles), table names, naming, dataset defaults, the dbt runner's steps and the like follow that version, read from dlt's source at its tag with gh api. If it pins none, or only an open range, the corpus default dlt 1.33.0 (released 2026-12-02) is used; a virtualenv committed beside the code is not a pin (chaimaaAZ/Airbnb_etl_and_analytics_project's holds 1.2.0, under which its names are the same). The label's pins say which version was used and why (dlt_labelled_against, dlt_why, and dlt for the requirement as written), and every link carries its dlt_version; a repository with two environments (farrux05-ai/b2b-saas-revops-intelligence: b2b_dlt/ locked at 1.29.1, the root unpinned) has links of both. Where 1.33.0 would give a different table name, the link's note names both; such a link is marked UNSURE only when the older version's behaviour itself is in doubt. Versions used: 0.3.24, 1.2.0, 1.17.1, 1.29.1, 1.30.0, 1.32.0 and 1.33.0. From 1.17.1 on, the naming that decides these labels is the same as 1.33.0's; dlt 1.2.0 normalised a root table name whole, collapsing '__' to '_', where 1.33.0 breaks it on '__' and keeps the double underscores. dlt 0.3.24's run_all() runs the same dbt steps as 1.33.0's.",
+    "file and line are the resource's decorator or its dlt.resource( / dlt.transformer( call; for a rest_api resource named by a string in a RESTAPIConfig, the line of that string; for a decorator of the repository's own that returns dlt.resource(...), that decorator; for sql_table() from dlt.sources.sql_database, the sql_table( call; for a pipe of a resource into a transformer renamed with .with_name()/.apply_hints(table_name=...), the pipe's line; for rows routed to a table variant with dlt.mark.with_hints/make_hints, the make_hints( call. pipeline_file/pipeline_line are the dlt.pipeline( (or pipeline( passed to @dlt_assets) call, also when a factory of the repository's own wraps it, run_file/run_line the .run( call (or DagsterDltResource.run in the @dlt_assets body, or run_all( for the dbt runner). A table that several runs of the same pipeline load is one unit, with the other runs in other_runs; the same table loaded by pipelines of different names is one unit per pipeline.",
+    "A resource made in a loop over a literal list, tuple or map in the repository (or one the caller passes as a literal) is one unit per element, all at the loop's dlt.resource( line. Resources made at run time but selected by literal names (with_resources('a', 'b')) are one unit per name, as a run without one of them fails. A pipeline whose resources, or a resource whose table names, are only known at run time (read from YAML or config, or computed per item with table_name=lambda) gets one unit per pipeline run with expect unknown and an unknown_reason; its id uses * for what is unknown (dlt_table:*.*.*@<run_file>:<run_line> when nothing is known, dlt_table:<pipeline>.<dataset>.<prefix>_* when only the table is).",
+    "Child tables (<parent>__<field>) are units only when a dbt source names one; they are then labelled for every pipeline that loads that parent. dlt's own tables (_dlt_loads, _dlt_pipeline_state, _dlt_version) are not units, and a dbt source over one is recorded in out_of_scope.",
+    "writes lists the dbt sources whose database, schema and identifier, as dbt resolves them from the files, are the table's destination relation as dlt resolves it: DuckDB's database is the file's stem, Snowflake's unquoted identifiers are case-insensitive, env_var() values come from committed defaults, devcontainer, compose or run scripts, and a dbt schema without a custom generate_schema_name is <target schema>_<custom schema>. Where the warehouse database comes from credentials that are not committed and no file ties it to dbt's, schema and identifier decide the link and it is marked UNSURE. reads lists dbt models that a resource itself queries (a reverse-ETL resource reading marts); such a resource is expect resolved through reads. runs lists the dbt models a dlt_dbt_run unit's commands build (model.<project>.<name>): run_all() runs dbt deps, seed and run with no selector, so every enabled model that is not ephemeral, and seeds when there are any; tests are not listed.",
+    "dev_mode (or the deprecated full_refresh) keeps the dataset name as written in the id; the relation shows the datetime suffix dlt appends (the same in every version used here). A pipeline run inside a function whose call is commented out is still a unit, and so is a run that the orchestrator defines only in some environments (its note names them). A resource with write_disposition skip, a source or resource that no run uses (a run only in the repository's tests does not count), and loaders that are not dlt (pandas, SQL, Dagster IO managers, copies made by another program) are recorded in out_of_scope.",
+    "Where both sides take the dataset or schema from the environment (a deployment profile on dlt's side, a dbt target on dbt's), the id uses dlt's default (mitodl/ol-data-platform: DLT_PROFILE's default dev, dataset ol_warehouse_local_raw), and writes names the dbt sources as the target that reads that dataset resolves them; such links are marked UNSURE, and the note names the other pairings and what dbt's default target reads.",
+    "A dlt filesystem destination counts only where the dbt side reads its files as a relation (an external table over the same path, or the Iceberg table dlt registers in a catalog); such links are marked UNSURE. A link is marked UNSURE: when the label depends on a reading that the files do not settle. A difference between the repository's dlt version and 1.33.0 is not by itself a reason: it is named in the note."
+  ]
+}

@@ -1,0 +1,1096 @@
+{
+ "repo": "syukrifadzil/spark-to-databricks-migration",
+ "url": "https://github.com/syukrifadzil/spark-to-databricks-migration",
+ "sha": "8cea040f6c471661671afdb114048c8fde03ac14",
+ "license": "Apache-2.0 OR MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "databricks_cli_version": null,
+  "pipelines": "channel CURRENT, serverless",
+  "dbt": "dbt-core==1.12.6 and dbt-databricks==1.13.0 (the dbt task's environment dbt; requirements-dbt.txt)",
+  "labelled_against": "Databricks CLI v1.32.0 bundle rules (latest release on 2026-12-21); dbt-core 1.12 selection rules"
+ },
+ "dbt_projects": [
+  "dbt"
+ ],
+ "targets": {
+  "databricks.yml": {
+   "bundle_name": "spark_to_databricks_migration",
+   "include": [],
+   "targets": {
+    "dev": {
+     "default": true,
+     "mode": "development",
+     "variables": null,
+     "overrides_resources": null,
+     "presets": null
+    }
+   },
+   "chosen_without_t": "dev",
+   "why": "the only target (also default: true)",
+   "variables_that_matter": {
+    "catalog": {
+     "value": "workspace",
+     "from": "default"
+    },
+    "warehouse_id": {
+     "value": null,
+     "from": "lookup"
+    }
+   },
+   "notes": "One target, dev (mode development, default: true). catalog defaults to workspace and names the pipeline's catalog, the dbt task's catalog and the reconciliation's schemas; warehouse_id is a lookup of the warehouse 'Serverless Starter Warehouse', resolved at deploy time. The pipeline's configuration gives retail.bronze_schema retail_bronze and retail.silver_schema retail_silver."
+  }
+ },
+ "out_of_scope": [
+  {
+   "file": "lakeflow/pipeline.json",
+   "what": "settings of the same pipeline as created by hand in Phase 03 (code under /Workspace/Shared); the bundle binds that pipeline and its datasets are labelled from the bundle's resource"
+  },
+  {
+   "file": "legacy_spark/retail_nightly_job.py",
+   "what": "the legacy Spark job the project migrates from, run by hand; not a bundle unit"
+  },
+  {
+   "file": "infra/sql, lakeflow/validation, reconciliation/sql, benchmarks/sql",
+   "what": "SQL run by hand (namespace setup, validation, metric views, benchmarks); not bundle units"
+  },
+  {
+   "file": ".github/workflows/ci.yml",
+   "what": "CI that runs tests and dbt parse offline; not a bundle unit"
+  }
+ ],
+ "links": [
+  {
+   "id": "job_task:retail_nightly.bronze_silver",
+   "unit": "job_task",
+   "bundle": "databricks.yml",
+   "file": "databricks.yml",
+   "line": 54,
+   "job": "retail_nightly",
+   "task_key": "bronze_silver",
+   "task_type": "pipeline_task",
+   "task_as_written": {
+    "pipeline_id": "${resources.pipelines.retail_bronze_silver.id}"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "pipeline_id": "${resources.pipelines.retail_bronze_silver.id}"
+   },
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": [
+     "silver.customers",
+     "silver.order_items",
+     "silver.orders",
+     "silver.payments",
+     "silver.products"
+    ]
+   },
+   "varies_by_target": [],
+   "reason": "A pipeline_task refreshing ${resources.pipelines.retail_bronze_silver.id}, this bundle's retail_bronze_silver. Taken from that pipeline's datasets: its five streaming tables retail_silver.<entity> are published as workspace.retail_silver.customers, products, orders, order_items and payments, the tables of the dbt sources silver.* (source database env_var('RETAIL_CATALOG', 'workspace') = workspace, schema retail_silver), so it writes those five. The pipeline reads only landing CSV files and its own datasets, so it reads no dbt node."
+  },
+  {
+   "id": "job_task:retail_nightly.gold",
+   "unit": "job_task",
+   "bundle": "databricks.yml",
+   "file": "databricks.yml",
+   "line": 57,
+   "job": "retail_nightly",
+   "task_key": "gold",
+   "task_type": "dbt_task",
+   "task_as_written": {
+    "project_directory": "dbt",
+    "commands": [
+     "dbt build"
+    ],
+    "warehouse_id": "${var.warehouse_id}",
+    "catalog": "${var.catalog}",
+    "schema": "retail_gold"
+   },
+   "commands_as_written": [
+    "dbt build"
+   ],
+   "commands_derived": null,
+   "project_directory": "dbt",
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "bronze_silver"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "project_directory": "dbt",
+    "commands": [
+     "dbt build"
+    ],
+    "warehouse_id": "${var.warehouse_id}",
+    "catalog": "workspace",
+    "schema": "retail_gold"
+   },
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "mart_customer_lifetime_value",
+     "mart_daily_sales",
+     "mart_product_performance",
+     "stg_customers",
+     "stg_order_items",
+     "stg_orders",
+     "stg_payments",
+     "stg_products"
+    ],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "project_directory 'dbt' (relative to the bundle root) holds dbt_project.yml (retail). 'dbt build' selects everything: 8 models (stg_customers, stg_order_items, stg_orders, stg_payments and stg_products as views, the three mart_* tables). int_order_balances is ephemeral and is left out; there are no seeds or snapshots; the tests run too. warehouse_id is set (a lookup, resolved at deploy time), so the profile comes from the task's catalog workspace (${var.catalog}) and schema retail_gold; no model sets a custom schema, so they build in workspace.retail_gold, which holds no dbt source's table."
+  },
+  {
+   "id": "job_task:retail_nightly.reconciliation",
+   "unit": "job_task",
+   "bundle": "databricks.yml",
+   "file": "databricks.yml",
+   "line": 68,
+   "job": "retail_nightly",
+   "task_key": "reconciliation",
+   "task_type": "spark_python_task",
+   "task_as_written": {
+    "python_file": "reconciliation/reconcile.py",
+    "parameters": [
+     "--dataset",
+     "{{job.parameters.dataset}}",
+     "--landing",
+     "/Volumes/${var.catalog}/retail_landing/raw/retail",
+     "--legacy-root",
+     "/Volumes/${var.catalog}/retail_landing/raw/legacy",
+     "--modern-schema",
+     "${var.catalog}.retail_gold",
+     "--results-schema",
+     "${var.catalog}.retail_audit",
+     "--run-id",
+     "{{job.run_id}}"
+    ]
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "gold"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "python_file": "reconciliation/reconcile.py",
+    "parameters": [
+     "--dataset",
+     "{{job.parameters.dataset}}",
+     "--landing",
+     "/Volumes/workspace/retail_landing/raw/retail",
+     "--legacy-root",
+     "/Volumes/workspace/retail_landing/raw/legacy",
+     "--modern-schema",
+     "workspace.retail_gold",
+     "--results-schema",
+     "workspace.retail_audit",
+     "--run-id",
+     "{{job.run_id}}"
+    ]
+   },
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [
+     "mart_customer_lifetime_value",
+     "mart_daily_sales",
+     "mart_product_performance"
+    ],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "reconciliation/reconcile.py is given --modern-schema workspace.retail_gold (${var.catalog}.retail_gold), so read_table_mart() reads spark.table('workspace.retail_gold.mart_<mart>') for the three MARTS: daily_sales, customer_lifetime_value and product_performance, the relations of the dbt models mart_daily_sales, mart_customer_lifetime_value and mart_product_performance built by the gold task. It also reads the landing and legacy CSV files in /Volumes/workspace/retail_landing/raw, and writes workspace.retail_audit.reconciliation_summary and reconciliation_differences, which are no dbt nodes."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_bronze.customers",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 33,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_bronze.customers",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_bronze.customers",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_bronze.customers, published as workspace.retail_bronze.customers (pipeline catalog workspace). It reads the landing CSV files with Auto Loader (/Volumes/workspace/retail_landing/raw/retail/batch_*/customers.csv). It is not the table of any dbt source, and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.customers_quarantine",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 47,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.customers_quarantine",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.customers_quarantine",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.customers_quarantine, published as workspace.retail_silver.customers_quarantine. It reads only this pipeline's retail_bronze.customers. The dbt sources in retail_silver name the five entity tables, not the quarantine tables, so it loads no source."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.customers_valid",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 54,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "customers_valid",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is customers_valid. A temporary view, so it is not published. It reads only this pipeline's retail_bronze.customers."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.customers_typed",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 59,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "customers_typed",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is customers_typed. A temporary view, so it is not published. It reads only this pipeline's customers_valid."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.customers",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 63,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.customers",
+   "dataset_type": "streaming table (dp.create_streaming_table, filled by dp.create_auto_cdc_flow)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.customers",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": [
+     "silver.customers"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.customers, published as workspace.retail_silver.customers: the table of dbt source silver.customers (source database env_var('RETAIL_CATALOG', 'workspace') = workspace, schema retail_silver). Its AUTO CDC flow reads only this pipeline's customers_typed, so it reads no dbt node."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_bronze.products",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 33,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_bronze.products",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_bronze.products",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_bronze.products, published as workspace.retail_bronze.products (pipeline catalog workspace). It reads the landing CSV files with Auto Loader (/Volumes/workspace/retail_landing/raw/retail/batch_*/products.csv). It is not the table of any dbt source, and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.products_quarantine",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 47,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.products_quarantine",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.products_quarantine",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.products_quarantine, published as workspace.retail_silver.products_quarantine. It reads only this pipeline's retail_bronze.products. The dbt sources in retail_silver name the five entity tables, not the quarantine tables, so it loads no source."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.products_valid",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 54,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "products_valid",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is products_valid. A temporary view, so it is not published. It reads only this pipeline's retail_bronze.products."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.products_typed",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 59,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "products_typed",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is products_typed. A temporary view, so it is not published. It reads only this pipeline's products_valid."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.products",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 63,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.products",
+   "dataset_type": "streaming table (dp.create_streaming_table, filled by dp.create_auto_cdc_flow)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.products",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": [
+     "silver.products"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.products, published as workspace.retail_silver.products: the table of dbt source silver.products (source database env_var('RETAIL_CATALOG', 'workspace') = workspace, schema retail_silver). Its AUTO CDC flow reads only this pipeline's products_typed, so it reads no dbt node."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_bronze.orders",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 33,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_bronze.orders",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_bronze.orders",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_bronze.orders, published as workspace.retail_bronze.orders (pipeline catalog workspace). It reads the landing CSV files with Auto Loader (/Volumes/workspace/retail_landing/raw/retail/batch_*/orders.csv). It is not the table of any dbt source, and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.orders_quarantine",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 47,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.orders_quarantine",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.orders_quarantine",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.orders_quarantine, published as workspace.retail_silver.orders_quarantine. It reads only this pipeline's retail_bronze.orders. The dbt sources in retail_silver name the five entity tables, not the quarantine tables, so it loads no source."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.orders_valid",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 54,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "orders_valid",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is orders_valid. A temporary view, so it is not published. It reads only this pipeline's retail_bronze.orders."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.orders_typed",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 59,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "orders_typed",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is orders_typed. A temporary view, so it is not published. It reads only this pipeline's orders_valid."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.orders",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 63,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.orders",
+   "dataset_type": "streaming table (dp.create_streaming_table, filled by dp.create_auto_cdc_flow)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.orders",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": [
+     "silver.orders"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.orders, published as workspace.retail_silver.orders: the table of dbt source silver.orders (source database env_var('RETAIL_CATALOG', 'workspace') = workspace, schema retail_silver). Its AUTO CDC flow reads only this pipeline's orders_typed, so it reads no dbt node."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_bronze.order_items",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 33,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_bronze.order_items",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_bronze.order_items",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_bronze.order_items, published as workspace.retail_bronze.order_items (pipeline catalog workspace). It reads the landing CSV files with Auto Loader (/Volumes/workspace/retail_landing/raw/retail/batch_*/order_items.csv). It is not the table of any dbt source, and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.order_items_quarantine",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 47,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.order_items_quarantine",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.order_items_quarantine",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.order_items_quarantine, published as workspace.retail_silver.order_items_quarantine. It reads only this pipeline's retail_bronze.order_items. The dbt sources in retail_silver name the five entity tables, not the quarantine tables, so it loads no source."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.order_items_valid",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 54,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "order_items_valid",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is order_items_valid. A temporary view, so it is not published. It reads only this pipeline's retail_bronze.order_items."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.order_items_typed",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 59,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "order_items_typed",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is order_items_typed. A temporary view, so it is not published. It reads only this pipeline's order_items_valid."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.order_items",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 63,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.order_items",
+   "dataset_type": "streaming table (dp.create_streaming_table, filled by dp.create_auto_cdc_flow)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.order_items",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": [
+     "silver.order_items"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.order_items, published as workspace.retail_silver.order_items: the table of dbt source silver.order_items (source database env_var('RETAIL_CATALOG', 'workspace') = workspace, schema retail_silver). Its AUTO CDC flow reads only this pipeline's order_items_typed, so it reads no dbt node."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_bronze.payments",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 33,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_bronze.payments",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_bronze.payments",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_bronze.payments, published as workspace.retail_bronze.payments (pipeline catalog workspace). It reads the landing CSV files with Auto Loader (/Volumes/workspace/retail_landing/raw/retail/batch_*/payments.csv). It is not the table of any dbt source, and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.payments_quarantine",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 47,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.payments_quarantine",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.payments_quarantine",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.payments_quarantine, published as workspace.retail_silver.payments_quarantine. It reads only this pipeline's retail_bronze.payments. The dbt sources in retail_silver name the five entity tables, not the quarantine tables, so it loads no source."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.payments_valid",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 54,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "payments_valid",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is payments_valid. A temporary view, so it is not published. It reads only this pipeline's retail_bronze.payments."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.payments_typed",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 59,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "payments_typed",
+   "dataset_type": "temporary view (@dp.temporary_view)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": null,
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is payments_typed. A temporary view, so it is not published. It reads only this pipeline's payments_valid."
+  },
+  {
+   "id": "pipeline_table:retail_bronze_silver.retail_silver.payments",
+   "unit": "pipeline_table",
+   "bundle": "databricks.yml",
+   "file": "lakeflow/transformations/retail_pipeline.py",
+   "line": 63,
+   "pipeline": "retail_bronze_silver",
+   "pipeline_file": "databricks.yml",
+   "pipeline_line": 22,
+   "dataset": "retail_silver.payments",
+   "dataset_type": "streaming table (dp.create_streaming_table, filled by dp.create_auto_cdc_flow)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "retail_silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "retail_silver",
+   "full_name": "workspace.retail_silver.payments",
+   "project_path": "dbt",
+   "package": "retail",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "loads": {
+    "sources": [
+     "silver.payments"
+    ]
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Defined by define_entity(), called once for each entity of data/contracts/retail_contract.json (customers, products, orders, order_items, payments); retail.bronze_schema and retail.silver_schema come from the pipeline's configuration (retail_bronze, retail_silver), so the name is retail_silver.payments, published as workspace.retail_silver.payments: the table of dbt source silver.payments (source database env_var('RETAIL_CATALOG', 'workspace') = workspace, schema retail_silver). Its AUTO CDC flow reads only this pipeline's payments_typed, so it reads no dbt node."
+  }
+ ]
+}

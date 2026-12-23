@@ -110,6 +110,35 @@ class TestBim:
         assert '"Orders"' in text[partition.line - 1] and partition.line > orders.line
         assert '"Sales vs Target"' in text[measure.line - 1]
 
+    def test_a_field_parameter_s_fields_column(self):
+        """Its ParameterMetadata extended property, as TMSL writes it (LP-wl7)."""
+        metadata = {"type": "json", "name": "ParameterMetadata", "value": {"version": 3}}
+        document = {
+            "model": {
+                "tables": [
+                    {
+                        "name": "Metric",
+                        "columns": [
+                            {"name": "Metric", "sourceColumn": "[Value1]"},
+                            {
+                                "name": "Metric Fields",
+                                "sourceColumn": "[Value2]",
+                                "extendedProperties": [{"name": "Other"}, metadata],
+                            },
+                        ],
+                        "partitions": [
+                            {
+                                "name": "Metric",
+                                "source": {"type": "calculated", "expression": "{(1, 2)}"},
+                            }
+                        ],
+                    }
+                ]
+            }
+        }
+        [table] = from_bim("M", "M.SemanticModel", "m.bim", json.dumps(document).encode()).tables
+        assert [f.parameter for f in table.fields] == [False, True] and table.field_parameter
+
     def test_what_a_column_or_a_partition_can_be(self):
         document = {
             "compatibilityLevel": True,
@@ -159,9 +188,10 @@ class TestBim:
             (b"[]", "it has no model", 1),
             (b'{"model": []}', "it has no model", 1),
             (b"[" * 100_000, "the file is not JSON", 1),
+            (b'{"model":\n' + b"[" * 600 + b"]" * 600 + b"}", "nested more than 512 deep", 2),
         ],
         # Short IDs: pytest puts a test's ID in an environment variable, which Windows caps
-        ids=["cut short", "a list", "a list of a model", "nested deeply"],
+        ids=["cut short", "a list", "a list of a model", "nested deeply", "past the budget"],
     )
     def test_a_file_that_is_not_a_model(self, data, message, line):
         with pytest.raises(ModelError) as raised:

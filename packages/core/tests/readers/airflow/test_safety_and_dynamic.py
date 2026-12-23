@@ -102,24 +102,43 @@ def test_cli_subprocess_never_executes(tmp_path):
     assert not marker.exists() and '"side_effect"' in res.stdout
 
 
-def test_dynamic_loops_comprehensions_and_manifest_reads(fixture_scan):
+def test_dynamic_manifest_reads_uncalled_functions_and_operands(fixture_scan):
     reasons = [
         u["reason"] for u in fixture_scan["unresolved"] if u["file"].endswith("dynamic_patterns.py")
     ]
-    assert any("for-loop" in r for r in reasons)
-    assert any("comprehension" in r for r in reasons)
     assert any("manifest.json at DAG-parse time" in r for r in reasons)
     assert any("never called" in r for r in reasons)
     assert any("dependency operand" in r for r in reasons)
-    assert not any(
-        l["status"] == "resolved" and l["dag_id"] == "loop_dag" for l in fixture_scan["links"]
-    )
+    # Each loop and comprehension is over a literal list (LP-nle4)
+    assert not any("for-loop" in r or "comprehension" in r for r in reasons)
+
+
+def test_a_for_loop_over_a_literal_list_is_run_pass_by_pass(fixture_scan):
+    """As Python runs it when it parses the file: a task for each model, and the factory's DAG for
+    each item (LP-nle4)."""
+    looped = {
+        l["task_id"]: [m.rsplit(".", 1)[-1] for m in l["resolved_models"]]
+        for l in fixture_scan["links"]
+        if l["dag_id"] == "loop_dag" and l["status"] == "resolved"
+    }
+    assert looped == {"run_stg_orders": ["stg_orders"], "run_stg_customers": ["stg_customers"]}
+    # The comprehension's tasks too, whose `dbt run` names no project of the workspace's two
+    made = {
+        l["task_id"]: l["unknown_reasons"]
+        for l in fixture_scan["links"]
+        if l["dag_id"] == "loop_dag" and l["task_id"].startswith("c_")
+    }
+    assert made == {
+        "c_stg_orders": ["no project_dir and the working directory is unknown"],
+        "c_stg_customers": ["no project_dir and the working directory is unknown"],
+    }
     factory = [
         l
         for l in fixture_scan["links"]
         if l["location"]["file"].endswith("dynamic_patterns.py") and l.get("group_id") == "g"
     ]
-    assert factory and all(l["status"] == "unknown" and l["dag_id"] is None for l in factory)
+    assert [(l["dag_id"], l["status"]) for l in factory] == [("a", "resolved")]
+    assert [m.rsplit(".", 1)[-1] for m in factory[0]["resolved_models"]] == ["stg_orders"]
 
 
 def test_helper_called_with_literals_is_inlined(fixture_scan):

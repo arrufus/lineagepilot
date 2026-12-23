@@ -262,9 +262,9 @@ This is the moment the product exists for.
 
    | DAG | Task | What it has to do with this | Confidence | Owner |
    |---|---|---|---|---|
-   | `daily_marts` | `marts`, with the tasks Cosmos should render | dbt, through Cosmos: `customer_revenue`, `orders`, `revenue_tiers` | inferred | `data-platform` |
+   | `daily_marts` | `marts`, with the tasks Cosmos should render | dbt, through Cosmos: `customer_revenue`, `order_counts`, `orders`, `revenue_tiers` | inferred | `data-platform` |
    | `daily_marts` | `notify_finance` | Runs after `marts` | inferred | `data-platform` |
-   | `operations` | `export_orders` | reads: `orders` | heuristic | `operations-eng` |
+   | `operations` | `export_orders` | reads: `orders`; runs after `refresh_counts` | heuristic | `operations-eng` |
    | `operations` | `refresh_counts` | dbt run: `order_counts` | heuristic | `operations-eng` |
 
    > **Say:** Before this, you'd rename the column, `dbt compile` would pass, and you might find out from a failed task the next morning. Now the pull request says which tasks are affected and who to tell.
@@ -478,7 +478,7 @@ That covers the workspaces, the profile and extensions, the build and the test f
 - **Where does it look for DAG files?** Any folder called `dags`, up to six levels down. Elsewhere, set `lineagePilot.airflow.dagFolders`.
 - **What does a `dbt test` task link to?** The selected models that have at least one test.
 - **How sure are the Cosmos task names?** They are derived from the manifest, by a mapping read from Cosmos's source and checked against its tests, for Cosmos 1.11 and later. They were not checked against a running Airflow.
-- **Doesn't `marts` also run `order_counts`?** Yes, and the row should say so. A known bug: when a task is reached both through a changed column and at model level, its row lists only what the column traversal found (LP-60p). The task itself is listed correctly.
+- **Why does `marts` list `order_counts`, whose columns did not change?** The column traversal reaches `marts` through `orders`, `customer_revenue` and `revenue_tiers`. The model-level fallback reaches it through `order_counts`, which depends on `orders` but on none of the changed columns. A task's row has what it runs from both (LP-60p, fixed 22 December 2026).
 - **What if I change a DAG file?** It is read again within seconds, and the review shows the new links. Its DAG and tasks are listed under **Changed**, each with what it runs, the tasks it follows and what it loads, and what is below them is listed too (LP-o59). That works for DAG files beside the dbt project, at the root of the repository, as well.
 - **How big can it go?** At 5,000 models with 2,000 tasks, a warm start has its scan linked in about 2 to 3 seconds, and a review of 100 changed models takes about 100 ms. Peak server memory on Linux is 379 MB, within the 500 MB budget. On macOS it reads 511 to 608 MB, over budget (LP-dtt).
 - **Has this been tested on Windows?** As of 6 November 2026, partly. The core passed on Linux, macOS and Windows at the frozen commit, and the acceptance scenario's Airflow checks passed on all three on an earlier commit. On the final code it passes in a Linux container, on Python 3.10 and 3.13. The rest waits for CI to start again (LP-kf5).

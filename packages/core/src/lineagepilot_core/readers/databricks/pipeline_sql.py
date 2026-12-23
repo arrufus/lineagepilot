@@ -8,8 +8,15 @@ December 2026 (D-r):
   STREAMING TABLE`` and ``CREATE [TEMPORARY] VIEW``, each with its ``AS`` query. Their older names,
   from Delta Live Tables, are read as the same statements: ``CREATE LIVE TABLE`` is a materialized
   view, ``CREATE STREAMING LIVE TABLE`` a streaming table, ``CREATE LIVE VIEW`` a temporary view.
-- **An unknown:** anything else that defines or fills a dataset, such as ``CREATE FLOW``, a
-  streaming table's own ``FLOW``, ``AUTO CDC`` and ``APPLY CHANGES``.
+- **Read as what fills a dataset (LP-8mq):** ``CREATE FLOW f AS INSERT [ONCE] INTO t BY NAME``
+  with its query, ``CREATE FLOW f AS AUTO CDC [ONCE] INTO t`` and the older ``AUTO CDC INTO t``
+  and ``APPLY CHANGES INTO t`` that stand alone, and a streaming table's own ``FLOW INSERT``,
+  ``FLOW REPLACE`` and ``FLOW AUTO CDC``. What such a flow reads, the dataset it fills does: the
+  table after ``AUTO CDC``'s ``FROM``, or its ``FROM SNAPSHOT`` and ``WITH VERSION`` queries, or
+  the query of an ``INSERT`` or ``REPLACE``. The clauses after ``KEYS`` name the source's columns,
+  and are not read.
+- **An unknown:** anything else that defines or fills a dataset, such as ``MERGE``, ``UPDATE`` or
+  an ``INSERT`` that is not a flow's.
 - **Followed:** ``USE CATALOG`` and ``USE SCHEMA``, which change the names after them in the same
   file or notebook, and ``SET``, whose value is used as ``${key}`` after it, before the pipeline's
   ``configuration``.
@@ -126,8 +133,8 @@ class Dataset:
 
 @dataclass(slots=True)
 class Flow:
-    """What fills a dataset that something else defines: a SQL statement, which is not read and says
-    why in ``reason``, or a function in Python, with what it reads."""
+    """What fills a dataset that something else defines: a SQL flow or a function in Python, with
+    what it reads, or a statement that is not read, which says why in ``reason``."""
 
     table: Table | None  # the dataset it fills, where that is known
     name: str | None
@@ -247,7 +254,8 @@ class SqlSource:
         elif first in _WRITES:
             into = next((i for i in range(len(tokens)) if _word(tokens, i) == "INTO"), None)
             what = "APPLY CHANGES" if first == "APPLY" else "AUTO CDC" if first == "AUTO" else first
-            self._flow(what, tokens, into, line)
+            # Delta Live Tables' APPLY CHANGES INTO, and AUTO CDC INTO, stood alone
+            self._flow(what, text, tokens, into, line, cdc=first in ("APPLY", "AUTO"))
 
     def _set(self, text: str) -> None:
         """``SET key = value``: the value as it is written, quotes and all, for what follows."""
@@ -292,8 +300,7 @@ class SqlSource:
         if what in _NOT_DATASETS:
             return
         if what == "FLOW":
-            into = next((j for j in range(i, len(tokens)) if _word(tokens, j) == "INTO"), None)
-            self._flow("CREATE FLOW", tokens, into, line)
+            self._create_flow(text, tokens, i + 1, line)
             return
         kind = _kind(what, modifiers)
         if kind is None:
@@ -335,32 +342,116 @@ class SqlSource:
                 self._query(dataset, text, tokens[j + 1 :], line)
                 return
             elif _word(tokens, j) == "FLOW" and _word(tokens, j + 1) in _FLOWS:
-                at = line + tokens[j].line - 1
-                what = f"its FLOW {_FLOWS[_word(tokens, j + 1)]}"
-                dataset.unknowns.append((_not_read(what), at))
+                if _word(tokens, j + 1) == "AUTO":
+                    k = j + 3 if _word(tokens, j + 2) == "CDC" else j + 2
+                    self._cdc(dataset, text, tokens, k, line)
+                else:  # INSERT [ONCE] BY NAME, REPLACE WHERE … BY NAME, REPLACE USING …
+                    self._insert(dataset, text, tokens, j + 2, line)
                 return
         if dataset.kind != STREAMING_TABLE:  # one that flows fill has no query of its own
             dataset.unknowns.append(("the SQL cannot be parsed: it has no query", line))
 
-    def _flow(self, what: str, tokens: list[Token], into: int | None, line: int) -> None:
-        """A statement that fills a dataset: an unknown about it, which names the statement."""
+    def _create_flow(self, text: str, tokens: list[Token], i: int, line: int) -> None:
+        """``CREATE FLOW f [COMMENT …] [DEPENDS ON (…)] AS`` and what follows: ``AUTO CDC [ONCE]
+        INTO t`` or ``INSERT [ONCE] INTO t BY NAME``, which are read, or else an unknown."""
+        _, (flow, _), _ = self._name(tokens, i)
+        depth = 0
+        for k in range(i, len(tokens)):
+            kind = tokens[k].token_type
+            depth += {TokenType.L_PAREN: 1, TokenType.R_PAREN: -1}.get(kind, 0)
+            if depth or kind is not TokenType.ALIAS:
+                continue
+            into = next((j for j in range(k, len(tokens)) if _word(tokens, j) == "INTO"), None)
+            body = _word(tokens, k + 1)
+            if body not in ("AUTO", "INSERT"):
+                into = None  # what it fills is not read as a table's name
+            self._flow(f"CREATE FLOW {flow}", text, tokens, into, line, cdc=body == "AUTO")
+            return
+        self._flow(f"CREATE FLOW {flow}", text, tokens, None, line, cdc=False)
+
+    def _flow(
+        self, what: str, text: str, tokens: list[Token], into: int | None, line: int, cdc: bool
+    ) -> None:
+        """A statement that fills a dataset. A flow's, with ``INTO`` at ``into``, is read: ``cdc``
+        when it is ``AUTO CDC``'s or ``APPLY CHANGES``', else ``INSERT``'s. Another is an unknown
+        about the dataset, which names the statement."""
         table = name = None
-        if into is not None:
-            i = into + 1
-            if _word(tokens, i) == "TABLE":
-                i += 1
-            parts, (shown, _), _ = self._name(tokens, i)
-            what = f"{what} into {shown}"
-            if parts is not None:
-                _, parts = _without_live(parts)
-                table = self._table(parts, own=True)
-                name = parts[0] if len(parts) == 1 else None
-        self.flows.append(Flow(table, name, _not_read(what), line))
+        read = what.startswith("CREATE FLOW") or cdc
+        if into is None:
+            self.flows.append(Flow(None, None, _not_read(what), line))
+            return
+        i = into + 1
+        if _word(tokens, i) == "TABLE":
+            i += 1
+        parts, (shown, why), after = self._name(tokens, i)
+        if parts is None:
+            reason = _not_read(f"{what} into {shown}")
+            if read:
+                reason = f"{what} is not read: what it fills, {shown}, is not known: {why}"
+            self.flows.append(Flow(None, None, reason, line))
+            return
+        _, parts = _without_live(parts)
+        table = self._table(parts, own=True)
+        name = parts[0] if len(parts) == 1 else None
+        if not read:
+            self.flows.append(Flow(table, name, _not_read(f"{what} into {shown}"), line))
+            return
+        flow = Flow(table, name, None, line, what)
+        if cdc:
+            self._cdc(flow, text, tokens, after, line)
+        else:
+            self._insert(flow, text, tokens, after, line)
+        self.flows.append(flow)
+
+    def _cdc(self, into: Dataset | Flow, text: str, tokens: list[Token], i: int, line: int) -> None:
+        """What ``AUTO CDC`` reads from ``[ONCE] FROM`` at ``i``: the source as far as ``KEYS``, or
+        a ``SNAPSHOT``'s query and the query of its ``WITH VERSION``."""
+        if _word(tokens, i) == "ONCE":
+            i += 1
+        if _word(tokens, i) != "FROM":
+            into.unknowns.append(("the SQL cannot be parsed: its AUTO CDC has no FROM", line))
+            return
+        if _word(tokens, i + 1) == "SNAPSHOT" and _type(tokens, i + 2) is TokenType.L_PAREN:
+            end = _closing(tokens, i + 2)
+            self._query(into, text, tokens[i + 3 : end], line)
+            versions = end + 3
+            if [_word(tokens, end + 1), _word(tokens, end + 2)] == ["WITH", "VERSION"] and (
+                _type(tokens, versions) is TokenType.L_PAREN
+            ):
+                self._query(into, text, tokens[versions + 1 : _closing(tokens, versions)], line)
+            return
+        depth = 0
+        end = len(tokens)
+        for k in range(i + 1, len(tokens)):
+            depth += {TokenType.L_PAREN: 1, TokenType.R_PAREN: -1}.get(tokens[k].token_type, 0)
+            if not depth and _word(tokens, k) == "KEYS":
+                end = k
+                break
+        # FROM and its source alone are a query that reads the source, as sqlglot parses them
+        self._query(into, text, tokens[i:end], line)
+
+    def _insert(
+        self, into: Dataset | Flow, text: str, tokens: list[Token], i: int, line: int
+    ) -> None:
+        """What an ``INSERT`` or ``REPLACE`` flow reads: the query after its ``BY NAME`` and any
+        ``REPLACE`` clause, which starts with the first word of a query outside any parentheses."""
+        depth = 0
+        for k in range(i, len(tokens)):
+            kind = tokens[k].token_type
+            starts = _word(tokens, k) in _QUERIES or (
+                kind is TokenType.L_PAREN
+                and [_word(tokens, k - 2), _word(tokens, k - 1)] == ["BY", "NAME"]
+            )
+            if not depth and starts:
+                self._query(into, text, tokens[k:], line)
+                return
+            depth += {TokenType.L_PAREN: 1, TokenType.R_PAREN: -1}.get(kind, 0)
+        into.unknowns.append(("the SQL cannot be parsed: it has no query", line))
 
     # Queries
 
-    def _query(self, dataset: Dataset, text: str, tokens: list[Token], line: int) -> None:
-        """The tables a dataset's query reads."""
+    def _query(self, dataset: Dataset | Flow, text: str, tokens: list[Token], line: int) -> None:
+        """The tables a dataset's query reads, or a flow's."""
         if not tokens:
             dataset.unknowns.append(("the SQL cannot be parsed: it has no query", line))
             return
@@ -541,8 +632,18 @@ def _kind(what: str, modifiers: set[str]) -> str | None:
     return None
 
 
+def _closing(tokens: list[Token], i: int) -> int:
+    """Where the parenthesis that opens at ``i`` closes, or the end."""
+    depth = 0
+    for k in range(i, len(tokens)):
+        depth += {TokenType.L_PAREN: 1, TokenType.R_PAREN: -1}.get(tokens[k].token_type, 0)
+        if not depth:
+            return k
+    return len(tokens)
+
+
 def _not_read(what: str) -> str:
-    return f"{what} is not read: only the query after a dataset's AS is"
+    return f"{what} is not read: only a dataset's query and its flows are"
 
 
 def parts_of(name: str) -> tuple[bool, list[str]] | None:

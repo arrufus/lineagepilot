@@ -77,7 +77,7 @@ from lineagepilot_core.readers.common.records import (
 )
 from lineagepilot_core.readers.common.references import References
 from lineagepilot_core.readers.common.scan_file import each, objects, strings
-from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.powerbi.ids import field_id, model_id, table_id
 from lineagepilot_core.readers.powerbi.link_report import PAGE, link_reports
@@ -185,7 +185,7 @@ def link_powerbi_in_steps(
         paths=paths,
         files=count,
         consumers=sum(n.kind is NodeKind.CONSUMER for n in ours),
-        links=sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours),
+        links=links_to_dbt(graph, ours),
         unknowns=sum(1 for u in graph.unresolved if _ours(u)),
         problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
         unlinked=linker.unlinked,
@@ -244,6 +244,7 @@ class _Linker:
             yield
             for column in objects(table.record.get("columns")):
                 table.tables.update(r[0] for r in _pairs(column.get("refs")) if r[0] != table.name)
+                table.tables.update(t for t in strings(column.get("tables")) if t != table.name)
             table.tables.update(t for t in strings(table.record.get("tables")) if t != table.name)
             table.tables &= set(found)
         nodes = _linked(found)

@@ -75,8 +75,6 @@ class TestParsing:
         assert summary["columns"] == len(result.columns)
         assert summary["edges"] == len(result.edges)
         assert summary["unresolved"] == len(result.unresolved)
-        assert summary["domains"] == len(result.domains)
-        assert summary["tags"] == len(result.tags)
         assert (summary["warnings"], summary["errors"]) == (1, 0)
 
 
@@ -121,8 +119,8 @@ class TestDomainInference:
     def test_domain_from_meta(self, result):
         assert node(result, "dim_customers").domain_name == "core"
 
-    def test_domains_extracted(self, result):
-        assert "core" in {d.name for d in result.domains}
+    def test_domains_inferred(self, result):
+        assert "core" in {n.domain_name for n in result.nodes}
 
     def test_domain_from_tag_then_path(self, write_json, manifest_of):
         manifest = manifest_of("pilot-1.12")
@@ -227,7 +225,7 @@ class TestSemanticTypeInference:
         assert parser._infer_semantic_type("customer_id", {"meta": {}}, "email") == "pii"
 
 
-class TestLineageAndTags:
+class TestLineage:
     def test_source_to_staging_edge(self, result):
         source = node(result, "customers", "source").unique_id
         stg = node(result, "stg_customers").unique_id
@@ -255,18 +253,6 @@ class TestLineageAndTags:
         from lineagepilot_core.parsers.dbt_parser import _transformation
 
         assert _transformation(upstream) == transformation
-
-    def test_tags_extracted_and_categorised(self, result):
-        tags = {t.name: t.category for t in result.tags}
-        assert "staging" in tags
-        assert tags["pii"] == "sensitivity"
-        assert all(tags[t] == "sensitivity" for t in tags if t.startswith("pii"))
-
-    def test_domain_tag_category(self, write_json, manifest_of):
-        manifest = manifest_of("pilot-1.12")
-        manifest["nodes"]["model.pilot_shop.orders"]["tags"] = ["domain:finance"]
-        result = DbtParser().parse({"manifest_path": str(write_json(manifest))})
-        assert {t.name: t.category for t in result.tags}["domain:finance"] == "domain"
 
 
 class TestRuleInputs:

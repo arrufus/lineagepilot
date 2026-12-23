@@ -1,0 +1,46 @@
+{
+  "plugin_type": "loaders",
+  "name": "target-duckdb",
+  "namespace": "target_duckdb",
+  "variant": "meltanolabs",
+  "label": "DuckDB",
+  "docs": "https://hub.meltano.com/loaders/target-duckdb--meltanolabs",
+  "repo": "https://github.com/MeltanoLabs/target-duckdb",
+  "pip_url": "git+https://github.com/MeltanoLabs/target-duckdb.git",
+  "capabilities": [],
+  "settings_group_validation": [
+    [
+      "path"
+    ]
+  ],
+  "settings": [
+    {
+      "name": "add_metadata_columns",
+      "kind": "boolean",
+      "value": false,
+      "label": "Add Metadata Columns"
+    },
+    {
+      "name": "default_target_schema",
+      "kind": "string",
+      "value": "$MELTANO_EXTRACT__LOAD_SCHEMA",
+      "label": "Default Target Schema"
+    },
+    {
+      "name": "filepath",
+      "kind": "string",
+      "value": "${MELTANO_PROJECT_ROOT}/output/warehouse.duckdb",
+      "label": "File Path"
+    },
+    {
+      "name": "path",
+      "kind": "string",
+      "label": "Connection Path"
+    },
+    {
+      "name": "schema_mapping",
+      "kind": "object",
+      "label": "schema_mapping"
+    }
+  ]
+}

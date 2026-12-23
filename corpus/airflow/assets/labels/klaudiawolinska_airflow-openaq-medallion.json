@@ -1,0 +1,155 @@
+{
+  "repo": "klaudiawolinska/airflow-openaq-medallion",
+  "url": "https://github.com/klaudiawolinska/airflow-openaq-medallion",
+  "sha": "7b84c864d58c4e09804664c0da87bb8651aa5c9e",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "airflow": "3.3.0, the version the Dockerfile pins (FROM astrocrpublic.azurecr.io/runtime:3.3-2-python-3.13; Astronomer's release notes give Astro Runtime 3.3-2 as Airflow 3.3.0+astro.2). The asset rules were read in task-sdk/src/airflow/sdk/definitions/asset/__init__.py at 3.3.0; the 3.1 fallback (read at 3.1.8) has the same _sanitize_uri",
+    "cosmos": "astronomer-cosmos==1.15.0, the version requirements.txt pins; cosmos/dataset.py and cosmos/operators/local.py read at astronomer-cosmos-v1.15.0 (register_dataset adds the assets to an AssetAlias at run time on Airflow 3): DbtDag with LoadMode.DBT_LS and select path:models renders the three models; its run tasks get AssetAliases only at run time, which no file names",
+    "dbt": "dbt-core==1.12.0, dbt-snowflake==1.12.0 (dbt-requirements.txt, installed into /usr/local/airflow/dbt-venv)"
+  },
+  "airflow": {
+    "version_used": "3.3.0 (Astro Runtime 3.3-2)",
+    "from": "Dockerfile",
+    "semantics": "Airflow 3 semantics: Asset(name, uri) from airflow.sdk; Asset('x') sets name and uri to 'x', and the uri goes through _sanitize_uri (a string with no scheme is kept as it is; a scheme is lower-cased, an empty path becomes '/', trailing slashes and fragments are dropped, a provider normaliser runs if one is registered for the scheme); a DAG scheduled on a list of assets runs when every one has a new event"
+  },
+  "dbt_projects": [
+    "dbt/openaq"
+  ],
+  "dbt_project_names": {
+    "dbt/openaq": "openaq"
+  },
+  "dbt_targets": {
+    "dbt/openaq": "Cosmos ProfileConfig in dags/openaq_transform.py: profile openaq, target pipeline, SnowflakePrivateKeyFilePemProfileMapping on connection snowflake_default with schema SILVER; the connection's database is OPENAQ in .env.example (AIRFLOW_CONN_SNOWFLAKE_DEFAULT extra). No custom schemas, so the models build in OPENAQ.SILVER"
+  },
+  "dbt_sources": [
+    {
+      "id": "source.openaq.bronze.location_snapshots",
+      "relation": "OPENAQ.BRONZE.location_snapshots",
+      "from": "database: database: OPENAQ in models/staging/sources.yml; schema: {{ var('source_schema', 'BRONZE') }} there, BRONZE since nothing sets the var (the CI macro prepare_ci_sources is for CI); identifier: the table name"
+    },
+    {
+      "id": "source.openaq.bronze.measurements",
+      "relation": "OPENAQ.BRONZE.measurements",
+      "from": "database: database: OPENAQ in models/staging/sources.yml; schema: {{ var('source_schema', 'BRONZE') }} there, BRONZE since nothing sets the var (the CI macro prepare_ci_sources is for CI); identifier: the table name"
+    }
+  ],
+  "dbt_relations": {
+    "model.openaq.stg_location_sensors": "OPENAQ.SILVER.stg_location_sensors",
+    "model.openaq.stg_locations": "OPENAQ.SILVER.stg_locations",
+    "model.openaq.stg_measurements": "OPENAQ.SILVER.stg_measurements",
+    "seed.openaq.location_snapshots": "OPENAQ.SILVER.location_snapshots_fixture",
+    "seed.openaq.measurements": "OPENAQ.SILVER.measurements_fixture"
+  },
+  "out_of_scope": [
+    {
+      "file": "dags/openaq_ingest.py",
+      "what": "tasks fetch_api_and_stage and refresh_bronze declare no assets: not units (refresh_bronze calls OPENAQ.BRONZE.REFRESH_STAGED_MEASUREMENTS, which loads the bronze tables, among them those of sources bronze.measurements and bronze.location_snapshots)"
+    },
+    {
+      "file": "dags/openaq_transform.py",
+      "what": "the Cosmos DbtDag's tasks (a run and a test task per model) get AssetAliases at run time that no file names; not units; what the DAG runs is in asset_schedule:openaq_transform's runs"
+    },
+    {
+      "file": "dags/openaq_audit.py",
+      "what": "an audit DAG with schedule=None and no assets"
+    },
+    {
+      "file": "dags/_healthcheck.py",
+      "what": "no assets"
+    },
+    {
+      "file": "dags/_snowflake_smoke.py",
+      "what": "no assets"
+    },
+    {
+      "file": "include/",
+      "what": "the OpenAQ client and the Snowflake load code the ingest tasks call; SQL bootstrap files"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "what": "CI; not Airflow"
+    },
+    {
+      "file": "dbt/openaq/seeds/",
+      "what": "fixture seeds (aliases measurements_fixture and location_snapshots_fixture) used by the CI macro; no DAG selects them"
+    }
+  ],
+  "links": [
+    {
+      "id": "asset_task:openaq_ingest.record_summary_and_emit_asset",
+      "unit": "asset_task",
+      "file": "dags/openaq_ingest.py",
+      "line": 114,
+      "dag_id": "openaq_ingest",
+      "task_id": "record_summary_and_emit_asset",
+      "operator": "@task",
+      "outlets": [
+        {
+          "as_written": "BRONZE_DATASET_UPDATE_ALIAS",
+          "kind": "AssetAlias",
+          "defined_at": "dags/openaq_ingest.py:26",
+          "name": "openaq_bronze_dataset_updated",
+          "names_relation": null,
+          "args_as_written": "AssetAlias(\"openaq_bronze_dataset_updated\")",
+          "assets_added_at_run_time": [
+            {
+              "as_written": "BRONZE_DATASET_ASSET (line 25)",
+              "name": "openaq://snowflake/bronze/dataset",
+              "uri": "openaq://snowflake/bronze/dataset",
+              "extra": "run_summary (load_id, refresh window, counts), built at run time",
+              "added_at": "dags/openaq_ingest.py:153"
+            }
+          ]
+        }
+      ],
+      "inlets": [],
+      "dbt_commands": [],
+      "writes": [],
+      "reads": [],
+      "runs": [],
+      "expect": "none",
+      "notes": "The task's outlet is an asset alias; at line 153 it adds Asset('openaq://snowflake/bronze/dataset') to it with the run's summary as extra. That asset is a logical name for the bronze layer (scheme openaq, host snowflake, path /bronze/dataset) and names no relation, so writes is empty; the task records a load summary and runs no dbt."
+    },
+    {
+      "id": "asset_schedule:openaq_transform",
+      "unit": "asset_schedule",
+      "file": "dags/openaq_transform.py",
+      "line": 23,
+      "dag_id": "openaq_transform",
+      "schedule_as_written": "[BRONZE_DATASET_ASSET]",
+      "condition": {
+        "all": [
+          "openaq://snowflake/bronze/dataset"
+        ]
+      },
+      "assets": [
+        {
+          "as_written": "BRONZE_DATASET_ASSET",
+          "kind": "Asset",
+          "defined_at": "dags/openaq_transform.py:14",
+          "name": "openaq://snowflake/bronze/dataset",
+          "uri": "openaq://snowflake/bronze/dataset",
+          "extra": {},
+          "names_relation": null,
+          "args_as_written": "Asset(\"openaq://snowflake/bronze/dataset\")",
+          "producers": [
+            "asset_task:openaq_ingest.record_summary_and_emit_asset"
+          ],
+          "produced_through": "the alias openaq_bronze_dataset_updated, which the producer resolves to this asset at run time"
+        }
+      ],
+      "dag_runs_dbt": true,
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.openaq.stg_location_sensors",
+        "model.openaq.stg_locations",
+        "model.openaq.stg_measurements"
+      ],
+      "expect": "resolved",
+      "notes": "A Cosmos DbtDag scheduled on the asset. reads is empty: the asset names no relation, and its producer runs no dbt and its outlet names none. runs: the models RenderConfig select=['path:models'] gives (LoadMode.DBT_LS over DBT_PROJECT_PATH /usr/local/airflow/dbt/openaq, the Astro project's dbt/openaq), each a run task followed by its tests."
+    }
+  ]
+}

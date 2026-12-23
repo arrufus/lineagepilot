@@ -1,0 +1,169 @@
+{
+ "about": "Each dbt project's target, for the manifest the scorer writes from its files (../dbt_files.py). Recorded on 22 December 2026 from each repository's own files, before the reader was run on it. The target is the one dbt parse would use when Meltano runs the project under its default_environment: the profile in the dbt plugin's profiles_dir (its setting in meltano.yml, else its lock file under plugins/, else the Hub's definition of the plugin), with the environment Meltano gives dbt: the plugin's settings and config, which it exports under their env names, the environment's env and config, and MELTANO_ENVIRONMENT, the active environment. A value no Meltano file gives comes from the repository's deploy files (.env, .envrc, a Dockerfile, a README, scripts), else from the default env_var() gives. Where nothing gives it, the variable's name stands in, and a value that depends on who runs the project (the user's name) has the stand-in 'user'. No project has a generate_schema_name macro, so each uses dbt's own rule. Every dbt_project.yml in the repositories has an entry, those that no Meltano project runs included.",
+ "EJOOSTEROP/mimodast": {
+  "meltano_transform": {
+   "adapter": "duckdb",
+   "database": "data",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "profiles/duckdb/profiles.yml, profile meltano, target env_var('MELTANO_ENVIRONMENT', 'dev'): meltano.yml's default_environment is dev. Its dev output is duckdb at /project/data/dev/data.duckdb with database data, and no schema (commented out), so dbt-duckdb's default, main. meltano.yml's dbt-duckdb utility (jwills) sets no project_dir or profiles_dir, so they are the Hub's $MELTANO_PROJECT_ROOT/transform and transform/profiles/duckdb; the dockerfile copies meltano_transform/ to the project's transform/, which is how this folder is the one Meltano runs. models/sources.yml names database data and schema main for both sources. No macros folder. packages.yml's dbt_utils and elementary are not installed, so dbt_project.yml's +schema elementary for elementary's models changes nothing here."
+  }
+ },
+ "GendarmerieNationale/barometre-numerique-etl": {
+  "transform": {
+   "adapter": "postgres",
+   "database": "cyberimpact_dwh",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres",
+   "source": "transform/profile/profiles.yml, profile meltano, target postgres (written as it is): dbname env_var('DBT_PG_DATABASE') and schema env_var('DBT_TARGET_SCHEMA'), from the project's .env, which is not committed (scripts/build.sh and scripts/load_dbt_env.sh read it). Most plausibly: the database is cyberimpact_dwh, the dbname meltano.yml gives target-postgres and the database scripts/build.sh creates; the schema is analytics, the default target_schema of the Hub's dbt transformer (dbt-labs), which Meltano exports as DBT_TARGET_SCHEMA, and the schema build.sh creates and grants to the API's user. No generate_schema_name macro (macros/ holds define_utils.sql, an on-run-start hook). Sources use dbt's default schema, the source's name. dbt_utils (packages.yml) is not installed."
+  }
+ },
+ "Matatika/example-dbt-test-results-analytics": {
+  "transform": {
+   "adapter": "postgres",
+   "database": "TARGET_POSTGRES_DBNAME",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres_transferwise",
+   "jinja": {
+    "{{ env_var('DBT_TARGET_SCHEMA') }}": "analytics"
+   },
+   "source": "transform/profile/profiles.yml, profile meltano, target env_var('DBT_TARGET'): the dbt transformer's target setting, $MELTANO_LOAD__DIALECT (plugins/transformers/dbt--dbt-labs.lock), which Meltano takes from the loader's namespace, postgres_transferwise (plugins/loaders/target-postgres--matatika.lock, the workspace's Warehouse data store), the profile's output of that name. Its schema is env_var('TARGET_POSTGRES_DEFAULT_TARGET_SCHEMA'), the loader's default_target_schema, analytics in its lock file; its dbname is env_var('TARGET_POSTGRES_DBNAME'), which no file gives (the Matatika platform supplies the warehouse), so the variable's name stands in. models/sources.yml's schema is env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics in its lock file. No macros folder. packages.yml's git package dbt-tap-dbt-artifacts is not installed, so its models are absent."
+  }
+ },
+ "Matatika/example-github-analytics": {
+  "transform": {
+   "adapter": "postgres",
+   "database": "TARGET_POSTGRES_DBNAME",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres_transferwise",
+   "source": "transform/profile/profiles.yml, profile meltano, target env_var('DBT_TARGET'): the dbt transformer's target setting, $MELTANO_LOAD__DIALECT (plugins/transformers/dbt--dbt-labs.lock), which Meltano takes from the loader's namespace, postgres_transferwise (plugins/loaders/target-postgres--transferwise.lock), the profile's output of that name. Its schema is env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, analytics in its lock file; its dbname is env_var('TARGET_POSTGRES_DBNAME'), which no file gives (meltano.yml has the loader take its properties from the Matatika data store Warehouse), so the variable's name stands in. The project holds no model, seed, snapshot or source of its own (models/ has only .gitkeep): packages.yml's git package dbt-tap-github is not installed, so its nodes are absent."
+  }
+ },
+ "Matatika/matatika-examples": {
+  "dbt_https_deps/transform": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres",
+   "source": "transform/profile/profiles.yml, profile meltano, target postgres (written as it is): dbname env_var('PG_DATABASE', 'warehouse') and schema env_var('DBT_TARGET_SCHEMA', 'analytics'), which nothing sets (the meltano.yml's dbt-postgres utility defines no such setting), so their defaults. The project holds no node of its own; packages.yml's git package is not installed."
+  },
+  "example_local_data_import_workspace/transform": {
+   "adapter": "postgres",
+   "database": "your_database",
+   "schema": "DBT_TARGET_SCHEMA",
+   "schema_rule": "default",
+   "target_name": "postgres",
+   "source": "transform/profile/profiles.yml, profile meltano, target env_var('DBT_TARGET'), which nothing sets: meltano.yml has the dbt files bundle but no dbt transformer. The postgres output is the one its only loader, target-postgres, would give. Its dbname is env_var('PG_DATABASE'), your_database in the committed .env (a placeholder); its schema is env_var('DBT_TARGET_SCHEMA'), which nothing sets, so the variable's name stands in. The project holds no node or source (models/ has only .gitkeep), so the target changes nothing."
+  }
+ },
+ "archiewood/analytics_monorepo": {
+  ".": {
+   "adapter": "duckdb",
+   "database": "duckdb-local",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "meltano.yml's dbt-duckdb utility (jwills) sets project_dir $MELTANO_PROJECT_ROOT and profiles_dir $MELTANO_PROJECT_ROOT/profiles. profiles/profiles.yml, profile analytics_monorepo, target env_var('MELTANO_ENVIRONMENT', 'dev'): default_environment dev. The dev output is duckdb at env_var('DBT_DUCKDB_PATH'), the utility's path setting, $MELTANO_PROJECT_ROOT/reports/duckdb-local.db, so the database is the file's stem, duckdb-local; the profile gives no schema, so dbt-duckdb's default, main (also the utility's schema setting's default, which the profile does not read). models/schema.yml's source needful_things names schema main. No generate_schema_name macro (macros/ holds only .gitkeep)."
+  }
+ },
+ "danthelion/airtag-locator": {
+  "findmyairtag/transform": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "findmyairtag",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "The dbt-postgres transformer (dbt-labs) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profiles/postgres (findmyairtag/plugins/transformers/dbt-postgres--dbt-labs.lock). profiles.yml, profile meltano, target env_var('MELTANO_ENVIRONMENT', 'dev'): default_environment dev. Its dev output's dbname is env_var('DBT_POSTGRES_DBNAME', ''), which the dev environment's env sets to warehouse (its config gives the transformer the same dbname); its schema is written as findmyairtag, so the dev environment's schema public for the transformer is not used. No generate_schema_name macro, so the +schema analysis that dbt_project.yml gives every model makes findmyairtag_analysis. models/source.yml's source tap_findmy names schema tap_findmy."
+  }
+ },
+ "jsal13/mlops_toys": {
+  "toys/data_engineering/extract_tools/meltano/transform": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "The dbt-postgres utility (dbt-labs) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profiles/postgres (plugins/utilities/dbt-postgres--dbt-labs.lock). profiles.yml, profile meltano, target env_var('MELTANO_ENVIRONMENT', 'dev'): default_environment dev. Its dev output takes dbname and schema from DBT_POSTGRES_DBNAME and DBT_POSTGRES_SCHEMA, the utility's settings, which meltano.yml's config sets to postgres and analytics (docker-entrypoint.sh sets the same). No macros folder. The source tap_github names schema tap_github."
+  },
+  "toys/data_engineering/common_pipelines/dagster-dbt": {
+   "adapter": "duckdb",
+   "database": "tutorial",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "Not run by Meltano (a Dagster project). profiles.yml, profile jaffle_shop, target dev: duckdb at tutorial.duckdb, so the database is the file's stem, tutorial; no schema, so dbt-duckdb's default, main. No macros folder."
+  },
+  "toys/data_engineering/transform_tools/dbt": {
+   "adapter": "duckdb",
+   "database": "database",
+   "schema": "main",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "Not run by Meltano (a dbt and Dagster project). profiles.yml, profile dbt_best_practices, target dev: duckdb at database.db, so the database is the file's stem, database; no schema, so dbt-duckdb's default, main. No generate_schema_name macro (macros/ holds only .gitkeep)."
+  }
+ },
+ "khadar1020/lana-bank": {
+  "meltano/transform": {
+   "adapter": "bigquery",
+   "database": "lana-dev-440721",
+   "schema": "dbt_user",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "jinja": {
+    "{{ env_var('TARGET_BIGQUERY_DATASET', '') }}": "user_dataset"
+   },
+   "source": "The dbt-bigquery transformer (dbt-labs) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profiles/bigquery (meltano/plugins/transformers/dbt-bigquery--dbt-labs.lock). profiles.yml, profile meltano, target env_var('MELTANO_ENVIRONMENT', 'dev'): default_environment dev. Its dev output's project is env_var('DBT_BIGQUERY_PROJECT'), the transformer's project setting, lana-dev-440721 in meltano.yml; its dataset is env_var('DBT_BIGQUERY_DATASET'), which meltano.yml does not set and the repository's .envrc sets to dbt_${USER}, passed on by docker-compose.yml, so dbt_ and the stand-in 'user'. models/sources.yml's source lana has dataset env_var('TARGET_BIGQUERY_DATASET', ''), which .envrc sets to ${USER}_dataset, the same variable target-bigquery's dataset setting reads: the stand-in 'user' and _dataset. No generate_schema_name macro."
+  }
+ },
+ "pnadolny13/meltano_example_implementations": {
+  "meltano_projects/dbt_orchestration/transform": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres",
+   "source": "The dbt transformer (the Hub's dbt-labs; no lock files) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profile. profile/profiles.yml, profile meltano, target env_var('DBT_TARGET'): the transformer's target, postgres in the dev environment's config (default_environment dev). Its postgres output's dbname is env_var('PG_DATABASE'), warehouse in the dev environment's env, and its schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, which nothing sets, so the Hub's default, analytics. No macros folder. The source tap_csv names schema public."
+  },
+  "meltano_projects/jaffle_superset/transform": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres",
+   "source": "The dbt transformer (the Hub's dbt-labs; no lock files) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profile. profile/profiles.yml, profile meltano, target env_var('DBT_TARGET'): the transformer's target, postgres in the dev environment's config (default_environment dev). Its postgres output's dbname is env_var('PG_DATABASE'), warehouse in the dev environment's env, and its schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, which nothing sets, so the Hub's default, analytics. No macros folder. The source tap_csv names schema public."
+  },
+  "meltano_projects/singer_dbt_jaffle/transform": {
+   "adapter": "postgres",
+   "database": "warehouse",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "postgres",
+   "source": "The dbt transformer (the Hub's dbt-labs; no lock files) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profile. profile/profiles.yml, profile meltano, target env_var('DBT_TARGET'): the transformer's target, postgres in the dev environment's config (default_environment dev). Its postgres output's dbname is env_var('PG_DATABASE'), warehouse in the dev environment's env, and its schema env_var('DBT_TARGET_SCHEMA'), the transformer's target_schema, which nothing sets, so the Hub's default, analytics. No macros folder. The source tap_csv names schema public."
+  }
+ },
+ "quantile-development/dagster-ext": {
+  "project/transform": {
+   "adapter": "postgres",
+   "database": "postgres",
+   "schema": "warehouse",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "The dbt-postgres transformer (dbt-labs) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profiles/postgres (project/plugins/transformers/dbt-postgres--dbt-labs.lock). profiles.yml, profile meltano, target env_var('MELTANO_ENVIRONMENT', 'dev'): default_environment dev. Its dev output takes dbname and schema from DBT_POSTGRES_DBNAME and DBT_POSTGRES_SCHEMA, which the transformer's env in meltano.yml sets to postgres and warehouse. No macros folder. models/sources.yaml's source tap_csv has no schema, so dbt's default, the source's name."
+  }
+ },
+ "sbalnojan/meltano-example-eltm": {
+  "new_project/transform": {
+   "adapter": "postgres",
+   "database": "demo",
+   "schema": "analytics",
+   "schema_rule": "default",
+   "target_name": "dev",
+   "source": "The dbt-postgres transformer (dbt-labs) runs in $MELTANO_PROJECT_ROOT/transform with profiles from transform/profiles/postgres (new_project/plugins/transformers/dbt-postgres--dbt-labs.lock). profiles.yml, profile meltano, target env_var('MELTANO_ENVIRONMENT', 'dev'): default_environment dev. Its dev output takes dbname and schema from DBT_POSTGRES_DBNAME and DBT_POSTGRES_SCHEMA, the transformer's settings, which meltano.yml's config sets to demo and analytics. No macros folder. models/schema.yml's source tap_s3_csv names schema tap_s3_csv."
+  }
+ }
+}

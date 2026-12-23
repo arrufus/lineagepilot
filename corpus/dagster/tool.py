@@ -38,12 +38,17 @@ from typing import Any
 # What decides the answer, under lineagepilot_core: the reader, the shared reading code, and the
 # parsers they read YAML, JSON and the annotation file with. The linker is not scored: the scan's
 # records are what the labels describe.
+# Since LP-5hw it also holds every parser and rule these import, and what those import
+# (test_corpus_score.py checks it), so results scored before then have other hashes.
 HASH_FILES = (
     "readers/dagster/*.py",
     "readers/common/*.py",
     "parsers/safe_yaml.py",
     "parsers/_json.py",
     "parsers/data_flow_annotations.py",
+    "parsers/base.py",
+    "parsers/dbt_semantic.py",
+    "parsers/sql_parser.py",
 )
 # What the results are broken down by: a label's unit
 GROUP = "unit"

@@ -12,7 +12,7 @@ import { repositoryFor } from '../../gitExtension';
 import type { ReviewResult } from '../../protocol';
 import type { ReviewHostMessage } from '../../reviewMessages';
 import type { ReviewPanel } from '../../reviewPanel';
-import { api, expectTrusted, J, label, ran, readyServer, root, until } from './helpers';
+import { api, clipboardHolds, expectTrusted, J, keepingClipboard, label, ran, readyServer, root, until } from './helpers';
 
 type Posted<T extends ReviewHostMessage['type']> = Extract<ReviewHostMessage, { type: T }>;
 
@@ -131,22 +131,27 @@ suite(`change impact review (${label})`, () => {
   });
 
   test('Copy as Markdown copies the text the server rendered, and takes none from the page', async () => {
-    await vscode.env.clipboard.writeText('before');
     // Copy once the DAG scan is in, so the text is a whole review: the workspace's one DAG file is
     // always read
     await until('the DAG files to be read', 60_000, () => panel.latest?.pipelines?.find((r) => r.tool === 'airflow')?.analysed);
-    await panel.handle({ type: 'copyMarkdown', text: 'from the page' });
-    assert.equal(await vscode.env.clipboard.readText(), 'before', 'a message with text is malformed, so it is dropped');
-    // A copy takes the review the page shows at that moment, and the review renders again whenever
-    // the server moves on. Not only when the scan comes in: a touched manifest (the security
-    // suite's dbt) is indexed again a second later, and the DAG files are read again for the new
-    // graph. So read the text in the same turn as the copy starts: handle() reaches copy(), which
-    // reads the review, before it awaits anything.
-    const markdown = panel.latest!.markdown;
-    await panel.handle({ type: 'copyMarkdown' });
-    assert.match(markdown, /^## Change impact review: `pilot_shop`/);
-    assert.equal(await vscode.env.clipboard.readText(), markdown);
-    assert.equal(find('copied')?.characters, markdown.length);
+    // The clipboard is the machine's, and other runners on it copy too, and so may its owner: so
+    // write it just before the message, not before the wait (LP-yq7p), never show what it holds,
+    // and put back what was there (LP-1b9a)
+    await keepingClipboard(async () => {
+      await vscode.env.clipboard.writeText('before');
+      await panel.handle({ type: 'copyMarkdown', text: 'from the page' });
+      await clipboardHolds('before', 'a message with text is malformed, so it is dropped');
+      // A copy takes the review the page shows at that moment, and the review renders again
+      // whenever the server moves on. Not only when the scan comes in: a touched manifest (the
+      // security suite's dbt) is indexed again a second later, and the DAG files are read again
+      // for the new graph. So read the text in the same turn as the copy starts: handle() reaches
+      // copy(), which reads the review, before it awaits anything.
+      const markdown = panel.latest!.markdown;
+      await panel.handle({ type: 'copyMarkdown' });
+      assert.match(markdown, /^## Change impact review: `pilot_shop`/);
+      await clipboardHolds(markdown, 'the copy is the review the server rendered');
+      assert.equal(find('copied')?.characters, markdown.length);
+    });
   });
 
   test('a node opens its file beside the review, and in the lineage graph', async () => {

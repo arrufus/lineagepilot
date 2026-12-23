@@ -5,7 +5,9 @@
 - each dbt column its SQL reads of its view's table: through the table's dbt node, a derived
   table's traced column, or the explore field a native derived table's column reads (D-g). With
   no SQL, the column named like it, ``declared``; through SQL, ``inferred``; and ``heuristic``
-  when the table's name was partial;
+  when the table's name was partial. A derived table's column from another view's table,
+  ``${view.SQL_TABLE_NAME}``, is read through that view's own table, as a field of it would read
+  it: a native derived table's column reads its explore field (LP-vyq);
 - each field it names, ``${field}`` or ``${view.field}``, in its own view or another; a dimension
   group is one field, which its timeframes name. A join's alias names the view it joins;
 - **its view's tables whole, when what it reads cannot be known** (the owner's decision, 29
@@ -49,6 +51,7 @@ from lineagepilot_core.graph.model import (
     NodeKind,
     Origin,
     Unresolved,
+    weakest,
 )
 from lineagepilot_core.readers.common.declared import link_owned_in_steps
 from lineagepilot_core.readers.common.scan_file import objects, strings
@@ -62,11 +65,6 @@ if TYPE_CHECKING:
 EXPLORE, DASHBOARD = "explore", "dashboard"
 _SUBKINDS = {"view": "view", "explore": EXPLORE, "dashboard": DASHBOARD}
 _RESOLVED = ColumnLineageStatus(LineageState.RESOLVED)
-_STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-
-
-def weakest(*levels: Confidence) -> Confidence:
-    return max(levels, key=_STRENGTH.index)
 
 
 @dataclass
@@ -96,7 +94,8 @@ class _Source:
     # The dbt nodes of a table, or what the fields read whole when a column cannot be traced
     targets: list[tuple[str, Confidence]] = field(default_factory=list)
     columns: dict[str, Any] | None = None  # a derived table's, by name folded
-    star: list[str | None] | None = None  # the one table a SELECT * passes on
+    # The one table a SELECT * passes on: its parts, or a view whose table it is
+    star: list[str | None] | str | None = None
     ndt: dict[str, Any] | None = None
 
 
@@ -178,7 +177,7 @@ class Content:
                         k.lower(): v for k, v in columns.items() if isinstance(k, str) and k != "*"
                     }
                     star = columns.get("*")
-                    source.star = star if _parts(star) else None
+                    source.star = star if _parts(star) or _named(star) else None
                 out.append(source)
             elif isinstance(table.get("ndt"), dict):
                 out.append(_Source("ndt", file, line, views, ndt=table["ndt"]))
@@ -199,9 +198,19 @@ class Content:
             self._field(view, item, column, ref)
 
     def _column(
-        self, view: str, item: _Field, column: str, name: str, source: _Source, how: Confidence
+        self,
+        view: str,
+        item: _Field,
+        column: str,
+        name: str,
+        source: _Source,
+        how: Confidence,
+        seen: frozenset[str] = frozenset(),
+        top: _Source | None = None,
     ) -> None:
-        """``${TABLE}.<name>`` read through one of the view's tables."""
+        """``${TABLE}.<name>`` read through one of the view's tables, ``top``, or, past ``seen``,
+        through one of the tables of a view whose table that is."""
+        top = top or source
         if source.kind == "dbt":
             for node, confidence in source.targets:
                 self._dbt_column(view, item, column, node, name, weakest(confidence, how))
@@ -213,9 +222,12 @@ class Content:
                 self._untraced(view, item, column, name, source)
                 return
             for pair in traced:
-                if not (isinstance(pair, list) and len(pair) == 2 and _parts(pair[0])):
+                if not (isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], str)):
                     continue
-                if not isinstance(pair[1], str):
+                if _named(pair[0]):
+                    self._view_column(view, item, column, pair[0], pair[1], top, seen)
+                    continue
+                if not _parts(pair[0]):
                     continue
                 found = self.linker.references.match(pair[0])
                 confidence = Confidence.HEURISTIC if found.partial else Confidence.INFERRED
@@ -224,7 +236,7 @@ class Content:
                 if found.several:
                     self._whole(view, item, column, source.targets)
         elif source.kind == "ndt":
-            reads = source.ndt.get(name) if source.ndt is not None else None
+            reads = _folded(source.ndt, name) if source.ndt is not None else None
             if not isinstance(reads, list):
                 self._untraced(view, item, column, name, source)
                 return
@@ -237,6 +249,28 @@ class Content:
                     self._field(view, item, column, (pair[0], pair[1]))
         else:
             self._whole(view, item, column, source.targets)
+
+    def _view_column(
+        self,
+        view: str,
+        item: _Field,
+        column: str,
+        other: str,
+        name: str,
+        top: _Source,
+        seen: frozenset[str],
+    ) -> None:
+        """The column ``name`` of another view's table, through that view's own tables, as SQL
+        reads it: ``inferred`` at best (LP-vyq). In a loop of views, or past a table that is not
+        known, the field reads its own view's tables whole, ``top``'s, as it did before."""
+        if other not in self.linker.nodes:
+            return  # a view of other tables: nothing of dbt to read
+        inner = self.sources.get(other, [])
+        if other == view or other in seen or not inner:
+            self._untraced(view, item, column, name, top)
+            return
+        for each in inner:
+            self._column(view, item, column, name, each, Confidence.INFERRED, seen | {other}, top)
 
     def _dbt_column(
         self, view: str, item: _Field, column: str, node: str, name: str, confidence: Confidence
@@ -527,6 +561,20 @@ def _records_or_lists(value: Any) -> list[tuple[str | None, str]]:
         ):
             out.append((item[0], item[1]))
     return out
+
+
+def _named(value: Any) -> bool:
+    """Whether a traced table is a view's, by its name (LP-vyq)."""
+    return isinstance(value, str) and bool(value)
+
+
+def _folded(columns: dict[str, Any], name: str) -> Any:
+    """A native derived table's column by its name, or by its name with case folded, as SQL
+    names it."""
+    if name in columns:
+        return columns[name]
+    folded = [v for k, v in columns.items() if isinstance(k, str) and k.lower() == name.lower()]
+    return folded[0] if len(folded) == 1 else None
 
 
 def _parts(value: Any) -> bool:

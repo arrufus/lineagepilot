@@ -1,0 +1,1499 @@
+{
+ "repo": "alexeyban/databricks-lab",
+ "url": "https://github.com/alexeyban/databricks-lab",
+ "sha": "f6fad797375679c8be58671fdba119841e798427",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "databricks_cli_version": null,
+  "pipelines": "channel CURRENT, serverless",
+  "dbt": "none in the bundle (the dbt tasks' environment serverless_dbt gives only client: '1'); requirements-dbt.txt for local runs; packages dbt_utils >=1.0.0,<2.0.0 and dbt_expectations >=0.10.0,<1.0.0",
+  "labelled_against": "Databricks CLI v1.32.0 bundle rules (latest release on 2026-12-21); dbt-core 1.12 selection rules"
+ },
+ "dbt_projects": [
+  "transformation/dbt_project"
+ ],
+ "targets": {
+  "orchestration/bundle/databricks.yml": {
+   "bundle_name": "dvdrental-cdc-pipeline",
+   "include": [],
+   "targets": {
+    "dev": {
+     "default": true,
+     "mode": "development",
+     "variables": null,
+     "overrides_resources": null,
+     "presets": null
+    },
+    "prod": {
+     "default": null,
+     "mode": "production",
+     "variables": null,
+     "overrides_resources": null,
+     "presets": null
+    }
+   },
+   "chosen_without_t": "dev",
+   "why": "default: true",
+   "variables_that_matter": {
+    "catalog": {
+     "value": "workspace",
+     "from": "default"
+    },
+    "dbt_warehouse_id": {
+     "value": "53165753164ae80e",
+     "from": "default"
+    }
+   },
+   "notes": "Two targets: dev (default: true, mode development) and prod (production); neither sets a variable or overrides a resource, so no link differs by target. The bundle lives in orchestration/bundle and syncs the repository root (sync.paths ../..); its paths are relative to orchestration/bundle. The dbt tasks set warehouse_id and schema but no catalog. Development mode prefixes names and pauses the schedules, which are written PAUSED already."
+  }
+ },
+ "out_of_scope": [
+  {
+   "file": "ingestion/consumers/NB_ingest_to_bronze.ipynb",
+   "what": "job_task:dvdrental-bronze.kafka_to_bronze (notebook_task): the Kafka CDC events, landed as NDJSON in /Volumes/workspace/default/mnt/bronze-landing, loaded by Auto Loader into workspace.bronze.<table>, upstream of the silver tables the dbt sources read; it also creates monitoring tables none of which is a dbt source"
+  },
+  {
+   "file": "scripts/deploy_jobs.py",
+   "what": "deploys jobs of the same names through the Jobs REST API; not bundle units"
+  },
+  {
+   "file": "orchestration/databricks_jobs/scripts, ingestion (producers and generators), infra",
+   "what": "laptop scripts, Kafka and websocket services and infrastructure outside Databricks; not bundle units"
+  },
+  {
+   "file": "processing/vault, processing/common/NB_process_erasure.ipynb and other notebooks",
+   "what": "notebooks no bundle task runs; not bundle units"
+  },
+  {
+   "file": "transformation/dbt_project/target",
+   "what": "committed dbt artefacts of an earlier version of the project (models gold_orders, gold_products and the example models); not a unit, and not used for the node sets"
+  }
+ ],
+ "links": [
+  {
+   "id": "job_task:dvdrental-silver.silver_actor",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 54,
+   "job": "dvdrental-silver",
+   "task_key": "silver_actor",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "actor",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "actor",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: actor and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.actor into workspace.silver.silver_actor (config/silver/configs/dvdrental/actor.json), the table of dbt source silver.silver_actor (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_actor."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_address",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 60,
+   "job": "dvdrental-silver",
+   "task_key": "silver_address",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "address",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "address",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: address and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.address into workspace.silver.silver_address (config/silver/configs/dvdrental/address.json), the table of dbt source silver.silver_address (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_address."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_category",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 66,
+   "job": "dvdrental-silver",
+   "task_key": "silver_category",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "category",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "category",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: category and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.category into workspace.silver.silver_category (config/silver/configs/dvdrental/category.json), the table of dbt source silver.silver_category (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_category."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_city",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 72,
+   "job": "dvdrental-silver",
+   "task_key": "silver_city",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "city",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "city",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: city and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.city into workspace.silver.silver_city (config/silver/configs/dvdrental/city.json), the table of dbt source silver.silver_city (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_city."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_country",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 78,
+   "job": "dvdrental-silver",
+   "task_key": "silver_country",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "country",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "country",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: country and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.country into workspace.silver.silver_country (config/silver/configs/dvdrental/country.json), the table of dbt source silver.silver_country (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_country."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_customer",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 84,
+   "job": "dvdrental-silver",
+   "task_key": "silver_customer",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "customer",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "customer",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: customer and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.customer into workspace.silver.silver_customer (config/silver/configs/dvdrental/customer.json), the table of dbt source silver.silver_customer (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_customer."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_film",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 90,
+   "job": "dvdrental-silver",
+   "task_key": "silver_film",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "film",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "film",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: film and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.film into workspace.silver.silver_film (config/silver/configs/dvdrental/film.json), the table of dbt source silver.silver_film (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_film."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_film_actor",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 96,
+   "job": "dvdrental-silver",
+   "task_key": "silver_film_actor",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "film_actor",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "film_actor",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: film_actor and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.film_actor into workspace.silver.silver_film_actor (config/silver/configs/dvdrental/film_actor.json), the table of dbt source silver.silver_film_actor (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_film_actor."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_film_category",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 102,
+   "job": "dvdrental-silver",
+   "task_key": "silver_film_category",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "film_category",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "film_category",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: film_category and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.film_category into workspace.silver.silver_film_category (config/silver/configs/dvdrental/film_category.json), the table of dbt source silver.silver_film_category (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_film_category."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_inventory",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 108,
+   "job": "dvdrental-silver",
+   "task_key": "silver_inventory",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "inventory",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "inventory",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: inventory and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.inventory into workspace.silver.silver_inventory (config/silver/configs/dvdrental/inventory.json), the table of dbt source silver.silver_inventory (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_inventory."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_language",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 114,
+   "job": "dvdrental-silver",
+   "task_key": "silver_language",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "language",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "language",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: language and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.language into workspace.silver.silver_language (config/silver/configs/dvdrental/language.json), the table of dbt source silver.silver_language (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_language."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_payment",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 120,
+   "job": "dvdrental-silver",
+   "task_key": "silver_payment",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "payment",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "payment",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: payment and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.payment into workspace.silver.silver_payment (config/silver/configs/dvdrental/payment.json), the table of dbt source silver.silver_payment (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_payment."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_rental",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 126,
+   "job": "dvdrental-silver",
+   "task_key": "silver_rental",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "rental",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "rental",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: rental and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.rental into workspace.silver.silver_rental (config/silver/configs/dvdrental/rental.json), the table of dbt source silver.silver_rental (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_rental."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_staff",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 132,
+   "job": "dvdrental-silver",
+   "task_key": "silver_staff",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "staff",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "staff",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: staff and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.staff into workspace.silver.silver_staff (config/silver/configs/dvdrental/staff.json), the table of dbt source silver.silver_staff (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_staff."
+  },
+  {
+   "id": "job_task:dvdrental-silver.silver_store",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 138,
+   "job": "dvdrental-silver",
+   "task_key": "silver_store",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "store",
+     "catalog": "${var.catalog}"
+    }
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/silver/NB_process_to_silver_generic.ipynb",
+    "base_parameters": {
+     "table_id": "store",
+     "catalog": "workspace"
+    }
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: base_parameters passes table_id: store and catalog: workspace, but processing/silver/NB_process_to_silver_generic.ipynb declares and reads the widgets TABLE_ID (default 'orders') and CATALOG (default 'workspace'). Widget names are case-sensitive, so TABLE_ID keeps its default, orders; scripts/deploy_jobs.py, which deploys the same job through the REST API, passes TABLE_ID and CATALOG in capitals. config/silver/configs/orders.json is enabled: false, so get_silver_table_config('orders') raises ValueError (Unknown TABLE_ID) in cell 6, before any table is read or written (cells 1-5 only %run helper notebooks, which define functions and constants and read the JSON configs). So it touches no dbt node. Were the key matched regardless of case, the task would MERGE workspace.bronze.store into workspace.silver.silver_store (config/silver/configs/dvdrental/store.json), the table of dbt source silver.silver_store (schema silver, in the dbt tasks' catalog, which they do not set: the workspace default, workspace here), and it would be resolved with writes silver.silver_store."
+  },
+  {
+   "id": "job_task:dvdrental-vault-gold.dbt_vault",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 156,
+   "job": "dvdrental-vault-gold",
+   "task_key": "dbt_vault",
+   "task_type": "dbt_task",
+   "task_as_written": {
+    "project_directory": "../../transformation/dbt_project",
+    "commands": [
+     "dbt deps",
+     "dbt build --select vault"
+    ],
+    "warehouse_id": "${var.dbt_warehouse_id}",
+    "schema": "vault"
+   },
+   "commands_as_written": [
+    "dbt deps",
+    "dbt build --select vault"
+   ],
+   "commands_derived": null,
+   "project_directory": "../../transformation/dbt_project",
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "project_directory": "../../transformation/dbt_project",
+    "commands": [
+     "dbt deps",
+     "dbt build --select vault"
+    ],
+    "warehouse_id": "53165753164ae80e",
+    "schema": "vault"
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "brg_film_cast",
+     "brg_rental_film",
+     "hub_actor",
+     "hub_address",
+     "hub_category",
+     "hub_city",
+     "hub_country",
+     "hub_customer",
+     "hub_film",
+     "hub_inventory",
+     "hub_language",
+     "hub_payment",
+     "hub_rental",
+     "hub_staff",
+     "hub_store",
+     "lnk_address_city",
+     "lnk_city_country",
+     "lnk_customer_address",
+     "lnk_customer_store",
+     "lnk_film_actor",
+     "lnk_film_category",
+     "lnk_film_language",
+     "lnk_inventory_film",
+     "lnk_inventory_store",
+     "lnk_payment_customer",
+     "lnk_payment_rental",
+     "lnk_payment_staff",
+     "lnk_rental_customer",
+     "lnk_rental_inventory",
+     "lnk_rental_staff",
+     "lnk_staff_address",
+     "lnk_staff_store",
+     "lnk_store_address",
+     "lnk_store_staff",
+     "pit_customer",
+     "pit_film",
+     "pit_payment",
+     "pit_rental",
+     "sat_actor_core",
+     "sat_address_core",
+     "sat_category_core",
+     "sat_city_core",
+     "sat_country_core",
+     "sat_customer_core",
+     "sat_customer_details",
+     "sat_film_category",
+     "sat_film_core",
+     "sat_film_details",
+     "sat_film_pricing",
+     "sat_inventory",
+     "sat_language_core",
+     "sat_payment_core",
+     "sat_payment_pricing",
+     "sat_rental_core",
+     "sat_rental_details",
+     "sat_staff_core",
+     "sat_staff_details",
+     "sat_store"
+    ],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "project_directory ../../transformation/dbt_project is relative to orchestration/bundle/databricks.yml, so the project is transformation/dbt_project (cdc_gold); the bundle syncs the whole repository (sync.paths ../..). 'dbt deps' builds no node. 'dbt build --select vault': the bare selector is fqn, so it selects the 58 models under models/vault (fqn cdc_gold.vault.*): 13 hubs, 19 links and 20 satellites (incremental), 4 pit and 2 bridge tables. There are no seeds or snapshots; the tests run too. The on-run-end hook write_dq_results() inserts test results into workspace.monitoring.dq_results, which is no dbt node. warehouse_id is set (${var.dbt_warehouse_id} = 53165753164ae80e), so the profile has schema vault and the workspace's default catalog (the task sets none); with +schema vault the models build in <catalog>.vault_vault, which holds no dbt source's table. The committed target/ folder is an older project's artefacts and was not used."
+  },
+  {
+   "id": "job_task:dvdrental-vault-gold.dbt_gold",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 165,
+   "job": "dvdrental-vault-gold",
+   "task_key": "dbt_gold",
+   "task_type": "dbt_task",
+   "task_as_written": {
+    "project_directory": "../../transformation/dbt_project",
+    "commands": [
+     "dbt build --select gold"
+    ],
+    "warehouse_id": "${var.dbt_warehouse_id}",
+    "schema": "gold"
+   },
+   "commands_as_written": [
+    "dbt build --select gold"
+   ],
+   "commands_derived": null,
+   "project_directory": "../../transformation/dbt_project",
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "dbt_vault"
+   ],
+   "run_if": null,
+   "job_schedule": null,
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "project_directory": "../../transformation/dbt_project",
+    "commands": [
+     "dbt build --select gold"
+    ],
+    "warehouse_id": "53165753164ae80e",
+    "schema": "gold"
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "gold_customer_summary",
+     "gold_film",
+     "gold_film_popularity",
+     "gold_inventory_status",
+     "gold_rental",
+     "gold_revenue_by_store",
+     "gold_staff_performance"
+    ],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "project_directory ../../transformation/dbt_project is relative to orchestration/bundle/databricks.yml, so the project is transformation/dbt_project (cdc_gold); the bundle syncs the whole repository (sync.paths ../..). 'dbt build --select gold': the bare selector is fqn, so it selects the 7 models under models/gold (fqn cdc_gold.gold.*): gold_customer_summary, gold_film, gold_film_popularity, gold_inventory_status, gold_rental, gold_revenue_by_store, gold_staff_performance. The tests run too, and the on-run-end hook writes test results to workspace.monitoring.dq_results (no dbt node). The profile has schema gold and the workspace's default catalog; with schema='gold' the models build in <catalog>.gold_gold, which holds no dbt source's table."
+  },
+  {
+   "id": "job_task:dvdrental-orchestrator.run_silver",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 187,
+   "job": "dvdrental-orchestrator",
+   "task_key": "run_silver",
+   "task_type": "run_job_task",
+   "task_as_written": {
+    "job_id": "${resources.jobs.dvdrental-silver.id}"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": {
+    "quartz_cron_expression": "0 0 2 * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "job_id": "${resources.jobs.dvdrental-silver.id}"
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: a run_job_task, which the original conventions do not cover; it is labelled, as a pipeline_task is, from what the job it runs does (an added convention). It runs ${resources.jobs.dvdrental-silver.id}, this bundle's dvdrental-silver, whose 15 tasks are labelled none: each notebook runs with TABLE_ID at its default, orders, and stops before touching a table. Were the widget matched regardless of case, it would write the 15 sources silver.silver_*."
+  },
+  {
+   "id": "job_task:dvdrental-orchestrator.run_vault_gold",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 190,
+   "job": "dvdrental-orchestrator",
+   "task_key": "run_vault_gold",
+   "task_type": "run_job_task",
+   "task_as_written": {
+    "job_id": "${resources.jobs.dvdrental-vault-gold.id}"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "run_silver"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "quartz_cron_expression": "0 0 2 * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "job_id": "${resources.jobs.dvdrental-vault-gold.id}"
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "resolved",
+   "unknown_reason": null,
+   "runs": {
+    "models": [
+     "brg_film_cast",
+     "brg_rental_film",
+     "gold_customer_summary",
+     "gold_film",
+     "gold_film_popularity",
+     "gold_inventory_status",
+     "gold_rental",
+     "gold_revenue_by_store",
+     "gold_staff_performance",
+     "hub_actor",
+     "hub_address",
+     "hub_category",
+     "hub_city",
+     "hub_country",
+     "hub_customer",
+     "hub_film",
+     "hub_inventory",
+     "hub_language",
+     "hub_payment",
+     "hub_rental",
+     "hub_staff",
+     "hub_store",
+     "lnk_address_city",
+     "lnk_city_country",
+     "lnk_customer_address",
+     "lnk_customer_store",
+     "lnk_film_actor",
+     "lnk_film_category",
+     "lnk_film_language",
+     "lnk_inventory_film",
+     "lnk_inventory_store",
+     "lnk_payment_customer",
+     "lnk_payment_rental",
+     "lnk_payment_staff",
+     "lnk_rental_customer",
+     "lnk_rental_inventory",
+     "lnk_rental_staff",
+     "lnk_staff_address",
+     "lnk_staff_store",
+     "lnk_store_address",
+     "lnk_store_staff",
+     "pit_customer",
+     "pit_film",
+     "pit_payment",
+     "pit_rental",
+     "sat_actor_core",
+     "sat_address_core",
+     "sat_category_core",
+     "sat_city_core",
+     "sat_country_core",
+     "sat_customer_core",
+     "sat_customer_details",
+     "sat_film_category",
+     "sat_film_core",
+     "sat_film_details",
+     "sat_film_pricing",
+     "sat_inventory",
+     "sat_language_core",
+     "sat_payment_core",
+     "sat_payment_pricing",
+     "sat_rental_core",
+     "sat_rental_details",
+     "sat_staff_core",
+     "sat_staff_details",
+     "sat_store"
+    ],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "UNSURE: a run_job_task, which the original conventions do not cover; it is labelled, as a pipeline_task is, from what the job it runs does (an added convention): the union of that job's tasks' lists. It runs ${resources.jobs.dvdrental-vault-gold.id}, this bundle's dvdrental-vault-gold, whose dbt_vault and dbt_gold tasks build the 58 vault and 7 gold models of transformation/dbt_project, so runs lists those 65."
+  },
+  {
+   "id": "job_task:pumpfun-bronze.run_pumpapi_lakehouse",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 221,
+   "job": "pumpfun-bronze",
+   "task_key": "run_pumpapi_lakehouse",
+   "task_type": "pipeline_task",
+   "task_as_written": {
+    "pipeline_id": "${resources.pipelines.pumpapi-lakehouse.id}"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [],
+   "run_if": null,
+   "job_schedule": {
+    "quartz_cron_expression": "0 */2 * * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "pipeline_id": "${resources.pipelines.pumpapi-lakehouse.id}"
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "A pipeline_task refreshing ${resources.pipelines.pumpapi-lakehouse.id}, this bundle's pumpapi-lakehouse. Its six datasets read the landing volume /Volumes/workspace/default/mnt/pumpapi and their own bronze table, and publish workspace.bronze.pump_events_raw and workspace.silver.pump_events, pump_pools, pump_tokens, pump_trades and pump_transfers. None is the table of a dbt source (the dbt sources in schema silver are the silver_* tables) and none reads a dbt relation, so it touches no dbt node."
+  },
+  {
+   "id": "job_task:pumpfun-bronze.run_gold_pump_token_risk",
+   "unit": "job_task",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "orchestration/bundle/databricks.yml",
+   "line": 224,
+   "job": "pumpfun-bronze",
+   "task_key": "run_gold_pump_token_risk",
+   "task_type": "notebook_task",
+   "task_as_written": {
+    "notebook_path": "../../processing/gold/NB_process_pump_token_risk.ipynb"
+   },
+   "commands_as_written": null,
+   "commands_derived": null,
+   "project_directory": null,
+   "profiles_directory": null,
+   "source": null,
+   "depends_on": [
+    "run_pumpapi_lakehouse"
+   ],
+   "run_if": null,
+   "job_schedule": {
+    "quartz_cron_expression": "0 */2 * * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+   },
+   "job_git_source": null,
+   "resolved_under_target": "dev",
+   "task_resolved": {
+    "notebook_path": "../../processing/gold/NB_process_pump_token_risk.ipynb"
+   },
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "runs": {
+    "models": [],
+    "other_nodes": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "writes": {
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "processing/gold/NB_process_pump_token_risk.ipynb reads workspace.silver.pump_tokens, pump_pools, pump_trades and pump_transfers (the pipeline's datasets) and MERGEs into workspace.gold.gold_pump_token_risk. None is a dbt relation or a dbt source's table, so it touches no dbt node."
+  },
+  {
+   "id": "pipeline_table:pumpapi-lakehouse.workspace.bronze.pump_events_raw",
+   "unit": "pipeline_table",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "pumpapi-lakehouse/transformations/bronze_pump_events.py",
+   "line": 90,
+   "pipeline": "pumpapi-lakehouse",
+   "pipeline_file": "orchestration/bundle/databricks.yml",
+   "pipeline_line": 241,
+   "dataset": "workspace.bronze.pump_events_raw",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "silver",
+   "full_name": "workspace.bronze.pump_events_raw",
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Its name is written in full, as workspace.bronze.pump_events_raw. It reads the batch envelopes in /Volumes/workspace/default/mnt/pumpapi with Auto Loader and decodes them. It is not the table of any dbt source (the dbt sources in schema silver are the silver_* tables; dbt builds in vault_vault and gold_gold) and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:pumpapi-lakehouse.pump_events",
+   "unit": "pipeline_table",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "pumpapi-lakehouse/transformations/silver_pump_events.py",
+   "line": 37,
+   "pipeline": "pumpapi-lakehouse",
+   "pipeline_file": "orchestration/bundle/databricks.yml",
+   "pipeline_line": 241,
+   "dataset": "pump_events",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "silver",
+   "full_name": "workspace.silver.pump_events",
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published in the pipeline's catalog and schema, as workspace.silver.pump_events. It reads only this pipeline's workspace.bronze.pump_events_raw. It is not the table of any dbt source (the dbt sources in schema silver are the silver_* tables; dbt builds in vault_vault and gold_gold) and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:pumpapi-lakehouse.pump_pools",
+   "unit": "pipeline_table",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "pumpapi-lakehouse/transformations/silver_pump_pools.py",
+   "line": 6,
+   "pipeline": "pumpapi-lakehouse",
+   "pipeline_file": "orchestration/bundle/databricks.yml",
+   "pipeline_line": 241,
+   "dataset": "pump_pools",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "silver",
+   "full_name": "workspace.silver.pump_pools",
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published in the pipeline's catalog and schema, as workspace.silver.pump_pools. It reads only this pipeline's workspace.bronze.pump_events_raw. It is not the table of any dbt source (the dbt sources in schema silver are the silver_* tables; dbt builds in vault_vault and gold_gold) and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:pumpapi-lakehouse.pump_tokens",
+   "unit": "pipeline_table",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "pumpapi-lakehouse/transformations/silver_pump_tokens.py",
+   "line": 6,
+   "pipeline": "pumpapi-lakehouse",
+   "pipeline_file": "orchestration/bundle/databricks.yml",
+   "pipeline_line": 241,
+   "dataset": "pump_tokens",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "silver",
+   "full_name": "workspace.silver.pump_tokens",
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published in the pipeline's catalog and schema, as workspace.silver.pump_tokens. It reads only this pipeline's workspace.bronze.pump_events_raw. It is not the table of any dbt source (the dbt sources in schema silver are the silver_* tables; dbt builds in vault_vault and gold_gold) and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:pumpapi-lakehouse.pump_trades",
+   "unit": "pipeline_table",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "pumpapi-lakehouse/transformations/silver_pump_trades.py",
+   "line": 28,
+   "pipeline": "pumpapi-lakehouse",
+   "pipeline_file": "orchestration/bundle/databricks.yml",
+   "pipeline_line": 241,
+   "dataset": "pump_trades",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "silver",
+   "full_name": "workspace.silver.pump_trades",
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published in the pipeline's catalog and schema, as workspace.silver.pump_trades. It reads only this pipeline's workspace.bronze.pump_events_raw. It is not the table of any dbt source (the dbt sources in schema silver are the silver_* tables; dbt builds in vault_vault and gold_gold) and it reads no dbt relation."
+  },
+  {
+   "id": "pipeline_table:pumpapi-lakehouse.pump_transfers",
+   "unit": "pipeline_table",
+   "bundle": "orchestration/bundle/databricks.yml",
+   "file": "pumpapi-lakehouse/transformations/silver_pump_transfers.py",
+   "line": 31,
+   "pipeline": "pumpapi-lakehouse",
+   "pipeline_file": "orchestration/bundle/databricks.yml",
+   "pipeline_line": 241,
+   "dataset": "pump_transfers",
+   "dataset_type": "streaming table (@dp.table over spark.readStream)",
+   "pipeline_catalog_as_written": "${var.catalog}",
+   "pipeline_schema_as_written": "silver",
+   "pipeline_target_as_written": null,
+   "resolved_under_target": "dev",
+   "pipeline_catalog": "workspace",
+   "pipeline_schema": "silver",
+   "full_name": "workspace.silver.pump_transfers",
+   "project_path": "transformation/dbt_project",
+   "package": "cdc_gold",
+   "expect": "none",
+   "unknown_reason": null,
+   "loads": {
+    "sources": []
+   },
+   "reads": {
+    "models": [],
+    "other_nodes": [],
+    "sources": []
+   },
+   "varies_by_target": [],
+   "reason": "Published in the pipeline's catalog and schema, as workspace.silver.pump_transfers. It reads only this pipeline's workspace.bronze.pump_events_raw. It is not the table of any dbt source (the dbt sources in schema silver are the silver_* tables; dbt builds in vault_vault and gold_gold) and it reads no dbt relation."
+  }
+ ]
+}

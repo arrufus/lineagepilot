@@ -92,7 +92,13 @@ FILE_WORDS = {"databricks": "bundle"}
 DERIVED_TASKS = "Tasks Cosmos should render"
 
 # A subkind as people write it, where that is not the subkind with spaces for underscores
-SUBKIND_LABELS = {"dag": "DAG"}
+# dlt's own tables, as dlt calls them: "dlt system tables" (task 11.4); a Meltano block of an
+# extractor and its loader: "Meltano extract-load block" (task 11.5)
+SUBKIND_LABELS = {
+    "dag": "DAG",
+    "dlt_tables": "system tables",
+    "extract_load": "extract-load block",
+}
 
 # The kinds that carry a tool, which ``kind_label`` names by it
 _TOOL_KINDS = frozenset({"pipeline", "task", "consumer"})

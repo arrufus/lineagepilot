@@ -36,6 +36,10 @@ logger = logging.getLogger(__name__)
 
 # The lines of a child's stderr kept, to say why it failed
 STDERR_KEPT = 20
+# How long to wait, after killing a child, for its output to close. A process the child started
+# holds it open until it ends, and the uv launcher on Windows starts the real interpreter as one
+# (``interpreter``): a kill must not wait for it (LP-7t7)
+KILL_WAIT_S = 5.0
 
 
 def bootstrap(module: str) -> str:
@@ -124,7 +128,7 @@ def run(
         done.set()
         if proc.poll() is None:
             proc.kill()
-            proc.communicate()
+            reap(proc)
         if watch is not None:
             watch.join()
     tail: deque[str] = deque(maxlen=STDERR_KEPT)
@@ -142,6 +146,18 @@ def run(
         if isinstance(event, dict):
             events.append(event)
     return ChildExit(proc.returncode, list(tail), exceeded[0] if exceeded else None), events
+
+
+def reap(proc: subprocess.Popen[bytes]) -> None:
+    """Wait for a killed child, but not past ``KILL_WAIT_S`` for its output to close, which a
+    process it started may hold open (LP-7t7)."""
+    try:
+        proc.communicate(timeout=KILL_WAIT_S)
+    except subprocess.TimeoutExpired:
+        logger.warning("A process the killed child started still holds its output; not waiting")
+        for pipe in (proc.stdout, proc.stderr):
+            if pipe is not None:
+                pipe.close()
 
 
 def _watch_memory(

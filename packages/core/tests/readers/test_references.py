@@ -63,3 +63,15 @@ class TestMatch:
         found.add_node(Node("relation:DB.S.O", NodeKind.RELATION, "o"))
         found.add_edge(EdgeKind.MATERIALISES, "model.p.o", "relation:DB.S.O", DECLARED)
         assert References(found).match(["db", "s", "o"]).nodes == ["model.p.o"]
+
+    def test_a_quoted_name_keeps_its_case_on_snowflake(self):
+        """As a case-sensitive naming convention of dlt's writes a name (task 11.4)."""
+        found = MetadataGraph(adapter_type="snowflake")
+        for node_id, relation in (("model.p.upper", "DB.S.O"), ("model.p.mixed", "DB.S.Orders")):
+            found.add_node(Node(node_id, NodeKind.MODEL, node_id))
+            found.add_node(Node(f"relation:{relation}", NodeKind.RELATION, relation))
+            found.add_edge(EdgeKind.MATERIALISES, node_id, f"relation:{relation}", DECLARED)
+        references = References(found)
+        assert references.match([None, "S", "Orders"], quoted=True).nodes == ["model.p.mixed"]
+        assert references.match([None, "s", "o"], quoted=True).nodes == []
+        assert references.match([None, "s", "o"]).nodes == ["model.p.upper"]

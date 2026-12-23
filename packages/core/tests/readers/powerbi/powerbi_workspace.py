@@ -81,6 +81,17 @@ def _quoted(name: str) -> str:
 
 
 SCHEMAS = "https://developer.microsoft.com/json-schemas/fabric/item/report"
+# A report.json as Desktop writes one with no report-level filters: its theme is required (LP-40d)
+REPORT = {
+    "$schema": f"{SCHEMAS}/definition/report/3.3.0/schema.json",
+    "themeCollection": {
+        "baseTheme": {
+            "name": "CY24SU10",
+            "reportVersionAtImport": {"visual": "2.13.0", "report": "3.3.0", "page": "2.1.0"},
+            "type": "SharedResources",
+        }
+    },
+}
 
 
 def field(table: str, name: str, kind: str = "Column") -> dict[str, Any]:
@@ -125,7 +136,7 @@ def write_report(
         }
     (root / "definition.pbir").write_text(json.dumps(pointer, indent=2), encoding="utf-8")
     (definition / "report.json").write_text(
-        json.dumps(report or {"$schema": f"{SCHEMAS}/definition/report/3.3.0/schema.json"}),
+        json.dumps(report or REPORT),
         encoding="utf-8",
     )
     for page_folder, page in pages.items():

@@ -43,6 +43,8 @@ import bi  # noqa: E402
 # may describe what it links, not only what it reads; the shared reading and matching code; the
 # parsers it reads with and the SQL dialects; and how identifiers are folded. More than may
 # be needed, so that the freeze is strict.
+# Since LP-5hw it also holds every parser and rule these import, and what those import
+# (test_corpus_score.py checks it), so results scored before then have other hashes.
 HASH_FILES = (
     "readers/looker/*.py",
     "readers/common/*.py",
@@ -51,6 +53,9 @@ HASH_FILES = (
     "parsers/data_flow_annotations.py",
     "parsers/sql_lineage.py",
     "graph/ids.py",
+    "parsers/base.py",
+    "parsers/dbt_semantic.py",
+    "parsers/sql_parser.py",
 )
 # What the results are broken down by: a label's unit
 GROUP = "unit"

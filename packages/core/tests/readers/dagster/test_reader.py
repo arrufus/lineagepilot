@@ -42,9 +42,12 @@ class TestRegistry:
             "airflow",
             DAGSTER,
             "databricks",
+            "dlt",
             "github_actions",
             "lightdash",
             "looker",
+            "meltano",
+            "openlineage",
             "powerbi",
         ]
         assert DAGSTER_READER.option == "dagsterPaths"
@@ -84,10 +87,44 @@ class TestDiscovery:
             ("orchestration/defs.py", ["orchestration"], True),
             ("other/defs.py", ["orchestration"], False),
             ("team/defs/dbt/defs.yaml", ["**/defs"], True),
+            # Above a narrowed folder, the files that name its code locations (LP-ms8)
+            ("workspace.yaml", ["orchestration/src"], True),
+            ("orchestration/pyproject.toml", ["orchestration/src"], True),
+            ("orchestration/dagster_cloud.yaml", ["orchestration/src"], True),
+            ("other/pyproject.toml", ["orchestration/src"], False),
+            ("orchestration/defs.py", ["orchestration/src"], False),
+            ("orchestration/defs.yaml", ["orchestration/src"], False),
+            ("team/workspace.yaml", ["**/defs"], True),
+            ("pyproject.toml", ["orchestration/src/x/assets.py"], True),
         ],
     )
     def test_which_files_are_its_own(self, relative, paths, owned):
         assert DAGSTER_READER.owns(relative, paths) is owned
+
+    def test_the_folders_above_are_bounded(self):
+        many = [f"t{i}/" + "/".join("a" * 12) for i in range(60)]
+        globs = DAGSTER_READER.watch_globs(many)
+        # 50 folders, each with its 5 own globs, and 3 files in each of 11 folders above it
+        assert len(globs) <= 50 * 5 + 50 * 10 * 3 + 3
+        assert "workspace.yaml" in globs
+        deep = "/".join("a" * 12)
+        assert DAGSTER_READER.owns("workspace.yaml", [deep])
+        assert not DAGSTER_READER.owns("a/workspace.yaml", [deep])
+
+    def test_it_watches_the_files_above_a_narrowed_folder(self):
+        assert DAGSTER_READER.watch_globs(["orchestration/src"])[5:] == [
+            "orchestration/pyproject.toml",
+            "orchestration/workspace.yaml",
+            "orchestration/dagster_cloud.yaml",
+            "pyproject.toml",
+            "workspace.yaml",
+            "dagster_cloud.yaml",
+        ]
+        assert DAGSTER_READER.watch_globs(["**/defs"])[5:] == [
+            "**/pyproject.toml",
+            "**/workspace.yaml",
+            "**/dagster_cloud.yaml",
+        ]
 
 
 class TestLifecycle:

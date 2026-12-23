@@ -80,7 +80,8 @@ suite('server settings', () => {
   test('a change to any setting a server starts with restarts the servers (LP-wn6)', () => {
     assert.deepEqual(SERVER_SECTIONS, [
       'lineagePilot.python', 'lineagePilot.index', 'lineagePilot.airflow', 'lineagePilot.dagster',
-      'lineagePilot.databricks', 'lineagePilot.githubActions', 'lineagePilot.looker',
+      'lineagePilot.databricks', 'lineagePilot.dlt', 'lineagePilot.githubActions',
+      'lineagePilot.meltano', 'lineagePilot.openlineage', 'lineagePilot.looker',
       'lineagePilot.lightdash', 'lineagePilot.powerbi',
     ]);
     assert.ok(restartsServers((section) => section === 'lineagePilot.looker'));
@@ -95,14 +96,15 @@ suite('server settings', () => {
     assert.doesNotMatch(server, /config\.get<[^>]+>\('/);
   });
 
-  test('the README lists every setting, with its default', () => {
-    const readme = fs.readFileSync(path.join(EXTENSION, 'README.md'), 'utf8');
+  // The store listing, extension/README.md, links to the user guide for the settings
+  test('the user guide lists every setting, with its default', () => {
+    const readme = fs.readFileSync(path.join(EXTENSION, '..', 'docs', 'guide.md'), 'utf8');
     for (const [name, setting] of Object.entries(properties)) {
       const value = setting.default;
       const shown = value === '' ? 'empty' : `\`${typeof value === 'string' ? value : JSON.stringify(value)}\``;
       const row = readme.split('\n').find((line) => line.startsWith(`| \`${name}\` |`));
-      assert.ok(row, `${name} is not in the README's settings`);
-      assert.ok(row.split(' | ')[1].startsWith(shown), `the README gives ${name} another default`);
+      assert.ok(row, `${name} is not in the user guide's settings`);
+      assert.ok(row.split(' | ')[1].startsWith(shown), `the user guide gives ${name} another default`);
     }
   });
 });

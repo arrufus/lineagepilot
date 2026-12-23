@@ -13,7 +13,7 @@ from support import IMPACT_SHOP, copy_impact_shop
 
 from lineagepilot_core.analysis.impact import impact
 from lineagepilot_core.analysis.pii import pii_index
-from lineagepilot_core.analysis.traversal import Direction, Granularity, steps
+from lineagepilot_core.analysis.traversal import Direction, Granularity, steps, traverse
 from lineagepilot_core.export import export_graph, graph_view
 from lineagepilot_core.export.graph import ExportFormat
 from lineagepilot_core.graph.model import (
@@ -87,7 +87,7 @@ class TestAcceptanceFixture:
 
     def test_a_shell_task_and_a_sql_task(self, linked):
         assert linked.edge(EdgeKind.ORCHESTRATES, BASH, COUNTS).transformation == "dbt run"
-        edge = linked.edge(EdgeKind.ORCHESTRATES, SQL, ORDERS)
+        edge = linked.edge(EdgeKind.CONSUMES, SQL, ORDERS)  # data flow (LP-2r6)
         assert edge.transformation == "reads"
         # main.orders names two parts of three, so it is a heuristic match
         assert edge.confidence is Confidence.HEURISTIC
@@ -366,11 +366,11 @@ class TestAnnotations:
         )
         task = "airflow:loader.load"
         assert graph.nodes[task].owner == "ingest"
-        edge = graph.edge(EdgeKind.ORCHESTRATES, task, ORDERS)
+        edge = graph.edge(EdgeKind.CONSUMES, task, ORDERS)
         assert edge.transformation == "consumes" and edge.confidence is Confidence.DECLARED
         assert edge.evidence[0].origin is Origin.ANNOTATION
         assert edge.evidence[0].location.path == ".lineagepilot/airflow.yml"
-        assert graph.edge(EdgeKind.ORCHESTRATES, task, REVENUE) is not None
+        assert graph.edge(EdgeKind.CONSUMES, task, REVENUE) is not None
         assert graph.edge(EdgeKind.ORCHESTRATES, task, COUNTS).transformation == "validates"
         assert (
             graph.edge(EdgeKind.ORCHESTRATES, task, "model.impact_shop.stg_orders").transformation
@@ -406,7 +406,7 @@ class TestAnnotations:
         graph, scan = self.annotated(tmp_path, annotation, dag)
         assert scan["unresolved"]
         assert not [u for u in graph.unresolved if u.evidence.origin is Origin.DAG_STATIC]
-        assert graph.edge(EdgeKind.ORCHESTRATES, "airflow:d.t", ORDERS) is not None
+        assert graph.edge(EdgeKind.CONSUMES, "airflow:d.t", ORDERS) is not None
         # It keeps the task's place in the DAG file
         assert graph.nodes["airflow:d.t"].file_path == "../dags/d.py"
 
@@ -472,10 +472,16 @@ class TestWhatATaskWrites:
         }
 
     @pytest.mark.parametrize(
-        "reference",
-        [RAW, "main_raw.raw_orders", "impact_shop.main_raw.raw_orders"],
+        "reference, confidence",
+        [
+            (RAW, Confidence.DECLARED),
+            ("main_raw.raw_orders", Confidence.HEURISTIC),  # part of the table's name (LP-btt)
+            ("impact_shop.main_raw.raw_orders", Confidence.DECLARED),
+        ],
     )
-    def test_what_an_annotation_produces_into_a_source_it_loads(self, tmp_path, reference):
+    def test_what_an_annotation_produces_into_a_source_it_loads(
+        self, tmp_path, reference, confidence
+    ):
         # By its ID, or by the table it reads, which the seed raw_orders builds too
         annotation = f"""
         pipelines:
@@ -488,7 +494,7 @@ class TestWhatATaskWrites:
         task = "airflow:ingest.load"
         assert self.edges(graph, task) == {(EdgeKind.LOADS, RAW, "produces")}
         [edge] = graph.out_edges(task, (EdgeKind.LOADS,))
-        assert edge.confidence is Confidence.DECLARED
+        assert edge.confidence is confidence
         assert edge.evidence[0].origin is Origin.ANNOTATION
 
     def test_a_name_the_seed_and_the_source_share_is_an_unknown_still(self, tmp_path):
@@ -522,7 +528,7 @@ class TestWhatATaskWrites:
             # The seed by its ID is the seed, which dbt builds, though a source reads its table
             (EdgeKind.ORCHESTRATES, "seed.impact_shop.raw_orders", "produces"),
             # What it reads is not what it writes, a source too
-            (EdgeKind.ORCHESTRATES, "source.impact_shop.shop.raw_customers", "consumes"),
+            (EdgeKind.CONSUMES, "source.impact_shop.shop.raw_customers", "consumes"),
             # A table it checks, which a seed builds and a source reads, is the seed's, as before
             (EdgeKind.ORCHESTRATES, "seed.impact_shop.raw_customers", "validates"),
         }
@@ -546,15 +552,31 @@ class TestWhatATaskWrites:
         graph, _ = linked_graph(*workspace_with(tmp_path, dag))
         assert self.edges(graph, "airflow:d.t") == {
             (EdgeKind.LOADS, RAW, "writes"),
-            (EdgeKind.ORCHESTRATES, ORDERS, "reads"),
+            (EdgeKind.CONSUMES, ORDERS, "reads"),
         }
         # Its full name: the SQL's own confidence, not a partial name's heuristic
         assert graph.edge(EdgeKind.LOADS, "airflow:d.t", RAW).confidence is Confidence.INFERRED
         assert self.edges(graph, "airflow:d.u") == {
             (EdgeKind.ORCHESTRATES, ORDERS, "writes"),
             # What it reads of a table a seed builds is the seed, as before
-            (EdgeKind.ORCHESTRATES, "seed.impact_shop.raw_customers", "reads"),
+            (EdgeKind.CONSUMES, "seed.impact_shop.raw_customers", "reads"),
         }
+
+    def test_a_sql_task_that_truncates_a_sources_table_loads_it(self, tmp_path):
+        """Emptying the table before a load writes it, and reads nothing (LP-zhmh)."""
+        dag = """
+        from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+
+        with DAG("d") as d:
+            SQLExecuteQueryOperator(
+                task_id="t",
+                conn_id="warehouse",
+                sql=["truncate table impact_shop.main_raw.raw_orders",
+                     "grant select on table impact_shop.main.orders to analysts"],
+            )
+        """
+        graph, _ = linked_graph(*workspace_with(tmp_path, dag))
+        assert self.edges(graph, "airflow:d.t") == {(EdgeKind.LOADS, RAW, "writes")}
 
     def test_what_a_sql_task_reads_of_a_source_it_does_not_load(self, tmp_path):
         """As in most projects, and unlike impact-shop's, nothing in dbt builds the source's
@@ -576,8 +598,93 @@ class TestWhatATaskWrites:
         link_airflow(graph, scan_airflow(project, root, ["dags"]))
         assert self.edges(graph, "airflow:d.t") == {
             (EdgeKind.LOADS, RAW, "writes"),
-            (EdgeKind.ORCHESTRATES, "source.impact_shop.shop.raw_customers", "reads"),
+            (EdgeKind.CONSUMES, "source.impact_shop.shop.raw_customers", "reads"),
         }
+
+
+class TestWhatATaskReads:
+    """LP-2r6: what a SQL task reads, and what a task ``consumes:`` in the annotation file, is data
+    flow, as it is for every other reader. So a change to what the task reads reaches what it
+    loads and the models below, and upstream of those is what the task reads.
+
+    order_counts is below raw_orders, not raw_customers, so the task makes no cycle."""
+
+    LOADED = "source.impact_shop.shop.raw_customers"
+    BELOW = {
+        LOADED,
+        "model.impact_shop.stg_customers",
+        "model.impact_shop.customer_revenue",
+        "model.impact_shop.revenue_tiers",
+    }
+    DAG = """
+    from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+
+    with DAG("d") as d:
+        SQLExecuteQueryOperator(
+            task_id="t",
+            conn_id="warehouse",
+            sql="insert into impact_shop.main_raw.raw_customers select * from main.order_counts",
+        )
+    """
+    ANNOTATION = """
+    pipelines:
+      - pipeline_id: d
+        tasks:
+          - task_id: t
+            consumes: [order_counts]
+            produces: [source.impact_shop.shop.raw_customers]
+            validates: [orders]
+    """
+
+    def sql(self, tmp_path):
+        graph, _ = linked_graph(*workspace_with(tmp_path, self.DAG))
+        return graph
+
+    def annotated(self, tmp_path):
+        annotation = textwrap.dedent(self.ANNOTATION)
+        graph, _ = linked_graph(*workspace_with(tmp_path, "pass\n", annotation))
+        return graph
+
+    @staticmethod
+    def edges(graph):
+        return {(e.kind, e.downstream, e.transformation) for e in graph.out_edges("airflow:d.t")}
+
+    def test_a_sql_task_consumes_what_it_reads(self, tmp_path):
+        assert self.edges(self.sql(tmp_path)) == {
+            (EdgeKind.CONSUMES, COUNTS, "reads"),
+            (EdgeKind.LOADS, self.LOADED, "writes"),
+        }
+
+    def test_an_annotation_consumes_what_it_says_and_still_runs_what_it_validates(self, tmp_path):
+        assert self.edges(self.annotated(tmp_path)) == {
+            (EdgeKind.CONSUMES, COUNTS, "consumes"),
+            (EdgeKind.LOADS, self.LOADED, "produces"),
+            (EdgeKind.ORCHESTRATES, ORDERS, "validates"),
+        }
+
+    @pytest.mark.parametrize("how", ["sql", "annotated"])
+    def test_a_change_to_what_it_reads_reaches_what_it_loads_and_below(self, tmp_path, how):
+        graph = getattr(self, how)(tmp_path)
+        assert {"airflow:d.t", *self.BELOW} <= set(impact(graph, [COUNTS]).nodes)
+
+    @pytest.mark.parametrize("how", ["sql", "annotated"])
+    def test_upstream_of_what_it_loads_is_what_it_reads(self, tmp_path, how):
+        graph = getattr(self, how)(tmp_path)
+        found = traverse(graph, ["model.impact_shop.stg_customers"], Direction.UPSTREAM)
+        assert {"airflow:d.t", COUNTS} <= set(found.found())
+
+    def test_a_task_after_it_still_loads_nothing_for_it(self, tmp_path):
+        """The read is data flow; what runs after the task is still control flow (LP-5d3)."""
+        graph = self.sql(tmp_path)
+        assert ORDERS not in impact(graph, [COUNTS]).nodes  # order_counts reads orders, not back
+
+    def test_the_summary_counts_the_read_and_the_load_and_the_protocol_2_view_shows_the_read(
+        self, tmp_path
+    ):
+        graph = self.sql(tmp_path)
+        assert summary_json(graph.airflow)["links"] == 2  # since LP-q4c8, the load as well
+        [dag] = airflow_view(graph, [COUNTS])["dags"]
+        assert [task["id"] for task in dag["tasks"]] == ["airflow:d.t"]
 
 
 class TestWhatTheGraphSays:
@@ -593,6 +700,26 @@ class TestWhatTheGraphSays:
         )
         found = [u for u in graph.unresolved if u.reference == "selects nothing"]
         assert "renamed_away matches no node" in found[0].reason
+
+    def test_so_is_a_default_selector_that_matches_nothing(self, tmp_path):
+        """LP-66uw: not "everything matches no node"."""
+        root, project = workspace_with(
+            tmp_path,
+            """
+            with DAG("d") as d:
+                BashOperator(task_id="t", bash_command="dbt run")
+            """,
+        )
+        selector = {"name": "usual", "default": True, "definition": "tag:renamed_away"}
+        (project / "selectors.yml").write_text(json.dumps({"selectors": [selector]}), "utf-8")
+        made = project / "target" / "manifest.json"
+        raw = json.loads(made.read_text(encoding="utf-8"))
+        made.write_text(json.dumps({**raw, "selectors": {"usual": selector}}), encoding="utf-8")
+        graph, _ = linked_graph(root, project)
+        found = [u for u in graph.unresolved if u.reference == "selects nothing"]
+        assert [u.reason for u in found] == [
+            "usual matches no node in this manifest: was a model renamed?"
+        ]
 
     def test_a_dbt_test_with_nothing_to_test_is_not_flagged(self, tmp_path):
         graph, _ = linked_graph(

@@ -1,0 +1,25 @@
+# PipelineWise's target-snowflake: the stream name split at -, its schema mapped by schema_mapping,
+# or else default_target_schema
+version: 1
+default_environment: dev
+environments:
+  - name: dev
+plugins:
+  extractors:
+    - name: tap-postgres
+      variant: meltanolabs
+      select:
+        - public-raw_orders.*
+        - raw_customers.*
+  loaders:
+    - name: target-snowflake
+      variant: transferwise
+      config:
+        default_target_schema: main_raw
+        schema_mapping:
+          public:
+            target_schema: main_raw
+jobs:
+  - name: daily
+    tasks:
+      - tap-postgres target-snowflake

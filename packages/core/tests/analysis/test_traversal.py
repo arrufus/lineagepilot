@@ -41,7 +41,7 @@ def test_downstream_and_upstream_with_depths():
     assert [(r.ref, r.depth) for r in down.reached.values()] == [("b", 0), ("c", 1), ("d", 2)]
     assert down.found() == ["c", "d"]
     assert traverse(graph, ["c"], UP).found() == ["b", "a"]
-    assert down.at_depth(2) == ["d"] and not down.truncated
+    assert [r.ref for r in down.reached.values() if r.depth == 2] == ["d"] and not down.truncated
 
 
 def test_depth_cap_marks_truncation():

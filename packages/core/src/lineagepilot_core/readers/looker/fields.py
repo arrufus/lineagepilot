@@ -7,13 +7,14 @@ location, ``sql_distinct_key`` for a measure) reads, as Looker's reference has i
 - **columns of its view's table**: ``${TABLE}.<column>``, or a bare column, or one qualified by
   the view's own name, which is the table's alias in Looker's SQL;
 - **other fields**: ``${field}`` in its own view and ``${view.field}`` in another; a measure's
-  ``filters`` name fields of its view too.
+  ``filters`` name fields of its view too, in either form (``structure._filtered``).
 
-With no SQL, a dimension, a dimension group, and a measure other than ``type: count`` read the
-column named like the field, as Looker's reference says. A parameter, a filter and a count read
-nothing of their own. The linker matches the columns to dbt's through the view's table, and the
-fields by name: a dimension group is one field, which its timeframes, such as ``created_date``,
-name (``group_of``).
+A ``case:`` dimension's SQL is the ``sql`` of each of its ``when:`` conditions, which Looker builds
+its ``CASE`` from (LP-qezc). With no SQL, a dimension other than a ``case:`` one, a dimension
+group, and a measure other than ``type: count`` read the column named like the field, as Looker's
+reference says. A parameter, a filter and a count read nothing of their own. The linker matches
+the columns to dbt's through the view's table, and the fields by name: a dimension group is one
+field, which its timeframes, such as ``created_date``, name (``group_of``).
 
 **What cannot be read** is an unknown about the field, at its line, and the field reads its
 view's tables whole (the owner's decision, 29 November 2026): SQL that sqlglot cannot parse, or
@@ -37,6 +38,7 @@ SQL_KEYS = ("sql", "sql_start", "sql_end", "sql_latitude", "sql_longitude", "sql
 # Fields that read nothing without SQL of their own
 _NO_DEFAULT = frozenset({"parameter", "filter"})
 _COUNT = "count"
+_CASE, _WHEN = "case", "when"
 # Looker's timeframes, and the intervals of a duration, from its reference (26 November 2026)
 TIMEFRAMES = frozenset(
     {
@@ -106,6 +108,7 @@ class Fields:
     def _field(self, view: str, field: dict[str, Any]) -> dict[str, Any]:
         reads = _Reads()
         values = [(key, field[key]) for key in SQL_KEYS if key in field]
+        values += [(_WHEN, value) for value in field.get(_CASE, ())]
         if not values and _reads_its_name(field):
             reads.columns.append(field["name"])
             reads.default = True
@@ -226,7 +229,7 @@ class _Reads:
 
 def _reads_its_name(field: dict[str, Any]) -> bool:
     """Whether a field with no SQL reads the column named like it."""
-    if field["kind"] in _NO_DEFAULT:
+    if field["kind"] in _NO_DEFAULT or _CASE in field:
         return False
     if field["kind"] == "measure" and field.get("type", _COUNT) == _COUNT:
         return False

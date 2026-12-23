@@ -116,6 +116,21 @@ class TestRun:
             children.run(python("import time; time.sleep(60)"), 0.5)
         assert time.monotonic() - began < 30
 
+    def test_a_process_the_child_started_is_not_waited_for(self, monkeypatch, caplog):
+        # It holds the child's output open until it ends, as the uv launcher's real interpreter
+        # does on Windows: stopping the child does not wait for it (LP-7t7)
+        monkeypatch.setattr(children, "KILL_WAIT_S", 0.5)
+        code = (
+            "import subprocess, sys, time; "
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+            "time.sleep(60)"
+        )
+        began = time.monotonic()
+        with caplog.at_level(logging.WARNING), pytest.raises(TimeoutError):
+            children.run(python(code), 1.0)
+        assert time.monotonic() - began < 15
+        assert "still holds its output" in caplog.text
+
     def test_a_child_that_cannot_start_is_an_os_error(self, tmp_path):
         with pytest.raises(OSError):
             children.run([str(tmp_path / "no-python"), "-c", "pass"], 10)

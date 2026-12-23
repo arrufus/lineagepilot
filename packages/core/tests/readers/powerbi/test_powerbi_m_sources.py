@@ -255,6 +255,47 @@ class TestColumns:
         )
         assert source.lookup("A") == ((0, "B"),) and source.lookup("B") == ((0, "A"),)
 
+    @pytest.mark.parametrize(
+        "names",
+        [
+            "Text.Lower",
+            "Text.Upper",
+            "Text.Proper",
+            "each Text.Lower(_)",
+            'each Text.Upper(_, "en-US")',
+        ],
+    )
+    def test_names_that_change_only_their_case(self, names):
+        """Columns are matched in any case, so each keeps its source (LP-1mi)."""
+        source = read(
+            steps(
+                ',\n    R = Table.RenameColumns(Orders, {"ORDER_ID", "Order ID"}),\n'
+                f"    L = Table.TransformColumnNames(R, {names})",
+                "L",
+            )
+        )
+        assert source.lookup("order id") == ((0, "ORDER_ID"),)
+        assert source.lookup("STATUS") == ((0, "STATUS"),)
+
+    @pytest.mark.parametrize(
+        "names",
+        [
+            "Text.Trim",
+            'each Text.Replace(_, "_", " ")',
+            "each Text.Lower(Text.Trim(_))",
+            "each Text.Lower(x)",
+            "Names",
+            "",
+        ],
+    )
+    def test_names_changed_otherwise_are_not_known(self, names):
+        argument = f", {names}" if names else ""
+        source = read(steps(f",\n    L = Table.TransformColumnNames(Orders{argument})", "L"))
+        found = source.lookup("STATUS")
+        assert isinstance(found, Unknown)
+        assert "Table.TransformColumnNames, at line 15" in found.reason
+        assert source.reads  # the table is still read
+
     def test_a_rename_list_that_is_not_literal(self):
         source = read(steps(",\n    R = Table.RenameColumns(Orders, Names)", "R"))
         found = source.lookup("ORDER_ID")
@@ -270,7 +311,7 @@ class TestColumns:
                 "I",
             )
         )
-        assert isinstance(source.lookup("Year"), Unknown)
+        assert source.lookup("Year") == ((0, "ORDER_DATE"),)  # LP-8xgs
         assert isinstance(source.lookup("Index"), Unknown)
         assert source.lookup("Amount Copy") == ((0, "AMOUNT"),)
         assert source.lookup("STATUS") == ((0, "STATUS"),)
@@ -329,6 +370,22 @@ class TestColumns:
             )
             assert isinstance(found.lookup("Customer Name"), Unknown)
 
+    def test_a_merge_with_data_written_in_the_query(self):
+        """The columns it gives read no dbt column (LP-1mi): Boaxes's tile grid."""
+        source = read(
+            steps(
+                ",\n    Tiles = #table(type table [state = text, tile_x = Int64.Type], "
+                '{{"AK", 0}, {"ME", 11}}),\n'
+                '    J = Table.NestedJoin(Orders, {"STATE"}, Tiles, {"state"}, "tile"),\n'
+                '    E = Table.ExpandTableColumn(J, "tile", {"tile_x"}, {"Tile X"})',
+                "E",
+            )
+        )
+        assert [r.parts[-1] for r in source.reads] == ["FCT_ORDERS"]
+        assert source.lookup("Tile X") == ()
+        assert source.lookup("STATE") == ((0, "STATE"),)
+        assert isinstance(source.lookup("tile"), Unknown)
+
     def test_a_join_with_what_cannot_be_read(self):
         source = read(
             steps(',\n    J = Table.NestedJoin(Orders, {"K"}, Other, {"K"}, "X")', "J"),
@@ -343,6 +400,67 @@ class TestColumns:
         assert isinstance(source.lookup("K"), Unknown) and len(source.reads) == 1
         source = read(steps(',\n    J = Table.Join(Orders, {"K"}, Orders, {"K"})', "J"))
         assert len(source.reads) == 2 and isinstance(source.lookup("K"), Unknown)
+
+    def test_a_files_data_joined_to_a_dbt_table(self):
+        """eric-data-ai's AsinProduct (LP-9r9): a table built from files, merged with a query that
+        reads a dbt table. What the join reads, the table reads; the file's columns are no dbt
+        table's, but for its key, whose values a right outer join keeps to the other's keys; and
+        those it expands from the other table are that table's."""
+        files = (
+            'Table.PromoteHeaders(Excel.Workbook(File.Contents("D:\\a.xlsx")){[Item="US"]}[Data])'
+        )
+        text = (
+            f"let\n    Source = {files},\n"
+            '    D = Table.Distinct(Source, {"ASIN"}),\n'
+            '    M = Table.NestedJoin(D, {"ASIN"}, Mapping, {"ASIN"}, "Mapping", '
+            "JoinKind.LeftOuter),\n"
+            '    J = Table.NestedJoin(M, {"ASIN"}, Orders, {"ORDER_ID"}, "Orders", '
+            "JoinKind.RightOuter),\n"
+            '    E = Table.ExpandTableColumn(J, "Orders", {"AMOUNT"}, {"Amount"}),\n'
+            '    R = Table.RemoveColumns(E, {"Orders"})\nin\n    R'
+        )
+        source = read(
+            text, shared={"Mapping": 'Excel.Workbook("m.xlsx")'}, queries={"Orders": steps()}
+        )
+        assert [r.parts[-1] for r in source.reads] == ["FCT_ORDERS"] and not source.not_dbt
+        assert source.lookup("ASIN") == ((0, "ORDER_ID"),) and source.lookup("Mapping") == ()
+        assert source.lookup("Amount") == ((0, "AMOUNT"),)
+        assert source.unknowns == []
+
+    @pytest.mark.parametrize(
+        ("kind", "keyed"),
+        [
+            (", JoinKind.Inner", True),
+            (", 0", True),
+            (", JoinKind.RightOuter", True),
+            (", 2", True),
+            (", JoinKind.LeftOuter", False),
+            (", JoinKind.FullOuter", False),
+            (", JoinKind.LeftAnti", False),
+            ("", False),  # LeftOuter, by default
+        ],
+    )
+    def test_which_joins_keep_the_files_keys_to_the_dbt_tables(self, kind, keyed):
+        text = (
+            'let\n    S = Csv.Document(File.Contents("a.csv")),\n'
+            f'    J = Table.NestedJoin(S, "K", Orders, "ORDER_ID", "O"{kind})\nin\n    J'
+        )
+        source = read(text, queries={"Orders": steps()})
+        assert source.lookup("K") == (((0, "ORDER_ID"),) if keyed else ())
+        assert source.lookup("OTHER") == ()
+
+    def test_a_files_data_joined_to_what_cannot_be_read_or_to_more_files(self):
+        files = 'Csv.Document(File.Contents("a.csv"))'
+        joined = f'let S = {files},\n J = Table.NestedJoin(S, {{"K"}}, Other, {{"K"}}, "X") in J'
+        found = read(joined, shared={"Other": 'PostgreSQL.Database("h", "d")'})
+        assert "PostgreSQL.Database" in only_unknown(found).reason
+        # Data of its own on both sides reads nothing of dbt's, as before
+        assert read(joined, shared={"Other": 'Excel.Workbook("b.xlsx")'}).not_dbt
+        assert read(f"let S = {files},\n J = Table.NestedJoin(S) in J").not_dbt
+        both = f'let S = {files},\n J = Table.Join(S, {{"K"}}, Orders, {{"ORDER_ID"}}) in J'
+        found = read(both, queries={"Orders": steps()})
+        assert [r.parts[-1] for r in found.reads] == ["FCT_ORDERS"]
+        assert isinstance(found.lookup("K"), Unknown)
 
     def test_appended_tables(self):
         source = read(steps(',\n    C = Table.Combine({Orders, Orders, Csv.Document("x")})', "C"))
@@ -482,3 +600,78 @@ def _model(shared: dict[str, str]) -> Model:
     for name, value in shared.items():
         model.shared[name.lower()] = Shared(name, "e.tmdl", Expression(value, 1))
     return model
+
+
+class TestAColumnAddedFromTheRowsFields:
+    """A column ``Table.AddColumn`` adds reads the columns its ``each`` names, when it is made of
+    them and values (LP-8xgs)."""
+
+    def added(self, each: str, before: str = "", table: str = "Orders") -> object:
+        more = f'{before},\n    X = Table.AddColumn({table}, "New", {each}, type number)'
+        return read(steps(more, "X")).lookup("New")
+
+    @pytest.mark.parametrize(
+        ("each", "columns"),
+        [
+            (
+                "each [AMOUNT] + (if [DISCOUNT] = null then 0 else [DISCOUNT])",
+                ["AMOUNT", "DISCOUNT"],
+            ),
+            ("each Date.StartOfMonth([ORDER_DATE])", ["ORDER_DATE"]),
+            ('each "Q" & Text.From([quarter])', ["quarter"]),
+            ('each if [is_member] then "Member" else "Not a Member"', ["is_member"]),
+            ("each try Number.From([A]) otherwise -1", ["A"]),
+            ('each Text.Combine({[A], [B]}, ";")', ["A", "B"]),
+            ("each Number.Round([A], 2, RoundingMode.Up)", ["A"]),
+            ("each not [A] and [B]? = true", ["A", "B"]),
+            ("each [A] as number", ["A"]),
+            ("each [A] + [a]", ["A"]),  # a column's name in any case, once
+            ("each 1", []),
+            ("each {1..3}", []),
+            ('each error "no"', []),
+        ],
+    )
+    def test_the_columns_it_names(self, each, columns):
+        assert self.added(each) == tuple((0, column) for column in columns)
+
+    def test_through_a_renamed_or_an_added_column(self):
+        renamed = self.added(
+            "each [Amt] * 2",
+            ',\n    R = Table.RenameColumns(Orders, {{"AMOUNT", "Amt"}})',
+            "R",
+        )
+        assert renamed == ((0, "AMOUNT"),)
+        net = ',\n    N = Table.AddColumn(Orders, "Net", each [AMOUNT] - [DISCOUNT])'
+        assert self.added("each [Net] / 2", net, "N") == ((0, "AMOUNT"), (0, "DISCOUNT"))
+
+    @pytest.mark.parametrize(
+        "each",
+        [
+            "each _",  # the row whole
+            'each Record.Field(_, "A")',
+            "each fxMatch([A])",  # a function of the model's own M
+            "each Table.RowCount(Orders)",
+            "each Excel.Workbook([Content])",
+            "each [A] + Db",  # another step
+            "each List.Transform({[A]}, each _ + 1)",
+            "(row) => row[A]",
+            "each [Rec][A]",
+            "each [a = [A]]",
+            "each Value.Type([A])",
+            "each Orders{0}[A]",
+            "each let x = [A] in x",
+            "Number.From",
+        ],
+    )
+    def test_what_else_it_may_read_is_not_known(self, each):
+        found = self.added(each)
+        assert isinstance(found, Unknown) and "Table.AddColumn" in found.reason
+
+    def test_a_library_name_the_model_defines_is_its_own(self):
+        own = ',\n    #"Text.From" = (x) => x'
+        assert isinstance(self.added("each Text.From([A])", own), Unknown)
+
+    def test_a_column_whose_source_is_not_known(self):
+        pivot = ',\n    P = Table.Pivot(Orders, {"a"}, "k", "v")'
+        found = self.added("each [A] + 1", pivot, "P")
+        assert isinstance(found, Unknown) and "Table.Pivot" in found.reason

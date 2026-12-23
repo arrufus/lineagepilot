@@ -1,0 +1,481 @@
+{
+  "repo": "Kart-rc/lineage-collection-plan",
+  "url": "https://github.com/Kart-rc/lineage-collection-plan",
+  "sha": "9e61bd8ca294dc6fc20585bab152c363eb9e5ce0",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "openlineage": "Each event is labelled against the spec version its own schemaURL names: 1-0-2 (https://openlineage.io/spec/1-0-2/OpenLineage.json) for the four dbt events in fixtures/openlineage/dbt_ol_orders.json, for feast_materialization.json and for one all_subtypes_roundtrip.json event; 1-0-0 for the other all_subtypes_roundtrip.json event. Every event states one, so the current spec was not needed.",
+    "naming": "The dbt events' producer names openlineage-dbt 1.24.0 (.../tree/1.24.0/integration/dbt), so dbt naming was read at tag 1.24.0: its processor (integration/common/openlineage/common/provider/dbt/processor.py) names a model job {database}.{schema}.{package}.{model} and a Postgres dataset postgres://{host}:{port} with {database}.{schema}.{table}, and spec/Naming.md at that tag gives the same Postgres naming. These events are hand-written fixtures whose job names are dbt unique IDs, not 1.24.0's job names, so their jobs are labelled as written (same_as the unique ID each names). The other producers (feast v0.65.0, https://openlineage.io/test/1.0.0 and 1.2.0) state no OpenLineage naming version, so their datasets were read against the current naming conventions (website/docs/spec/naming.md at tag 1.56.0, the latest release, 1.56.0); the Postgres row there is the same as at 1.24.0, so the choice changes no link.",
+    "dbt": "dbt-postgres, from profiles.example.yml's type: postgres; no dbt version is pinned in the files"
+  },
+  "dbt_projects": [
+    "fixtures/otel-demo-3.1.0/dbt"
+  ],
+  "dbt_targets": {
+    "fixtures/otel-demo-3.1.0/dbt": {
+      "profile": "twin",
+      "profiles_file": "fixtures/otel-demo-3.1.0/dbt/profiles.example.yml (a template: 'Copy to ~/.dbt/profiles.yml')",
+      "target": "twin",
+      "type": "postgres",
+      "host": "localhost",
+      "port": "{{ env_var('TWIN_PG_PORT', '5432') | as_number }}",
+      "database": "astronomy_db",
+      "schema": "analytics",
+      "generate_schema_name": "dbt's default (no macro in the project): analytics_<custom>",
+      "models": "staging: +schema staging, view -> astronomy_db.analytics_staging.<name>; marts: +schema marts, table -> astronomy_db.analytics_marts.<name>",
+      "namespace_note": "The events and the fixtures' own catalog (catalog.yaml, dbt/jobs.yml) name this Postgres postgres://astronomy-db: astronomy-db is the twin's Postgres container (twin/README.md, twin/flip.py), which the profile reaches on localhost through the published port. So postgres://astronomy-db and the profile's host are taken as the same warehouse."
+    }
+  },
+  "dbt_sources": [
+    {
+      "id": "source.otel_orders.accounting.order",
+      "relation": "astronomy_db.accounting.order",
+      "from": "database: the target's dbname astronomy_db (profiles.example.yml, profile twin, target twin; the file says to copy it to ~/.dbt/profiles.yml); schema: the source's schema: accounting (models/staging/sources.yml); identifier: order, set in the file, with quoting: {identifier: true} (order is a reserved word)"
+    },
+    {
+      "id": "source.otel_orders.accounting.orderitem",
+      "relation": "astronomy_db.accounting.orderitem",
+      "from": "database: the target's dbname astronomy_db (profiles.example.yml, profile twin, target twin; the file says to copy it to ~/.dbt/profiles.yml); schema: the source's schema: accounting (models/staging/sources.yml); identifier: the table's name (none set)"
+    },
+    {
+      "id": "source.otel_orders.accounting.shipping",
+      "relation": "astronomy_db.accounting.shipping",
+      "from": "database: the target's dbname astronomy_db (profiles.example.yml, profile twin, target twin; the file says to copy it to ~/.dbt/profiles.yml); schema: the source's schema: accounting (models/staging/sources.yml); identifier: the table's name (none set)"
+    }
+  ],
+  "event_files": [
+    {
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "kind": "test fixture, hand-written (tests/test_wave5_projections_api.py reads it)",
+      "events": 4
+    },
+    {
+      "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "fixtures/openlineage/feast_materialization.json",
+      "kind": "test fixture, hand-written",
+      "events": 1
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "factory/specs/evidence/examples/change-event.json",
+      "what": "the repository's own change-event envelope (eventType CHANGE_EVENT, schemaVersion 2), not an OpenLineage event; the same for the other files under factory/specs/ that carry eventType"
+    },
+    {
+      "file": "fixtures/otel-demo-3.1.0/dbt/jobs.yml",
+      "what": "the twin's scheduler config: orders_mart runs dbt build --select staging marts; not an OpenLineage event"
+    },
+    {
+      "file": "fixtures/otel-demo-3.1.0/capture-2026-11-27/change-events.jsonl",
+      "what": "captured change events of the repository's own format, not OpenLineage events"
+    },
+    {
+      "file": "fixtures/otel-demo-3.1.0/dbt/golden-dbt.json",
+      "what": "the expected dbt graph of the repository's own tests, not OpenLineage events"
+    },
+    {
+      "file": "src/lineage/collectors/openlineage/collector.py",
+      "what": "the repository's OpenLineage collector code; events built in Python tests are not event files"
+    }
+  ],
+  "links": [
+    {
+      "id": "ol_job:spark://analytics/all_subtypes_v120",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+      "line": 6,
+      "namespace": "spark://analytics",
+      "name": "all_subtypes_v120",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://openlineage.io/test/1.2.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.accounting.orderitem",
+          "nodes": [
+            "source.otel_orders.accounting.orderitem"
+          ]
+        },
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.accounting.shipping",
+          "nodes": [
+            "source.otel_orders.accounting.shipping"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "snowflake://acme-prod",
+          "name": "ANALYTICS.MARTS.ALL_SUBTYPES",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "package": "otel_orders",
+      "reads": [
+        "source.otel_orders.accounting.orderitem",
+        "source.otel_orders.accounting.shipping"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "Reads the dbt sources accounting.orderitem and accounting.shipping: postgres://astronomy-db astronomy_db.accounting.orderitem and .shipping are those sources' tables. Its output, snowflake://acme-prod ANALYTICS.MARTS.ALL_SUBTYPES, is in no dbt project. A hand-written fixture of column-lineage subtypes."
+    },
+    {
+      "id": "ol_job:spark://analytics/legacy_v100_indirect_in_fields",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+      "line": 55,
+      "namespace": "spark://analytics",
+      "name": "legacy_v100_indirect_in_fields",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/all_subtypes_roundtrip.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-0/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://openlineage.io/test/1.0.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.accounting.shipping",
+          "nodes": [
+            "source.otel_orders.accounting.shipping"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "snowflake://acme-prod",
+          "name": "ANALYTICS.MARTS.LEGACY_SHIPPING",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "package": "otel_orders",
+      "reads": [
+        "source.otel_orders.accounting.shipping"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "Reads the dbt source accounting.shipping (astronomy_db.accounting.shipping). Its output, snowflake://acme-prod ANALYTICS.MARTS.LEGACY_SHIPPING, is in no dbt project. Its event names spec 1-0-0."
+    },
+    {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.stg_orders",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 10,
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.stg_orders",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/dbt_ol_orders.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.24.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.accounting.order",
+          "nodes": [
+            "source.otel_orders.accounting.order"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_staging.stg_orders",
+          "nodes": [
+            "model.otel_orders.stg_orders"
+          ]
+        }
+      ],
+      "same_as": "model.otel_orders.stg_orders",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "package": "otel_orders",
+      "reads": [
+        "source.otel_orders.accounting.order"
+      ],
+      "writes": [
+        "model.otel_orders.stg_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job's name is the model's unique ID, in namespace dbt://otel_orders (the project's name). It reads the source accounting.order (astronomy_db.accounting.order; the source table has identifier order, quoted) and writes astronomy_db.analytics_staging.stg_orders, the model's relation (schema analytics + _staging by dbt's default generate_schema_name)."
+    },
+    {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.stg_order_items",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 55,
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.stg_order_items",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/dbt_ol_orders.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.24.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.accounting.orderitem",
+          "nodes": [
+            "source.otel_orders.accounting.orderitem"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_staging.stg_order_items",
+          "nodes": [
+            "model.otel_orders.stg_order_items"
+          ]
+        }
+      ],
+      "same_as": "model.otel_orders.stg_order_items",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "package": "otel_orders",
+      "reads": [
+        "source.otel_orders.accounting.orderitem"
+      ],
+      "writes": [
+        "model.otel_orders.stg_order_items"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job's name is the model's unique ID. It reads the source accounting.orderitem and writes astronomy_db.analytics_staging.stg_order_items, the model's relation."
+    },
+    {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.stg_shipping",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 176,
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.stg_shipping",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/dbt_ol_orders.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.24.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.accounting.shipping",
+          "nodes": [
+            "source.otel_orders.accounting.shipping"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_staging.stg_shipping",
+          "nodes": [
+            "model.otel_orders.stg_shipping"
+          ]
+        }
+      ],
+      "same_as": "model.otel_orders.stg_shipping",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "package": "otel_orders",
+      "reads": [
+        "source.otel_orders.accounting.shipping"
+      ],
+      "writes": [
+        "model.otel_orders.stg_shipping"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job's name is the model's unique ID. It reads the source accounting.shipping and writes astronomy_db.analytics_staging.stg_shipping, the model's relation."
+    },
+    {
+      "id": "ol_job:dbt://otel_orders/model.otel_orders.fct_order_value",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/dbt_ol_orders.json",
+      "line": 219,
+      "namespace": "dbt://otel_orders",
+      "name": "model.otel_orders.fct_order_value",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/dbt_ol_orders.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.24.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_staging.stg_orders",
+          "nodes": [
+            "model.otel_orders.stg_orders"
+          ]
+        },
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_staging.stg_order_items",
+          "nodes": [
+            "model.otel_orders.stg_order_items"
+          ]
+        },
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_staging.stg_shipping",
+          "nodes": [
+            "model.otel_orders.stg_shipping"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://astronomy-db",
+          "name": "astronomy_db.analytics_marts.fct_order_value",
+          "nodes": [
+            "model.otel_orders.fct_order_value"
+          ]
+        }
+      ],
+      "same_as": "model.otel_orders.fct_order_value",
+      "project_path": "fixtures/otel-demo-3.1.0/dbt",
+      "package": "otel_orders",
+      "reads": [
+        "model.otel_orders.stg_orders",
+        "model.otel_orders.stg_order_items",
+        "model.otel_orders.stg_shipping"
+      ],
+      "writes": [
+        "model.otel_orders.fct_order_value"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job's name is the model's unique ID. It reads the three staging models' relations (analytics_staging.stg_orders, stg_order_items, stg_shipping), as the model's ref()s do, and writes astronomy_db.analytics_marts.fct_order_value, the model's relation."
+    },
+    {
+      "id": "ol_job:feast://fraud-detection/materialize_transaction_features",
+      "unit": "ol_job",
+      "file": "fixtures/openlineage/feast_materialization.json",
+      "line": 9,
+      "namespace": "feast://fraud-detection",
+      "name": "materialize_transaction_features",
+      "event_files": [
+        {
+          "file": "fixtures/openlineage/feast_materialization.json",
+          "kind": "test fixture"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/1-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/feast-dev/feast/tree/v0.65.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "kafka://fraud-detection",
+          "name": "transactions",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "feast://fraud-detection",
+          "name": "transaction_features",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A Feast materialisation from kafka://fraud-detection transactions to feast://fraud-detection transaction_features: neither is a dbt relation."
+    }
+  ]
+}

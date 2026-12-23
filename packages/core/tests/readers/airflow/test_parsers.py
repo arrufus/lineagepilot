@@ -152,6 +152,159 @@ def test_standin_matches_real_manifest_on_shop(shop_manifest):
         assert n.config.get("materialized") == fake[uid].config.get("materialized"), uid
 
 
+def test_standin_has_singular_and_unit_tests(tmp_path):
+    """What ``test_type:`` selects by (LP-9329), as dbt reads each."""
+    files = {
+        "dbt_project.yml": (
+            "name: p\ntest-paths: [checks, gone, ../outside]\n"
+            "data_tests:\n  p:\n    unused:\n      +enabled: false\n    +tags: [all]\n"
+        ),
+        "models/a.sql": "select 1",
+        "models/core/b_v1.sql": "select * from {{ ref('a') }}",
+        "models/core/b_v2.sql": "select * from {{ ref('a') }}",
+        "models/core/schema.yml": (
+            "models:\n  - name: b\n    versions: [{v: 1}, {v: 2}]\n"
+            "unit_tests:\n  - {name: u, model: b, config: {tags: [quick]}}\n"
+            "  - {name: off, model: a, config: {enabled: false}}\n"
+            "  - {name: no_such_model, model: c}\n  - {name: no_model}\n  - not a test\n"
+        ),
+        "checks/a_is_ok.sql": "{{ config(tags='slow') }} select * from {{ ref('a') }}",
+        # Its name is a model's, which it does not replace
+        "checks/deep/a.sql": "select * from {{ ref('b', v=1) }} -- {# ref('a') #}",
+        "checks/skipped.sql": "{{ config(enabled=false) }} select * from {{ ref('a') }}",
+        "checks/unused/b.sql": "select * from {{ ref('a') }}",
+        "checks/empty.sql": "\n",
+        "checks/generic/is_ok.sql": "{% test is_ok(model) %} select 1 {% endtest %}",
+        "checks/fixtures/rows.sql": "select 1",
+        "tests/not_a_test_path.sql": "select * from {{ ref('a') }}",
+    }
+    for name, text in files.items():
+        (tmp_path / "p" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "p" / name).write_text(text, encoding="utf-8")
+    st = build_standin(str(tmp_path / "p"))
+    tests = {u: n for u, n in st.nodes.items() if n.test_type}
+    assert {u: (n.test_type, n.depends_on) for u, n in tests.items()} == {
+        "test.p.a_is_ok": ("singular", ["model.p.a"]),
+        "test.p.a": ("singular", ["model.p.b.v1"]),
+        "unit_test.p.b.u_v1": ("unit", ["model.p.b.v1"]),
+        "unit_test.p.b.u_v2": ("unit", ["model.p.b.v2"]),
+    }
+    assert tests["test.p.a_is_ok"].tags == ["all", "slow"]
+    assert tests["test.p.a"].fqn == ["p", "deep", "a"]
+    assert tests["test.p.a"].original_file_path == "checks/deep/a.sql"
+    assert tests["unit_test.p.b.u_v1"].fqn == ["p", "core", "b", "u"]
+    assert tests["unit_test.p.b.u_v1"].tags == ["quick"]
+    assert st.nodes["model.p.b.v1"].depends_on == ["model.p.a"]
+    assert any("'../outside' in dbt_project.yml leaves the project" in n for n in st.notes)
+
+
+def test_standin_reads_a_snapshot_written_in_yaml(tmp_path):
+    """dbt 1.9 defines a snapshot in a properties file, by the relation it snapshots (LP-8yt):
+    it is in the stand-in, with its config, as a ``{% snapshot %}`` block's is."""
+    files = {
+        "dbt_project.yml": "name: p\n",
+        "models/users.sql": "select 1 as id",
+        "models/sources.yml": "sources:\n  - name: raw\n    tables:\n      - name: events\n",
+        "snapshots/snaps.yml": (
+            "snapshots:\n"
+            "  - name: snap_users\n    relation: ref('users')\n"
+            "    config:\n      schema: snapshots\n      unique_key: id\n      tags: daily\n"
+            "  - name: snap_events\n    relation: \"source('raw', 'events')\"\n"
+            "  - name: snap_off\n    relation: ref('users')\n    config:\n      enabled: false\n"
+            "  - name: users\n    description: a model's properties, not a snapshot\n"
+        ),
+    }
+    for name, text in files.items():
+        (tmp_path / "p" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "p" / name).write_text(text, encoding="utf-8")
+    st = build_standin(str(tmp_path / "p"))
+    snaps = {n.unique_id: n for n in st.nodes.values() if n.resource_type == "snapshot"}
+    assert sorted(snaps) == ["snapshot.p.snap_events", "snapshot.p.snap_users"]
+    users = snaps["snapshot.p.snap_users"]
+    assert users.depends_on == ["model.p.users"]
+    assert users.config["schema"] == "snapshots" and users.tags == ["daily"]
+    assert users.original_file_path == "snapshots/snaps.yml"
+    assert snaps["snapshot.p.snap_events"].depends_on == ["source.p.raw.events"]
+    assert st.nodes["model.p.users"].resource_type == "model"
+
+
+def test_standin_leaves_out_a_generic_test_that_is_turned_off(tmp_path):
+    """As dbt does, so a test of a model does not also run on what it relates to (LP-ykj)."""
+    files = {
+        "dbt_project.yml": "name: p\ndata_tests:\n  p:\n    quiet:\n      +enabled: false\n",
+        "models/a.sql": "select 1 as id",
+        "models/b.sql": "select * from {{ ref('a') }}",
+        "models/schema.yml": (
+            "models:\n  - name: b\n    columns:\n      - name: id\n        data_tests:\n"
+            "          - unique\n"
+            "          - relationships:\n              to: ref('a')\n              field: id\n"
+            "              config:\n                enabled: false\n"
+            "          - not_null:\n              enabled: false\n"
+            "      - name: a_id\n        tests:\n"
+            "          - relationships:\n              arguments:\n"
+            "                to: ref('a')\n                field: id\n"
+            "              config:\n                enabled: true\n"
+            "    data_tests:\n"
+            '      - dbt_utils.expression_is_true:\n              expression: "{{ x }}"\n'
+            "              config:\n                enabled: \"{{ target.name == 'prod' }}\"\n"
+        ),
+        "models/quiet/c.sql": "select * from {{ ref('a') }}",
+        "models/quiet/schema.yml": (
+            "models:\n  - name: c\n    columns:\n      - name: id\n        data_tests:\n"
+            "          - unique\n"
+            "          - not_null:\n              config:\n                enabled: true\n"
+        ),
+    }
+    for name, text in files.items():
+        (tmp_path / "p" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "p" / name).write_text(text, encoding="utf-8")
+    st = build_standin(str(tmp_path / "p"))
+    tests = sorted(
+        (n.name, sorted(n.depends_on)) for n in st.nodes.values() if n.resource_type == "test"
+    )
+    assert tests == [
+        # Jinja is not read: only a literal false turns a test off
+        ("dbt_utils.expression_is_true_b", ["model.p.b"]),
+        ("not_null_id_c", ["model.p.c"]),
+        ("relationships_a_id_b", ["model.p.a", "model.p.b"]),
+        ("unique_id_b", ["model.p.b"]),
+    ]
+
+
+def test_standin_reads_properties_files_in_every_resource_path(tmp_path):
+    """As dbt does: a project may keep its tests in a YAML file under test-paths (LP-248)."""
+    files = {
+        "dbt_project.yml": "name: p\ntest-paths: [checks]\n",
+        "models/a.sql": "select 1 as id",
+        "models/b.sql": "select * from {{ ref('a') }}",
+        "checks/schema.yml": (
+            "models:\n  - name: b\n    columns:\n      - name: id\n        data_tests: [unique]\n"
+            "unit_tests:\n  - {name: u, model: b}\n"
+        ),
+        "seeds/raw.csv": "id\n1\n",
+        "seeds/props.yaml": "seeds:\n  - name: raw\n    data_tests:\n      - not_null:\n"
+        "          column_name: id\n",
+        "analyses/x.yml": "models:\n  - name: a\n    tags: [from_analyses]\n",
+        "macros/m.yml": "macros:\n  - name: m\n",
+    }
+    for name, text in files.items():
+        (tmp_path / "p" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "p" / name).write_text(text, encoding="utf-8")
+    st = build_standin(str(tmp_path / "p"))
+    tests = sorted(
+        (n.resource_type, n.name, n.depends_on)
+        for n in st.nodes.values()
+        if n.resource_type in ("test", "unit_test")
+    )
+    assert tests == [
+        ("test", "not_null_raw", ["seed.p.raw"]),
+        ("test", "unique_id_b", ["model.p.b"]),
+        ("unit_test", "u", ["model.p.b"]),
+    ]
+    assert st.nodes["model.p.a"].tags == ["from_analyses"]
+    assert not [n for n in st.notes if "leaves the project" in n]
+
+
 def test_standin_mini_project_features():
     st = build_standin(str(MINI))
     models = {u for u, n in st.nodes.items() if n.resource_type == "model"}

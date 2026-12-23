@@ -14,12 +14,22 @@ from the connector to the table, as Desktop writes them:
 - **Native SQL**: ``Value.NativeQuery(<a database>, "<SQL>")``, and ``Sql.Database``'s ``Query``
   option. The SQL is parsed later, in the connector's dialect (``readers.powerbi.scan``);
 - **Columns**: after the table, steps that only select, remove, rename or retype columns, with
-  literal lists, keep each column's source. So do steps that change only rows or values:
-  ``Table.SelectRows``, ``Table.Sort``, ``Table.Distinct``, ``Table.TransformColumns``,
-  ``Table.ReplaceValue`` and the like. ``Table.AddColumn`` and the like add a column whose source
-  is not known; ``Table.Group`` keeps its keys; ``Table.NestedJoin`` keeps its first table's
-  columns, and ``Table.ExpandTableColumn`` then gives the second table's. Any other step makes the
-  columns it may change unknown, and the columns of a table that reads them read its tables whole;
+  literal lists, keep each column's source. So does ``Table.TransformColumnNames`` with
+  ``Text.Lower``, ``Text.Upper`` or ``Text.Proper``, as columns are matched in any case (LP-1mi).
+  So do steps that change only rows or values: ``Table.SelectRows``, ``Table.Sort``,
+  ``Table.Distinct``, ``Table.TransformColumns``, ``Table.ReplaceValue`` and the like.
+  ``Table.AddColumn`` adds a column that reads the columns its ``each`` names, as ``[Amount]``,
+  when the ``each`` is made of them, values, operators, ``if``, ``try`` and the library's
+  functions of values (``Text.``, ``Number.``, ``Date.`` and the like) (LP-8xgs). The source of a
+  column added otherwise is not known, as one that names the row whole (``_``), another step, or
+  a function of the model's own M; and so is one ``Table.AddIndexColumn`` adds.
+  ``Table.Group`` keeps its keys; ``Table.NestedJoin`` keeps its first table's columns, and
+  ``Table.ExpandTableColumn`` then gives the second table's, none of dbt's when that table is
+  data written in the query. A join whose first table is no dbt table's, such as a file's, reads
+  what its second table reads, and the first table's columns read no dbt column (LP-9r9), but for
+  its keys in an ``Inner`` or ``RightOuter`` join: each value they keep is one of the second
+  table's keys, so each key reads the second table's. Any other step makes the columns it may
+  change unknown, and the columns of a table that reads them read its tables whole;
 - **Parameters** (D-l): a shared expression with ``meta [IsParameterQuery=true]`` and a literal
   text value is filled in, and a name it gives is ``heuristic``, as a deployment can set another
   value. A shared expression that is a query is followed as a step is, and so is another table's
@@ -182,6 +192,51 @@ _ADD = frozenset({"Table.AddColumn", "Table.AddIndexColumn"})
 _JOIN = frozenset({"Table.NestedJoin", "Table.AddJoinColumn"})
 _EXPAND = frozenset({"Table.ExpandTableColumn", "Table.ExpandRecordColumn"})
 _COMBINE = frozenset({"Table.Join", "Table.FuzzyJoin", "Table.FuzzyNestedJoin"})
+# JoinKind's values, by their number, and the kinds that keep only rows whose first table's keys
+# are the second's
+_JOIN_KINDS = {"0": "Inner", "1": "LeftOuter", "2": "RightOuter", "3": "FullOuter"}
+_KEYS_FROM_THE_SECOND = frozenset({"Inner", "RightOuter"})
+# What Table.TransformColumnNames may apply and keep each column's source: these change only a
+# name's case, and columns are matched in any case
+_CASE_ONLY = frozenset({"Text.Lower", "Text.Upper", "Text.Proper"})
+# The library's namespaces of functions, and of values, that take and give values, never a table
+# or a source: an each made of them and the row's fields reads only those fields (LP-8xgs)
+_OF_VALUES = frozenset(
+    {
+        "Byte",
+        "Character",
+        "Combiner",
+        "Comparer",
+        "Culture",
+        "Currency",
+        "Date",
+        "DateTime",
+        "DateTimeZone",
+        "Day",
+        "Decimal",
+        "Double",
+        "Duration",
+        "Int16",
+        "Int32",
+        "Int64",
+        "Int8",
+        "List",
+        "Logical",
+        "Number",
+        "Occurrence",
+        "Order",
+        "Percentage",
+        "QuoteStyle",
+        "Replacer",
+        "RoundingMode",
+        "Single",
+        "Splitter",
+        "Text",
+        "Time",
+    }
+)
+# What else an each may hold and still read only the row's fields it names
+_OF_VALUES_KINDS = frozenset({"if", "try", "error", "unary", "type", "range"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +278,7 @@ class Source:
 
     reads: list[Read] = field(default_factory=list)
     columns: dict[str, ColumnSource] = field(default_factory=dict)
-    rest: int | Unknown = 0
+    rest: int | Unknown | None = 0  # None: the rest are no dbt table's columns
     unknowns: list[Unknown] = field(default_factory=list)
     not_dbt: bool = False
     nested: dict[str, Source] = field(default_factory=dict)
@@ -232,6 +287,8 @@ class Source:
         found = self.columns.get(name.lower())
         if found is not None:
             return found
+        if self.rest is None:
+            return ()
         return ((self.rest, name),) if isinstance(self.rest, int) else self.rest
 
     def unknown_columns(self, why: Unknown) -> Source:
@@ -785,6 +842,16 @@ class Interpreter:
             items = args[0].items if isinstance(args[0], ListOf) else [args[0]]
             return self._combine([self._value(i, scope) for i in items], scope, node, name)
         first = self._table(self._value(args[0], scope), scope, args[0])
+        other: Source | _NotDbt | Unknown | None = None
+        own_data = False
+        if isinstance(first, _NotDbt) and (name in _JOIN or name in _COMBINE) and len(args) > 2:
+            other = self._table(self._value(args[2], scope), scope, args[2])
+            if isinstance(other, Unknown) or (
+                isinstance(other, Source) and (other.reads or other.unknowns)
+            ):
+                # A file's data, say, joined to a table that may be dbt's (LP-9r9): what the
+                # join reads, the table reads, and none of the first table's columns is dbt's
+                first, own_data = Source(rest=None), True
         if not isinstance(first, Source):
             return first
         line = self._line(scope, node)
@@ -797,6 +864,8 @@ class Interpreter:
         )
         if name in _KEEP:
             return first
+        if name == "Table.TransformColumnNames":
+            return first if len(args) > 1 and _case_only(args[1]) else first.unknown_columns(why)
         if name == "Table.RenameColumns":
             pairs = self._pairs(args[1], scope) if len(args) > 1 else None
             if pairs is None:
@@ -817,20 +886,29 @@ class Interpreter:
             if name == "Table.DuplicateColumn":
                 copied = self._literal(args[1], scope)
                 columns[added.lower()] = first.lookup(copied) if copied is not None else why
+            elif name == "Table.AddColumn" and len(args) > 2:
+                columns[added.lower()] = self._added(args[2], first, scope, why)
             else:
                 columns[added.lower()] = why
             return replace(first, columns=columns, nested=dict(first.nested))
         if name in _JOIN:
-            other = (
-                self._table(self._value(args[2], scope), scope, args[2]) if len(args) > 2 else why
-            )
+            if other is None:
+                other = (
+                    self._table(self._value(args[2], scope), scope, args[2])
+                    if len(args) > 2
+                    else why
+                )
             added = self._literal(args[4], scope) if len(args) > 4 else None
             joined = self._joined(first, other)
             if added is None:
                 return joined.unknown_columns(why)
+            if own_data and isinstance(other, Source) and len(args) > 5:
+                self._keys_from(joined, other, len(first.reads), args, scope)
             joined.columns[added.lower()] = why
             if isinstance(other, Source):
                 joined.nested[added.lower()] = _shifted(other, len(first.reads))
+            elif isinstance(other, _NotDbt):  # data written in the query, as #table (LP-1mi)
+                joined.nested[added.lower()] = Source(not_dbt=True)
             return joined
         if name in _EXPAND:
             column = self._literal(args[1], scope) if len(args) > 1 else None
@@ -841,7 +919,10 @@ class Interpreter:
             nested = first.nested.get(column.lower()) if name == "Table.ExpandTableColumn" else None
             columns = dict(first.columns)
             for original, new in zip(names, renamed, strict=True):
-                columns[new.lower()] = nested.lookup(original) if nested is not None else why
+                if nested is None:
+                    columns[new.lower()] = why
+                else:
+                    columns[new.lower()] = () if nested.not_dbt else nested.lookup(original)
             return replace(first, columns=columns, nested=dict(first.nested))
         if name == "Table.Group":
             keys = self._texts(args[1], scope) if len(args) > 1 else None
@@ -850,11 +931,33 @@ class Interpreter:
             kept = {k.lower(): first.lookup(k) for k in keys}
             return Source(list(first.reads), kept, why, list(first.unknowns))
         if name in _COMBINE:
-            other = (
-                self._table(self._value(args[2], scope), scope, args[2]) if len(args) > 2 else why
-            )
+            if other is None:
+                other = (
+                    self._table(self._value(args[2], scope), scope, args[2])
+                    if len(args) > 2
+                    else why
+                )
             return self._joined(first, other).unknown_columns(why)
         return first.unknown_columns(why)
+
+    def _keys_from(
+        self, joined: Source, other: Source, by: int, args: list[Node], scope: _Scope
+    ) -> None:
+        """In an ``Inner`` or ``RightOuter`` join, each value the first table's keys keep is one
+        of the second table's keys: each key of the first, which no dbt table gave, reads the
+        second's (LP-9r9)."""
+        kind = args[5]
+        written = kind.name.removeprefix("JoinKind.") if isinstance(kind, Ident) else None
+        if isinstance(kind, Literal):
+            written = _JOIN_KINDS.get(kind.value)
+        if written not in _KEYS_FROM_THE_SECOND:
+            return
+        first_keys, second_keys = self._texts(args[1], scope), self._texts(args[3], scope)
+        if first_keys is None or second_keys is None or len(first_keys) != len(second_keys):
+            return
+        second = _shifted(other, by)
+        for mine, theirs in zip(first_keys, second_keys, strict=True):
+            joined.columns[mine.lower()] = second.lookup(theirs)
 
     def _joined(self, first: Source, other: Source | _NotDbt | Unknown) -> Source:
         """``first``, with what ``other`` reads too; its columns are still ``first``'s."""
@@ -901,6 +1004,57 @@ class Interpreter:
         if isinstance(table, _NotDbt):
             return Source(not_dbt=True)
         return Source(unknowns=[table], rest=table)
+
+    def _added(self, node: Node, first: Source, scope: _Scope, why: Unknown) -> ColumnSource:
+        """Where a column ``Table.AddColumn`` adds comes from: the columns its ``each`` names,
+        when it is made of them and values (LP-8xgs); else ``why``."""
+        if not (isinstance(node, Other) and node.kind == "each" and len(node.parts) == 1):
+            return why
+        names = self._fields(node.parts[0], scope)
+        if names is None:
+            return why
+        found: list[tuple[int, str]] = []
+        for column in names:
+            source = first.lookup(column)
+            if isinstance(source, Unknown):
+                return source
+            found.extend(source)
+        return tuple(dict.fromkeys(found))
+
+    def _fields(self, node: Node, scope: _Scope) -> list[str] | None:
+        """The fields of its row that an ``each``'s body names, ``[Amount]``, in order and once
+        each; None when it may read anything else: the row whole (``_``), another step, a
+        parameter, a function of the model's own M, or one of the library's that takes a table or
+        a source. Walked with a stack."""
+        found: dict[str, str] = {}
+        waiting = [node]
+        while waiting:
+            current = waiting.pop()
+            if isinstance(current, (Text, Literal)):
+                continue
+            if isinstance(current, Other) and current.kind == "field":
+                name = current.parts[0]
+                if not isinstance(name, Text):  # pragma: no cover - the parser gives one
+                    return None
+                found.setdefault(name.value.lower(), name.value)
+            elif isinstance(current, Other) and current.kind in _OF_VALUES_KINDS:
+                waiting.extend(reversed(current.parts))
+            elif isinstance(current, Binary):
+                waiting.extend((current.right, current.left))
+            elif isinstance(current, ListOf):
+                waiting.extend(reversed(current.items))
+            elif isinstance(current, Call) and self._of_values(current.function, scope):
+                waiting.extend(reversed(current.args))
+            elif not self._of_values(current, scope):
+                return None  # a record, a function, another each, a step, or the row whole
+        return list(found.values())
+
+    def _of_values(self, node: Node, scope: _Scope) -> bool:
+        """Whether a name is the library's, of a function or a value that takes and gives values
+        only, as ``Date.StartOfMonth`` and ``Occurrence.First`` are, and not the model's own."""
+        if not isinstance(node, Ident) or "." not in node.name:
+            return False
+        return node.name.split(".", 1)[0] in _OF_VALUES and not self._defined(node.name, scope)
 
     def _pairs(self, node: Node, scope: _Scope) -> list[tuple[str, str]] | None:
         """``{"old", "new"}`` or ``{{"old", "new"}, ...}``, as literal text."""
@@ -971,3 +1125,21 @@ def _is_parameter(meta: Node) -> bool:
         return False
     flag = meta.get("IsParameterQuery")
     return isinstance(flag, Literal) and flag.value == "true"
+
+
+def _case_only(node: Node) -> bool:
+    """Whether a function over column names changes only their case: ``Text.Lower``, or
+    ``each Text.Lower(_)``, with a culture or without."""
+    if isinstance(node, Ident):
+        return node.name in _CASE_ONLY
+    if isinstance(node, Other) and node.kind == "each" and len(node.parts) == 1:
+        body = node.parts[0]
+        return (
+            isinstance(body, Call)
+            and isinstance(body.function, Ident)
+            and body.function.name in _CASE_ONLY
+            and 1 <= len(body.args) <= 2
+            and isinstance(body.args[0], Ident)
+            and body.args[0].name == "_"
+        )
+    return False

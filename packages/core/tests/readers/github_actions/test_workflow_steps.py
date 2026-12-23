@@ -74,6 +74,14 @@ NOTHING = {
     "no steps": "[]\n",
     "steps that are not mappings": "- dbt run\n- 7\n- null\n- [run, dbt run]\n",
     "a run that is not text": "- run: {dbt: run}\n- uses: [acme/dbt]\n",
+    # Named only in a secret, an nx project or a message in JavaScript (LP-xc0w)
+    "a secret's name": "- run: python scripts/clean.py --project ${{ secrets.DBT_PROJECT }}\n",
+    "an nx project's name": "- run: npx nx run dbt-shop:build --verbose\n",
+    "a message of a github-script": (
+        "- uses: actions/github-script@v7\n  with:\n    script: |\n"
+        "      const said = all ? `Running dbt on ${n} warehouses` : 'Running dbt build';\n"
+        "      core.info(`${said} for the pull request's head`);\n"  # not shell: cannot be split
+    ),
 }
 
 
@@ -118,11 +126,12 @@ MAY_RUN_DBT = {
     "bash -c 'cd dbt && ./run.sh'": "shell_script",
     "pip install dbt-duckdb && python build.py": "python_dbt_call",
     "python -m dbt_runner": "python_dbt_call",
-    "python -m dbt.cli.main run": "python_dbt_call",
+    "python -m dbt.cli run": "python_dbt_call",
     "ssh host 'cd /srv/dbt && dbt run'": "other_operator",
     "docker compose up dbt": "other_operator",
     "docker run acme/dbt-shop build": "other_operator",
     "just dbt build": "other_operator",
+    "npx nx run shop:dbt-build": "other_operator",  # the target, not the project
     "timeout_wrapper dbt run": "other_operator",
     "conda run -n shop dbt build": None,  # read as a dbt command, or as one it does not know
     "su shop -c 'dbt run'": "other_operator",
@@ -142,6 +151,50 @@ RUNS_NO_DBT = [
     "su shop -c 'ls dbt'",
     "cp -r dbt /tmp/dbt",
 ]
+
+
+class TestOtherNamesForDbt:
+    """dbt Fusion's ``dbtf``, and dbt run as a Python module (LP-s0tz)."""
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "dbtf run --select orders",
+            "python -m dbt.cli.main run --select orders",
+            ".venv/bin/python3.12 -m dbt run --select orders",
+        ],
+    )
+    def test_the_step_runs_dbt(self, repo, command):
+        record = read_steps(repo, f"- run: {command}\n")
+        assert ([link["resolved_nodes"] for link in record["runs"]], reasons(record)) == (
+            [[f"{S}.orders"]],
+            [],
+        )
+
+
+class TestResourceTypes:
+    """``--resource-type``, and the variables dbt reads it from, cut what dbt build runs
+    (LP-tsrw)."""
+
+    def test_a_build_of_seeds_runs_no_model(self, repo):
+        record = read_steps(repo, "- run: dbt build --resource-type seed --select orders\n")
+        assert ([link["resolved_nodes"] for link in record["runs"]], reasons(record)) == ([[]], [])
+
+    def test_the_environment_cuts_them_too(self, repo):
+        steps = "- run: dbt build --select orders\n  env: {DBT_RESOURCE_TYPES: seed}\n"
+        [link] = read_steps(repo, steps)["runs"]
+        assert (link["status"], link["resolved_nodes"]) == ("resolved", [])
+        assert "resource types from env DBT_RESOURCE_TYPES" in link["notes"]
+        assert link["confidence"] == "heuristic"
+        # Without its models, orders is linked by the tests that still run
+        steps = "- run: dbt build --select orders\n  env: {DBT_EXCLUDE_RESOURCE_TYPES: model}\n"
+        [link] = read_steps(repo, steps)["runs"]
+        assert link["resolved_nodes"] == [f"{S}.orders"]
+
+    def test_types_known_only_when_the_workflow_runs_are_unknown(self, repo):
+        steps = "- run: dbt build --resource-type ${{ inputs.types }} --select orders\n"
+        [link] = read_steps(repo, steps)["runs"]
+        assert link["status"] == "unknown"
 
 
 class TestWhatMayRunDbt:
@@ -171,6 +224,88 @@ class TestWhatMayRunDbt:
         assert [reason for _, reason, _ in found] == [
             "the step runs Python, whose code is not analysed: python scripts/after_dbt.py"
         ]
+
+
+class TestAFileTheStepRuns:
+    """A file's name alone says nothing of what it runs: what is in the workspace says (LP-xc0w)."""
+
+    STEP = "- run: python3 tests/test_dbt_vars.py\n"
+
+    @pytest.mark.parametrize(
+        ("code", "category"),
+        [
+            ("import yaml\nyaml.safe_load(open('dbt_project.yml'))\n", None),
+            ("import subprocess\nsubprocess.run(['dbt', 'build'])\n", "python_dbt_call"),
+            ("from dbt.cli.main import dbtRunner\n", "python_dbt_call"),
+            (None, "python_dbt_call"),  # not in the workspace
+        ],
+    )
+    def test_python_runs_dbt_if_its_code_may(self, repo, code, category):
+        files = {WORKFLOW: build(self.STEP)}
+        if code is not None:
+            files["dbt/tests/test_dbt_vars.py"] = code  # the steps here start in dbt/
+        scan = read(repo, files)
+        assert [c for c, _, _ in reasons(job(scan))] == ([category] if category else [])
+        # A change to the file is a change to what the workflow is read as
+        assert ("dbt/tests/test_dbt_vars.py" in scan["hashes"]) is (code is not None)
+
+    def test_or_if_it_is_given_dbt(self, repo):
+        files = {
+            WORKFLOW: build("- run: python3 tests/run.py dbt build\n"),
+            "dbt/tests/run.py": "import sys, subprocess\nsubprocess.run(sys.argv[1:])\n",
+        }
+        assert [c for c, _, _ in reasons(job(read(repo, files)))] == ["python_dbt_call"]
+
+    COMPOSE = (
+        "services:\n"
+        "  api: {image: acme/api}\n"
+        "  transform: {image: acme/shop, command: [dbt, build]}\n"
+        "  loader: {image: acme/load, environment: [DBT_PROJECT_DIR=/app/shop, MODE=1]}\n"
+    )
+
+    @pytest.mark.parametrize(
+        ("run", "file", "services"),
+        [
+            (
+                "docker compose up -d",
+                "compose.yaml",
+                [
+                    "transform (its command names dbt)",
+                    "loader (its environment sets DBT_PROJECT_DIR)",
+                ],
+            ),
+            (
+                "docker-compose up --build loader",
+                "docker-compose.yml",
+                ["loader (its environment sets DBT_PROJECT_DIR)"],
+            ),
+            (
+                "docker compose -f ci/stack.yml up -d transform",
+                "ci/stack.yml",
+                ["transform (its command names dbt)"],
+            ),
+            ("docker compose up -d api", "compose.yaml", []),
+            ("docker compose logs transform", "compose.yaml", []),
+        ],
+    )
+    def test_docker_compose_may_start_services_that_run_dbt(self, repo, run, file, services):
+        """What a step that does not name dbt starts, as its compose file says (LP-xc0w)."""
+        files = {WORKFLOW: build(f"- run: {run}\n"), f"dbt/{file}": self.COMPOSE}
+        found = reasons(job(read(repo, files)))
+        if not services:
+            assert found == []
+            return
+        [(category, reason, _)] = found
+        assert category == "other_operator"
+        assert reason == (
+            f"the step starts services of dbt/{file} that may run dbt: {', '.join(services)}; "
+            "what they run is not read"
+        )
+
+    def test_a_github_script_that_calls_dbt_may_run_it(self, repo):
+        script = "await exec.exec('dbt', ['build'])"
+        step = f'- uses: actions/github-script@v7\n  with: {{script: "{script}"}}\n'
+        assert [c for c, _, _ in reasons(read_steps(repo, step))] == ["call_not_followed"]
 
 
 class TestOpaque:
@@ -281,6 +416,39 @@ class TestWhatEnvSets:
         """
         found = runs(read(repo, build(steps, "env: {MODELS: orders}\n")))
         assert found[0] == found[2] == ["orders"] and found[1][0] == "not_literal"
+
+    @pytest.mark.parametrize(
+        ("run", "value"),
+        [
+            ("dbt run -s ${MODELS:-staging}", "orders"),
+            ("dbt run -s ${MODELS-staging}", "orders"),
+            ("dbt run -s ${MODELS:-orders}", "''"),  # empty, so the default
+        ],
+    )
+    def test_a_default_in_the_script_is_read_with_what_env_sets(self, repo, run, value):
+        """The shell parser fills in what ``env:`` sets in the forms the file's own filling in
+        leaves, as ``${X:-default}`` (LP-ur9p)."""
+        [link] = read_steps(repo, f"- run: {run}\n  env: {{MODELS: {value}}}\n")["runs"]
+        assert [uid.rsplit(".", 1)[1] for uid in link["resolved_nodes"]] == ["orders"]
+        assert link["confidence"] == "heuristic"
+        assert "read as the environment sets it: $MODELS" in link["notes"]
+
+    @pytest.mark.parametrize(
+        "steps",
+        [
+            # A secret, or another expression, is known only when the workflow runs
+            "- run: dbt run -s ${MODELS:-orders}\n  env: {MODELS: '${{ secrets.M }}'}\n",
+            # A step before it may set it again
+            "- run: echo MODELS=a >> $GITHUB_ENV\n- run: dbt run -s ${MODELS:-orders}\n",
+        ],
+    )
+    def test_what_is_not_known_there_is_not_filled_in(self, repo, steps):
+        scan = read(repo, build(steps, "env: {MODELS: staging}\n"))
+        [[category, reason]] = runs(scan)
+        assert (category, reason) == (
+            "not_literal",
+            "shell variable in --select: ${MODELS:-orders}",
+        )
 
     def test_a_value_with_the_shells_syntax_is_not_filled_in(self, repo):
         # The shell would not run a command that came from a variable's value

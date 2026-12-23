@@ -208,19 +208,3 @@ def parse_sql(sql: str, dialect: str = "postgres") -> SqlParseResult:
         logger.exception("Unexpected error parsing SQL")
 
     return result
-
-
-def parse_sql_file(file_path: str, dialect: str = "postgres") -> SqlParseResult:
-    """Parse the SQL in a file."""
-    try:
-        with open(file_path, encoding="utf-8") as f:
-            sql = f.read()
-    except FileNotFoundError:
-        result = SqlParseResult(is_valid=False)
-        result.errors.append(f"File not found: {file_path}")
-        return result
-    except (OSError, UnicodeDecodeError) as e:
-        result = SqlParseResult(is_valid=False)
-        result.errors.append(f"Error reading file: {e}")
-        return result
-    return parse_sql(sql, dialect=dialect)

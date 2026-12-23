@@ -31,7 +31,10 @@ chart that belongs to them (``dashboardSlug``), is ``part_of`` them (D-f), and t
 fields their filters target.
 
 A chart on a model this project does not have reads nothing of it; it is not a node, and the
-summary counts it (``unlinked``), as a dashboard of only such charts. An unknown about a chart that
+summary counts it (``unlinked``), as a dashboard of only such charts. A dashboard with a tile whose
+chart is not among those read, made in Lightdash and not kept in the repository, say, is a node,
+with a ``service_object`` unknown that names those charts: what they read cannot be known
+(LP-zii). An unknown about a chart that
 cannot be read, a SQL chart or one on a virtual view, or about a whole file, is in every review,
 as a Looker view's is whose table cannot be known (task 9.3). An entry of ``lineage.yml``'s
 ``consumers`` with a Lightdash ID takes its node's place (``declared.link_owned``).
@@ -62,6 +65,7 @@ from lineagepilot_core.graph.model import (
     Origin,
     ReaderSummary,
     Unresolved,
+    weakest,
 )
 from lineagepilot_core.parsers.sql_lineage import sqlglot_dialect
 from lineagepilot_core.readers.common.categories import UnknownCategory, explanation, label
@@ -76,28 +80,36 @@ from lineagepilot_core.readers.common.records import (
 )
 from lineagepilot_core.readers.common.references import References
 from lineagepilot_core.readers.common.scan_file import each, objects, strings
-from lineagepilot_core.readers.common.summary import clip
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.lightdash.ids import chart_id, dashboard_id, field_id, table_id
-from lineagepilot_core.readers.lightdash.sql import MAX_SQL_CHARS, TABLE_COLUMN, TABLE_PREFIX
-from lineagepilot_core.readers.lightdash.tables import Dimension, Metric, Table, tables_in_steps
+from lineagepilot_core.readers.lightdash.sql import (
+    MAX_SQL_CHARS,
+    REFERENCE,
+    TABLE_COLUMN,
+    TABLE_PREFIX,
+)
+from lineagepilot_core.readers.lightdash.tables import (
+    Dimension,
+    Join,
+    Metric,
+    Table,
+    tables_in_steps,
+)
 from lineagepilot_core.steps import Steps, finish
 
 LIGHTDASH_ORIGINS = frozenset({Origin.LIGHTDASH})
 FILE_KINDS = ("charts", "dashboards", "virtual_views", "over_cap")
 NOT_READ = "the Lightdash files were not read"
 TABLE, CHART, DASHBOARD = "table", "chart", "dashboard"
+# How many of a dashboard's charts not in the workspace its unknown names (LP-zii)
+_UNSEEN_SHOWN = 5
 _SUBKINDS = {TABLE: TABLE, CHART: CHART, DASHBOARD: DASHBOARD}
 _MAX_PROBLEMS = 100
 # About a millisecond's work a step at 5,000 models
 _TABLES_A_STEP = 200
 NOT_READ_SQL = "the SQL was not read: the Lightdash files were read with another manifest, or none"
 _RESOLVED = ColumnLineageStatus(LineageState.RESOLVED)
-_STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-
-
-def _weakest(*levels: Confidence) -> Confidence:
-    return max(levels, key=_STRENGTH.index)
 
 
 def unlink_lightdash(graph: MetadataGraph) -> None:
@@ -192,7 +204,7 @@ def link_lightdash_in_steps(
         paths=paths,
         files=count,
         consumers=sum(n.kind is NodeKind.CONSUMER for n in ours),
-        links=sum(len(graph.out_edges(n.id, (EdgeKind.CONSUMES,))) for n in ours),
+        links=links_to_dbt(graph, ours),
         unknowns=sum(1 for u in graph.unresolved if _ours(u)),
         problems=tuple(strings(scan.get("problems"))[:_MAX_PROBLEMS]),
         unlinked=linker.unlinked,
@@ -259,8 +271,12 @@ class _Linker:
         self.all: dict[str, Table] = {}  # every table, by name: ``prepare`` finds them
         self.nodes: dict[str, Table] = {}  # the tables that are nodes, by name
         self.explores: dict[str, tuple[Table, dict[str, Table]]] = {}
+        self.explore_joins: dict[str, list[Join]] = {}  # each explore's joins, by its name
+        self.chart_explores: dict[str, list[str]] = {}  # each chart's queries' explores
         self.unresolved: defaultdict[str, int] = defaultdict(int)
         self.unknown_charts: set[str] = set()
+        # Every chart read, a node or not: a dashboard's tile may name one that is not (LP-zii)
+        self.chart_slugs: set[str] = set()
         self.unlinked = 0
         self.meta_tables = 0
         # What each expression of SQL reads, as the child process read it (``sql``)
@@ -285,8 +301,10 @@ class _Linker:
             if n % _TABLES_A_STEP == 0:
                 yield
             self.explores.setdefault(table.name, (table, self._tables_of(table, table.joins)))
+            self.explore_joins.setdefault(table.name, table.joins)
             for name, joins in table.explores.items():
                 self.explores.setdefault(name, (table, self._tables_of(table, joins)))
+                self.explore_joins.setdefault(name, joins)
 
     def _tables_of(self, base: Table, joins: list[Any]) -> dict[str, Table]:
         """An explore's tables, by the name its field IDs give each: the base table's own, and
@@ -433,7 +451,7 @@ class _Linker:
             self._edge(
                 node_id,
                 reader,
-                _Target(target.ref, target.node, _weakest(target.confidence, sure)),
+                _Target(target.ref, target.node, weakest(target.confidence, sure)),
                 owner,
             )
 
@@ -505,25 +523,27 @@ class _Linker:
                     UnknownCategory.NOT_LITERAL,
                     f"${{{name}}} names a table the explore does not have",
                 )
-        dimension = table.dimensions.get(field) or next(
-            (d for k, d in table.dimensions.items() if k.lower() == field.lower()), None
-        )
-        if dimension is not None:
-            return self._dimension(table, dimension)
-        if field in table.metrics:
-            return self._metric(table, table.metrics[field])
+        named = _field_named(table, field)
+        if isinstance(named, Metric):
+            return self._metric(table, named)
+        if named is not None:
+            return self._dimension(table, named)
+        if (guessed := table.guess(field)) is not None:
+            return self._dimension(table, guessed, Confidence.HEURISTIC)
         raise _Unreadable(
             UnknownCategory.NOT_LITERAL, f"${{{name}}} names no dimension or metric of {table.name}"
         )
 
-    def _dimension(self, table: Table, dimension: Dimension) -> _Target | None:
+    def _dimension(
+        self, table: Table, dimension: Dimension, sure: Confidence = Confidence.DECLARED
+    ) -> _Target | None:
+        """A dimension's target; ``sure`` is ``heuristic`` for an interval of a dimension whose
+        type only the warehouse gives (LP-kpl)."""
         if not dimension.custom:
-            return self._model_column(table, dimension.column or dimension.key, Confidence.DECLARED)
+            return self._model_column(table, dimension.column or dimension.key, sure)
         if table.name not in self.nodes:  # pragma: no cover - a custom field makes a table a node
             return None
-        return _Target(
-            field_id(table.name, dimension.name), table_id(table.name), Confidence.DECLARED
-        )
+        return _Target(field_id(table.name, dimension.name), table_id(table.name), sure)
 
     def _metric(self, table: Table, metric: Metric) -> _Target | None:
         if table.name not in self.nodes:  # pragma: no cover - a metric makes a table a node
@@ -546,6 +566,7 @@ class _Linker:
         for record in records:
             yield
             slug = record["slug"]
+            self.chart_slugs.add(slug)
             node_id = chart_id(slug)
             if node_id in self.graph.nodes:  # pragma: no cover - the child process reads one
                 continue
@@ -574,6 +595,8 @@ class _Linker:
             name = read.get("name")
             if isinstance(name, str) and _located_line(read):
                 self._chart_reference(node_id, name, read, base, tables, record)
+        self.chart_explores[node_id] = [explore]
+        self._join_reads(node_id, explore, self._uses(record, base, tables))
         for merged in objects(record.get("merged")):
             other = merged.get("explore")
             if not isinstance(other, str) or other not in self.explores:
@@ -581,6 +604,16 @@ class _Linker:
             other_base, other_tables = self.explores[other]
             for read in objects(merged.get("fields")):
                 self._field_id(node_id, read, other_base, other_tables, {}, skip, record)
+            self.chart_explores[node_id].append(other)
+            seen: set[tuple[str, str]] = set()
+            used = set().union(
+                *(
+                    self._field_tables(read["id"], other_tables, other_tables, seen)
+                    for read in objects(merged.get("fields"))
+                    if isinstance(read.get("id"), str)
+                )
+            )
+            self._join_reads(node_id, other, used)
 
     def _custom(
         self, node_id: str, record: dict[str, Any], base: Table, tables: dict[str, Table]
@@ -681,18 +714,145 @@ class _Linker:
             self._chart_edge(node_id, target, record, read)
 
     def _split(self, identity: str, tables: dict[str, Table]) -> _Target | None:
-        """A field ID, ``<table>_<field>``, split at the longest table name that has the field."""
-        for name in sorted(tables, key=len, reverse=True):
-            if not identity.startswith(f"{name}_"):
+        """A field ID's target: see ``_field``."""
+        found = _field(identity, tables)
+        if found is None:
+            return None
+        name, named, sure = found
+        if isinstance(named, Metric):
+            return self._metric(tables[name], named)
+        return self._dimension(tables[name], named, sure)
+
+    # What a query joins (LP-l40e)
+
+    def _uses(self, record: dict[str, Any], base: Table, tables: dict[str, Table]) -> set[str]:
+        """The tables of a chart's explore, by the names its field IDs give them, that the fields
+        of its main query name, as Lightdash compiles each field's ``tablesReferences``: the
+        fields' own tables, and the tables their SQL names, the custom fields' included."""
+        seen: set[tuple[str, str]] = set()
+        used: set[str] = set()
+        for read in objects(record.get("fields")):
+            if isinstance(read.get("id"), str):
+                used |= self._field_tables(read["id"], tables, tables, seen)
+        for read in objects(record.get("references")):
+            if isinstance(read.get("name"), str):
+                used |= self._name_tables(read["name"], base.name, tables, seen)
+        for field in (
+            *objects(record.get("custom_metrics")),
+            *objects(record.get("custom_dimensions")),
+        ):
+            table = field.get("table") if isinstance(field.get("table"), str) else base.name
+            if table not in tables:
                 continue
-            table = tables[name]
-            field = identity[len(name) + 1 :].replace("__", ".")
-            dimension = table.dimension(field)
-            if dimension is not None:
-                return self._dimension(table, dimension)
-            if field in table.metrics:
-                return self._metric(table, table.metrics[field])
-        return None
+            used.add(table)
+            if isinstance(field.get("sql"), str):
+                used |= self._sql_tables(field["sql"], table, tables, seen)
+            if isinstance(field.get("base"), str):  # a custom metric's
+                used |= self._name_tables(field["base"], table, tables, seen)
+            if isinstance(field.get("dimension"), str):  # a custom bin's
+                used |= self._field_tables(field["dimension"], tables, tables, seen)
+        return used
+
+    def _field_tables(
+        self,
+        identity: str,
+        split: dict[str, Table],
+        tables: dict[str, Table],
+        seen: set[tuple[str, str]],
+    ) -> set[str]:
+        """The tables a field ID names, split by the tables of ``split``: see ``_name_tables``."""
+        found = _field(identity, split)
+        if found is None:
+            return set()
+        name, named, _ = found
+        return self._named_tables(name, named, tables, seen)
+
+    def _name_tables(
+        self, name: str, current: str, tables: dict[str, Table], seen: set[tuple[str, str]]
+    ) -> set[str]:
+        """The tables ``${name}`` in the table ``current`` names: the table of the field it is,
+        and those that field's SQL names in turn (``compileDimensionReference`` at 3.240.3)."""
+        alias: str | None = current
+        field = name
+        if "." in name:
+            prefix, _, field = name.partition(".")
+            alias = prefix if prefix in tables else _alias_of(prefix, tables)
+        if alias is None:
+            return set()
+        named = _field_named(tables[alias], field)
+        if named is None or (alias, field) in seen:
+            return {alias}
+        seen.add((alias, field))
+        return self._named_tables(alias, named, tables, seen)
+
+    def _named_tables(
+        self,
+        alias: str,
+        named: Dimension | Metric,
+        tables: dict[str, Table],
+        seen: set[tuple[str, str]],
+    ) -> set[str]:
+        found = {alias} | self._sql_tables(named.sql, alias, tables, seen)
+        for name in named.filters if isinstance(named, Metric) else ():
+            found |= self._name_tables(name, alias, tables, seen)
+        return found
+
+    def _sql_tables(
+        self, sql: str | None, current: str, tables: dict[str, Table], seen: set[tuple[str, str]]
+    ) -> set[str]:
+        """The tables that ``sql``, in the table ``current``, names with ``${...}``. Lightdash finds
+        them by that pattern, so no SQL is parsed for it."""
+        found = {current}
+        if sql is None or len(sql) > MAX_SQL_CHARS:
+            return found
+        for name in REFERENCE.findall(sql):
+            if name != "TABLE":
+                found |= self._name_tables(name, current, tables, seen)
+        return found
+
+    def _joined(self, explore: str, used: set[str]) -> list[Table]:
+        """The tables that a query of ``explore`` using the tables ``used`` joins besides them:
+        each that a joined table's ``sql_on`` names, and so on, and each joined ``always``
+        (``getJoinsSQL`` and ``getJoinedTables`` at 3.240.3)."""
+        base, tables = self.explores[explore]
+        joins = {j.alias: j for j in self.explore_joins.get(explore, ()) if j.alias in tables}
+        found, todo = set(used), sorted(used)
+        seen: set[tuple[str, str]] = set()
+        while todo:
+            join = joins.get(todo.pop())
+            if join is None or join.sql_on is None:
+                continue
+            for alias in sorted(self._sql_tables(join.sql_on, join.alias, tables, seen) - found):
+                found.add(alias)
+                todo.append(alias)
+        found |= {alias for alias, join in joins.items() if join.always}
+        found |= self._filtered(base, explore, joins)
+        return [tables[alias] for alias in sorted(found - used - {base.name})]
+
+    @staticmethod
+    def _filtered(base: Table, explore: str, joins: dict[str, Join]) -> set[str]:
+        """The joins that what filters every query of ``explore`` names (LP-aamy): each table
+        that its ``sql_where`` names as ``${<table>.<field>}``, and each that a required or default
+        filter's ``<table>.<field>`` does. Lightdash joins them after the ``sql_on`` closure, so
+        what their own ``sql_on`` names is not joined for them (``getJoinsSQL`` at 3.240.3)."""
+        filters = base.filters.get(explore)
+        if filters is None:
+            return set()
+        named = [field.split(".") for field in filters.fields]
+        found = {parts[0] for parts in named if len(parts) == 2}
+        sql = filters.sql_where
+        if sql is not None and len(sql) <= MAX_SQL_CHARS:
+            found |= {name.split(".")[0] for name in REFERENCE.findall(sql) if "." in name}
+        return found & joins.keys()
+
+    def _join_reads(self, node_id: str, explore: str, used: set[str]) -> None:
+        """``node_id`` reads the models a query of ``explore`` joins besides those its fields are
+        on. What their joins say is in the base table's file, so the read is ``inferred`` there."""
+        base, _ = self.explores[explore]
+        for table in self._joined(explore, used):
+            if self.graph.edge(EdgeKind.CONSUMES, node_id, table.node.id) is None:
+                evidence = self._manifest_evidence(base, Confidence.INFERRED)
+                self.graph.add_edge(EdgeKind.CONSUMES, node_id, table.node.id, evidence)
 
     # Dashboards
 
@@ -710,21 +870,23 @@ class _Linker:
             node_id = dashboard_id(slug)
             if node_id in self.graph.nodes:  # pragma: no cover - the child process reads one
                 continue
+            tiles = [c for c in objects(record.get("charts")) if isinstance(c.get("slug"), str)]
             charts = [
-                (chart_id(c["slug"]), c)
-                for c in objects(record.get("charts"))
-                if isinstance(c.get("slug"), str) and chart_id(c["slug"]) in self.graph.nodes
+                (chart_id(c["slug"]), c) for c in tiles if chart_id(c["slug"]) in self.graph.nodes
             ]
+            unseen = [c for c in tiles if c["slug"] not in self.chart_slugs]
             filters = [
                 f
                 for f in objects(record.get("filters"))
                 if isinstance(f.get("field"), str) and isinstance(f.get("table"), str)
             ]
             ours = [f for f in filters if self._filter_table(f["table"]) is not None]
-            if not charts and not belongs.get(slug) and not ours:
+            if not charts and not belongs.get(slug) and not ours and not unseen:
                 self.unlinked += 1
                 continue
             self._consumer(node_id, record.get("name") or slug, DASHBOARD, record)
+            if unseen:
+                self._unseen(node_id, record, unseen)
             for chart, place in charts:
                 self.graph.add_edge(
                     EdgeKind.PART_OF,
@@ -763,7 +925,48 @@ class _Linker:
                     )
                     continue
                 self._chart_edge(node_id, target, record, rule)
-            self.graph.consumer_lineage[node_id] = self._status(node_id)
+                self._filter_joins(node_id, rule, [c for c, _ in charts] + belongs.get(slug, []))
+            if unseen and not charts and not belongs.get(slug) and not ours:
+                self.graph.consumer_lineage[node_id] = ColumnLineageStatus(
+                    LineageState.UNKNOWN, "its charts are not in the workspace"
+                )
+            else:
+                self.graph.consumer_lineage[node_id] = self._status(node_id)
+
+    def _unseen(self, node_id: str, record: dict[str, Any], tiles: list[dict[str, Any]]) -> None:
+        """The unknown of a dashboard whose tiles name charts that are not among those read. What
+        they read may be anything, so it is in every review, as a chart's whose SQL is not read."""
+        names = sorted({tile["slug"] for tile in tiles})
+        shown = ", ".join(names[:_UNSEEN_SHOWN]) + (", …" if len(names) > _UNSEEN_SHOWN else "")
+        what = "a chart" if len(names) == 1 else "charts"
+        place = tiles[0]
+        self.unresolved[node_id] += 1
+        line = place.get("line") if isinstance(place.get("line"), int) else record.get("line", 1)
+        if self._answered(record["file"], line):
+            return
+        evidence = self._file_evidence(record, place, Confidence.HEURISTIC)
+        path = evidence.location.path if evidence.location else record["file"]
+        reason = (
+            f"{path}:{line}: its tiles show {what} not in the workspace, {shown}, which may be "
+            f"kept in Lightdash itself. {explanation(UnknownCategory.SERVICE_OBJECT)}"
+        )
+        unresolved = Unresolved(node_id, names[0], reason, evidence)
+        self.graph.add_unresolved(unresolved)
+        self.graph.unknown_scope[unresolved] = None
+
+    def _filter_joins(self, node_id: str, rule: dict[str, Any], charts: list[str]) -> None:
+        """A dashboard filter is added to the query of each chart whose explore has its table, and
+        Lightdash joins what a filter's field names, as a chart's (LP-l40e)."""
+        done: set[str] = set()
+        for chart in charts:
+            for explore in self.chart_explores.get(chart, ()):
+                _, tables = self.explores[explore]
+                if explore in done or rule["table"] not in tables:
+                    continue
+                done.add(explore)
+                split = {rule["table"]: tables[rule["table"]]}
+                used = self._field_tables(rule["field"], split, tables, set())
+                self._join_reads(node_id, explore, used)
 
     def _filter_table(self, name: str) -> Table | None:
         """The table a dashboard filter's ``tableName`` is: a table's name, or a join's alias."""
@@ -926,6 +1129,44 @@ class _Linker:
             words = f"{count} reference" + ("" if count == 1 else "s")
             return ColumnLineageStatus(LineageState.PARTIAL, f"{words} did not resolve")
         return _RESOLVED
+
+
+def _field(
+    identity: str, tables: dict[str, Table]
+) -> tuple[str, Dimension | Metric, Confidence] | None:
+    """A field ID, ``<table>_<field>``, split at the longest table name that has the field; else at
+    the longest whose dimension of no known type would have it as an interval, ``heuristic``."""
+    splits = [
+        (name, identity[len(name) + 1 :].replace("__", "."))
+        for name in sorted(tables, key=len, reverse=True)
+        if identity.startswith(f"{name}_")
+    ]
+    for name, field in splits:
+        dimension = tables[name].dimension(field)
+        if dimension is not None:
+            return name, dimension, Confidence.DECLARED
+        if field in tables[name].metrics:
+            return name, tables[name].metrics[field], Confidence.DECLARED
+    for name, field in splits:
+        if (guessed := tables[name].guess(field)) is not None:
+            return name, guessed, Confidence.HEURISTIC
+    return None
+
+
+def _field_named(table: Table, field: str) -> Dimension | Metric | None:
+    """What ``${field}`` names in ``table``: a dimension, without regard to case or as an
+    interval, or else a metric."""
+    dimension = (
+        table.dimensions.get(field)
+        or next((d for k, d in table.dimensions.items() if k.lower() == field.lower()), None)
+        or table.intervals.get(field)
+    )
+    return dimension if dimension is not None else table.metrics.get(field)
+
+
+def _alias_of(name: str, tables: dict[str, Table]) -> str | None:
+    """The name an explore gives the table ``name``, by its alias or its own name."""
+    return next((alias for alias, table in tables.items() if table.name == name), None)
 
 
 def _quoted(text: str) -> str:

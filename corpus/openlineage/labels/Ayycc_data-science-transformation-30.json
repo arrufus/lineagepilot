@@ -1,0 +1,1186 @@
+{
+  "repo": "Ayycc/data-science-transformation-30",
+  "url": "https://github.com/Ayycc/data-science-transformation-30",
+  "sha": "9fcb119eab3f3d34ed9e40c3bed2a6df6ab186ba",
+  "license": "MIT",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "openlineage": "Every event's schemaURL names spec 2-0-2 (https://openlineage.io/spec/2-0-2/OpenLineage.json), and the labels use it. No event states none.",
+    "naming": "The events are written by the repository's own emitter (day-19-data-mesh-contracts-lineage/src/mesh/lineage.py) and serialised by openlineage-python 1.54.0 (day-19 requirements.txt; the facets' _producer), not by openlineage-dbt: dataset namespace duckdb://mesh-warehouse (the folder of the four DuckDB files, $MESH_WAREHOUSE) and names <database>.<schema>.<table> taken from the dbt manifests' relation_name; dbt model jobs are named <project>.<model>[.v<version>]. That naming is the emitter's own, so the names were read as it writes them; the naming conventions at 1.54.0 (the client version it pins) and at 1.56.0 have no DuckDB row.",
+    "dbt": "dbt-core==1.12.6 and dbt-duckdb==1.11.1 (day-19-data-mesh-contracts-lineage/requirements.txt), for the four projects the events cover; day-01's project asks for dbt-core==1.10.23 and dbt-duckdb==1.9.6"
+  },
+  "dbt_projects": [
+    "day-01-retail-medallion-lakehouse/dbt",
+    "day-19-data-mesh-contracts-lineage/dbt/analytics",
+    "day-19-data-mesh-contracts-lineage/dbt/logistics",
+    "day-19-data-mesh-contracts-lineage/dbt/orders",
+    "day-19-data-mesh-contracts-lineage/dbt/payments"
+  ],
+  "dbt_targets": {
+    "day-19-data-mesh-contracts-lineage/dbt/orders": {
+      "profile": "orders",
+      "profiles_file": "day-19-data-mesh-contracts-lineage/dbt/orders/profiles.yml",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "{{ env_var('MESH_WAREHOUSE') }}/orders.duckdb (src/mesh/warehouse.py sets MESH_WAREHOUSE)",
+      "database": "orders",
+      "schema": "main (dbt-duckdb's default; the profile sets none)",
+      "generate_schema_name": "dbt's default; no model sets a custom schema"
+    },
+    "day-19-data-mesh-contracts-lineage/dbt/payments": {
+      "profile": "payments",
+      "profiles_file": "day-19-data-mesh-contracts-lineage/dbt/payments/profiles.yml",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "{{ env_var('MESH_WAREHOUSE') }}/payments.duckdb (src/mesh/warehouse.py sets MESH_WAREHOUSE)",
+      "database": "payments",
+      "schema": "main (dbt-duckdb's default; the profile sets none)",
+      "generate_schema_name": "dbt's default; no model sets a custom schema"
+    },
+    "day-19-data-mesh-contracts-lineage/dbt/logistics": {
+      "profile": "logistics",
+      "profiles_file": "day-19-data-mesh-contracts-lineage/dbt/logistics/profiles.yml",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "{{ env_var('MESH_WAREHOUSE') }}/logistics.duckdb (src/mesh/warehouse.py sets MESH_WAREHOUSE)",
+      "database": "logistics",
+      "schema": "main (dbt-duckdb's default; the profile sets none)",
+      "generate_schema_name": "dbt's default; no model sets a custom schema"
+    },
+    "day-19-data-mesh-contracts-lineage/dbt/analytics": {
+      "profile": "analytics",
+      "profiles_file": "day-19-data-mesh-contracts-lineage/dbt/analytics/profiles.yml",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "{{ env_var('MESH_WAREHOUSE') }}/analytics.duckdb (src/mesh/warehouse.py sets MESH_WAREHOUSE)",
+      "database": "analytics",
+      "schema": "main (dbt-duckdb's default; the profile sets none)",
+      "generate_schema_name": "dbt's default; no model sets a custom schema",
+      "attach": "orders, payments and logistics .duckdb files, read only, under those aliases"
+    },
+    "day-01-retail-medallion-lakehouse/dbt": {
+      "profile": "retail_lakehouse",
+      "profiles_file": "day-01-retail-medallion-lakehouse/dbt/profiles.yml",
+      "target": "dev",
+      "type": "duckdb",
+      "path": "{{ env_var('DUCKDB_PATH', '../data/warehouse/retail.duckdb') }}",
+      "database": "retail",
+      "schema": "main",
+      "generate_schema_name": "macros/generate_schema_name.sql: the custom schema as written, else target.schema"
+    }
+  },
+  "dbt_sources": [
+    {
+      "id": "source.orders.orders_raw.orders",
+      "relation": "orders.raw.orders",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, orders (dbt-duckdb names the database after the file orders.duckdb in $MESH_WAREHOUSE; dbt/orders/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.payments.payments_raw.payments",
+      "relation": "payments.raw.payments",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, payments (dbt-duckdb names the database after the file payments.duckdb in $MESH_WAREHOUSE; dbt/payments/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.logistics.logistics_raw.shipments",
+      "relation": "logistics.raw.shipments",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, logistics (dbt-duckdb names the database after the file logistics.duckdb in $MESH_WAREHOUSE; dbt/logistics/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.analytics.orders.fct_orders_v2",
+      "relation": "orders.main.fct_orders_v2",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, analytics (dbt-duckdb names the database after the file analytics.duckdb in $MESH_WAREHOUSE; dbt/analytics/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.analytics.orders.fct_orders_v1",
+      "relation": "orders.main.fct_orders_v1",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, analytics (dbt-duckdb names the database after the file analytics.duckdb in $MESH_WAREHOUSE; dbt/analytics/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.analytics.payments.fct_payments_v1",
+      "relation": "payments.main.fct_payments_v1",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, analytics (dbt-duckdb names the database after the file analytics.duckdb in $MESH_WAREHOUSE; dbt/analytics/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.analytics.logistics.fct_shipments_v1",
+      "relation": "logistics.main.fct_shipments_v1",
+      "from": "database: the source's database: where set (the analytics project's sources name the attached files orders, payments, logistics), else the target's, analytics (dbt-duckdb names the database after the file analytics.duckdb in $MESH_WAREHOUSE; dbt/analytics/profiles.yml, target dev); schema: the source's schema: (raw, or main); identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.pos_order_lines",
+      "relation": "retail.bronze.pos_order_lines",
+      "from": "database: the target's, retail (dbt-duckdb names it after ../data/warehouse/retail.duckdb, the env_var default in profiles.yml); schema: the source's schema: bronze; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.web_order_lines",
+      "relation": "retail.bronze.web_order_lines",
+      "from": "database: the target's, retail (dbt-duckdb names it after ../data/warehouse/retail.duckdb, the env_var default in profiles.yml); schema: the source's schema: bronze; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.order_returns",
+      "relation": "retail.bronze.order_returns",
+      "from": "database: the target's, retail (dbt-duckdb names it after ../data/warehouse/retail.duckdb, the env_var default in profiles.yml); schema: the source's schema: bronze; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.customers",
+      "relation": "retail.bronze.customers",
+      "from": "database: the target's, retail (dbt-duckdb names it after ../data/warehouse/retail.duckdb, the env_var default in profiles.yml); schema: the source's schema: bronze; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.stores",
+      "relation": "retail.bronze.stores",
+      "from": "database: the target's, retail (dbt-duckdb names it after ../data/warehouse/retail.duckdb, the env_var default in profiles.yml); schema: the source's schema: bronze; identifier: the table name"
+    },
+    {
+      "id": "source.retail_lakehouse.bronze.product_catalog",
+      "relation": "retail.bronze.product_catalog",
+      "from": "database: the target's, retail (dbt-duckdb names it after ../data/warehouse/retail.duckdb, the env_var default in profiles.yml); schema: the source's schema: bronze; identifier: the table name"
+    }
+  ],
+  "event_files": [
+    {
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "kind": "run output committed to the repository: written by scripts/run_pipeline.py through src/mesh/lineage.py (one JSON event per line, the file transport's format)",
+      "events": 34
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "day-19-data-mesh-contracts-lineage/src/mesh/lineage.py",
+      "what": "the emitter that writes the event file from the dbt manifests; code, not events"
+    },
+    {
+      "file": "day-19-data-mesh-contracts-lineage/lineage/openlineage.yml",
+      "what": "optional OpenLineage client config (http transport to localhost:5000); not events"
+    },
+    {
+      "file": "day-19-data-mesh-contracts-lineage/lineage/marquez/docker-compose.yml",
+      "what": "a local Marquez for viewing the events"
+    },
+    {
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/gold_metric_traces.json",
+      "what": "column traces derived from the events, in the repository's own format; not OpenLineage events"
+    },
+    {
+      "file": "day-01-retail-medallion-lakehouse/dbt/dbt_project.yml",
+      "what": "a dbt project with no OpenLineage events in the repository; no unit touches it"
+    }
+  ],
+  "links": [
+    {
+      "id": "ol_job:data-mesh/orders.ingest_raw",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 1,
+      "namespace": "data-mesh",
+      "name": "orders.ingest_raw",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file://data/raw",
+          "name": "orders/orders_*.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.raw.orders",
+          "nodes": [
+            "source.orders.orders_raw.orders"
+          ]
+        }
+      ],
+      "same_as": null,
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/orders",
+      "package": "orders",
+      "reads": [],
+      "writes": [
+        "source.orders.orders_raw.orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "An ingestion job of the repository's pipeline (jobType INGEST): it loads the CSV files orders/orders_*.csv (namespace file://data/raw) into orders.raw.orders, the table of dbt source orders_raw.orders of project orders, so it writes that source."
+    },
+    {
+      "id": "ol_job:data-mesh/payments.ingest_raw",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 3,
+      "namespace": "data-mesh",
+      "name": "payments.ingest_raw",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file://data/raw",
+          "name": "payments/payments_*.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.raw.payments",
+          "nodes": [
+            "source.payments.payments_raw.payments"
+          ]
+        }
+      ],
+      "same_as": null,
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/payments",
+      "package": "payments",
+      "reads": [],
+      "writes": [
+        "source.payments.payments_raw.payments"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "An ingestion job of the repository's pipeline (jobType INGEST): it loads the CSV files payments/payments_*.csv (namespace file://data/raw) into payments.raw.payments, the table of dbt source payments_raw.payments of project payments, so it writes that source."
+    },
+    {
+      "id": "ol_job:data-mesh/logistics.ingest_raw",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 5,
+      "namespace": "data-mesh",
+      "name": "logistics.ingest_raw",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file://data/raw",
+          "name": "logistics/logistics_*.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.raw.shipments",
+          "nodes": [
+            "source.logistics.logistics_raw.shipments"
+          ]
+        }
+      ],
+      "same_as": null,
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/logistics",
+      "package": "logistics",
+      "reads": [],
+      "writes": [
+        "source.logistics.logistics_raw.shipments"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "An ingestion job of the repository's pipeline (jobType INGEST): it loads the CSV files logistics/logistics_*.csv (namespace file://data/raw) into logistics.raw.shipments, the table of dbt source logistics_raw.shipments of project logistics, so it writes that source."
+    },
+    {
+      "id": "ol_job:data-mesh/orders.stg_orders",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 7,
+      "namespace": "data-mesh",
+      "name": "orders.stg_orders",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.raw.orders",
+          "nodes": [
+            "source.orders.orders_raw.orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.stg_orders",
+          "nodes": [
+            "model.orders.stg_orders"
+          ]
+        }
+      ],
+      "same_as": "model.orders.stg_orders",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/orders",
+      "package": "orders",
+      "reads": [
+        "source.orders.orders_raw.orders"
+      ],
+      "writes": [
+        "model.orders.stg_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.orders.stg_orders: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads orders.raw.orders (source orders_raw.orders) and writes orders.main.stg_orders, its relation."
+    },
+    {
+      "id": "ol_job:data-mesh/orders.fct_orders.v2",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 9,
+      "namespace": "data-mesh",
+      "name": "orders.fct_orders.v2",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.stg_orders",
+          "nodes": [
+            "model.orders.stg_orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.fct_orders_v2",
+          "nodes": [
+            "model.orders.fct_orders.v2",
+            "source.analytics.orders.fct_orders_v2"
+          ]
+        }
+      ],
+      "same_as": "model.orders.fct_orders.v2",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "package": [
+        "analytics",
+        "orders"
+      ],
+      "reads": [
+        "model.orders.stg_orders"
+      ],
+      "writes": [
+        "model.orders.fct_orders.v2",
+        "source.analytics.orders.fct_orders_v2"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.orders.fct_orders.v2: the emitter names each model's job <project>.<model>[.v<version>] with jobType MODEL and integration DBT, from the project's manifest. fct_orders is a versioned model (models/marts/_contract.yml, latest_version 2); version 2 builds orders.main.fct_orders_v2, which project analytics also declares as source orders.fct_orders_v2, so the write lists both. It reads stg_orders."
+    },
+    {
+      "id": "ol_job:data-mesh/orders.fct_orders.v1",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 11,
+      "namespace": "data-mesh",
+      "name": "orders.fct_orders.v1",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.fct_orders_v2",
+          "nodes": [
+            "model.orders.fct_orders.v2",
+            "source.analytics.orders.fct_orders_v2"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.fct_orders_v1",
+          "nodes": [
+            "model.orders.fct_orders.v1",
+            "source.analytics.orders.fct_orders_v1"
+          ]
+        }
+      ],
+      "same_as": "model.orders.fct_orders.v1",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "package": [
+        "analytics",
+        "orders"
+      ],
+      "reads": [
+        "model.orders.fct_orders.v2",
+        "source.analytics.orders.fct_orders_v2"
+      ],
+      "writes": [
+        "model.orders.fct_orders.v1",
+        "source.analytics.orders.fct_orders_v1"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.orders.fct_orders.v1: the emitter names each model's job <project>.<model>[.v<version>] with jobType MODEL and integration DBT, from the project's manifest. Version 1 is built from ref('fct_orders', v=2), so it reads orders.main.fct_orders_v2 (model fct_orders v2, and analytics' source orders.fct_orders_v2), and writes orders.main.fct_orders_v1 (model fct_orders v1, and analytics' source orders.fct_orders_v1)."
+    },
+    {
+      "id": "ol_job:data-mesh/payments.stg_payments",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 13,
+      "namespace": "data-mesh",
+      "name": "payments.stg_payments",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.raw.payments",
+          "nodes": [
+            "source.payments.payments_raw.payments"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.main.stg_payments",
+          "nodes": [
+            "model.payments.stg_payments"
+          ]
+        }
+      ],
+      "same_as": "model.payments.stg_payments",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/payments",
+      "package": "payments",
+      "reads": [
+        "source.payments.payments_raw.payments"
+      ],
+      "writes": [
+        "model.payments.stg_payments"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.payments.stg_payments: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads payments.raw.payments (source payments_raw.payments) and writes payments.main.stg_payments."
+    },
+    {
+      "id": "ol_job:data-mesh/payments.fct_payments.v1",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 15,
+      "namespace": "data-mesh",
+      "name": "payments.fct_payments.v1",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.main.stg_payments",
+          "nodes": [
+            "model.payments.stg_payments"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.main.fct_payments_v1",
+          "nodes": [
+            "model.payments.fct_payments.v1",
+            "source.analytics.payments.fct_payments_v1"
+          ]
+        }
+      ],
+      "same_as": "model.payments.fct_payments.v1",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "package": [
+        "analytics",
+        "payments"
+      ],
+      "reads": [
+        "model.payments.stg_payments"
+      ],
+      "writes": [
+        "model.payments.fct_payments.v1",
+        "source.analytics.payments.fct_payments_v1"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.payments.fct_payments.v1: the emitter names each model's job <project>.<model>[.v<version>] with jobType MODEL and integration DBT, from the project's manifest. fct_payments is versioned (latest_version 1); version 1 builds payments.main.fct_payments_v1, which analytics declares as source payments.fct_payments_v1. It reads stg_payments."
+    },
+    {
+      "id": "ol_job:data-mesh/logistics.stg_shipments",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 17,
+      "namespace": "data-mesh",
+      "name": "logistics.stg_shipments",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.raw.shipments",
+          "nodes": [
+            "source.logistics.logistics_raw.shipments"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.main.stg_shipments",
+          "nodes": [
+            "model.logistics.stg_shipments"
+          ]
+        }
+      ],
+      "same_as": "model.logistics.stg_shipments",
+      "project_path": "day-19-data-mesh-contracts-lineage/dbt/logistics",
+      "package": "logistics",
+      "reads": [
+        "source.logistics.logistics_raw.shipments"
+      ],
+      "writes": [
+        "model.logistics.stg_shipments"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.logistics.stg_shipments: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads logistics.raw.shipments (source logistics_raw.shipments) and writes logistics.main.stg_shipments."
+    },
+    {
+      "id": "ol_job:data-mesh/logistics.fct_shipments.v1",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 19,
+      "namespace": "data-mesh",
+      "name": "logistics.fct_shipments.v1",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.main.stg_shipments",
+          "nodes": [
+            "model.logistics.stg_shipments"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.main.fct_shipments_v1",
+          "nodes": [
+            "model.logistics.fct_shipments.v1",
+            "source.analytics.logistics.fct_shipments_v1"
+          ]
+        }
+      ],
+      "same_as": "model.logistics.fct_shipments.v1",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/logistics"
+      ],
+      "package": [
+        "analytics",
+        "logistics"
+      ],
+      "reads": [
+        "model.logistics.stg_shipments"
+      ],
+      "writes": [
+        "model.logistics.fct_shipments.v1",
+        "source.analytics.logistics.fct_shipments_v1"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.logistics.fct_shipments.v1: the emitter names each model's job <project>.<model>[.v<version>] with jobType MODEL and integration DBT, from the project's manifest. fct_shipments is versioned (latest_version 1); version 1 builds logistics.main.fct_shipments_v1, which analytics declares as source logistics.fct_shipments_v1. It reads stg_shipments."
+    },
+    {
+      "id": "ol_job:data-mesh/analytics.int_order_fulfilment",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 21,
+      "namespace": "data-mesh",
+      "name": "analytics.int_order_fulfilment",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.main.fct_shipments_v1",
+          "nodes": [
+            "model.logistics.fct_shipments.v1",
+            "source.analytics.logistics.fct_shipments_v1"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "analytics.main.int_order_fulfilment",
+          "nodes": [
+            "model.analytics.int_order_fulfilment"
+          ]
+        }
+      ],
+      "same_as": "model.analytics.int_order_fulfilment",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/logistics"
+      ],
+      "package": [
+        "analytics",
+        "logistics"
+      ],
+      "reads": [
+        "model.logistics.fct_shipments.v1",
+        "source.analytics.logistics.fct_shipments_v1"
+      ],
+      "writes": [
+        "model.analytics.int_order_fulfilment"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.analytics.int_order_fulfilment: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads logistics.main.fct_shipments_v1 (analytics' source logistics.fct_shipments_v1, which is model fct_shipments v1 of project logistics) and writes analytics.main.int_order_fulfilment."
+    },
+    {
+      "id": "ol_job:data-mesh/analytics.int_order_payments",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 23,
+      "namespace": "data-mesh",
+      "name": "analytics.int_order_payments",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.main.fct_payments_v1",
+          "nodes": [
+            "model.payments.fct_payments.v1",
+            "source.analytics.payments.fct_payments_v1"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "analytics.main.int_order_payments",
+          "nodes": [
+            "model.analytics.int_order_payments"
+          ]
+        }
+      ],
+      "same_as": "model.analytics.int_order_payments",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "package": [
+        "analytics",
+        "payments"
+      ],
+      "reads": [
+        "model.payments.fct_payments.v1",
+        "source.analytics.payments.fct_payments_v1"
+      ],
+      "writes": [
+        "model.analytics.int_order_payments"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.analytics.int_order_payments: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads payments.main.fct_payments_v1 (analytics' source payments.fct_payments_v1, which is model fct_payments v1 of project payments) and writes analytics.main.int_order_payments."
+    },
+    {
+      "id": "ol_job:data-mesh/analytics.mart_daily_kpis",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 25,
+      "namespace": "data-mesh",
+      "name": "analytics.mart_daily_kpis",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "analytics.main.int_order_fulfilment",
+          "nodes": [
+            "model.analytics.int_order_fulfilment"
+          ]
+        },
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "analytics.main.int_order_payments",
+          "nodes": [
+            "model.analytics.int_order_payments"
+          ]
+        },
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.fct_orders_v2",
+          "nodes": [
+            "model.orders.fct_orders.v2",
+            "source.analytics.orders.fct_orders_v2"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "analytics.main.mart_daily_kpis",
+          "nodes": [
+            "model.analytics.mart_daily_kpis"
+          ]
+        }
+      ],
+      "same_as": "model.analytics.mart_daily_kpis",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "package": [
+        "analytics",
+        "orders"
+      ],
+      "reads": [
+        "model.analytics.int_order_fulfilment",
+        "model.analytics.int_order_payments",
+        "model.orders.fct_orders.v2",
+        "source.analytics.orders.fct_orders_v2"
+      ],
+      "writes": [
+        "model.analytics.mart_daily_kpis"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.analytics.mart_daily_kpis: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads int_order_fulfilment, int_order_payments and orders.main.fct_orders_v2 (analytics' source orders.fct_orders_v2, and model fct_orders v2 of project orders), and writes analytics.main.mart_daily_kpis."
+    },
+    {
+      "id": "ol_job:data-mesh/analytics.rpt_legacy_revenue",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 27,
+      "namespace": "data-mesh",
+      "name": "analytics.rpt_legacy_revenue",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.fct_orders_v1",
+          "nodes": [
+            "model.orders.fct_orders.v1",
+            "source.analytics.orders.fct_orders_v1"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "analytics.main.rpt_legacy_revenue",
+          "nodes": [
+            "model.analytics.rpt_legacy_revenue"
+          ]
+        }
+      ],
+      "same_as": "model.analytics.rpt_legacy_revenue",
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "package": [
+        "analytics",
+        "orders"
+      ],
+      "reads": [
+        "model.orders.fct_orders.v1",
+        "source.analytics.orders.fct_orders_v1"
+      ],
+      "writes": [
+        "model.analytics.rpt_legacy_revenue"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "The job is the run of dbt model model.analytics.rpt_legacy_revenue: the emitter names each model's job <project>.<model> with jobType MODEL and integration DBT, from the project's manifest. It reads orders.main.fct_orders_v1 (analytics' source orders.fct_orders_v1, and model fct_orders v1 of project orders) and writes analytics.main.rpt_legacy_revenue."
+    },
+    {
+      "id": "ol_job:data-mesh/orders.slo_check",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 29,
+      "namespace": "data-mesh",
+      "name": "orders.slo_check",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "orders.main.fct_orders_v2",
+          "nodes": [
+            "model.orders.fct_orders.v2",
+            "source.analytics.orders.fct_orders_v2"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/orders"
+      ],
+      "package": [
+        "analytics",
+        "orders"
+      ],
+      "reads": [
+        "model.orders.fct_orders.v2",
+        "source.analytics.orders.fct_orders_v2"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "An SLO check of the repository (jobType SLO_CHECK): it reads orders.main.fct_orders_v2, the published data product, which is model fct_orders v2 of project orders and analytics' source orders.fct_orders_v2, with data-quality assertions on the input. No output."
+    },
+    {
+      "id": "ol_job:data-mesh/payments.slo_check",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 31,
+      "namespace": "data-mesh",
+      "name": "payments.slo_check",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "payments.main.fct_payments_v1",
+          "nodes": [
+            "model.payments.fct_payments.v1",
+            "source.analytics.payments.fct_payments_v1"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/payments"
+      ],
+      "package": [
+        "analytics",
+        "payments"
+      ],
+      "reads": [
+        "model.payments.fct_payments.v1",
+        "source.analytics.payments.fct_payments_v1"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "An SLO check of the repository (jobType SLO_CHECK): it reads payments.main.fct_payments_v1, the published data product, which is model fct_payments v1 of project payments and analytics' source payments.fct_payments_v1, with data-quality assertions on the input. No output."
+    },
+    {
+      "id": "ol_job:data-mesh/logistics.slo_check",
+      "unit": "ol_job",
+      "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+      "line": 33,
+      "namespace": "data-mesh",
+      "name": "logistics.slo_check",
+      "event_files": [
+        {
+          "file": "day-19-data-mesh-contracts-lineage/results/lineage/openlineage_events.jsonl",
+          "kind": "run output, committed"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Ayycc/data-science-transformation-30/tree/main/day-19-data-mesh-contracts-lineage"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "duckdb://mesh-warehouse",
+          "name": "logistics.main.fct_shipments_v1",
+          "nodes": [
+            "model.logistics.fct_shipments.v1",
+            "source.analytics.logistics.fct_shipments_v1"
+          ]
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": [
+        "day-19-data-mesh-contracts-lineage/dbt/analytics",
+        "day-19-data-mesh-contracts-lineage/dbt/logistics"
+      ],
+      "package": [
+        "analytics",
+        "logistics"
+      ],
+      "reads": [
+        "model.logistics.fct_shipments.v1",
+        "source.analytics.logistics.fct_shipments_v1"
+      ],
+      "writes": [],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "An SLO check of the repository (jobType SLO_CHECK): it reads logistics.main.fct_shipments_v1, the published data product, which is model fct_shipments v1 of project logistics and analytics' source logistics.fct_shipments_v1, with data-quality assertions on the input. No output."
+    }
+  ]
+}

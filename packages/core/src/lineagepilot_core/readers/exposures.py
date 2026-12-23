@@ -23,6 +23,7 @@ which must name what the files name; anything else is left as it is.
 from __future__ import annotations
 
 import re
+from collections.abc import Container, Mapping
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from lineagepilot_core.graph.model import POWERBI, MetadataGraph, NodeKind
@@ -33,6 +34,23 @@ from lineagepilot_core.readers.looker.ids import dashboard_id as looker_dashboar
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 _LOOKER_FOLDERS = ("dashboards", "dashboards-next")
 MAX_URL = 2000
+MAX_SAME_AS = 50  # the exposures one consumer's row names
+
+
+def folded(pairs: Mapping[str, str], reached: Container[str]) -> set[str]:
+    """The exposures that are one with a consumer the change reaches too, from ``pairs``, as
+    ``match_exposures`` gives them. The review lists each as its consumer's row, and CodeLens
+    counts it as that consumer (LP-4fe). A consumer names at most ``MAX_SAME_AS`` exposures, in
+    the order of their IDs; any more keep rows of their own."""
+    named: dict[str, int] = {}
+    out: set[str] = set()
+    for exposure, consumer in sorted(pairs.items()):
+        if consumer not in reached or named.get(consumer, 0) >= MAX_SAME_AS:
+            continue
+        named[consumer] = named.get(consumer, 0) + 1
+        if exposure in reached:
+            out.add(exposure)
+    return out
 
 
 def match_exposures(graph: MetadataGraph) -> dict[str, str]:

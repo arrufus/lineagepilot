@@ -125,10 +125,16 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     # The CLI writes protocol 2's kinds: an Airflow task is a task, with its tool on the row. A
     # Dagster job and schedule are pipelines (task 8.9)
     assert review["summary"]["impacted"] == {
-        "consumer": 14, "exposure": 1, "model": 4, "pipeline": 2, "task": 17,
+        "consumer": 14, "exposure": 1, "model": 4, "pipeline": 2, "task": 20,
     }
     tasks = [n["tool"] for n in review["impacted"] if n["kind"] == "task"]
     assert (tasks.count("airflow"), tasks.count("dagster")) == (4, 4)
+    # The dbt that the dlt pipeline and the Meltano job run, and the OpenLineage job that reads the
+    # mart (task 11.7)
+    assert {n["id"] for n in review["impacted"] if n["tool"] in ("dlt", "meltano", "openlineage")} == {
+        "dlt:shop.dbt:impact_shop", "meltano:meltano/job/daily.dbt-duckdb:build",
+        "openlineage:finance/export_orders.export_orders",
+    }
     # The Databricks bundle and the workflows (task 10.9), each with what its rows are in
     rows = {
         tool: sorted((n["pipeline"]["pipeline"], n["name"]) for n in review["impacted"] if n["tool"] == tool)
@@ -161,15 +167,15 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     assert (bi.count("looker"), bi.count("lightdash"), bi.count("powerbi")) == (2, 2, 4)
     page = next(n for n in review["impacted"] if n["id"] == "powerbi:page.Shop/a1b2c3d4e5f6a7b8c9d0")
     assert (page["name"], page["reach"]) == ("Revenue", "column")
-    # The unparseable model, the loop, the Dagster asset that runs dbt, the notebook, the workflow
-    # started by hand, the Liquid view, the M query
-    assert review["summary"]["unknowns"] == 7
+    # The unparseable model, the loop, the Dagster asset that runs dbt, the workflow started by
+    # hand, the Liquid view, the M query. What the Python notebook reads is read (LP-p38q)
+    assert review["summary"]["unknowns"] == 6
     [orders] = review["changedNodes"]
     assert orders["columns"]["removed"] == ["order_total"] and orders["columns"]["added"] == ["total_usd"]
     assert {u["subject"] for u in review["unknowns"]} == {
         "airflow:backfill", "dagster:operations.snapshots", "model.impact_shop.broken_report",
         "looker:view.regional_orders", "powerbi:table.Shop/Targets",
-        "databricks:impact_shop/job/nightly.customer_scores", "github_actions:rebuild.yml.rebuild",
+        "github_actions:rebuild.yml.rebuild",
     }
     readme = (ROOT / "sample-extras" / "README.md").read_text(encoding="utf-8")
     assert "reaches four models, the dashboard, the metrics whose measures and filters read" in readme
@@ -177,12 +183,13 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     assert "the Liquid in the Looker view and the Power BI table whose name is built at run time" in readme
     assert "four Airflow tasks, and the Dagster definitions, job and schedule" in readme
     assert "the two Dagster assets that read them" in readme
-    assert "the Dagster asset that runs dbt from Python, the Databricks" in readme
+    assert "the Dagster asset that runs dbt from Python, the workflow started by hand" in readme
     assert "the Power BI table whose name is built at run time are under **Unknowns**" in readme
     assert "the Lightdash chart, and the Power BI table's column and measure" in readme
     assert "three tasks of the Databricks job and three datasets of the pipeline" in readme
     assert "the three jobs of the workflow on a schedule" in readme
-    assert "the Databricks job's Python notebook, the workflow started by hand" in readme
+    assert "runs a Python notebook that reads a mart" in readme
+    assert "the dbt run of the dlt pipeline and of the Meltano job, and the OpenLineage job" in readme
 
     # The last step: a change to the pipeline that loads a source
     _git(root, "add", "-A")
@@ -194,7 +201,26 @@ def test_the_samples_walkthrough_gives_the_review_its_readme_promises(tmp_path):
     assert {n["id"] for n in review["changedNodes"]} == {f"{landing}.customer_files", f"{landing}.raw_customers"}
     reached = {n["id"] for n in review["impacted"]}
     assert {"source.impact_shop.shop.raw_customers", "model.impact_shop.stg_customers"} <= reached
+    assert [n["id"] for n in review["upstream"]] == [f"{landing}.raw_customers"]
     assert "loads the source `raw_customers`" in readme and "to `stg_customers` and the models below it" in readme
+    assert "lists the pipeline's streaming table under **Upstream**" in readme
+
+    # And a change to the dlt pipeline, or to the Meltano project, that loads both sources (11.7)
+    customers.write_text(customers.read_text(encoding="utf-8").replace("-- a comment\n", ""), encoding="utf-8")
+    for path, loaders in (
+        ("load/shop.py", ["dlt:shop.raw_customers", "dlt:shop.raw_orders"]),
+        ("meltano/meltano.yml", ["meltano:meltano/job/daily.tap-csv-to-target-duckdb"]),
+    ):
+        changed = root / path
+        before = changed.read_text(encoding="utf-8")
+        changed.write_text(before + "# a comment\n", encoding="utf-8")
+        review = _review(root)
+        assert [n["id"] for n in review["upstream"]] == loaders
+        reached = {n["id"] for n in review["impacted"]}
+        assert {"model.impact_shop.stg_orders", "model.impact_shop.stg_customers", "model.impact_shop.orders"} <= reached
+        changed.write_text(before, encoding="utf-8")
+    assert "Add a comment to `load/shop.py`, the dlt pipeline, or to `meltano/meltano.yml`" in readme
+    assert "with the dlt resources or the Meltano block under **Upstream**" in readme
 
 
 # The third-party notices (task 6.2)
@@ -307,6 +333,27 @@ def test_a_matching_tag_passes_and_gives_its_notes():
 def test_a_mismatch_fails(tag, version, changelog, expected):
     problems, _ = release_check.check(tag, {"version": version}, changelog)
     assert any(expected in p for p in problems), problems
+
+
+def test_the_python_packages_must_say_the_version(tmp_path):
+    """The CLI, the server and its snapshots report the bundled packages' version (LP-16z)."""
+    for relative in release_check.PYTHON_PACKAGES:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True)
+        path.write_text('"""Docs."""\n\n__version__ = "0.1.0"\n', encoding="utf-8")
+    found = release_check.python_versions(tmp_path)
+    assert set(found.values()) == {"0.1.0"}
+    assert release_check.check("v0.1.0", {"version": "0.1.0"}, CHANGELOG, found)[0] == []
+    (tmp_path / release_check.PYTHON_PACKAGES[1]).write_text('__version__ = "0.1.0.dev0"\n')
+    (tmp_path / release_check.PYTHON_PACKAGES[0]).unlink()
+    problems, _ = release_check.check(
+        "v0.1.0", {"version": "0.1.0"}, CHANGELOG, release_check.python_versions(tmp_path)
+    )
+    assert problems == [
+        "packages/core/src/lineagepilot_core/__init__.py says version None, not package.json's 0.1.0",
+        "packages/lsp/src/lineagepilot_lsp/__init__.py says version '0.1.0.dev0', not package.json's "
+        "0.1.0",
+    ]
 
 
 def test_the_real_package_and_changelog_agree(tmp_path, monkeypatch, capsys):

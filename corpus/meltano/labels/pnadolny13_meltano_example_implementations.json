@@ -1,0 +1,695 @@
+{
+ "repo": "pnadolny13/meltano_example_implementations",
+ "url": "https://github.com/pnadolny13/meltano_example_implementations",
+ "sha": "9bf1edefd49b8e302a572add4109e459eecdda96",
+ "license": "MIT",
+ "labelled_by": "blind: read the repository's files only; no reader, no execution",
+ "pins": {
+  "meltano": "v4.4.1 (released 2026-10-07, the newest Meltano release at least two weeks old on 2026-12-21), the fallback, because the repository pins no Meltano version: no requirements file, lock file, container image or install command in it names a Meltano version (the READMEs point to Meltano's installation guide). Read at v4.4.1: plugin/project_plugin.py (an inheriting plugin's namespace defaults to its own name with - as _), plugin/singer/tap.py (_load_schema defaults to $MELTANO_EXTRACTOR_NAMESPACE; _select to *.*), plugin/singer/catalog.py (select patterns), task_sets.py (a job's tasks are flattened into one block list), plugin/dbt/base.py (dbt runs in the plugin's project_dir), and docs concepts/plugins.mdx",
+  "plugin_definitions": "no lock files are committed, so meltano/hub at 0ca47f5 (2026-12-17), for plugin definitions the repository has no lock file for (tap-csv meltanolabs, target-postgres transferwise, dbt dbt-labs)",
+  "target-postgres": "2.1.2 (2023-01-17), the fallback, its latest release: pip_url pipelinewise-target-postgres is unpinned in each project",
+  "tap-csv": "main at c38030a (2026-10-25), the fallback, the default branch's head: pip_url git+https://github.com/MeltanoLabs/tap-csv.git is unpinned. One stream per files: entry, named by entity",
+  "dbt": "dbt-core~=1.0.0 with dbt-postgres, dbt-redshift, dbt-snowflake, dbt-bigquery ~=1.0.0 (the transformer's pip_url)"
+ },
+ "dbt_projects": [
+  "meltano_projects/singer_dbt_jaffle/transform",
+  "meltano_projects/jaffle_superset/transform",
+  "meltano_projects/dbt_orchestration/transform"
+ ],
+ "meltano_projects": {
+  "meltano_projects/singer_dbt_jaffle/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": "target-postgres: user meltano, dbname warehouse, default_target_schema public; dbt: target postgres, source_schema public",
+     "env": "PG_ADDRESS localhost, PG_PORT 5432, PG_USERNAME meltano, PG_DATABASE warehouse"
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {},
+   "schedules": {},
+   "notes": "No job, no schedule and no transform: setting, so no Meltano unit runs dbt; the dbt transformer (default variant dbt-labs, Hub definition) is run from the README by hand. The tap reads data/*.csv in the Meltano project's own folder. dbt's seed-paths is transform/data, which does not exist, so the CSVs are not seeds. its README runs 'meltano run tap-csv target-postgres', then 'meltano run dbt:run'"
+  },
+  "meltano_projects/jaffle_superset/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": "target-postgres: user meltano, dbname warehouse, default_target_schema public; dbt: target postgres, source_schema public",
+     "env": "PG_ADDRESS localhost, PG_PORT 5432, PG_USERNAME meltano, PG_DATABASE warehouse, Airflow and Superset settings"
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {},
+   "schedules": {},
+   "notes": "No job, no schedule and no transform: setting, so no Meltano unit runs dbt; the dbt transformer (default variant dbt-labs, Hub definition) is run from the README by hand. The tap reads data/*.csv in the Meltano project's own folder. dbt's seed-paths is transform/data, which does not exist, so the CSVs are not seeds. its README runs 'meltano run tap-csv target-postgres dbt:run'"
+  },
+  "meltano_projects/dbt_orchestration/meltano.yml": {
+   "include_paths": null,
+   "default_environment": "dev",
+   "environments": {
+    "dev": {
+     "config": "target-postgres: user meltano, dbname warehouse, default_target_schema public; dbt: target postgres, source_schema public",
+     "env": "PG_ADDRESS localhost, PG_PORT 5432, PG_USERNAME meltano, PG_DATABASE warehouse, Airflow and Superset settings"
+    },
+    "staging": {
+     "config": null,
+     "env": null
+    },
+    "prod": {
+     "config": null,
+     "env": null
+    }
+   },
+   "chosen_without_environment": "dev",
+   "why": "default_environment: dev",
+   "jobs": {},
+   "schedules": {},
+   "notes": "No job, no schedule and no transform: setting, so no Meltano unit runs dbt; the dbt transformer (default variant dbt-labs, Hub definition) is run from the README by hand. The tap reads data/*.csv in the Meltano project's own folder. dbt's seed-paths is transform/data, which does not exist, so the CSVs are not seeds. its README runs 'meltano run tap-csv target-postgres', and its Airflow DAG generator runs 'meltano elt tap-csv target-postgres --select <stream>' (orchestrate/dags/generators/dbt_generator.py, default_target target-postgres in orchestrate/dag_definition.yml)"
+  }
+ },
+ "dbt_sources": [
+  {
+   "id": "source.my_meltano_project.tap_csv.customers",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.public.customers",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.orders",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.public.orders",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.payments",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.public.payments",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.customers",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.public.customers",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.orders",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.public.orders",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.payments",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.public.payments",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.customers",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.public.customers",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.orders",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.public.orders",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  },
+  {
+   "id": "source.my_meltano_project.tap_csv.payments",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.public.payments",
+   "from": "database: the target's dbname, env_var('PG_DATABASE') = warehouse (dev environment env); schema: public, written in models/tap_csv/sources.yml; identifier: the table's name"
+  }
+ ],
+ "dbt_nodes": [
+  {
+   "id": "model.my_meltano_project.stg_customers",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.analytics.stg_customers",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_orders",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.analytics.stg_orders",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_payments",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.analytics.stg_payments",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.customers",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.analytics.customers",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.orders",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "relation": "warehouse.analytics.orders",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_customers",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.analytics.stg_customers",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_orders",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.analytics.stg_orders",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_payments",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.analytics.stg_payments",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.customers",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.analytics.customers",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.orders",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "relation": "warehouse.analytics.orders",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_customers",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.analytics.stg_customers",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_orders",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.analytics.stg_orders",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.stg_payments",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.analytics.stg_payments",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.customers",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.analytics.customers",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  },
+  {
+   "id": "model.my_meltano_project.orders",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "relation": "warehouse.analytics.orders",
+   "from": "profile meltano, target env_var('DBT_TARGET') = postgres (dev config target: postgres); schema env_var('DBT_TARGET_SCHEMA') = the transformer's target_schema, analytics by the Hub default; no custom schema"
+  }
+ ],
+ "out_of_scope": [
+  {
+   "file": "meltano_projects/dbt_orchestration/orchestrate",
+   "what": "Airflow DAG generators (dags/meltano.py, dags/generators/*) that run meltano elt and meltano invoke dbt:<verb> --models <model> from dag_definition.yml; Airflow, not Meltano units"
+  },
+  {
+   "file": "meltano_projects/jaffle_superset/analyze/superset",
+   "what": "Superset set-up and scripts, and the superset utility in meltano.yml; BI, not a dbt command"
+  },
+  {
+   "file": "meltano_projects/*/README.md",
+   "what": "commands run by hand (meltano run ..., meltano invoke dbt ...): not a job, schedule or transform: setting"
+  }
+ ],
+ "links": [
+  {
+   "id": "meltano_stream:tap-csv.customers@target-postgres#meltano_projects/singer_dbt_jaffle",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "file": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "line": 5,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "loader_line": 20,
+   "stream": "customers",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres', then 'meltano run dbt:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.customers",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.customers"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.customers, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.customers in meltano_projects/singer_dbt_jaffle/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.orders@target-postgres#meltano_projects/singer_dbt_jaffle",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "file": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "line": 5,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "loader_line": 20,
+   "stream": "orders",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres', then 'meltano run dbt:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.orders",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.orders"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.orders, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.orders in meltano_projects/singer_dbt_jaffle/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.payments@target-postgres#meltano_projects/singer_dbt_jaffle",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "file": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "line": 5,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/singer_dbt_jaffle/meltano.yml",
+   "loader_line": 20,
+   "stream": "payments",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres', then 'meltano run dbt:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.payments",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/singer_dbt_jaffle/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.payments"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.payments, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.payments in meltano_projects/singer_dbt_jaffle/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.customers@target-postgres#meltano_projects/jaffle_superset",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/jaffle_superset/meltano.yml",
+   "file": "meltano_projects/jaffle_superset/meltano.yml",
+   "line": 6,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/jaffle_superset/meltano.yml",
+   "loader_line": 21,
+   "stream": "customers",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres dbt:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.customers",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.customers"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.customers, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.customers in meltano_projects/jaffle_superset/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.orders@target-postgres#meltano_projects/jaffle_superset",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/jaffle_superset/meltano.yml",
+   "file": "meltano_projects/jaffle_superset/meltano.yml",
+   "line": 6,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/jaffle_superset/meltano.yml",
+   "loader_line": 21,
+   "stream": "orders",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres dbt:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.orders",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.orders"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.orders, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.orders in meltano_projects/jaffle_superset/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.payments@target-postgres#meltano_projects/jaffle_superset",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/jaffle_superset/meltano.yml",
+   "file": "meltano_projects/jaffle_superset/meltano.yml",
+   "line": 6,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/jaffle_superset/meltano.yml",
+   "loader_line": 21,
+   "stream": "payments",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres dbt:run'",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.payments",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/jaffle_superset/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.payments"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.payments, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.payments in meltano_projects/jaffle_superset/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.customers@target-postgres#meltano_projects/dbt_orchestration",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/dbt_orchestration/meltano.yml",
+   "file": "meltano_projects/dbt_orchestration/meltano.yml",
+   "line": 5,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/dbt_orchestration/meltano.yml",
+   "loader_line": 20,
+   "stream": "customers",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres', and its Airflow DAG generator runs 'meltano elt tap-csv target-postgres --select <stream>' (orchestrate/dags/generators/dbt_generator.py, default_target target-postgres in orchestrate/dag_definition.yml)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.customers",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.customers"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.customers, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.customers in meltano_projects/dbt_orchestration/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.orders@target-postgres#meltano_projects/dbt_orchestration",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/dbt_orchestration/meltano.yml",
+   "file": "meltano_projects/dbt_orchestration/meltano.yml",
+   "line": 5,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/dbt_orchestration/meltano.yml",
+   "loader_line": 20,
+   "stream": "orders",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres', and its Airflow DAG generator runs 'meltano elt tap-csv target-postgres --select <stream>' (orchestrate/dags/generators/dbt_generator.py, default_target target-postgres in orchestrate/dag_definition.yml)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.orders",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.orders"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.orders, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.orders in meltano_projects/dbt_orchestration/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  },
+  {
+   "id": "meltano_stream:tap-csv.payments@target-postgres#meltano_projects/dbt_orchestration",
+   "unit": "meltano_stream",
+   "meltano_project": "meltano_projects/dbt_orchestration/meltano.yml",
+   "file": "meltano_projects/dbt_orchestration/meltano.yml",
+   "line": 5,
+   "extractor": "tap-csv",
+   "extractor_variant": "meltanolabs",
+   "inherit_from": null,
+   "namespace": "tap_csv",
+   "loader": "target-postgres",
+   "loader_variant": "transferwise",
+   "loader_file": "meltano_projects/dbt_orchestration/meltano.yml",
+   "loader_line": 20,
+   "stream": "payments",
+   "run_by": [],
+   "pair_from": "files: the project has no job and no schedule; tap-csv is its only extractor and target-postgres its only loader, and its README runs 'meltano run tap-csv target-postgres', and its Airflow DAG generator runs 'meltano elt tap-csv target-postgres --select <stream>' (orchestrate/dags/generators/dbt_generator.py, default_target target-postgres in orchestrate/dag_definition.yml)",
+   "select_as_written": null,
+   "metadata_as_written": null,
+   "catalog": null,
+   "stream_set_from": "no select:, so the default *.* selects every stream; tap-csv makes one stream per files: entry, named by entity: customers, orders, payments",
+   "load_schema": "tap_csv",
+   "load_schema_from": "tap-csv's namespace in its Hub definition (not used under dev)",
+   "loader_schema_as_written": "default_target_schema: public, in the dev environment's target-postgres config",
+   "resolved_under_environment": "dev",
+   "database": "warehouse",
+   "database_from": "dev environment: target-postgres dbname warehouse",
+   "table": "warehouse.public.payments",
+   "table_naming": "pipelinewise-target-postgres: the stream name lower-cased",
+   "project_path": "meltano_projects/dbt_orchestration/transform",
+   "package": "my_meltano_project",
+   "writes": [
+    "source.my_meltano_project.tap_csv.payments"
+   ],
+   "reads": [],
+   "expect": "resolved",
+   "unknown_reason": null,
+   "varies_by_environment": [
+    {
+     "environment": "staging",
+     "what": "no target-postgres config: default_target_schema falls back to $MELTANO_EXTRACT__LOAD_SCHEMA, tap_csv, so the loader writes tap_csv.payments, which the source (schema public) does not read; writes would be empty"
+    },
+    {
+     "environment": "prod",
+     "what": "as staging"
+    }
+   ],
+   "notes": "The source tap_csv.payments in meltano_projects/dbt_orchestration/transform reads schema public (written) in database warehouse (PG_DATABASE from the dev environment's env), the table the loader writes under dev."
+  }
+ ]
+}

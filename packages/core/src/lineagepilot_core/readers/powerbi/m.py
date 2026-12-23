@@ -11,7 +11,9 @@ Columns"``); text, with ``""`` as a quote and ``#(lf)``-style escapes; numbers; 
 - the binary operators, by M's precedence, and ``meta``, which parameters use.
 
 What a lineage reader never needs to look inside (functions, ``each``, ``if``, ``try``, types and
-unary operators) is parsed for its extent and kept as ``Other``.
+unary operators) is parsed for its extent and kept as ``Other``. An implicit field access,
+``[Amount]`` in an ``each``, is an ``Other`` of kind ``field`` whose one part is its name, a
+``Text`` (LP-8xgs).
 
 The parser recurses once per level of nesting, and nesting is capped at ``MAX_DEPTH``; text is
 capped at ``MAX_CHARS`` and tokens at ``MAX_TOKENS``. A cap reached is an ``MError`` with
@@ -555,7 +557,7 @@ class _Parser:
             self.next()
             if self.is_op("?"):
                 self.next()
-            return Other("field", line)
+            return Other("field", line, [Text(name, line)])
         fields: list[tuple[str, Node]] = []
         while True:
             self.expect_op("=")

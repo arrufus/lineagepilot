@@ -16,6 +16,8 @@ Changes in behaviour from the server:
 - PII_002 uses the parser's PII name patterns, the same ones that set ``pii_type``.
 - Findings that rest on a pattern guess (a layer inferred from a name or path, PII
   detected from a column name) carry ``heuristic`` confidence.
+- MED_001/002 are no surer than the dependencies they read. One that only a record of a run
+  shows is ``observed``, so no finding is ``declared`` on it alone (D-11, LP-sn4).
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from lineagepilot_core.graph.model import (
     Node,
     NodeKind,
     Origin,
+    weakest,
 )
 from lineagepilot_core.rules.model import (
     NOT_APPLICABLE,
@@ -71,13 +74,13 @@ def _layer_confidence(*nodes: Node) -> Confidence:
 
 def _upstream_layers(allowed: frozenset[str]):
     def check(graph: MetadataGraph, node: Node, _: Column | None) -> Outcome:
-        upstream = [
-            graph.nodes[e.upstream] for e in graph.in_edges(node.id, (EdgeKind.DEPENDS_ON,))
-        ]
+        edges = graph.in_edges(node.id, (EdgeKind.DEPENDS_ON,))
+        upstream = [graph.nodes[e.upstream] for e in edges]
         wrong = sorted(
             f"{u.name} ({_layer(u)})" for u in upstream if u.layer and _layer(u) not in allowed
         )
-        confidence = _layer_confidence(node, *upstream)
+        # No surer than what says the model reads them: one only a run showed is observed (D-11)
+        confidence = weakest(_layer_confidence(node, *upstream), *(e.confidence for e in edges))
         if wrong:
             return Outcome(
                 Result.FAIL,

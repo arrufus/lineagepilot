@@ -1,7 +1,7 @@
 // The selected node or column (task 3.2), ported from the dashboard's ColumnDetailPanel: its
 // details, its columns, its direct upstream and downstream with how each link is known, and the
-// unknowns met around it. Nothing here is estimated: confidence is declared, inferred or
-// heuristic, never a percentage.
+// unknowns met around it. Nothing here is estimated: confidence is declared, observed, inferred
+// or heuristic, never a percentage.
 
 import { ArrowLeft, ArrowRight, Columns3, ExternalLink, Info, Shield, Target, TriangleAlert, X } from 'lucide-react';
 

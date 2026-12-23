@@ -109,6 +109,7 @@ WORKLOADS = {
         "declarative_pipelines": 6,
         "datasets": 12,
     },
+    "dlt": {"pipelines": 1, "resources": 2, "dbt_runs": 1},
     "github_actions": {
         "workflows": 8,
         "jobs": 16,
@@ -116,6 +117,8 @@ WORKLOADS = {
         "reusable_workflows": 1,
         "pull_request_workflows": 1,
     },
+    "meltano": {"extractors": 1, "streams": 2, "jobs": 1},
+    "openlineage": {"files": 2, "jobs": 3, "events": 5},
     "looker": {"views": 4, "dimensions": 11, "explores": 4, "dashboards": 100},
     "lightdash": {"tables": 4, "metrics": 7, "charts": 2000, "dashboards": 200},
     "powerbi": {"semantic_models": 4, "tables": 4, "visuals": 800},
@@ -157,6 +160,7 @@ def run_with(**values) -> dict:
         "first_graph_s": 0.8,
         "codelens_p95_ms": 1.0,
         "codelens_p95_while_reading_ms": 5.0,
+        "codelens_yaml_p95_ms": 20.0,
         "impact_max_ms": 2.0,
         "impact_max_while_reading_ms": 50.0,
         "review_100_models_ms": 120.0,
@@ -165,22 +169,37 @@ def run_with(**values) -> dict:
     return {**run, **values}
 
 
+EVERY_READER = {tool: {} for tool in server_budgets.READERS}
+
+
 def test_every_budget_is_checked_and_a_miss_is_said():
-    held = server_budgets.checked({"cold": run_with(), "warm": run_with()})
+    held = server_budgets.checked({"readers": EVERY_READER, "cold": run_with(), "warm": run_with()})
     assert len(held) == len(server_budgets.BUDGETS) and all(b["held"] for b in held)
     review = [b for b in held if b["measure"] == "review_100_models_ms"]
     assert {b["budget"] for b in review} == {300} and {b["run"] for b in review} == {"cold", "warm"}
     missed = server_budgets.checked(
         {
+            "readers": EVERY_READER,
             "cold": run_with(server_peak_mb=610.0, impact_max_while_reading_ms=420.0),
-            "warm": run_with(review_100_models_ms=None),
+            "warm": run_with(review_100_models_ms=None, codelens_yaml_p95_ms=850.2),
         }
     )
     assert [(b["run"], b["measure"]) for b in missed if not b["held"]] == [
+        ("warm", "codelens_yaml_p95_ms"),
         ("cold", "impact_max_while_reading_ms"),
         ("warm", "review_100_models_ms"),
         ("cold", "server_peak_mb"),
     ]
+
+
+def test_a_budget_measured_only_with_a_reader_is_left_out_without_it():
+    """The semantic layer's YAML is there to be lensed only with its workload (LP-y3w)."""
+    results = {"readers": {"airflow": {}}, "cold": run_with(), "warm": run_with()}
+    checked = server_budgets.checked(results)
+    measures = {b["measure"] for b in checked}
+    assert "codelens_yaml_p95_ms" not in measures and "codelens_p95_ms" in measures
+    assert len(checked) == len(server_budgets.BUDGETS) - 2
+    assert server_budgets.checked({**results, "readers": {}}) == checked
 
 
 def test_a_versioned_mart_is_read_by_its_latest_version_only():
@@ -211,6 +230,47 @@ def test_a_reader_that_did_not_read_its_workload_whole_is_said():
         "warm looker: 40 links, 2 unknowns",
     ]
     assert server_budgets.not_read_whole({"cold": {"readers": {}}, "warm": {"readers": {}}}) == []
+
+
+def status(columns, indexing, **stages):
+    readers = [{"tool": tool, "stage": stage} for tool, stage in stages.items()]
+    return {"columnLineage": columns, "indexing": indexing, "readers": readers}
+
+
+def test_the_readers_are_read_once_they_have_linked_on_the_full_graph():
+    # A cold start (LP-xfyd): each reader links on the model-level graph, then again on the full
+    # graph from the same scan, and is said to be scanning until it has
+    updates = [
+        (1.0, status("computing", True, looker="scanning", powerbi="scanning")),
+        (2.0, status("computing", True, looker="done", powerbi="done")),
+        (5.0, status("done", False, looker="scanning", powerbi="scanning")),
+        (5.5, status("done", False, looker="done", powerbi="scanning")),
+    ]
+    assert not server_budgets.read_whole(updates)
+    assert server_budgets.linked_at(updates, "looker") == 5.5
+    updates.append((6.5, status("done", False, looker="done", powerbi="failed")))
+    assert server_budgets.read_whole(updates)
+    assert server_budgets.linked_at(updates, "powerbi") == 6.5
+    # A warm start has the full graph only
+    warm = [
+        (0.5, status("done", False, looker="scanning")),
+        (0.9, status("done", False, looker="done")),
+    ]
+    assert server_budgets.read_whole(warm) and server_budgets.linked_at(warm, "looker") == 0.9
+    assert not server_budgets.read_whole([(0.1, status("done", False))])  # no reader yet
+
+
+def test_with_unknown_jobs_dagster_selects_by_name_and_is_meant_to(tmp_path, monkeypatch):
+    """At 5,000 models, 500 names pass the reader's limit on a selector's length, so every
+    definition, job and schedule is unknown (LP-y3w); impact-shop's few names do not."""
+    monkeypatch.setattr(server_budgets, "UNKNOWN_JOBS", True)
+    project = tmp_path / "project"
+    workload = server_budgets.make_project(ARTIFACTS, project, ["dagster"])["dagster"]
+    assert workload == {**WORKLOADS["dagster"], "all_unknown": True}
+    text = (project / "dagster" / "location_0.py").read_text()
+    assert "@dbt_assets(" in text and 'select="path:' not in text
+    unknown = {"readers": {"dagster": {"links": 0, "unknowns": 4010}}}
+    assert server_budgets.not_read_whole({"cold": unknown, "warm": unknown}) == []
 
 
 @pytest.mark.parametrize("value", ["nope", "airflow,nope"])

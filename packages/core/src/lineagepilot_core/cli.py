@@ -14,10 +14,10 @@ untrusted, and the CI Action reads them. Each reader's options come from the reg
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import json
 import logging
 import sys
+import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -36,7 +36,7 @@ from lineagepilot_core.project import DbtProject, read_project
 from lineagepilot_core.readers import child
 from lineagepilot_core.readers.airflow.scan import scan_airflow, scan_workspace
 from lineagepilot_core.readers.common.categories import explanation, label
-from lineagepilot_core.readers.common.declared import link_declared, read_declared
+from lineagepilot_core.readers.common.declared import annotate
 from lineagepilot_core.readers.common.scan_file import ScanError, ScanFile
 from lineagepilot_core.readers.common.workspace import default_workspace, project_and_workspace
 from lineagepilot_core.readers.contract import Reader
@@ -222,7 +222,8 @@ def main(argv: list[str] | None = None, out: TextIO | None = None) -> int:
     if result.graph is None:
         _write(out, _index_json(result) if args.json else _index_text(result), args.json)
         return EXIT_UNKNOWN
-    # After the index, which has cached its snapshot: what a reader adds is never part of one
+    # After the index, which has cached its snapshot: what a reader adds is never part of one,
+    # nor what the annotation file answers or declares
     read_all(args, result.graph, result.manifest_path)
     if project is not None:
         return _review(args, project, result.graph, out)
@@ -240,17 +241,21 @@ def read_all(args: argparse.Namespace, graph: MetadataGraph, manifest: Path | No
     memory limits, as many at once as the server reads, and linked here in the registry's order.
     A reader that cannot be read or linked says why, as on the panel, and the others go on."""
     workspace = args.workspace or default_workspace(args.project_dir)
+    # The annotation file, read once here for every reader, as the language server reads it
+    annotate(graph, args.project_dir, workspace)
     chosen: dict[str, Reader] = {}
     for tool, reader in READERS.items():
         if getattr(args, f"no_{tool}"):
             reader.mark_not_analysed(graph, f"--no-{flag(tool)} was given")
         else:
             chosen[tool] = reader
-    if AIRFLOW not in chosen:
-        _declared_alone(args, graph)
-    with ThreadPoolExecutor(max_workers=child.READS_AT_ONCE) as pool:
+    # The readers' children share a folder where each manifest is decoded once (LP-dbg)
+    with (
+        tempfile.TemporaryDirectory(prefix="lineagepilot-", ignore_cleanup_errors=True) as views,
+        ThreadPoolExecutor(max_workers=child.READS_AT_ONCE) as pool,
+    ):
         reads = {
-            tool: pool.submit(_read, args, reader, workspace, manifest)
+            tool: pool.submit(_read, args, reader, workspace, manifest, Path(views))
             for tool, reader in chosen.items()
         }
         for tool, future in reads.items():
@@ -265,7 +270,11 @@ def read_all(args: argparse.Namespace, graph: MetadataGraph, manifest: Path | No
 
 
 def _read(
-    args: argparse.Namespace, reader: Reader, workspace: Path, manifest: Path | None
+    args: argparse.Namespace,
+    reader: Reader,
+    workspace: Path,
+    manifest: Path | None,
+    views: Path | None = None,
 ) -> ScanFile:
     paths = getattr(args, f"{reader.tool}_paths") or list(reader.default_paths)
     settings = {
@@ -281,6 +290,7 @@ def _read(
         manifest,
         settings=settings,
         on_stderr=lambda line: logger.info("%s: %s", reader.tool, line),
+        views=views,
     )
 
 
@@ -299,15 +309,6 @@ def _link(reader: Reader, graph: MetadataGraph, scan: ScanFile) -> None:
         reader.mark_not_analysed(graph, reason)
     except Exception:
         logger.exception("%s could not be taken out", reader.files)
-
-
-def _declared_alone(args: argparse.Namespace, graph: MetadataGraph) -> None:
-    """The annotation file's consumers are not in the DAG files, which are not read: they are
-    read all the same, and its problems are said where the DAG scan would say them (LP-gi7)."""
-    declared = read_declared(args.project_dir, args.workspace)
-    link_declared(graph, declared["consumers"], declared["file"])
-    if declared["problems"] and graph.airflow is not None:
-        graph.airflow = dataclasses.replace(graph.airflow, problems=tuple(declared["problems"]))
 
 
 def _airflow_scan(args: argparse.Namespace) -> dict[str, Any]:
@@ -487,6 +488,17 @@ def _impact_json(found: Impact) -> dict[str, Any]:
                 "confidence": n.confidence.value,
                 "columns": n.columns,
                 "reason": n.reason,
+                "tool": n.tool,
+                "subkind": n.subkind,
+                # Where the evidence of the edges it was reached by was read from (LP-5vm)
+                "origins": sorted(
+                    {
+                        e.origin.value
+                        for _, step in n.via
+                        for edge in step.edges
+                        for e in edge.evidence
+                    }
+                ),
             }
             for n in found.nodes.values()
         ],

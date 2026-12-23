@@ -125,7 +125,8 @@ async def test_a_task_that_fills_a_source_s_table_is_upstream_of_the_source(star
         )
     )
     upstream = found.contents.value.split("**Downstream**")[0]
-    assert "- **load\\_orders** (task) · writes · heuristic, dag static\n" in upstream
+    # Its SQL is a heuristic match, and the shop's OpenLineage run of it shows it (D-ai)
+    assert "- **load\\_orders** (task) · writes · observed, dag static, openlineage\n" in upstream
 
 
 async def test_codelens_counts_the_tasks(start, shop):
@@ -144,8 +145,12 @@ async def test_codelens_counts_the_tasks(start, shop):
         )
     )
     # The shop's Dagster code locations run the model too (task 8.9), and so do its Databricks job
-    # and GitHub workflow (task 10.9): tasks are counted by tool
-    counted = r"\d+ tasks \(Databricks \d+, Airflow \d+, Dagster \d+, GitHub Actions \d+\)"
+    # and GitHub workflow (task 10.9), and its dlt pipeline and Meltano job, and an OpenLineage job
+    # reads it (task 11.7): tasks are counted by tool
+    counted = (
+        r"\d+ tasks \(Databricks \d+, Airflow \d+, Dagster \d+, GitHub Actions \d+, dlt \d+, "
+        r"Meltano \d+, OpenLineage \d+\)"
+    )
     assert re.search(counted, lenses[0].command.title)
     # A scan that arrives after the first lens asks the editor to refresh them
     assert client.lens_refreshes >= 1
@@ -452,7 +457,12 @@ async def test_the_panel_and_the_command_agree_with_the_tasks_in(start, shop, tm
     assert GROUP in {n["id"] for n in tasks}
     group = next(n for n in tasks if n["id"] == GROUP)
     assert group["owner"] == "data-platform"
-    assert group["pipeline"]["tasks"][:2] == ["marts.customer_revenue_run", "marts.orders.run"]
+    # order_counts too, which only the model-level fallback reaches (LP-60p)
+    assert group["pipeline"]["tasks"][:3] == [
+        "marts.customer_revenue_run",
+        "marts.order_counts_run",
+        "marts.orders.run",
+    ]
     assert review["locations"][GROUP]["uri"].endswith("dags/daily_marts.py")
 
 

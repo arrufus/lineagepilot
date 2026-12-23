@@ -1,0 +1,9 @@
+{
+  "file": "meltano.schema.json",
+  "what": "The JSON Schema of a Meltano project file, meltano.yml, which the reader's fixture projects are validated against (tests/readers/meltano/test_meltano_schema.py). Only the tests use it.",
+  "source": "src/meltano/schemas/meltano.schema.json in the meltano 4.4.1 release on PyPI",
+  "version": "4.4.1",
+  "sha256": "29754d9dc8a6cebcfd59261fece0b0dff9e0c6d6b9475086def436d363ac3ae1",
+  "licence": "MIT, in LICENSE",
+  "pinned_by": "design_next_phase section 7.1, the mapping note's Versions (Phase 11)"
+}

@@ -1,0 +1,115 @@
+{
+  "repo": "euanjohnston-dev/idealista_dbt_pipeline",
+  "url": "https://github.com/euanjohnston-dev/idealista_dbt_pipeline",
+  "sha": "abaa0bc10e92bcb73cf5b32c65c258da1c37f33c",
+  "license": "none found (read as data only)",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "dlt": "dlt==0.3.24 (requirements.txt)",
+    "dlt_labelled_against": "0.3.24",
+    "dlt_why": "the repository pins it: requirements.txt has dlt==0.3.24. The runner's behaviour was read from dlt's source at tag 0.3.24 (dlt/pipeline/dbt.py, dlt/helpers/dbt/__init__.py, runner.py, configuration.py, profiles.yml): package() builds a runner over the pipeline's destination credentials and dataset, with dlt's own profiles.yml and the destination's profile; run_all() runs dbt deps, dbt seed and dbt run with --fail-fast and no selector. dlt 1.33.0's run_all runs the same steps",
+    "dbt": "none in the repository: dlt.dbt.get_venv installs dlt's default dbt version into a venv"
+  },
+  "dbt_projects": [
+    "dbt/property_analytics"
+  ],
+  "dbt_sources": [
+    {
+      "id": "source.property_analytics.property_analytics.property_source_main",
+      "relation": "property_analytics.property_analytics_resource__element_list",
+      "from": "source schema: as written, identifier: as written; no source sets a database, so it is the BigQuery project of the profile in use (under dlt's runner, the project of the dlt BigQuery credentials, which are not committed)"
+    },
+    {
+      "id": "source.property_analytics.property_analytics.pagination_metadata",
+      "relation": "property_analytics.property_analytics_resource",
+      "from": "source schema: as written, identifier: as written; no source sets a database, so it is the BigQuery project of the profile in use (under dlt's runner, the project of the dlt BigQuery credentials, which are not committed)"
+    },
+    {
+      "id": "source.property_analytics.property_analytics.load_metadata",
+      "relation": "property_analytics._dlt_loads",
+      "from": "source schema: as written, identifier: as written; no source sets a database, so it is the BigQuery project of the profile in use (under dlt's runner, the project of the dlt BigQuery credentials, which are not committed)"
+    },
+    {
+      "id": "source.property_analytics.sheets_check.upload_distinct",
+      "relation": "sheets_check.upload_distinct",
+      "from": "source schema: as written, identifier: as written; no source sets a database, so it is the BigQuery project of the profile in use (under dlt's runner, the project of the dlt BigQuery credentials, which are not committed)"
+    },
+    {
+      "id": "source.property_analytics.sheets_check.upload_duplicates",
+      "relation": "sheets_check.upload_duplicates",
+      "from": "source schema: as written, identifier: as written; no source sets a database, so it is the BigQuery project of the profile in use (under dlt's runner, the project of the dlt BigQuery credentials, which are not committed)"
+    },
+    {
+      "id": "source.property_analytics.duplicate_processing.additional_duplicates",
+      "relation": "duplicate_processing.additional_duplicates",
+      "from": "source schema: as written, identifier: as written; no source sets a database, so it is the BigQuery project of the profile in use (under dlt's runner, the project of the dlt BigQuery credentials, which are not committed)"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "dbt/property_analytics/models/staging/sources.yaml",
+      "what": "the sources property_analytics.property_source_main and pagination_metadata name tables of a dlt resource property_analytics_resource and its element_list child, but no code in the repository loads them: the only pipeline, dbt_pipeline, runs no source"
+    },
+    {
+      "file": "dbt/property_analytics/models/staging/sources.yaml",
+      "what": "source table property_analytics.load_metadata is dlt's own _dlt_loads table, which is not a unit"
+    },
+    {
+      "file": "dbt/property_analytics/models/staging/sources.yaml",
+      "what": "sources sheets_check and duplicate_processing: tables no dlt code in the repository loads"
+    },
+    {
+      "file": "main.py",
+      "what": "a Pub/Sub-triggered Cloud Function that calls dbt_run() and posts to Slack; the runner is the unit"
+    },
+    {
+      "file": "dbt/property_analytics/profiles.yml",
+      "what": "the project's own BigQuery profile, which dlt's runner does not use (it passes its own profiles dir and profile)"
+    }
+  ],
+  "links": [
+    {
+      "id": "dlt_dbt:dbt_run_pipeline.py:13",
+      "unit": "dlt_dbt_run",
+      "dlt_version": "0.3.24",
+      "file": "dbt_run_pipeline.py",
+      "line": 13,
+      "resource": null,
+      "resource_kind": "dlt.dbt.package() call",
+      "pipeline_name": "dbt_pipeline",
+      "pipeline_name_from": "pipeline_name='dbt_pipeline' in dlt.pipeline(...)",
+      "dataset_name": "dbt",
+      "dataset_name_from": "dataset_name='dbt' in dlt.pipeline(...)",
+      "destination": "bigquery",
+      "destination_from": "destination='bigquery'; credentials from .dlt/secrets.toml (committed; not copied here)",
+      "relation": null,
+      "pipeline_file": "dbt_run_pipeline.py",
+      "pipeline_line": 5,
+      "run_file": "dbt_run_pipeline.py",
+      "run_line": 15,
+      "other_runs": [],
+      "writes": [],
+      "reads": [],
+      "runs": [
+        "model.property_analytics.stg_duplicate_processing_additional_duplicates",
+        "model.property_analytics.stg_property_analytics_load_metadata",
+        "model.property_analytics.stg_property_analytics_pagination_metadata",
+        "model.property_analytics.stg_property_analytics_property_source_main",
+        "model.property_analytics.stg_sheets_check_property_distinct",
+        "model.property_analytics.stg_sheets_check_upload_duplicates",
+        "model.property_analytics.dim_duplicates_to_check",
+        "model.property_analytics.dim_property_distinct",
+        "model.property_analytics.dim_property_duplicates",
+        "model.property_analytics.fct_properties",
+        "model.property_analytics.rpt_property_unique_latest",
+        "model.property_analytics.rpt_unique_properties",
+        "model.property_analytics.rpt_unique_properties_added",
+        "model.property_analytics.rpt_unique_properties_added_and_removed",
+        "model.property_analytics.rpt_unique_properties_removed"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "dlt.dbt.package(pipeline, 'dbt/property_analytics', venv=venv) is run with run_all(), which in dlt 0.3.24 runs dbt deps, dbt seed and dbt run --fail-fast over the whole project; dbt models' schema is the pipeline's dataset 'dbt' (var source_dataset_name in dlt's profile), with the project's +schema folders appended by dbt's default generate_schema_name (dbt_staging, dbt_curated, dbt_reporting). runs lists the 15 models dbt run builds; int_property_duplicates (models/intermediate, +materialized: ephemeral) builds no relation and is left out; the project has no seeds and run_all runs no tests. The pipeline loads nothing itself."
+    }
+  ]
+}

@@ -1,0 +1,2650 @@
+{
+  "repo": "Vdtry-06/origin-trace",
+  "url": "https://github.com/Vdtry-06/origin-trace",
+  "sha": "fd31cf204e7da999aa191332b17366150b889b4d",
+  "license": "Apache-2.0",
+  "labelled_by": "blind: read the repository's files only; no reader, no execution",
+  "pins": {
+    "openlineage": "Every event's schemaURL names spec 2-0-2 (https://openlineage.io/spec/2-0-2/OpenLineage.json; RunEvent, and JobEvent for one example), and the labels use it. No event states none.",
+    "naming": "The captured dbt events' producer is openlineage-dbt 1.55.0 (.../tree/1.55.0/integration/dbt; e2e/requirements-dbt.txt pins openlineage-dbt==1.55.0), so they were read at tag 1.55.0: integration/common/.../provider/dbt/processor.py names a model job {database}.{schema}.{package}.{model}, the parent dbt-run-{project}, and a Postgres dataset postgres://{host}:{port} with {database}.{schema}.{table}, as does website/docs/spec/naming.md at that tag. The captured Airflow events are apache-airflow-providers-openlineage 2.21.0's, and the hand-written events name the repository's own or example producers; none of them states an OpenLineage version, so their datasets were read against the current naming conventions (website/docs/spec/naming.md at tag 1.56.0, the latest release, 1.56.0). The Postgres row is the same at 1.55.0 and 1.56.0.",
+    "dbt": "dbt-core==1.12.8 and dbt-postgres==1.11.0 (e2e/requirements-dbt.txt), run as dbt-ol"
+  },
+  "dbt_projects": [
+    "e2e/dbt"
+  ],
+  "dbt_targets": {
+    "e2e/dbt": {
+      "profile": "e2e",
+      "profiles_file": "e2e/dbt/profiles.yml",
+      "target": "main",
+      "type": "postgres",
+      "host": "{{ env_var('E2E_PG_HOST') }}, set by e2e/run.sh from its arguments: e2e/all.sh runs the main chain with db.e2e.internal 5432, the upper-host chain with DB.E2E.Internal 5432, and the two-ports chain with dbt on port 5433",
+      "port": "{{ env_var('E2E_PG_PORT', '5432') | int }}",
+      "database": "shop",
+      "schema": "analytics",
+      "generate_schema_name": "dbt's default; no model sets a custom schema",
+      "models": "+materialized: table; stg_orders and features -> shop.analytics.<name>",
+      "namespace_note": "postgres://db.e2e.internal:5432 and postgres://DB.E2E.Internal:5432 are the one e2e Postgres (host names are case-insensitive; .github/workflows/e2e.yml maps db.e2e.internal to the runner). Other Postgres namespaces in the repository (db.example.com, db:5432) are examples' and fixtures' own and are not this warehouse."
+    }
+  },
+  "dbt_sources": [
+    {
+      "id": "source.e2e.raw.orders",
+      "relation": "shop.raw.orders",
+      "from": "database: the target's dbname shop (e2e/dbt/profiles.yml, profile e2e, target main); schema: the source's schema: raw (models/sources.yml); identifier: the table name"
+    }
+  ],
+  "event_files": [
+    {
+      "file": "case-study/lineage/events.jsonl",
+      "kind": "case study data, hand-written",
+      "events": 16
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/first/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/second/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/file/first/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/file/second/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/leading-slash/first/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/leading-slash/second/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/trailing-slash/first/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/trailing-slash/second/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/upper-host/first/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/upper-host/second/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/first/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 4
+    },
+    {
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/second/events.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "e2e/events/off-convention.jsonl",
+      "kind": "hand-written events for the e2e test's naming cases",
+      "events": 6
+    },
+    {
+      "file": "e2e/events/shared-file.jsonl",
+      "kind": "hand-written events for the e2e test's naming cases",
+      "events": 2
+    },
+    {
+      "file": "examples/openlineage-versions/events.jsonl",
+      "kind": "example, hand-written",
+      "events": 6
+    },
+    {
+      "file": "examples/openlineage/events.jsonl",
+      "kind": "example, hand-written",
+      "events": 4
+    },
+    {
+      "file": "examples/uri-join/events.jsonl",
+      "kind": "example, hand-written",
+      "events": 4
+    },
+    {
+      "file": "examples/warehouse-join/events.jsonl",
+      "kind": "example, hand-written",
+      "events": 4
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/bad-digest.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 1
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/chain.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 6
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/control-char.json",
+      "kind": "test fixture, hand-written",
+      "events": 1
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 2
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/digest.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 1
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+      "kind": "test fixture, hand-written",
+      "events": 4
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/missing-namespace.json",
+      "kind": "test fixture, hand-written",
+      "events": 1
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/missing-runid.json",
+      "kind": "test fixture, hand-written",
+      "events": 1
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "kind": "test fixture, hand-written",
+      "events": 8
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "events": 3
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders.jsonl",
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "events": 3
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "events": 15
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "events": 6
+    },
+    {
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run.jsonl",
+      "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)",
+      "events": 6
+    }
+  ],
+  "out_of_scope": [
+    {
+      "file": "e2e/compare/results/marquez/d.txt",
+      "what": "a terminal transcript of Marquez's API reply ($ marquez events/lineage ...), not an event file; the same for the other .txt files in e2e/compare/results/"
+    },
+    {
+      "file": "e2e/events.py",
+      "what": "the test's own producer for the export and train steps; its events are written at run time and not committed"
+    },
+    {
+      "file": "e2e/airflow/dags/load_orders.py",
+      "what": "the Airflow DAG whose captured events are in pkg/ingest/openlineage/testdata/real/; code, not events"
+    },
+    {
+      "file": "e2e/dbt/profiles.yml",
+      "what": "the dbt profile; read for the target, not a unit"
+    },
+    {
+      "file": "action.yml",
+      "what": "a GitHub Action that runs origin-trace; not events"
+    }
+  ],
+  "links": [
+    {
+      "id": "ol_job:case-study/preprocess_a",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 1,
+      "namespace": "case-study",
+      "name": "preprocess_a",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "sources/S1",
+          "nodes": []
+        },
+        {
+          "namespace": "case-study",
+          "name": "sources/S5",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "data/P1",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/preprocess_b",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 3,
+      "namespace": "case-study",
+      "name": "preprocess_b",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "sources/S2",
+          "nodes": []
+        },
+        {
+          "namespace": "case-study",
+          "name": "sources/S6",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "data/P2",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/train_base_a",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 5,
+      "namespace": "case-study",
+      "name": "train_base_a",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "data/P1",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/A",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/train_base_b",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 7,
+      "namespace": "case-study",
+      "name": "train_base_b",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "data/P2",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/B",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/finetune_a",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 9,
+      "namespace": "case-study",
+      "name": "finetune_a",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/A",
+          "nodes": []
+        },
+        {
+          "namespace": "case-study",
+          "name": "sources/S3",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/A2",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/merge",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 11,
+      "namespace": "case-study",
+      "name": "merge",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/A2",
+          "nodes": []
+        },
+        {
+          "namespace": "case-study",
+          "name": "models/B",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/M",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/distill",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 13,
+      "namespace": "case-study",
+      "name": "distill",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/M",
+          "nodes": []
+        },
+        {
+          "namespace": "case-study",
+          "name": "data/P2",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/D",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:case-study/build_app",
+      "unit": "ol_job",
+      "file": "case-study/lineage/events.jsonl",
+      "line": 15,
+      "namespace": "case-study",
+      "name": "build_app",
+      "event_files": [
+        {
+          "file": "case-study/lineage/events.jsonl",
+          "kind": "case study data, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/case-study"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/D",
+          "nodes": []
+        },
+        {
+          "namespace": "case-study",
+          "name": "sources/S4",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "case-study",
+          "name": "models/app",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A case-study job over abstract datasets in namespace case-study (sources/S1, data/P1, models/A): none is a dbt relation."
+    },
+    {
+      "id": "ol_job:jobs/job-r1",
+      "unit": "ol_job",
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/first/events.jsonl",
+      "line": 1,
+      "namespace": "jobs",
+      "name": "job-r1",
+      "event_files": [
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/file/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/leading-slash/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/trailing-slash/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/upper-host/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 12,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://d",
+          "name": "z.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "file",
+          "name": "/data/train.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://c",
+          "name": "/y.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://c/",
+          "name": "y.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://B",
+          "name": "x.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "ns",
+          "name": "T",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://m",
+          "name": "model-1",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://o",
+          "name": "x-r1",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A migration-test fixture over S3 objects, files and ns T: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:jobs/job-r2",
+      "unit": "ol_job",
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/second/events.jsonl",
+      "line": 1,
+      "namespace": "jobs",
+      "name": "job-r2",
+      "event_files": [
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/content-uri/second/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/file/second/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/leading-slash/second/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/trailing-slash/second/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/upper-host/second/events.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/first/events.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 12,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://d",
+          "name": "z.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "file",
+          "name": "/data/train.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://c",
+          "name": "/y.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://c/",
+          "name": "y.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://B",
+          "name": "x.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "ns",
+          "name": "T",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://m",
+          "name": "model-2",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://o",
+          "name": "y",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A migration-test fixture over S3 objects, files and ns T: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:jobs/job-r3",
+      "unit": "ol_job",
+      "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/second/events.jsonl",
+      "line": 1,
+      "namespace": "jobs",
+      "name": "job-r3",
+      "event_files": [
+        {
+          "file": "cmd/origin-trace/testdata/migrate-v0.21.1/version-in-two/second/events.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "ns",
+          "name": "T",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://o",
+          "name": "z",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A migration-test fixture over S3 objects, files and ns T: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:e2e_handwritten/no_port",
+      "unit": "ol_job",
+      "file": "e2e/events/off-convention.jsonl",
+      "line": 1,
+      "namespace": "e2e_handwritten",
+      "name": "no_port",
+      "event_files": [
+        {
+          "file": "e2e/events/off-convention.jsonl",
+          "kind": "hand-written events for the e2e test's naming cases"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/e2e"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal",
+          "name": "shop.raw.no_port",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written event for the e2e naming cases. Its datasets are not dbt relations: shop.landing.orders is the table e2e/sql/setup.sql creates (no dbt source declares it; the project's only source is raw.orders), and the outputs (shop.raw.no_port, shop.raw.other_scheme, raw.two_parts, file datasets) are in no dbt project. The namespaces without a port or with the postgresql scheme are part of the case."
+    },
+    {
+      "id": "ol_job:e2e_handwritten/postgresql_scheme",
+      "unit": "ol_job",
+      "file": "e2e/events/off-convention.jsonl",
+      "line": 3,
+      "namespace": "e2e_handwritten",
+      "name": "postgresql_scheme",
+      "event_files": [
+        {
+          "file": "e2e/events/off-convention.jsonl",
+          "kind": "hand-written events for the e2e test's naming cases"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/e2e"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgresql://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgresql://db.e2e.internal:5432",
+          "name": "shop.raw.other_scheme",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written event for the e2e naming cases. Its datasets are not dbt relations: shop.landing.orders is the table e2e/sql/setup.sql creates (no dbt source declares it; the project's only source is raw.orders), and the outputs (shop.raw.no_port, shop.raw.other_scheme, raw.two_parts, file datasets) are in no dbt project. The namespaces without a port or with the postgresql scheme are part of the case."
+    },
+    {
+      "id": "ol_job:e2e_handwritten/two_part_name",
+      "unit": "ol_job",
+      "file": "e2e/events/off-convention.jsonl",
+      "line": 5,
+      "namespace": "e2e_handwritten",
+      "name": "two_part_name",
+      "event_files": [
+        {
+          "file": "e2e/events/off-convention.jsonl",
+          "kind": "hand-written events for the e2e test's naming cases"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/e2e"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "raw.two_parts",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written event for the e2e naming cases. Its datasets are not dbt relations: shop.landing.orders is the table e2e/sql/setup.sql creates (no dbt source declares it; the project's only source is raw.orders), and the outputs (shop.raw.no_port, shop.raw.other_scheme, raw.two_parts, file datasets) are in no dbt project. The namespaces without a port or with the postgresql scheme are part of the case."
+    },
+    {
+      "id": "ol_job:e2e_handwritten/read_shared",
+      "unit": "ol_job",
+      "file": "e2e/events/shared-file.jsonl",
+      "line": 1,
+      "namespace": "e2e_handwritten",
+      "name": "read_shared",
+      "event_files": [
+        {
+          "file": "e2e/events/shared-file.jsonl",
+          "kind": "hand-written events for the e2e test's naming cases"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/Vdtry-06/origin-trace/tree/main/e2e"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "file",
+          "name": "/data/shared.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "file",
+          "name": "/data/report.csv",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written event for the e2e naming cases. Its datasets are not dbt relations: shop.landing.orders is the table e2e/sql/setup.sql creates (no dbt source declares it; the project's only source is raw.orders), and the outputs (shop.raw.no_port, shop.raw.other_scheme, raw.two_parts, file datasets) are in no dbt project. The namespaces without a port or with the postgresql scheme are part of the case."
+    },
+    {
+      "id": "ol_job:airflow://scheduler.example.com/orders.daily_merge",
+      "unit": "ol_job",
+      "file": "examples/openlineage-versions/events.jsonl",
+      "line": 1,
+      "namespace": "airflow://scheduler.example.com",
+      "name": "orders.daily_merge",
+      "event_files": [
+        {
+          "file": "examples/openlineage-versions/events.jsonl",
+          "kind": "example, hand-written"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "COMPLETE",
+        "START"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/orders-pipeline/tree/v1.8.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://raw-orders",
+          "name": "exports/2026-11-28",
+          "nodes": []
+        },
+        {
+          "namespace": "iceberg://lake.example.com",
+          "name": "sales.orders",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://raw-orders",
+          "name": "exports/2026-11-29",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://raw-orders",
+          "name": "exports/2026-11-30",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "iceberg://lake.example.com",
+          "name": "sales.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "An example's job over S3 objects, Iceberg tables and postgres://db.example.com:5432 tables (app.public.*, shop.public.orders): none is a relation of the e2e dbt project, whose warehouse is the e2e Postgres."
+    },
+    {
+      "id": "ol_job:airflow://scheduler.example.com/ml.train_churn",
+      "unit": "ol_job",
+      "file": "examples/openlineage-versions/events.jsonl",
+      "line": 5,
+      "namespace": "airflow://scheduler.example.com",
+      "name": "ml.train_churn",
+      "event_files": [
+        {
+          "file": "examples/openlineage-versions/events.jsonl",
+          "kind": "example, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/orders-pipeline/tree/v1.8.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "iceberg://lake.example.com",
+          "name": "sales.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://models",
+          "name": "churn/v7",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "An example's job over S3 objects, Iceberg tables and postgres://db.example.com:5432 tables (app.public.*, shop.public.orders): none is a relation of the e2e dbt project, whose warehouse is the e2e Postgres."
+    },
+    {
+      "id": "ol_job:airflow://scheduler.example.com/bi.weekly_report",
+      "unit": "ol_job",
+      "file": "examples/openlineage-versions/events.jsonl",
+      "line": 6,
+      "namespace": "airflow://scheduler.example.com",
+      "name": "bi.weekly_report",
+      "event_files": [
+        {
+          "file": "examples/openlineage-versions/events.jsonl",
+          "kind": "example, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/orders-pipeline/tree/v1.8.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "iceberg://lake.example.com",
+          "name": "sales.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://reports",
+          "name": "weekly/2026-w48.parquet",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "An example's job over S3 objects, Iceberg tables and postgres://db.example.com:5432 tables (app.public.*, shop.public.orders): none is a relation of the e2e dbt project, whose warehouse is the e2e Postgres."
+    },
+    {
+      "id": "ol_job:airflow://scheduler.example.com/photos.export_uploads",
+      "unit": "ol_job",
+      "file": "examples/openlineage/events.jsonl",
+      "line": 1,
+      "namespace": "airflow://scheduler.example.com",
+      "name": "photos.export_uploads",
+      "event_files": [
+        {
+          "file": "examples/openlineage/events.jsonl",
+          "kind": "example, hand-written"
+        },
+        {
+          "file": "examples/uri-join/events.jsonl",
+          "kind": "example, hand-written"
+        }
+      ],
+      "events": 8,
+      "event_types": [
+        "START",
+        "FAIL",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/photo-pipeline/tree/v2.3.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://db.example.com:5432",
+          "name": "app.public.photo_uploads",
+          "nodes": []
+        },
+        {
+          "namespace": "postgres://db.example.com:5432",
+          "name": "app.public.consents",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://example-raw",
+          "name": "photos-2026-10/",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "An example's job over S3 objects, Iceberg tables and postgres://db.example.com:5432 tables (app.public.*, shop.public.orders): none is a relation of the e2e dbt project, whose warehouse is the e2e Postgres."
+    },
+    {
+      "id": "ol_job:airflow://scheduler.example.com/shop.load_orders",
+      "unit": "ol_job",
+      "file": "examples/warehouse-join/events.jsonl",
+      "line": 1,
+      "namespace": "airflow://scheduler.example.com",
+      "name": "shop.load_orders",
+      "event_files": [
+        {
+          "file": "examples/warehouse-join/events.jsonl",
+          "kind": "example, hand-written"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/shop-pipeline/tree/v1.8.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://raw-orders",
+          "name": "exports/2026-11-28",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://raw-orders",
+          "name": "exports/2026-11-29",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.example.com:5432",
+          "name": "shop.public.orders",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "An example's job over S3 objects, Iceberg tables and postgres://db.example.com:5432 tables (app.public.*, shop.public.orders): none is a relation of the e2e dbt project, whose warehouse is the e2e Postgres."
+    },
+    {
+      "id": "ol_job:airflow/etl.extract",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/bad-digest.jsonl",
+      "line": 1,
+      "namespace": "airflow",
+      "name": "etl.extract",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/bad-digest.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/chain.jsonl",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/digest.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "COMPLETE",
+        "START"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.load",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/chain.jsonl",
+      "line": 3,
+      "namespace": "airflow",
+      "name": "etl.load",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/chain.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "RUNNING",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "bigquery",
+          "name": "proj.ds.c",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.x",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/control-char.json",
+      "line": 11,
+      "namespace": "airflow",
+      "name": "etl.x",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/control-char.json",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/missing-namespace.json",
+          "kind": "test fixture, hand-written"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/missing-runid.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 3,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "a\nb",
+          "nodes": []
+        },
+        {
+          "namespace": null,
+          "name": "a",
+          "nodes": []
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.forward",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+      "line": 1,
+      "namespace": "airflow",
+      "name": "etl.forward",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.backfill",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+      "line": 2,
+      "namespace": "airflow",
+      "name": "etl.backfill",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/cycle.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.broken",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+      "line": 1,
+      "namespace": "airflow",
+      "name": "etl.broken",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "FAIL"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "x",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "y",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.stopped",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+      "line": 3,
+      "namespace": "airflow",
+      "name": "etl.stopped",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/failed.jsonl",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "ABORT"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "x",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "y",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.design",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 17,
+      "namespace": "airflow",
+      "name": "etl.design",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/mixed.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "JobEvent"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/JobEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.open",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 42,
+      "namespace": "airflow",
+      "name": "etl.open",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/mixed.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "START"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.stream",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 67,
+      "namespace": "airflow",
+      "name": "etl.stream",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/mixed.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.both",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 101,
+      "namespace": "airflow",
+      "name": "etl.both",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/mixed.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "COMPLETE",
+        "FAIL"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.merge",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 139,
+      "namespace": "airflow",
+      "name": "etl.merge",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/mixed.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        },
+        {
+          "namespace": "postgres://db:5432",
+          "name": "app.public.b",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:airflow/etl.check",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/mixed.json",
+      "line": 168,
+      "namespace": "airflow",
+      "name": "etl.check",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/mixed.json",
+          "kind": "test fixture, hand-written"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/example/pipeline/v1"
+      ],
+      "parent_jobs": [],
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "raw/a.csv",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "A hand-written ingest-test fixture over s3://lake objects, postgres://db:5432 app.public.b and bigquery proj.ds.c: none is a dbt relation."
+    },
+    {
+      "id": "ol_job:e2e_airflow/load_orders.load",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+      "line": 1,
+      "namespace": "e2e_airflow",
+      "name": "load_orders.load",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/load_orders"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.raw.orders",
+          "nodes": [
+            "source.e2e.raw.orders"
+          ]
+        }
+      ],
+      "same_as": null,
+      "project_path": "e2e/dbt",
+      "package": "e2e",
+      "reads": [],
+      "writes": [
+        "source.e2e.raw.orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e run (Airflow's OpenLineage provider 2.21.0, DAG load_orders, task load): it copies shop.landing.orders into shop.raw.orders, the table of dbt source raw.orders, so it writes that source. In both files Airflow reports the host as db.e2e.internal (it lowercases DB.E2E.Internal)."
+    },
+    {
+      "id": "ol_job:e2e_airflow/load_orders",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+      "line": 3,
+      "namespace": "e2e_airflow",
+      "name": "load_orders",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders-upper-host.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-load-orders.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "The DAG-level job of load_orders (Airflow's provider): its events name no dataset."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.dot",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 1,
+      "namespace": "e2e_airflow",
+      "name": "special_names.dot",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.special.orders.v2",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.dollar",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 3,
+      "namespace": "e2e_airflow",
+      "name": "special_names.dollar",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.special.price$",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.space",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 5,
+      "namespace": "e2e_airflow",
+      "name": "special_names.space",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.special.with space",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.unquoted_mixed",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 7,
+      "namespace": "e2e_airflow",
+      "name": "special_names.unquoted_mixed",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.non_ascii",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 9,
+      "namespace": "e2e_airflow",
+      "name": "special_names.non_ascii",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.special.Ünïcode",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.quoted_upper",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 11,
+      "namespace": "e2e_airflow",
+      "name": "special_names.quoted_upper",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names.hyphen",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 13,
+      "namespace": "e2e_airflow",
+      "name": "special_names.hyphen",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 2,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [
+        "e2e_airflow/special_names"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.landing.orders",
+          "nodes": []
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.special.order-items",
+          "nodes": []
+        }
+      ],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_airflow/special_names",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+      "line": 15,
+      "namespace": "e2e_airflow",
+      "name": "special_names",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/airflow-special-names.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 1,
+      "event_types": [
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/apache/airflow/tree/providers-openlineage/2.21.0"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "Captured from the e2e naming case (Airflow's provider, DAG special_names): it reads shop.landing.orders, which no dbt source declares, and writes tables in schema special, which no dbt project builds (some runs report no output). No dbt node."
+    },
+    {
+      "id": "ol_job:e2e_dbt/dbt-run-e2e",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "line": 1,
+      "namespace": "e2e_dbt",
+      "name": "dbt-run-e2e",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/dbt-run.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [],
+      "inputs": [],
+      "outputs": [],
+      "same_as": null,
+      "project_path": null,
+      "package": null,
+      "reads": [],
+      "writes": [],
+      "expect": "none",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's parent job for the dbt-ol run of project e2e (dbt-run-{project}); its events name no dataset. Its child jobs are the model jobs below."
+    },
+    {
+      "id": "ol_job:e2e_dbt/shop.analytics.e2e.stg_orders",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "line": 2,
+      "namespace": "e2e_dbt",
+      "name": "shop.analytics.e2e.stg_orders",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/dbt-run.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "e2e_dbt/dbt-run-e2e"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://DB.E2E.Internal:5432",
+          "name": "shop.raw.orders",
+          "nodes": [
+            "source.e2e.raw.orders"
+          ]
+        },
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.raw.orders",
+          "nodes": [
+            "source.e2e.raw.orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://DB.E2E.Internal:5432",
+          "name": "shop.analytics.stg_orders",
+          "nodes": [
+            "model.e2e.stg_orders"
+          ]
+        },
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.analytics.stg_orders",
+          "nodes": [
+            "model.e2e.stg_orders"
+          ]
+        }
+      ],
+      "same_as": "model.e2e.stg_orders",
+      "project_path": "e2e/dbt",
+      "package": "e2e",
+      "reads": [
+        "source.e2e.raw.orders"
+      ],
+      "writes": [
+        "model.e2e.stg_orders"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's job for model stg_orders: {database}.{schema}.{package}.{model} = shop.analytics.e2e.stg_orders. It reads shop.raw.orders (source raw.orders) and writes shop.analytics.stg_orders, the model's relation. dbt-run-upper-host.jsonl has the same job with the host as DB.E2E.Internal, which dbt-ol copies from the profile; the datasets are listed under both namespaces."
+    },
+    {
+      "id": "ol_job:e2e_dbt/shop.analytics.e2e.features",
+      "unit": "ol_job",
+      "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+      "line": 3,
+      "namespace": "e2e_dbt",
+      "name": "shop.analytics.e2e.features",
+      "event_files": [
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/dbt-run-upper-host.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        },
+        {
+          "file": "pkg/ingest/openlineage/testdata/real/dbt-run.jsonl",
+          "kind": "test fixture captured from a real e2e run (dbt-ol, Airflow's OpenLineage provider)"
+        }
+      ],
+      "events": 4,
+      "event_types": [
+        "START",
+        "COMPLETE"
+      ],
+      "schema_urls": [
+        "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
+      ],
+      "producers": [
+        "https://github.com/OpenLineage/OpenLineage/tree/1.55.0/integration/dbt"
+      ],
+      "parent_jobs": [
+        "e2e_dbt/dbt-run-e2e"
+      ],
+      "inputs": [
+        {
+          "namespace": "postgres://DB.E2E.Internal:5432",
+          "name": "shop.analytics.stg_orders",
+          "nodes": [
+            "model.e2e.stg_orders"
+          ]
+        },
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.analytics.stg_orders",
+          "nodes": [
+            "model.e2e.stg_orders"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "postgres://DB.E2E.Internal:5432",
+          "name": "shop.analytics.features",
+          "nodes": [
+            "model.e2e.features"
+          ]
+        },
+        {
+          "namespace": "postgres://db.e2e.internal:5432",
+          "name": "shop.analytics.features",
+          "nodes": [
+            "model.e2e.features"
+          ]
+        }
+      ],
+      "same_as": "model.e2e.features",
+      "project_path": "e2e/dbt",
+      "package": "e2e",
+      "reads": [
+        "model.e2e.stg_orders"
+      ],
+      "writes": [
+        "model.e2e.features"
+      ],
+      "expect": "resolved",
+      "unknown_reason": null,
+      "notes": "openlineage-dbt's job for model features (shop.analytics.e2e.features). It reads shop.analytics.stg_orders (model stg_orders) and writes shop.analytics.features, the model's relation, under both host spellings."
+    }
+  ]
+}

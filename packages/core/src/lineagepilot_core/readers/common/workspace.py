@@ -21,6 +21,7 @@ from lineagepilot_core.readers.common.safe_io import (
     resolve_inside,
     to_posix,
 )
+from lineagepilot_core.readers.tools import tool_label
 
 
 def default_workspace(project_root: str | Path) -> Path:
@@ -60,6 +61,37 @@ def load_annotations(loader: DataFlowAnnotationLoader, root: str, space: str) ->
         return None
     loader.load_annotations(real)
     return to_posix(os.path.relpath(paths[name], space))
+
+
+def _other_tools(loader: DataFlowAnnotationLoader) -> list[str]:
+    """Tasks declared for a tool with no reader yet are kept out of the graph, and said so. A
+    tool whose reader reads pipelines, such as Dagster (task 8.8), links its own. One whose reader
+    reads none, such as Looker, would drop them silently, so that is said too (LP-gi7)."""
+    from lineagepilot_core.readers.registry import PIPELINE_READERS, READERS  # imports this
+
+    counts: dict[str, int] = {}
+    for annotation in loader.get_all_annotations().values():
+        if annotation.tool not in PIPELINE_READERS:
+            counts[annotation.tool] = counts.get(annotation.tool, 0) + 1
+    found = []
+    for tool, n in sorted(counts.items()):
+        tasks = f"{n} task{'s' if n > 1 else ''} with tool {tool}"
+        if tool in READERS:
+            found.append(
+                f"{tasks}: {tool_label(tool)} runs no pipelines; declare what it reads under "
+                "consumers; ignored"
+            )
+        else:
+            found.append(f"{tasks}: no reader for {tool} yet; ignored")
+    return found
+
+
+def annotation_problems(loader: DataFlowAnnotationLoader, root: str, space: str) -> list[str]:
+    """What is wrong with the annotation file read into ``loader``: what it could not read, the
+    folders of its ``paths`` outside the workspace, and the tasks of tools whose reader does not
+    link them. The DAG scan and ``declared.annotate`` both say them, the same."""
+    _, outside = resolve_path_map(loader.path_map, root, space)
+    return loader.problems + outside + _other_tools(loader)
 
 
 def resolve_path_map(

@@ -32,6 +32,21 @@ SEMANTIC_KEYS = {
     "saved_query": "saved_queries",
 }
 SEMANTIC_TOOL = "dbt_semantic"
+# dbt Fusion reports dbt_version 2.x, and leaves the semantic layer out of its manifest (as of
+# Fusion 2.0.9): said at run time, not only in the README (LP-xv6)
+FUSION_NOTE = (
+    "This manifest is dbt Fusion's, which leaves the semantic layer out of it (as of Fusion "
+    "2.0.9), so no semantic model, metric or saved query is shown or reviewed. A manifest from "
+    "dbt Core has them."
+)
+
+
+def without_semantic_layer(dbt_version: str | None, semantic_nodes: int) -> bool:
+    """Whether a manifest is dbt Fusion's and has no semantic layer, which Fusion leaves out."""
+    major = (dbt_version or "").strip().split(".")[0]
+    return semantic_nodes == 0 and major.isdigit() and int(major) >= 2
+
+
 # Nodes a semantic model can be defined on
 _MODEL_PREFIXES = ("model.", "snapshot.", "seed.")
 # Field lists of a semantic model, and the role of each

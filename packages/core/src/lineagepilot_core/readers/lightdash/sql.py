@@ -14,6 +14,10 @@ expression names, in order, and the linker finds each name in the graph (``link`
 SQL that cannot be read is ``{"category": ..., "reason": ...}`` instead: one that does not parse,
 or has a subquery.
 
+Lightdash's own values, ``${ld.parameters.<name>}`` or a user's ``${lightdash.attributes.<name>}``,
+are values, not reads: Lightdash puts each in the SQL as a quoted string (``replaceLightdashValues``
+at 3.240.3), so it is read as a string, and names no column (LP-l76).
+
 The child finds the tables' SQL in the manifest without decoding it whole: every value of a
 ``sql`` or ``sql_on`` key, which is where Lightdash's ``meta`` keeps it (``string_values``). The
 linker writes ``${TABLE}.<column>`` itself for a column with no SQL of its own, and reads that
@@ -36,7 +40,13 @@ MANIFEST_KEYS = ("sql", "sql_on")
 TABLE_PREFIX = "${TABLE}."
 # A column named outright, which needs no parsing
 TABLE_COLUMN = re.compile(r"\s*\$\{TABLE\}\.(\w+)\s*")
-_REFERENCE = re.compile(r"\$\{((?!(?:lightdash|ld)\.)[a-zA-Z0-9_.-]+)\}")
+# A field's name in SQL, ``${field}`` or ``${table.field}``, but for Lightdash's own values. The
+# linker finds them too, for the tables a query joins (LP-l40e): Lightdash finds them by this
+# pattern, not by parsing
+REFERENCE = re.compile(r"\$\{((?!(?:lightdash|ld)\.)[a-zA-Z0-9_.-]+)\}")
+# Lightdash's own values, put in the SQL as a quoted string (compiler/parameters.ts)
+_VALUE = re.compile(r"\$\{(?:lightdash|ld)\.[a-zA-Z0-9_.-]+\}")
+_VALUE_TEXT = "'lp_value'"
 _TABLE_ALIAS = "lp_table"
 _REF_MARK = re.compile(r"lp_ref_(\d+)", re.IGNORECASE)
 
@@ -60,8 +70,8 @@ def read_sql(sql: str, dialect: str | None) -> dict[str, Any]:
         references.append(found.group(1))
         return f"lp_ref_{len(references) - 1}"
 
-    text = sql.replace("${TABLE}", _TABLE_ALIAS)
-    text = _REFERENCE.sub(placeholder, text)
+    text = _VALUE.sub(_VALUE_TEXT, sql.replace("${TABLE}", _TABLE_ALIAS))
+    text = REFERENCE.sub(placeholder, text)
     if not text.replace(_TABLE_ALIAS, "").strip() and not references:
         return {"sql": sql, "reads": []}
     from sqlglot import exp, parse_one

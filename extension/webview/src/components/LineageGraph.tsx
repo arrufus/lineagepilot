@@ -10,7 +10,7 @@ import {
 
 import type { GraphNode } from '../../../src/protocol';
 import type { ViewSettings } from '../../../src/webviewMessages';
-import { edgeLabel, nodeLabel, plural } from '../labels';
+import { CONFIDENCE_LABELS, CONFIDENCE_ORDER, edgeLabel, edgeLinesLabel, nodeLabel, plural } from '../labels';
 import { layout, sizeOf } from '../graph/layout';
 import { canExpand, type Filters, matches, neighbours, type ViewGraph, visible } from '../graph/model';
 import ColumnNode from './ColumnNode';
@@ -27,7 +27,7 @@ const NODE_KEYS = 'Arrow keys follow the edges. Enter shows details and previews
 const ARIA_LABELS = {
   'node.a11yDescription.default': NODE_KEYS,
   'node.a11yDescription.keyboardDisabled': NODE_KEYS,
-  'edge.a11yDescription.default': 'Solid edges are declared, dashed inferred from SQL, dotted heuristic.',
+  'edge.a11yDescription.default': edgeLinesLabel(),
 };
 
 export interface LineageGraphProps {
@@ -209,9 +209,11 @@ export default function LineageGraph({ view, filters, settings, selectedId, onSe
         {settings.showLegend && (
           <Panel position="bottom-right" className="lp-panel-legend" aria-label="Legend">
             <div className="lp-legend-title">Edges</div>
-            <div className="lp-legend-row"><span className="lp-legend-line lp-edge-declared" /> declared</div>
-            <div className="lp-legend-row"><span className="lp-legend-line lp-edge-inferred" /> inferred</div>
-            <div className="lp-legend-row"><span className="lp-legend-line lp-edge-heuristic" /> heuristic</div>
+            {CONFIDENCE_ORDER.map((confidence) => (
+              <div key={confidence} className="lp-legend-row">
+                <span className={`lp-legend-line lp-edge-${confidence}`} /> {CONFIDENCE_LABELS[confidence]}
+              </div>
+            ))}
           </Panel>
         )}
       </ReactFlow>

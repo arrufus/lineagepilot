@@ -1,0 +1,623 @@
+{
+ "selected_on": "2026-12-21",
+ "search_plan": {
+  "written": "2026-12-21, before any search was run. Not changed after seeing hits.",
+  "queries": [
+   {
+    "number": 1,
+    "reaches": "Meltano projects whose meltano.yml names the dbt-postgres transformer or utility (the adapter Meltano's own getting-started guide uses)",
+    "search": "dbt-postgres in files named meltano.yml",
+    "command": "gh search code 'dbt-postgres' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 2,
+    "reaches": "Meltano projects whose meltano.yml names the dbt-snowflake transformer or utility",
+    "search": "dbt-snowflake in files named meltano.yml",
+    "command": "gh search code 'dbt-snowflake' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 3,
+    "reaches": "Meltano projects whose meltano.yml names the dbt-duckdb transformer or utility",
+    "search": "dbt-duckdb in files named meltano.yml",
+    "command": "gh search code 'dbt-duckdb' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 4,
+    "reaches": "dbt projects that name Meltano in dbt_project.yml (the profile, target-path or packages-install-path that Meltano's dbt file bundles write, under .meltano/)",
+    "search": "meltano in files named dbt_project.yml",
+    "command": "gh search code 'meltano' --filename dbt_project.yml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   },
+   {
+    "number": 5,
+    "reaches": "Any meltano.yml that names dbt: the legacy dbt transformer, other adapters (dbt-bigquery, dbt-redshift, dbt-databricks and the like), or a dbt utility",
+    "search": "dbt in files named meltano.yml",
+    "command": "gh search code 'dbt' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+    "limit": 100,
+    "max_hits_examined": 100
+   }
+  ],
+  "procedure": [
+   "Each query is run once, in the order 1 to 5, and its hits are saved as returned (hits/q<N>.json) before any is examined. A rate-limit error is waited out and the same command retried; that is not a second run. Hits are numbered from 1 in that saved order and taken in that order; none is skipped for being easy or hard.",
+   "A hit whose repository is in an excluded organisation, or that is a repository already taken, rejected or passed over earlier (in this query or an earlier one), is passed over: it is recorded by hit number and not counted as a rejection.",
+   "Every other hit's repository is a candidate. It is checked with gh api (fork flag, size, default branch, license) and its tree at the default branch's HEAD is listed; if it still may qualify, it is fetched at that commit as data and its Meltano project and dbt project are read. It is then taken or rejected with a reason."
+  ]
+ },
+ "acceptance_criteria": [
+  "Not a fork, by GitHub's record, and not in an excluded organisation.",
+  "The repository holds a dbt project: a dbt_project.yml among its own files (not under dbt_packages/, dbt_modules/, node_modules/, .meltano/, a virtualenv or site-packages).",
+  "The repository holds a Meltano project: a meltano.yml with a top-level plugins: key (together with the files its include_paths: name).",
+  "Meltano runs that dbt project (a dbt transformer or utility plugin, such as dbt-postgres, dbt-snowflake, dbt-duckdb or dbt-bigquery, invoked by a job, a schedule or transform:), or the dbt project's sources read tables a loader of that Meltano project writes.",
+  "The Meltano project and that dbt project are in the same repository.",
+  "Its files at the default branch's HEAD total 200 MB or less (the sum of blob sizes in the git tree, from the GitHub API).",
+  "It can be fetched at the pinned commit."
+ ],
+ "excluded": [
+  "Forks (counted as rejections).",
+  "Repositories in the meltano, MeltanoLabs, transferwise and dbt-labs organisations: passed over, not counted as rejections.",
+  "Unchanged copies of a template, tutorial or example, including copies that change only names, comments, IDs, hosts or other cosmetics: Meltano's getting-started and tutorial projects (meltano init output with the documented plugins added, the jaffle_shop or tap-github / target-postgres walkthroughs), copies of meltano/demo-project, meltano/squared or MeltanoLabs examples, and dbt Labs tutorials such as jaffle_shop. A repository is such a copy when both its Meltano project and its dbt project are a template's, tutorial's or example's apart from names or cosmetics; one that adds its own extractors, loaders, jobs, schedules, models or sources is not.",
+  "Repositories whose dbt project is not in the same repository as the Meltano project that runs it or loads its sources.",
+  "Repositories whose files at HEAD total over 200 MB.",
+  "Repositories that cannot be fetched."
+ ],
+ "stopping_rule": [
+  "Pass 1: queries 1 to 5 in order. Each query is read down its hits until it has taken 2 repositories, or until its hits run out or reach max_hits_examined (100), whichever comes first. Its stopping point is recorded.",
+  "Pass 2, only if pass 1 took fewer than 12: round-robin over queries 1 to 5 in order, each resuming at the hit after its stopping point and reading on until it takes 1 more repository or its hits run out or reach 100. Rounds repeat until 12 repositories are taken or every query's hits have run out or reached 100.",
+  "Selection stops as soon as 12 repositories are taken. No query is added or changed and no query is read past its 100th hit. If fewer than 10 are taken, the shortfall is recorded with counts per query and the owner decides whether to amend the plan."
+ ],
+ "queries": [
+  {
+   "number": 1,
+   "command": "gh search code 'dbt-postgres' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 100,
+   "repositories_returned": 98,
+   "hits_examined": 7,
+   "taken": {
+    "3": "danthelion/airtag-locator (pass 1)",
+    "4": "quantile-development/dagster-ext (pass 1)",
+    "7": "sbalnojan/meltano-example-eltm (pass 2, round 1)"
+   },
+   "passed_over": {
+    "1": "meltano/hub (meltano organisation)",
+    "2": "meltano/meltano (meltano organisation)",
+    "5": "Matatika/example-github-analytics (already taken at query 2, hit 10)",
+    "6": "Matatika/matatika-examples (already taken at query 5, hit 15)"
+   },
+   "rejected_hits": {},
+   "stopped_after": "pass 1 after hit 4 (second repository taken); pass 2 resumed at hit 5 and stopped after hit 7 (round 1); hits 8-100 were not evaluated"
+  },
+  {
+   "number": 2,
+   "command": "gh search code 'dbt-snowflake' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 100,
+   "repositories_returned": 82,
+   "hits_examined": 14,
+   "taken": {
+    "10": "Matatika/example-github-analytics (pass 1)",
+    "11": "pnadolny13/meltano_example_implementations (pass 1)",
+    "14": "Matatika/example-dbt-test-results-analytics (pass 2, round 1: the twelfth repository)"
+   },
+   "passed_over": {
+    "1": "meltano/hub (meltano organisation)",
+    "2-9": "meltano/meltano (meltano organisation)",
+    "12": "pnadolny13/meltano_example_implementations (already taken at hit 11)"
+   },
+   "rejected_hits": {
+    "13": "Matatika/example-snowflake-cost-monitoring"
+   },
+   "stopped_after": "pass 1 after hit 11 (second repository taken); pass 2 resumed at hit 12 and stopped after hit 14 (round 1), when the twelfth repository was taken and selection ended; hits 15-100 were not evaluated"
+  },
+  {
+   "number": 3,
+   "command": "gh search code 'dbt-duckdb' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 14,
+   "repositories_returned": 14,
+   "hits_examined": 3,
+   "taken": {
+    "2": "archiewood/analytics_monorepo (pass 1)",
+    "3": "EJOOSTEROP/mimodast (pass 1)"
+   },
+   "passed_over": {
+    "1": "meltano/hub (meltano organisation)"
+   },
+   "rejected_hits": {},
+   "stopped_after": "pass 1 after hit 3 (second repository taken); pass 2 ended at query 2 before reaching it; hits 4-14 were not evaluated"
+  },
+  {
+   "number": 4,
+   "command": "gh search code 'meltano' --filename dbt_project.yml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 100,
+   "repositories_returned": 92,
+   "hits_examined": 11,
+   "taken": {
+    "7": "jsal13/mlops_toys (pass 1)",
+    "11": "khadar1020/lana-bank (pass 1)"
+   },
+   "passed_over": {
+    "1": "EJOOSTEROP/mimodast (already taken at query 3, hit 3)",
+    "4": "danthelion/airtag-locator (already taken at query 1, hit 3)",
+    "8-10": "pnadolny13/meltano_example_implementations (already taken at query 2, hit 11)"
+   },
+   "rejected_hits": {
+    "2": "itokiana-mahefarison/TpTransversale",
+    "3": "gainy-app/gainy",
+    "5": "aroder/meltano",
+    "6": "dotmesh-io/meltano"
+   },
+   "stopped_after": "pass 1 after hit 11 (second repository taken); pass 2 ended before reaching it; hits 12-100 were not evaluated"
+  },
+  {
+   "number": 5,
+   "command": "gh search code 'dbt' --filename meltano.yml --limit 100 --json repository,path,url,sha",
+   "hits_returned": 100,
+   "repositories_returned": 74,
+   "hits_examined": 36,
+   "taken": {
+    "15": "Matatika/matatika-examples (pass 1)",
+    "36": "GendarmerieNationale/barometre-numerique-etl (pass 1)"
+   },
+   "passed_over": {
+    "1-6": "meltano/hub (meltano organisation)",
+    "7-8": "meltano/meltano (meltano organisation)",
+    "9-10": "pnadolny13/meltano_example_implementations (already taken at query 2, hit 11)",
+    "11-14": "meltano/meltano",
+    "16-19": "meltano/meltano",
+    "20": "danthelion/airtag-locator (already taken)",
+    "21": "MeltanoLabs/tap-dbt (MeltanoLabs organisation)",
+    "22-23": "meltano/hub",
+    "24": "archiewood/analytics_monorepo (already taken)",
+    "25-28": "meltano/hub",
+    "29": "meltano/singer-plugin-starter-template (meltano organisation)",
+    "30": "meltano/hub",
+    "31": "EJOOSTEROP/mimodast (already taken)",
+    "32": "quantile-development/dagster-ext (already taken)",
+    "33-34": "meltano/hub"
+   },
+   "rejected_hits": {
+    "35": "dbt-local-taipei/dbt-book-02"
+   },
+   "stopped_after": "pass 1 after hit 36 (second repository taken; pass 1 took 10 in all); pass 2 ended before reaching it; hits 37-100 were not evaluated"
+  }
+ ],
+ "repos": [
+  {
+   "repo": "danthelion/airtag-locator",
+   "url": "https://github.com/danthelion/airtag-locator",
+   "sha": "26c046f7e9bb4040af6d8ca8de0074c6fc694b80",
+   "license": "none found (read as data only)",
+   "query": 1,
+   "hit": 3,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 53,
+   "size_mb_at_head": 3.02,
+   "meltano_projects_in_scope": [
+    "findmyairtag/meltano.yml",
+    "tap-findmy/meltano.yml"
+   ],
+   "dbt_projects": [
+    "findmyairtag/transform"
+   ],
+   "meltano_stream_links": 1,
+   "meltano_dbt_run_links": 1,
+   "links": 2,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 1,
+    "meltano_stream/resolved": 1
+   },
+   "resolved": 2,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "quantile-development/dagster-ext",
+   "url": "https://github.com/quantile-development/dagster-ext",
+   "sha": "c9d51b7420ff8d50000fe7aed0b2d58a66c10e05",
+   "license": "none found (read as data only)",
+   "query": 1,
+   "hit": 4,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 45,
+   "size_mb_at_head": 0.38,
+   "meltano_projects_in_scope": [
+    "project/meltano.yml"
+   ],
+   "dbt_projects": [
+    "project/transform"
+   ],
+   "meltano_stream_links": 2,
+   "meltano_dbt_run_links": 2,
+   "links": 4,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 2,
+    "meltano_stream/resolved": 2
+   },
+   "resolved": 4,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "Matatika/example-github-analytics",
+   "url": "https://github.com/Matatika/example-github-analytics",
+   "sha": "427c874da84827ceac3ca883a833a41012e3cd9d",
+   "license": "AGPL-3.0",
+   "query": 2,
+   "hit": 10,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 34,
+   "size_mb_at_head": 0.06,
+   "meltano_projects_in_scope": [
+    "meltano.yml"
+   ],
+   "dbt_projects": [
+    "transform"
+   ],
+   "meltano_stream_links": 4,
+   "meltano_dbt_run_links": 3,
+   "links": 7,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 3,
+    "meltano_stream/none": 4
+   },
+   "resolved": 3,
+   "none": 4,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "pnadolny13/meltano_example_implementations",
+   "url": "https://github.com/pnadolny13/meltano_example_implementations",
+   "sha": "9bf1edefd49b8e302a572add4109e459eecdda96",
+   "license": "MIT",
+   "query": 2,
+   "hit": 11,
+   "taken_in": "pass 1",
+   "default_branch": "main",
+   "files_at_head": 124,
+   "size_mb_at_head": 0.86,
+   "meltano_projects_in_scope": [
+    "meltano_projects/singer_dbt_jaffle/meltano.yml",
+    "meltano_projects/jaffle_superset/meltano.yml",
+    "meltano_projects/dbt_orchestration/meltano.yml"
+   ],
+   "dbt_projects": [
+    "meltano_projects/singer_dbt_jaffle/transform",
+    "meltano_projects/jaffle_superset/transform",
+    "meltano_projects/dbt_orchestration/transform"
+   ],
+   "meltano_stream_links": 9,
+   "meltano_dbt_run_links": 0,
+   "links": 9,
+   "by_unit_and_expect": {
+    "meltano_stream/resolved": 9
+   },
+   "resolved": 9,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "archiewood/analytics_monorepo",
+   "url": "https://github.com/archiewood/analytics_monorepo",
+   "sha": "a130e83e7040de187686f016eb7935aa1c49a996",
+   "license": "none found (read as data only)",
+   "query": 3,
+   "hit": 2,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 24,
+   "size_mb_at_head": 3.93,
+   "meltano_projects_in_scope": [
+    "meltano.yml"
+   ],
+   "dbt_projects": [
+    "."
+   ],
+   "meltano_stream_links": 0,
+   "meltano_dbt_run_links": 2,
+   "links": 2,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 2
+   },
+   "resolved": 2,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "EJOOSTEROP/mimodast",
+   "url": "https://github.com/EJOOSTEROP/mimodast",
+   "sha": "7a1be6efc7145c42ead7f0fc87c8b87092f423e7",
+   "license": "MIT",
+   "query": 3,
+   "hit": 3,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 51,
+   "size_mb_at_head": 126.04,
+   "meltano_projects_in_scope": [
+    "meltano.yml"
+   ],
+   "dbt_projects": [
+    "meltano_transform"
+   ],
+   "meltano_stream_links": 1,
+   "meltano_dbt_run_links": 1,
+   "links": 2,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 1,
+    "meltano_stream/resolved": 1
+   },
+   "resolved": 2,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 1
+  },
+  {
+   "repo": "jsal13/mlops_toys",
+   "url": "https://github.com/jsal13/mlops_toys",
+   "sha": "5d42048ac74ec05c2e33ad5655109938f4ac8684",
+   "license": "GPL-3.0",
+   "query": 4,
+   "hit": 7,
+   "taken_in": "pass 1",
+   "default_branch": "main",
+   "files_at_head": 442,
+   "size_mb_at_head": 4.6,
+   "meltano_projects_in_scope": [
+    "toys/data_engineering/extract_tools/meltano/meltano.yml"
+   ],
+   "dbt_projects": [
+    "toys/data_engineering/extract_tools/meltano/transform",
+    "toys/data_engineering/common_pipelines/dagster-dbt",
+    "toys/data_engineering/transform_tools/dbt"
+   ],
+   "meltano_stream_links": 1,
+   "meltano_dbt_run_links": 0,
+   "links": 1,
+   "by_unit_and_expect": {
+    "meltano_stream/resolved": 1
+   },
+   "resolved": 1,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "khadar1020/lana-bank",
+   "url": "https://github.com/khadar1020/lana-bank",
+   "sha": "fb6c0add3f6ba46d113277597195a6f60227e4eb",
+   "license": "FSL-1.1-ALv2",
+   "query": 4,
+   "hit": 11,
+   "taken_in": "pass 1",
+   "default_branch": "main",
+   "files_at_head": 2199,
+   "size_mb_at_head": 7.86,
+   "meltano_projects_in_scope": [
+    "meltano/meltano.yml"
+   ],
+   "dbt_projects": [
+    "meltano/transform"
+   ],
+   "meltano_stream_links": 5,
+   "meltano_dbt_run_links": 2,
+   "links": 7,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 2,
+    "meltano_stream/resolved": 5
+   },
+   "resolved": 7,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "Matatika/matatika-examples",
+   "url": "https://github.com/Matatika/matatika-examples",
+   "sha": "545b63d887af876ba6e8f99760fc1046d82357f4",
+   "license": "MIT",
+   "query": 5,
+   "hit": 15,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 84,
+   "size_mb_at_head": 0.64,
+   "meltano_projects_in_scope": [
+    "dbt_https_deps/meltano.yml",
+    "example_local_data_import_workspace/meltano.yml",
+    "example_ingestion/meltano.yml",
+    "converting_meltano_reports/example_meltano_project/meltano.yml"
+   ],
+   "dbt_projects": [
+    "dbt_https_deps/transform",
+    "example_local_data_import_workspace/transform"
+   ],
+   "meltano_stream_links": 1,
+   "meltano_dbt_run_links": 1,
+   "links": 2,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 1,
+    "meltano_stream/none": 1
+   },
+   "resolved": 1,
+   "none": 1,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "GendarmerieNationale/barometre-numerique-etl",
+   "url": "https://github.com/GendarmerieNationale/barometre-numerique-etl",
+   "sha": "ded300559e9aee8e5150d0829470ed2370e9c04c",
+   "license": "Apache-2.0",
+   "query": 5,
+   "hit": 36,
+   "taken_in": "pass 1",
+   "default_branch": "master",
+   "files_at_head": 91,
+   "size_mb_at_head": 0.13,
+   "meltano_projects_in_scope": [
+    "meltano.yml"
+   ],
+   "dbt_projects": [
+    "transform"
+   ],
+   "meltano_stream_links": 8,
+   "meltano_dbt_run_links": 7,
+   "links": 15,
+   "by_unit_and_expect": {
+    "meltano_dbt_run/resolved": 7,
+    "meltano_stream/resolved": 8
+   },
+   "resolved": 15,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "sbalnojan/meltano-example-eltm",
+   "url": "https://github.com/sbalnojan/meltano-example-eltm",
+   "sha": "91d43c9c26f2fd005f3e3bddef063ac0b8f02f6a",
+   "license": "MIT",
+   "query": 1,
+   "hit": 7,
+   "taken_in": "pass 2, round 1",
+   "default_branch": "main",
+   "files_at_head": 44,
+   "size_mb_at_head": 0.3,
+   "meltano_projects_in_scope": [
+    "new_project/meltano.yml"
+   ],
+   "dbt_projects": [
+    "new_project/transform"
+   ],
+   "meltano_stream_links": 3,
+   "meltano_dbt_run_links": 0,
+   "links": 3,
+   "by_unit_and_expect": {
+    "meltano_stream/resolved": 3
+   },
+   "resolved": 3,
+   "none": 0,
+   "unknown": 0,
+   "unsure": 0
+  },
+  {
+   "repo": "Matatika/example-dbt-test-results-analytics",
+   "url": "https://github.com/Matatika/example-dbt-test-results-analytics",
+   "sha": "5576d288d408b9d636824b1974102bb7fda75e34",
+   "license": "AGPL-3.0",
+   "query": 2,
+   "hit": 14,
+   "taken_in": "pass 2, round 1",
+   "default_branch": "master",
+   "files_at_head": 37,
+   "size_mb_at_head": 0.07,
+   "meltano_projects_in_scope": [
+    "meltano.yml"
+   ],
+   "dbt_projects": [
+    "transform"
+   ],
+   "meltano_stream_links": 2,
+   "meltano_dbt_run_links": 0,
+   "links": 2,
+   "by_unit_and_expect": {
+    "meltano_stream/none": 1,
+    "meltano_stream/resolved": 1
+   },
+   "resolved": 1,
+   "none": 1,
+   "unknown": 0,
+   "unsure": 2
+  }
+ ],
+ "totals": {
+  "repositories": 12,
+  "links": 56,
+  "meltano_stream_links": 37,
+  "meltano_dbt_run_links": 19,
+  "by_unit_and_expect": {
+   "meltano_dbt_run/resolved": 19,
+   "meltano_stream/none": 6,
+   "meltano_stream/resolved": 31
+  },
+  "resolved": 50,
+  "none": 6,
+  "unknown": 0,
+  "unsure": 3,
+  "candidates_rejected": 6
+ },
+ "rejected": [
+  {
+   "repo": "itokiana-mahefarison/TpTransversale",
+   "query": 4,
+   "hit": 2,
+   "fetched_at": "c821aee52ead0d23e749f8907bdceaec4b840be2",
+   "reason": "Meltano neither runs its dbt project nor loads its sources: the dbt-postgres utility's project_dir is left at its default, transform/, which holds no dbt project (the dbt_project.yml is at the Meltano project's own root, docker/meltano/), and no dbt source reads a table a Meltano loader writes (the one pipeline, tap-postgres to a Cassandra loader, reads the dbt project's views)."
+  },
+  {
+   "repo": "gainy-app/gainy",
+   "query": 4,
+   "hit": 3,
+   "reason": "No Meltano project is committed: there is no meltano.yml, only src/meltano/meltano/meltano.template.yml, which scripts/generate_meltano_config.py renders at build time."
+  },
+  {
+   "repo": "aroder/meltano",
+   "query": 4,
+   "hit": 5,
+   "reason": "A copy of Meltano's own source tree (not a fork by GitHub's record): it holds no meltano.yml with plugins:, and its dbt_project.yml files are Meltano's bundled transform template (src/meltano/core/bundle/transform/) and a documentation example."
+  },
+  {
+   "repo": "dotmesh-io/meltano",
+   "query": 4,
+   "hit": 6,
+   "reason": "The same: a copy of Meltano's source tree with no meltano.yml with plugins:; its dbt_project.yml is Meltano's bundled transform template."
+  },
+  {
+   "repo": "dbt-local-taipei/dbt-book-02",
+   "query": 5,
+   "hit": 35,
+   "reason": "It holds no dbt_project.yml and no meltano.yml: chapter-06/6-1-meltano.yml is a book's snippet, matched by the search for its name."
+  },
+  {
+   "repo": "Matatika/example-snowflake-cost-monitoring",
+   "query": 2,
+   "hit": 13,
+   "fetched_at": "df5a93bebf4cce501d71864600f29e6e6f15879b",
+   "reason": "Meltano neither runs its dbt project nor loads its sources: meltano.yml has no job, no schedule and no transform: that runs dbt (only the Matatika platform's pipelines/*.yml do), and the dbt project declares no sources; its one model is disabled."
+  }
+ ],
+ "shortfalls": "None against the aim: 12 repositories were taken, 10 in pass 1 (two from each search) and 2 in pass 2's first round. The corpus is thin in places. No link expects unknown: every stream set and node set could be told from the files, so the corpus says nothing about links a reader should leave unknown. Links are uneven: GendarmerieNationale/barometre-numerique-etl holds 15 of the 56 and pnadolny13/meltano_example_implementations 9 (three near-identical jaffle-shop projects); read pooled results per repository too. Three of the 12 repositories are Matatika's examples, which pair taps and targets in Matatika's own pipeline files, not in Meltano jobs. Loaders are mostly target-postgres (31 of 37 stream links; 27 of them the transferwise variant); one repository loads BigQuery and one DuckDB, and none Snowflake, although search 2 asked for dbt-snowflake. No repository commits a dbt manifest or a Singer catalog, so node sets come from project files and stream sets from select:, tap code or configuration. Three links are marked UNSURE:.",
+ "selection_notes": "Searches run on 2026-12-21 with gh search code, in the order 1 to 5, each with --limit 100 --json repository,path,url,sha, and saved as returned in hits/ before any hit was examined. Hits were taken in the order returned; none was skipped for being easy or hard. Hits in the meltano, MeltanoLabs, transferwise and dbt-labs organisations, and repositories already taken, rejected or passed over, were passed over and are not counted as rejections. Each candidate was checked with gh api (fork flag, size, default branch, license) and by listing its tree at the default branch's HEAD; sizes are the sum of blob sizes in that tree. Candidates that might qualify were fetched at that commit as data, exactly as the brief says (git init, hooks folder removed, core.hooksPath=/dev/null, protocol.file.allow=never, LFS smudging and filters off, a shallow fetch of the SHA without submodules, checkout of FETCH_HEAD). gainy-app/gainy, aroder/meltano, dotmesh-io/meltano and dbt-local-taipei/dbt-book-02 were turned down from their trees; itokiana-mahefarison/TpTransversale and Matatika/example-snowflake-cost-monitoring were fetched and read. Each repository taken is pinned to the 40-character SHA of its default branch's HEAD when checked. khadar1020/lana-bank is not a fork by GitHub's record but a pushed copy of the upstream lana-bank repository, whose last commit is by the upstream's CI; the upstream's GitHub repository no longer answers, so the copy was taken as the repository found. Suspected tutorial copies were compared with their originals: sbalnojan/meltano-example-eltm's dbt project shares dbt-labs/jaffle_shop's marts by blob SHA but its staging models and schema read sources a Meltano project of its own loads (tap-s3-csv to target-postgres); pnadolny13/meltano_example_implementations' three projects share 9 of 30 dbt files with jaffle_shop and replace the seeds with tap-csv sources; jsal13/mlops_toys follows Meltano's getting-started layout and adds a model of its own (commit_times). None is an unchanged copy. No repository was imported, executed, installed or built. A check made after selection, at the coordinator's request: gh search code wraps a query argument that contains a space in quotes, so such a query reaches the API as one exact phrase, and the workaround is to send the planned string to search/code with gh api. No planned query argument here contains a space (each is one word, with the filename qualifier given by --filename). With GH_DEBUG=api, gh sends such an argument unquoted, with the qualifier appended (q=<word>+filename:meltano.yml), so the API received each planned query as written. No query was rerun, and no hits/q<N>_planned.json was needed.",
+ "conventions": [
+  "Versions: each label follows the versions the repository itself pins or locks, for Meltano and for each extractor, loader, mapper and dbt extension it runs: a pip_url pin, a requirements or pyproject constraint, a lock file, or a container image tag, that settles to one version. Only when the repository pins none, or only a range or a branch, does the label fall back: for Meltano to v4.4.1, the newest release at least two weeks old on 2026-12-21; for a plugin to its latest release (the newest inside a range), or to its default branch's head when it has no release. pins records the version used and why. Where the fallback would give another table or schema name, the link's notes name both. In this corpus none does: Meltano v2.1.0, v2.4.0, v2.17.1 and v3.5.1, which four repositories pin, apply every rule these labels use as v4.4.1 does, each pinned tap and loader names streams and tables as its latest release does (or is its latest release), and the pinned mapper sets no __alias__.",
+  "Units: meltano_stream, a stream an extractor emits that a loader writes, one per stream for each extractor-loader pair the project runs; and meltano_dbt_run, each job task, each legacy schedule with transform: run, or transform: setting that runs a dbt plugin command. A Meltano project is in scope when it holds or runs a dbt project of the repository, or its loaders write tables a dbt project of the repository reads; each other Meltano project is one out_of_scope entry. Plugins no job or schedule runs, Matatika pipelines and workspace files, Dockerfiles, scripts, READMEs, CI and other tools are out_of_scope, though a script or README may be cited as the evidence for a pair.",
+  "Stream ids are meltano_stream:<extractor>.<stream>@<loader>, with plugin names as meltano.yml writes them (an inheriting plugin's own name). A stream set the files cannot list is one unit with stream '*' (id <extractor>.*@<loader>). In a repository with more than one in-scope Meltano project, every id ends in '#<folder holding that meltano.yml>'.",
+  "dbt run ids are meltano_dbt:<job>.<plugin>:<command> for a job task, with the command as the task writes it after ':'; and meltano_dbt:<schedule>.transform for a legacy elt schedule with transform: run. task_index is the task's 0-based position in the job's tasks as written; Meltano flattens nested lists (flat_args) before running, so a task list of separate extractor and loader strings is one EL block. schedules lists the schedules that run the job.",
+  "line: a stream unit's line is its extractor's '- name:' line under plugins.extractors; loader_line is the loader's, and run_by lists each job and each schedule that runs the pair, at its '- name:' line (a schedule that runs a job also names the job; a note gives the task lines when a job runs the pair more than once). A dbt run unit's line is the task's line in the job, or the schedule's transform: line. Line numbers are 1-based, in the file named by file, and were checked mechanically against the line's text.",
+  "Pairs come from jobs (an extractor followed by a loader in one task list, with mappers between) and schedules (a legacy elt schedule's extractor and loader, or the job it names). With neither, the pair a careful person takes from the files: the project's only extractor and only loader, or a README, script or Matatika pipeline that runs 'meltano run <tap> <target>'; pair_from says which.",
+  "Each Meltano project is labelled under its default_environment, or with no environment when none is set. Every environment's config and env are recorded in meltano_projects, and varies_by_environment lists, as {environment, what}, each environment that would change a link's schema, table, database or nodes.",
+  "Plugin definitions (namespace, settings' defaults, commands) come from the plugin's entry in meltano.yml, then the lock file under plugins/, then the Meltano Hub at the commit in pins. An inheriting plugin's namespace defaults to its own name with '-' turned to '_'; a non-inheriting one takes the definition's namespace (Meltano v4.4.1 project_plugin.py).",
+  "The stream set is select: as Meltano applies it (catalog.py at v4.4.1: '<stream>.<property>' patterns, a stream-only pattern, '!' to exclude, '*.*' by default), then metadata:, then a committed catalog. A tap whose code is in the repository is read for its stream names; a tap configured by a tables-style setting has one stream per entry. A tap from another repository whose streams are discovered at run time, with no select naming them and no catalog, gets one '*' unit: resolved when the repository's dbt sources make clear which tables it loads (each listed in writes), none when they show it loads none of them (marked UNSURE:), unknown otherwise.",
+  "The loader's schema is its setting as resolved (default_target_schema, schema, dataset), where $MELTANO_EXTRACT__LOAD_SCHEMA is the extractor's _load_schema, by default its namespace. load_schema records that value even when the loader does not use it. The table is the loader's name for the stream, read from the loader's source at the version in pins: pipelinewise-target-postgres (the transferwise variant and Matatika's fork) and jwills target-duckdb take the stream name's table part (the name itself with no '-'; the second part of '<schema>-<table>'; with more parts, the third on joined by '_'), turn '.' and '-' to '_' and lowercase it; MeltanoLabs target-postgres takes the last '-' part as it is; z3z1ma target-bigquery lowercases it and turns other characters to '_', and with generate_view also writes <table>_view.",
+  "A stream writes a dbt source when the source's schema and identifier, as dbt resolves them, equal the loader's schema and table. The database is compared when both sides set it; when the loader's database is not in the files the link is made on schema and table and the notes say so. writes also lists a dbt-built relation the stream's table is, such as a seed's. reads is empty for streams.",
+  "dbt_sources and dbt_nodes are worked out from dbt_project.yml, SQL config() blocks, YAML properties and ref()/source() calls, with dbt's defaults (database: the profile target's; schema: the source's schema, else its name; identifier: its identifier, else its name). env_var() takes the value Meltano exports to the dbt plugin: its own settings (for the dbt-labs transformer, DBT_TARGET_SCHEMA and DBT_SOURCE_SCHEMA) and, where the run provides them, the extractor's and loader's settings; a value not in the files stays as $NAME in the relation. In a repository with several dbt projects, entries carry project_path.",
+  "A dbt task's command is looked up in the plugin's commands (meltano.yml, then lock file, then Hub) and run with the plugin's project_dir as the working folder (Meltano's DbtInvoker; dbt-ext's DBT_PROJECT_DIR, default transform, for a utility). dbt-ext runs dbt deps first unless the command is deps or clean or skip_pre_invoke is set, which builds no node. A legacy elt transform: run runs dbt clean, dbt deps, then the transformer's run command, 'run --models $DBT_MODELS', with the models setting as resolved.",
+  "runs follows dbt's selection rules and each command's resource types: run builds models; build builds models, seeds and snapshots; seed seeds; snapshot snapshots; test, deps and clean build no node; '*' or no selection is every node of those types in the project and its packages, and a package name or path selects by fqn. Tests are never listed. Nodes of packages the repository does not hold are not listed; a command whose nodes are all in such packages, or that builds none, is resolved with empty runs, and the notes say so.",
+  "A seed command's link also lists in writes the dbt sources whose relation is a seed's relation.",
+  "Ids in writes, reads and runs are dbt unique IDs, each of which appears in the label's dbt_sources or dbt_nodes.",
+  "expect is resolved when a careful person can tell from the files which dbt nodes the unit writes, reads or runs; none when it touches none of the repository's dbt nodes; unknown only when the files cannot tell. A link with expect none or unknown has empty lists. UNSURE: starts a note only for a judgement call, and the counts are per link."
+ ]
+}

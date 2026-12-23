@@ -77,17 +77,17 @@ PATTERNS = {
         "it runs the query q1, saved in the Databricks workspace",
         "acknowledged:\n  - {{task_id: t}}\n",
     ),
-    "a Python notebook": (
-        BUILD + "- task_key: t\n  notebook_task: {notebook_path: ../src/report.py}\n",
+    "a notebook that is not there": (
+        BUILD + "- task_key: t\n  notebook_task: {notebook_path: ../src/report.scala}\n",
         "",
-        "shell script",
+        "value not known",
         "t",
         "notebook_task:",
-        "the notebook src/report.py is not a SQL notebook",
+        "the notebook src/report.scala is not in the workspace",
         DECLARED.replace("{task}", "t"),
     ),
     "a loop": (
-        BUILD + "- task_key: t\n  for_each_task:\n    inputs: '[1]'\n"
+        BUILD + "- task_key: t\n  for_each_task:\n    inputs: '{{tasks.list.values.ids}}'\n"
         "    task: {task_key: i, notebook_task: {}}\n",
         "",
         "loop or factory",
@@ -122,6 +122,26 @@ PATTERNS = {
         "t",
         "dbt run",
         "Databricks dynamic value reference in --select",
+        "acknowledged:\n  - {{file: resources/nightly.yml, line: {line}}}\n",
+    ),
+    "a selection that matches nothing": (
+        "- task_key: t\n  dbt_task:\n    project_directory: ../dbt\n"
+        "    commands: ['dbt run --select order_count+']\n",
+        "",
+        "selects nothing",
+        "t",
+        "dbt run",
+        "order_count+ matches nothing dbt runs in this manifest: was a model renamed, or is",
+        "acknowledged:\n  - {{file: resources/nightly.yml, line: {line}}}\n",
+    ),
+    "a retry of another task's run": (
+        BUILD + "- task_key: t\n  depends_on: [{task_key: build}]\n  run_if: ALL_FAILED\n"
+        "  dbt_task:\n    project_directory: ../dbt\n    commands: [dbt deps, dbt retry]\n",
+        "",
+        "unsupported selector",
+        "t",
+        "dbt retry",
+        "dbt retry runs again what failed, or was skipped, in an earlier run of dbt",
         "acknowledged:\n  - {{file: resources/nightly.yml, line: {line}}}\n",
     ),
     "no project directory": (

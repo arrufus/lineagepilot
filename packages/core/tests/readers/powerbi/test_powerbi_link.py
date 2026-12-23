@@ -81,8 +81,9 @@ class TestTheFixture:
             f"{CUSTOMERS}#CUSTOMER_NAME": Confidence.INFERRED
         }
         assert graph.consumer_lineage[TABLE].state is LineageState.RESOLVED
-        # The tables and the report's two pages (task 9.7)
-        assert summary.consumers == 5 and summary.links == 16 and summary.unlinked == 1
+        # The tables and the report's two pages (task 9.7). The links are the two tables' reads
+        # of dbt's models; what the pages read is Power BI's own (LP-q4c8)
+        assert summary.consumers == 5 and summary.links == 2 and summary.unlinked == 1
         assert summary.unknowns == 0 and summary.analysed and summary.files >= 1
 
     def test_a_renamed_column_reaches_the_columns_and_measures_on_it(self):
@@ -205,10 +206,156 @@ class TestTables:
             "powerbi:table.Shop/_Measures#Total"
         ]
 
+    def test_a_measure_that_counts_a_table_s_rows_reads_the_table(self, tmp_path):
+        """COUNTROWS('Orders') names the table alone: the measure reads it at node level, so a
+        change to any of its columns reaches the measure, as the labels have it (LP-ngf)."""
+        write_model(
+            tmp_path,
+            {
+                "Orders": table(
+                    "Orders",
+                    column("AMOUNT"),
+                    measure("Own count", "COUNTROWS(Orders)"),
+                    partition("Orders", navigation("FCT_ORDERS")),
+                ),
+                "_Measures": table(
+                    "_Measures",
+                    measure("Orders", "COUNTROWS('Orders')"),
+                    measure("Sum", "SUMX(Orders, Orders[AMOUNT])"),
+                    partition("_Measures", "#table({}, {})"),
+                ),
+            },
+        )
+        graph, _ = linked(tmp_path)
+        measures = "powerbi:table.Shop/_Measures"
+        assert measures in graph.nodes  # it reads a table that reads dbt
+        assert consumes(graph, measures) == {TABLE: Confidence.INFERRED}
+        assert consumes(graph, f"{measures}#Orders") == {TABLE: Confidence.INFERRED}
+        assert consumes(graph, f"{measures}#Sum") == {f"{TABLE}#AMOUNT": Confidence.INFERRED}
+        assert consumes(graph, f"{TABLE}#Own count") == {TABLE: Confidence.INFERRED}
+        found = impact(graph, [f"{ORDERS}#AMOUNT"])
+        assert found.nodes[measures].columns == [f"{measures}#Orders", f"{measures}#Sum"]
+        assert f"{TABLE}#Own count" in found.nodes[TABLE].columns
+
     def test_a_model_that_reads_nothing_of_the_project(self, tmp_path):
         write_model(tmp_path, {"F": table("F", column("A"), partition("F", 'Excel.Workbook("a")'))})
         graph, summary = linked(tmp_path)
         assert not ours(graph) and summary.unlinked == 2
+
+
+PARAMETER_METADATA = (
+    "\t\textendedProperty ParameterMetadata =\n"
+    '\t\t\t\t{\n\t\t\t\t  "version": 3,\n\t\t\t\t  "kind": 2\n\t\t\t\t}\n'
+)
+
+
+def field_parameter(name: str, rows: str, marked: bool = True) -> str:
+    """A field parameter as Desktop writes one: a calculated table of rows of a name, a NAMEOF()
+    and an order, whose fields column has the ParameterMetadata extended property."""
+    return table(
+        name,
+        column(name, "[Value1]"),
+        column(f"{name} Fields", "[Value2]") + (PARAMETER_METADATA if marked else ""),
+        column(f"{name} Order", "[Value3]", "int64"),
+        partition(name, rows, "calculated"),
+    )
+
+
+class TestFieldParameters:
+    """A field parameter reads what its fields read, through its fields column only (LP-wl7)."""
+
+    ROWS = (
+        "{\n"
+        "    (\"Total\", NAMEOF('_Measures'[Total]), 0),\n"
+        '    ("Amount", NAMEOF(Orders[AMOUNT]), 1)\n'
+        "}"
+    )
+
+    def write(self, space: Any, marked: bool = True) -> None:
+        write_model(
+            space,
+            {
+                "Orders": table(
+                    "Orders", column("AMOUNT"), partition("Orders", navigation("FCT_ORDERS"))
+                ),
+                "_Measures": table(
+                    "_Measures",
+                    measure("Total", "[Subtotal] * 2"),
+                    measure("Subtotal", "SUM(Orders[AMOUNT])"),
+                    # The selected field's name, as a visual's title: a literal of the parameter
+                    measure("Title", 'SELECTEDVALUE(Metric[Metric]) & " by month"'),
+                    partition("_Measures", "#table({}, {})"),
+                ),
+                "Metric": field_parameter("Metric", self.ROWS, marked),
+            },
+        )
+
+    def test_its_fields_column_reads_the_fields_and_its_other_columns_nothing(self, tmp_path):
+        self.write(tmp_path)
+        result = scan_powerbi(tmp_path, tmp_path)
+        [metric] = [t for t in result["models"][0]["tables"] if t["name"] == "Metric"]
+        columns = {c["name"]: c for c in metric["columns"]}
+        assert {k: (c.get("refs"), c.get("tables")) for k, c in columns.items()} == {
+            "Metric": (None, None),
+            # The tables its DAX names, as a calculated table's columns read them
+            "Metric Fields": (
+                [["_Measures", "Total"], ["Orders", "AMOUNT"]],
+                ["Orders", "_Measures"],
+            ),
+            "Metric Order": (None, None),
+        }
+        assert metric["tables"] == ["Orders", "_Measures"]
+        graph = powerbi_graph()
+        link_powerbi(graph, result)
+        node, measures = "powerbi:table.Shop/Metric", "powerbi:table.Shop/_Measures"
+        assert set(consumes(graph, node)) == {TABLE, measures}
+        assert set(consumes(graph, f"{node}#Metric Fields")) == {
+            f"{measures}#Total",
+            f"{TABLE}#AMOUNT",
+            TABLE,
+            measures,
+        }
+        assert not consumes(graph, f"{node}#Metric")
+        # A title on the selected field's name reads no dbt column
+        assert consumes(graph, f"{measures}#Title") == {f"{node}#Metric": Confidence.INFERRED}
+        found = impact(graph, [f"{ORDERS}#AMOUNT"])
+        assert found.nodes[node].columns == [f"{node}#Metric Fields"]
+        assert f"{measures}#Title" not in found.nodes[measures].columns
+
+    def test_a_calculated_table_that_is_no_field_parameter_reads_its_dax_in_every_column(
+        self, tmp_path
+    ):
+        self.write(tmp_path, marked=False)
+        result = scan_powerbi(tmp_path, tmp_path)
+        [metric] = [t for t in result["models"][0]["tables"] if t["name"] == "Metric"]
+        read = ([["_Measures", "Total"], ["Orders", "AMOUNT"]], ["Orders", "_Measures"])
+        assert [(c.get("refs"), c.get("tables")) for c in metric["columns"]] == [read] * 3
+        assert metric["tables"] == ["Orders", "_Measures"]
+
+    def test_measures_that_name_each_other_are_read_once(self, tmp_path):
+        write_model(
+            tmp_path,
+            {
+                "Orders": table(
+                    "Orders", column("AMOUNT"), partition("Orders", navigation("FCT_ORDERS"))
+                ),
+                "_Measures": table(
+                    "_Measures",
+                    measure("A", "[B] + COUNTROWS(Orders)"),
+                    measure("B", "[A] + [Broken] + [Empty]"),
+                    measure("Broken", 'SUM(Orders[AMOUNT]) & "'),
+                    "\tmeasure Empty\n",  # no DAX
+                    partition("_Measures", "#table({}, {})"),
+                ),
+                "Metric": field_parameter("Metric", '{("A", NAMEOF([A]), 0)}'),
+            },
+        )
+        result = scan_powerbi(tmp_path, tmp_path)
+        [metric] = [t for t in result["models"][0]["tables"] if t["name"] == "Metric"]
+        fields = next(c for c in metric["columns"] if c["name"] == "Metric Fields")
+        # A counts Orders' rows; Broken's DAX cannot be read, which its own unknown says, and
+        # Empty has none
+        assert (fields["refs"], fields["tables"]) == ([["_Measures", "A"]], ["Orders"])
 
 
 class TestColumns:
@@ -230,7 +377,7 @@ class TestColumns:
 
     def test_a_column_that_reads_its_tables_whole(self, tmp_path):
         m = navigation("FCT_ORDERS").replace(
-            "in\n    T", ',\n    A = Table.AddColumn(T, "Year", each 1)\nin\n    A'
+            "in\n    T", ',\n    A = Table.AddColumn(T, "Year", each fxYear(_))\nin\n    A'
         )
         write_model(
             tmp_path,
@@ -241,6 +388,23 @@ class TestColumns:
         assert graph.consumer_lineage[TABLE].state is LineageState.RESOLVED
         found = impact(graph, [f"{ORDERS}#ORDER_ID"])
         assert found.nodes[TABLE].columns == [f"{TABLE}#Year"]
+
+    def test_a_column_added_from_the_rows_fields(self, tmp_path):
+        """It reads the columns its each names, and a change to another column does not reach
+        it (LP-8xgs)."""
+        added = 'Table.AddColumn(T, "Net", each [AMOUNT] - (if [STATUS] = "void" then 0 else 1))'
+        m = navigation("FCT_ORDERS").replace("in\n    T", f",\n    A = {added}\nin\n    A")
+        write_model(
+            tmp_path,
+            {"Orders": table("Orders", column("Net"), column("STATUS"), partition("Orders", m))},
+        )
+        graph, _ = linked(tmp_path)
+        assert graph.consumer_lineage[TABLE].state is LineageState.RESOLVED
+        found = impact(graph, [f"{ORDERS}#AMOUNT"])
+        assert found.nodes[TABLE].columns == [f"{TABLE}#Net"]
+        found = impact(graph, [f"{ORDERS}#STATUS"])
+        assert found.nodes[TABLE].columns == [f"{TABLE}#Net", f"{TABLE}#STATUS"]
+        assert TABLE not in impact(graph, [f"{ORDERS}#ORDER_ID"]).nodes
 
     def test_dax_that_names_what_the_model_does_not_have(self, tmp_path):
         write_model(

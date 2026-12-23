@@ -13,18 +13,17 @@ from typing import Any
 from lineagepilot_core.graph.ids import split_column_id
 from lineagepilot_core.graph.model import (
     PIPELINE_KINDS,
-    Confidence,
     Edge,
     EdgeKind,
     MetadataGraph,
     Node,
     NodeKind,
+    strongest,
+    weakest,
 )
 from lineagepilot_core.readers.common.summary import clip
 from lineagepilot_core.readers.registry import READERS
 
-_STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
-# What a task does to a dbt node: runs it, or writes the table a source reads
 # What puts a task in the Pipelines view: what it runs, loads, or reads, as a Dagster asset that
 # is not dbt's reads a dbt node (D-b, task 8.7)
 _TASK_EDGES = (EdgeKind.ORCHESTRATES, EdgeKind.LOADS, EdgeKind.CONSUMES)
@@ -181,7 +180,7 @@ def _task_json(node: Node, touching: list[tuple[Edge, list[str]]]) -> dict[str, 
 
 def _weakest(edges: list[Edge]) -> str | None:
     confidences = [e.confidence for e in edges]
-    return max(confidences, key=_STRENGTH.index).value if confidences else None
+    return weakest(*confidences).value if confidences else None
 
 
 # Consumers
@@ -238,10 +237,10 @@ def consumers_view(graph: MetadataGraph, nodes: Iterable[str]) -> dict[str, Any]
 
 def _read_json(node_id: str, entry: dict[str, Any]) -> dict[str, Any]:
     edges: list[Edge] = entry["edges"]
-    strongest = min((e.confidence for e in edges), key=_STRENGTH.index)
+    best = strongest(*(e.confidence for e in edges))
     return {
         "node": node_id,
         "columns": sorted(clip(c) or "" for c in entry["columns"]),
-        "confidence": strongest.value,
+        "confidence": best.value,
         "origins": sorted({ev.origin.value for e in edges for ev in e.evidence})[:5],
     }

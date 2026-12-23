@@ -2,6 +2,7 @@
 # the coverage gate, on Linux and macOS with Python 3.10 and 3.13 (Windows: see the matrix),
 # plus lint and a dependency audit. The server depends on packages/core, so changes there
 # run this too.
+# On a pull request the tests run on Linux only (LP-clc6).
 name: lineagepilot-lsp
 
 on:
@@ -19,8 +20,9 @@ on:
         required: false
         default: ""
   push:
-    # Branches only: a release tag runs this through lineagepilot-release.yml instead
-    branches: ["**"]
+    # main only: a pull request runs this through pull_request, and a release tag through
+    # lineagepilot-release.yml. Before, a push to a pull request's branch ran it twice (LP-2u2e).
+    branches: [main]
     paths:
       - "packages/lsp/**"
       - "packages/core/**"
@@ -37,6 +39,14 @@ on:
 
 permissions:
   contents: read
+
+# A newer push to a pull request cancels the run for the one before it (LP-ehbd). Any other run
+# (main, a release, by hand) has a group of its own, so it never queues or cancels. The group
+# names this workflow, not github.workflow: in a run lineagepilot-release.yml calls, that is the
+# release's name, so the workflows it calls would share one group and cancel each other.
+concurrency:
+  group: lineagepilot-lsp-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 env:
   # The version that wrote uv.lock, so `--locked` compares like with like.
@@ -55,7 +65,11 @@ jobs:
         # Windows is tested by the lineagepilot-extension workflow, which runs these
         # end-to-end tests against the VSIX's bundled server. Here the unit tests hang on
         # Windows CI and GitHub cannot stop them (LP-7t7).
-        os: [ubuntu-latest, macos-latest]
+        # A pull request runs on Linux only; a push to main, a release and a run by hand add macOS
+        # (LP-clc6). `gh workflow run <this file> --ref <branch>` runs both on a branch.
+        # With the RUNNER variable set, each runs once, on that runner of our own, and not on
+        # Windows (docs/release.md, "CI on runners of your own").
+        os: ${{ fromJSON(vars.RUNNER && format('["{0}"]', vars.RUNNER) || github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     # A hung test must not hold a runner for the default six hours
@@ -65,6 +79,8 @@ jobs:
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: ${{ env.UV_VERSION }}
+      - uses: ./.github/actions/own-runner
+        if: vars.RUNNER
       - run: uv sync --locked --python ${{ matrix.python }}
       # The end-to-end tests start the server, which starts its indexer; coverage follows both.
       - run: uv run --locked pytest $PYTEST_ARGS
@@ -75,6 +91,9 @@ jobs:
   # whole unit suite still hangs there (LP-7t7), so this runs the limits' tests alone. GitHub
   # has failed to stop a hung Windows step at its time limit, so `timeout` ends it first.
   windows-memory-watch:
+    # Not on a pull request: Windows runs on main, in a release and by hand (LP-clc6). Nor with
+    # the RUNNER variable set: no runner of ours runs Windows.
+    if: github.event_name != 'pull_request' && !vars.RUNNER
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -90,12 +109,14 @@ jobs:
         timeout-minutes: 7
 
   lint-and-audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: ${{ env.UV_VERSION }}
+      - uses: ./.github/actions/own-runner
+        if: vars.RUNNER
       - run: uv sync --locked
       # The zod and Python validators must match protocol/lineage-protocol.schema.json
       - run: uv run --locked python ../../protocol/generate.py --check

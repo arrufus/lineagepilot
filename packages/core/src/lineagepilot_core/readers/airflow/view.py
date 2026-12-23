@@ -12,17 +12,15 @@ from typing import Any
 from lineagepilot_core.graph.model import (
     AIRFLOW,
     AirflowSummary,
-    Confidence,
     Edge,
-    EdgeKind,
     MetadataGraph,
     Node,
     NodeKind,
+    weakest,
 )
-from lineagepilot_core.readers.airflow.link import AIRFLOW_ORIGINS, is_airflow
+from lineagepilot_core.readers.airflow.link import AIRFLOW_ORIGINS, RUNS_OR_READS, is_airflow
 from lineagepilot_core.readers.common.summary import clip
 
-_STRENGTH = (Confidence.DECLARED, Confidence.INFERRED, Confidence.HEURISTIC)
 # lineage/airflow is protocol 2's, and writes a DAG and a task as protocol 1 did, before the generic
 # kinds (task 7.5). It goes with protocol 2, when protocol 4 comes.
 _KINDS = {NodeKind.PIPELINE: "airflow_dag", NodeKind.TASK: "airflow_task"}
@@ -83,7 +81,7 @@ def airflow_view(graph: MetadataGraph, nodes: Iterable[str] | None = None) -> di
     dags: dict[str, dict[str, Any]] = {}
     for node in sorted(_airflow_nodes(graph), key=lambda n: n.id):
         dag_id = node.properties.get("dag") or node.name
-        edges = graph.out_edges(node.id, (EdgeKind.ORCHESTRATES,))
+        edges = graph.out_edges(node.id, RUNS_OR_READS)
         touching = edges if wanted is None else [e for e in edges if e.downstream in wanted]
         if wanted is not None and not touching:
             continue
@@ -127,7 +125,7 @@ def _task_json(node: Node, edges: list[Edge]) -> dict[str, Any]:
     targets = sorted(e.downstream for e in edges)
     derived = sorted({t for target in targets for t in tasks.get(target, ())})
     confidences = [e.confidence for e in edges]
-    weakest = max(confidences, key=_STRENGTH.index) if confidences else None
+    least = weakest(*confidences) if confidences else None
     return {
         "id": node.id,
         "kind": _KINDS[node.kind],
@@ -137,7 +135,7 @@ def _task_json(node: Node, edges: list[Edge]) -> dict[str, Any]:
         "how": sorted({clip(e.transformation) for e in edges if e.transformation}),
         "nodes": targets,
         "derivedTasks": [clip(t) for t in derived],
-        "confidence": weakest.value if weakest else None,
+        "confidence": least.value if least else None,
         "origins": sorted({ev.origin.value for e in edges for ev in e.evidence}),
         "notes": [clip(n) for n in node.properties.get("notes", ())],
     }

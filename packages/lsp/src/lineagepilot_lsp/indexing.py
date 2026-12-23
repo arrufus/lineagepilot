@@ -2,7 +2,8 @@
 re-index when the artifacts change (task 2.1, design section 11).
 
 The indexer runs in a child process (``worker.py``) and hands the graph over as a
-snapshot file. The model-level graph arrives first and the full graph, with column
+snapshot file. It is stopped past its memory limit, and past its time limit
+(``index_timeout``). The model-level graph arrives first and the full graph, with column
 lineage, after it. While a re-index runs, the previous graph keeps answering. When the
 artifacts cannot be trusted the graph is dropped and the state is ``unknown``, with the
 reasons: never an empty or partial graph.
@@ -46,6 +47,22 @@ EVENT_LINE_LIMIT = 32 * 2**20
 # manifest by more than this to count as stale
 STALE_TOLERANCE_S = 2.0
 MAX_STALE_SCAN = 100_000
+# The indexer's time limit (LP-16z): 10 minutes, or 2 s a megabyte of the manifest and catalog
+# when that is longer. At 5,000 models, a 60 MB manifest, the whole index, column lineage
+# included, takes about 30 s on Python 3.10 (design section 11)
+INDEX_TIMEOUT_S = 600.0
+INDEX_TIMEOUT_S_PER_MB = 2.0
+
+
+def index_timeout(paths: Iterable[Path | None]) -> float:
+    """How long the indexer may take for artifacts at ``paths``; a missing one counts nothing."""
+    size = 0
+    for path in paths:
+        try:
+            size += path.stat().st_size if path is not None else 0
+        except OSError:
+            pass
+    return max(INDEX_TIMEOUT_S, INDEX_TIMEOUT_S_PER_MB * size / 2**20)
 
 
 class IndexState(str, Enum):
@@ -131,10 +148,25 @@ async def run_worker(
     finally:
         if proc.returncode is None:
             proc.kill()
-            await proc.wait()
+            await _reaped(proc)
         stderr_task.cancel()
         if watch is not None:
             watch.cancel()
+
+
+async def _reaped(proc: asyncio.subprocess.Process) -> None:
+    """Wait for a killed child, but not past ``children.KILL_WAIT_S``. From Python 3.12,
+    ``wait()`` returns only once the child's pipes have closed, and a process it started holds
+    them open until it ends: on Windows, the real interpreter the uv launcher starts (LP-7t7)."""
+    try:
+        await asyncio.wait_for(proc.wait(), children.KILL_WAIT_S)
+    except TimeoutError:
+        logger.warning("A process the killed child started still holds its output; not waiting")
+        # Our ends of its pipes, now, while the loop runs: left to the collector, they would be
+        # closed after it has stopped
+        transport = getattr(proc, "_transport", None)
+        if transport is not None:
+            transport.close()
 
 
 def load_frozen(path: str | Path) -> MetadataGraph:
@@ -309,14 +341,26 @@ class ProjectIndex:
             )
             return
         cmd = worker.command(self.python, self.request_body())
+        timeout = index_timeout((self.project.manifest_path, self.project.catalog_path))
         try:
-            exit_ = await run_worker(
-                cmd,
-                lambda event: self._on_event(generation, event),
-                lambda line: logger.info("indexer: %s", line),
+            exit_ = await asyncio.wait_for(
+                run_worker(
+                    cmd,
+                    lambda event: self._on_event(generation, event),
+                    lambda line: logger.info("indexer: %s", line),
+                ),
+                timeout,
             )
         except asyncio.CancelledError:
             raise
+        except asyncio.TimeoutError:  # run_worker killed it on the way out
+            logger.warning(
+                "Index run %d took longer than %.0f s and was stopped", generation, timeout
+            )
+            self._fail(
+                generation, f"the indexer took longer than {timeout:.0f} s and was stopped", []
+            )
+            return
         except Exception as e:  # the interpreter could not start, or the output broke
             logger.exception("The indexer could not run")
             self._fail(generation, f"the indexer could not run: {type(e).__name__}: {e}", [])

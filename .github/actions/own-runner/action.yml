@@ -1,0 +1,43 @@
+# A job on a runner of our own (the RUNNER variable; see docs/release.md, "CI on runners of your
+# own"): uv's own Pythons, kept in this runner's tool cache. Not the machine's: one of its
+# interpreters may have packages installed, and the end-to-end tests need one with none, as a
+# user's has. Not another runner's: each runner downloads its own, so none waits for another.
+#
+# With python-version, that Python is also put on PATH, and its path given as python-path, as
+# actions/setup-python does on GitHub's runners. setup-python is not used here: its macOS
+# installers need sudo, which a runner of our own does not have.
+name: Own runner
+description: Pythons for a job on a runner of our own
+inputs:
+  python-version:
+    description: A Python to put on PATH, as actions/setup-python does
+    required: false
+    default: ""
+outputs:
+  python-path:
+    description: That Python's path
+    value: ${{ steps.python.outputs.python-path }}
+runs:
+  using: composite
+  steps:
+    - name: uv's own Pythons, in this runner's tool cache
+      shell: bash
+      # Fixed values, and the runner's own folder: nothing a pull request writes
+      run: | # zizmor: ignore[github-env]
+        echo "UV_PYTHON_PREFERENCE=only-managed" >> "$GITHUB_ENV"
+        echo "UV_PYTHON_INSTALL_DIR=$RUNNER_TOOL_CACHE/uv-python" >> "$GITHUB_ENV"
+    - name: Python ${{ inputs.python-version }}
+      id: python
+      if: inputs.python-version != ''
+      shell: bash
+      env:
+        UV_PYTHON_PREFERENCE: only-managed
+        UV_PYTHON_INSTALL_DIR: ${{ runner.tool_cache }}/uv-python
+        PYTHON_VERSION: ${{ inputs.python-version }}
+      # The folder of the Python uv installed, in the runner's own tool cache
+      run: | # zizmor: ignore[github-env]
+        uv python install "$PYTHON_VERSION"
+        path="$(uv python find "$PYTHON_VERSION")"
+        "$path" -c "import sys; print(sys.version)"
+        echo "python-path=$path" >> "$GITHUB_OUTPUT"
+        dirname "$path" >> "$GITHUB_PATH"

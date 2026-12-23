@@ -60,12 +60,12 @@ Every link's outcome is in [results/rescored.json](results/rescored.json). The 2
 |---|---|---|---|
 | 139 | Every miss in the three repositories whose tables read through `PostgreSQL.Database`, `AmazonAthena.Databases` or `Trino.Contents`. Task 9.6 reads four connectors. Each table that reads through another is an unknown that names its connector; the tables built on those, such as automatic date tables, and the measures and pages on them read nothing. 28 of the links are unknowns, 111 read nothing | Unknown, or nothing | LP-d6m, the owner's decision |
 | 30 | LineageLens's tables read Snowflake views dbt does not build, followed to dbt models only through the views' committed DDL: all marked `UNSURE:`, with the measures and pages on them | Nothing | None: the labels are unsure |
-| 17 | A measure that counts a table's rows names the table alone, `COUNTROWS('Orders')`. By 9.6 that reads rows only, so the measure reads nothing; the labels' convention is that it reads the table's nodes. Measures and pages built on such measures miss the same nodes | Nothing, or nodes missing | LP-ngf |
-| 9 | A native query's columns over CTEs cannot be traced, so each reads all four of its sources (exploreomni) | Extra nodes | LP-f9r |
-| 5 | A table that joins another table's query by `Table.NestedJoin`, after local Excel files, is not linked, nor are the 4 pages on it (eric-data-ai) | Nothing, or nodes missing | LP-9r9 |
-| 3 | A field parameter: the reader reads its `NAMEOF` measures through its display column, where the labels read them through the table. 2 are false positives | **False positive** (2), nothing (1) | LP-wl7 |
-| 2 | Two columns the M computes, under `Table.TransformColumnNames(Kept, Text.Lower)`, which the reader does not follow, so they read their table whole. The measures on them are false positives (Boaxes) | **False positive** | LP-1mi |
-| 2 | Report-level measures in `reportExtensions.json` are not read (LineageLens) | Nothing | LP-hd1 |
+| 17 | A measure that counts a table's rows names the table alone, `COUNTROWS('Orders')`. By 9.6 that reads rows only, so the measure reads nothing; the labels' convention is that it reads the table's nodes. Measures and pages built on such measures miss the same nodes | Nothing, or nodes missing | LP-ngf, fixed: [After the fixes](#after-the-fixes) |
+| 9 | A native query's columns over CTEs cannot be traced, so each reads all four of its sources (exploreomni) | Extra nodes | LP-f9r and LP-8xgs, fixed: [After the fixes](#after-the-fixes) |
+| 5 | A table that joins another table's query by `Table.NestedJoin`, after local Excel files, is not linked, nor are the 4 pages on it (eric-data-ai) | Nothing, or nodes missing | LP-9r9, fixed: [After the fixes](#after-the-fixes) |
+| 3 | A field parameter: the reader reads its `NAMEOF` measures through its display column, where the labels read them through the table. 2 are false positives | **False positive** (2), nothing (1) | LP-wl7, fixed: [After the fixes](#after-the-fixes) |
+| 2 | Two columns the M computes, under `Table.TransformColumnNames(Kept, Text.Lower)`, which the reader does not follow, so they read their table whole. The measures on them are false positives (Boaxes) | **False positive** | LP-1mi, fixed: [After the fixes](#after-the-fixes) |
+| 2 | Report-level measures in `reportExtensions.json` are not read (LineageLens) | Nothing | LP-hd1, fixed: [After the fixes](#after-the-fixes) |
 | 1 | A calculated `CALENDARAUTO()` table, marked `UNSURE:` (eric-data-ai) | Nothing | None |
 
 **The false positives are 4 of 646 links, 0.6%,** under G2's ceiling of 2%: two field-parameter measures and two measures on columns M computes.
@@ -79,10 +79,68 @@ The labels map 1,355 fields to dbt columns: each table's columns, each measure's
 | 555 | The labelled dbt columns |
 | 350 | No dbt column: 339 in the three repositories on connectors the reader does not read, 11 in LineageLens |
 | 205 | A dbt column the manifest does not document, with an unknown that says so: nick-st-coder and vilim-cro, which commit no catalog |
-| 172 | Their tables whole, after a step the reader does not follow: 146 in Boaxes (`Table.TransformColumnNames`), 19 in exploreomni (the native query), 7 elsewhere |
+| 172 | Their tables whole, after a step the reader does not follow: 146 in Boaxes (`Table.TransformColumnNames`; LP-1mi, fixed: [After the fixes](#after-the-fixes)), 19 in exploreomni (the native query), 7 elsewhere |
 | 38 | Nothing: the unit is one the reader did not find |
 | 25 | Other dbt columns than the label's |
 | 10 | A field the reader does not find |
+
+## After the fixes
+
+The fixes below were made after reading this corpus, so **the runs are not new out-of-sample results**, and they are on a changed reader, not the frozen one. A reader tuned on this corpus needs a fresh one to measure it.
+
+### Column names lowercased, and data written in the query (LP-1mi, 20 December 2026)
+
+Boaxes lowercases each table's column names with `Table.TransformColumnNames(Kept, Text.Lower)`. Columns are matched in any case, so a step that only changes their case keeps each column's source. The reader now follows it with `Text.Lower`, `Text.Upper` or `Text.Proper`, written alone or as `each Text.Lower(_)`. Any other function over the names still makes the columns unknown.
+
+The two false positives were not that step's. `dim_store`'s `tile_x` and `tile_y` come from a `#table` written in the query, merged by `Table.NestedJoin` and expanded. The reader did not know the nested table's columns, so they read `dim_stores` whole. A table written in the query reads nothing from dbt, so the columns expanded from it now read no dbt column.
+
+[results/after-column-case.json](results/after-column-case.json) has the run, on the reader `75efb83b…7d39`. The two measures on those columns, Tile Column and Tile Row, are now correct: they read nothing, as labelled. So 439 links are correct, 206 are misses, 31.9%, and the false positives are 2 of 646, 0.3%, both the field parameter's (LP-wl7). At column level, 571 fields are right, where 555 were. 128 fewer read their tables whole, 44 where there were 172. Of Boaxes's 146, 16 now read the labelled columns and 112 a column its manifest does not document. The other 18 still read their tables whole: they are in two tables appended to a second query with `Table.Combine`, and in two columns of `dim_date` added with `Table.AddColumn`.
+
+### A measure that counts a table's rows (LP-ngf, 20 December 2026)
+
+`COUNTROWS('Orders')` names a table alone. Task 9.6 read that as the table's rows and not its columns, so such a measure read no dbt node. The labels' convention is that it reads the table's nodes: a change to the model, or its removal, changes the count. A measure now reads at node level each table it names alone and names none of the columns or measures of. A change to any of that table's columns then reaches the measure, and its table of measures reads the table. A table the measure also names a column of, as `SUMX(Orders, Orders[Amount])` does, is still read through that column only.
+
+A calculated column that counts a table's rows reads nothing at node level, as the labels have it. Boaxes's `dim_date[has_normal_volume]`, `CALCULATE(COUNTROWS(fct_sale_line)) >= 100`, "reads no dbt column" in its label, and the measures built on it read `dim_date` only. Reading it as the measures are read would put 4 of those links wrong.
+
+[results/after-table-rows.json](results/after-table-rows.json) has the run, on the reader `ad33e05e…2d8d`. The 17 links the issue named change outcome, from miss to correct, in the 5 repositories it named: 16 measures and a page. None goes the other way. So 456 links are correct, 189 are misses, 29.3%, and the 2 false positives are as they were. The columns are as in the last run: a count of rows reads no column.
+
+### Measures a report defines (LP-hd1, 21 December 2026)
+
+A PBIR report can define measures of its own, in `definition/reportExtensions.json`, each on a table of its model. The reader now reads them as the model's measures are read: each is a measure of its table, reads what its DAX names, of the model and of the report's other measures, and the pages that use it read it. A page may name such a measure with `"Schema": "extension"`, as Microsoft's schema has it, or without, as LineageLens does.
+
+[results/after-report-measures.json](results/after-report-measures.json) has the run, on the reader `285c31d4…7112`. LineageLens's two, Net Sales Label and Discount Alert Colour, change from miss to correct, as `heuristic`, the confidence of the table name they reach. None goes the other way. So 458 links are correct, 187 are misses, 28.9%, and the 2 false positives are as they were. At column level 574 fields are right, where 571 were: the two measures' columns, and the Executive Overview page's, which uses Discount Alert Colour.
+
+### Field parameters (LP-wl7, 21 December 2026)
+
+A field parameter is a calculated table of rows like `("Total Orders", NAMEOF([Total Orders]), 0)`. Its fields column, the one with the `ParameterMetadata` extended property, holds the fields; the others hold each row's name and order. The reader read the whole table's DAX into each column, so the display column read the measures, and so did the measures that show the selected field's name. It now reads the fields through the fields column only, and the table reads the tables those fields read, through the measures they name, as the labels' convention has it.
+
+[results/after-field-parameters.json](results/after-field-parameters.json) has the run, with LP-hd1's change too, on the reader `651c245a…7f3e`. The 3 links the issue named change from miss to correct, in AyanMulaskar223/olist-modern-analytics-platform: the `Performance Metrics` table, which now reads `fct_order_items`, and the measures `Title Product Performance` and `Title State Distribution`, which read nothing. None goes the other way. So 461 links are correct, 184 are misses, 28.5%, and **no link is a false positive**, where 2 were. The columns are as in the last run: 574 fields are right. The other field parameters score as before: LineageLens's two were right already, as their measures are on a table that reads dbt, and pp_flights's five read through a connector the reader does not read.
+
+### A file's data joined to a dbt table (LP-9r9, 22 December 2026)
+
+eric-data-ai's `AsinProduct` starts from `fData`, a folder of Excel files. It then merges `bAsinReview`, whose query reads `dim_asinreview`, with `Table.NestedJoin(..., {"ASIN"}, bAsinReview, {"ASIN"}, "bAsinReview", JoinKind.RightOuter)`. The reader returned a join whose first table is no dbt table's as no dbt table's, so it dropped the second table. A join, nested or not, now reads what its second table reads when its first is data of the query's own. The first table's columns read no dbt column, except its keys in an `Inner` or `RightOuter` join. Each value such a join keeps in them is one of the second table's keys, so each key reads the second table's key.
+
+[results/after-file-joins.json](results/after-file-joins.json) has the run, on the reader `004cc49b…be3b` at `5bd9068`. The 5 links the issue named change from miss to correct. One is the table `AsinProduct`, which now reads `dim_asinreview`. The others are the four pages Overview, Scene Analysis, Friction Analysis and Motivation Analysis, which use its `ASIN`. None goes the other way. So 466 links are correct, 179 are misses, 27.7%, and no link is a false positive. At column level 579 fields are right, where 574 were. The labels map the pages' `AsinProduct.ASIN` to `dim_asinreview`'s, as the key now reads it, and the table's own fields.
+
+### Columns through CTEs that select a star (LP-f9r, 22 December 2026)
+
+exploreomni's `Invoices` is a native query over four sources. Its CTE `invoice_versions` is `SELECT *, ROW_NUMBER() OVER (PARTITION BY TENANT_ID, INVOICE_ID ORDER BY SEQUENCE DESC) AS RN FROM RAW.INVOICE_CDC`, and `invoices` is `SELECT * FROM invoice_versions WHERE RN = 1 AND NOT IS_DELETED`. Without a catalog, sqlglot's lineage stops at the first, so none of the columns that come through `invoices` was traced. Each read all four sources whole. The tracer (`readers/common/sql_columns.py`) now traces such a column on the query as written: to the select's column of its name, or through its one `*` to its one source, by name. A CTE's name means the nearest `WITH` that defines it.
+
+[results/after-cte-stars.json](results/after-cte-stars.json) has the run, on the reader `9c90e31b…9a28` at `21b8933`. The measure `Paid Cents` changes from miss to correct: it now reads `PAYMENT_CDC` alone. None goes the other way. So 467 links are correct, 178 are misses, 27.6%, and no link is a false positive. At column level 589 fields are right, where 579 were. 10 of `Invoices`'s 13 columns are right, where 1 was, and so is `Paid Cents`'s. 29 fields read their tables whole, where 44 did.
+
+The issue's other 8 measures still read extra nodes, through `Net Cents`. `Invoices` adds `NET_CENTS` after the query with `Table.AddColumn(Source, "NET_CENTS", each [AMOUNT_CENTS] + …)`, and the reader gives a column that `Table.AddColumn` adds an unknown source. So it still reads the query's four sources. Those are LP-8xgs. The Looker corpus scores as before: 460 of 493 links, and the same rows.
+
+### A column `Table.AddColumn` adds (LP-8xgs, 22 December 2026)
+
+`Invoices` adds two columns after its native query: `NET_CENTS`, `each [AMOUNT_CENTS] + (if [ADJUSTMENT_CENTS] = null then 0 else [ADJUSTMENT_CENTS])`, and `INVOICE_MONTH`, `each Date.StartOfMonth([INVOICE_DATE])`. The reader gave a column that `Table.AddColumn` adds an unknown source, so each read the query's four sources. It now reads the columns its `each` names, through the steps before it, when the `each` is made of them, values, operators, `if`, `try` and the library's functions of values. An `each` that names the row whole, another step, or a function of the model's own M, as eric-data-ai's `fxMatchType` is, still gives an unknown source.
+
+[results/after-added-columns.json](results/after-added-columns.json) has the run, on the reader `ab3b6c3e…cebc` at `7dfc62b`. The 8 measures change from miss to correct: Revenue Cents, Outstanding Cents, Payment Rate, All Segment Revenue Cents, Share All Segments, Posted Revenue Cents, Posted Intersection Cents and Scenario Revenue Cents. None goes the other way. So 475 links are correct, 170 are misses, 26.3%, and no link is a false positive. At column level 602 fields are right, where 589 were:
+
+- all 13 of `Invoices`'s columns;
+- the 8 measures, and the page Billing Overview;
+- olist-modern-analytics-platform's `Date`, whose `Day Name` is added from `Day No`.
+
+Boaxes's two `dim_date` columns now read the dbt columns their `each` names. They are not in its manifest's docs, as Boaxes commits no catalog, so they still miss. 22 fields read their tables whole, where 29 did.
 
 ## How it was scored
 

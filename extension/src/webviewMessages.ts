@@ -8,11 +8,12 @@
 import * as z from 'zod';
 
 import {
-  Count, Direction, GraphParams, GraphResult, Id, ImpactParams, ImpactResult, Location, Name, NodeParams, NodeResult, Text,
+  Count, Direction, GraphParams, GraphResult, Granularity, Id, ImpactParams, ImpactResult, Location, Name, NodeParams, NodeResult,
+  Text,
 } from './protocol';
 
-export const Granularity = z.enum(['model', 'column']);
-export type Granularity = z.infer<typeof Granularity>;
+// The protocol's: the webview's imports take it from here
+export { Granularity };
 
 /** What the graph is centred on. */
 export const Focus = z.strictObject({ id: Id, granularity: Granularity });

@@ -481,7 +481,7 @@ suite('review page', () => {
     assert.ok(screen.getByText('1 changed node, 2 changed columns, 1 impacted, 1 of them traced by column, 2 upstream, 0 unknowns.'));
     const section = screen.getByRole('region', { name: 'Upstream' });
     assert.ok(within(section).getByRole('heading', { level: 3, name: 'Airflow (2 tasks in 1 DAG)' }));
-    const table = within(section).getByRole('table', { name: 'Airflow tasks that load a changed source' });
+    const table = within(section).getByRole('table', { name: 'Airflow tasks upstream of the change' });
     const rows = within(table).getAllByRole('row').slice(1);
     assert.deepEqual(rows.map((row) => row.querySelector('th')?.textContent), ['load_more', 'load_orders']);
     assert.match(rows[0].textContent ?? '', /Loads a, b and 4 more/);

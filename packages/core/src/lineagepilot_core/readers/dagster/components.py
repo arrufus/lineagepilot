@@ -15,6 +15,14 @@ this reads, as dagster-dbt 0.29.29's component has them:
 Any other template is filled in only when Dagster loads the component, so a value that holds one
 is an unknown, at the component's line, and so is a project path that matches no dbt project.
 The file is untrusted: it is read with a size cap, and parsed by ``safe_yaml`` within a budget.
+
+A component of a type of the workspace's own, a class in one of its modules, is not read
+(LP-3d5). Its module is read only to tell whether it names ``DbtProjectComponent``. If it does,
+it may subclass it and make dbt assets: it is a dbt asset definition that cannot be read,
+``wrapper``, so jobs over its code location are unknowns. If not, its assets may still depend on
+dbt assets, as an Omni component's documents do: it is an unknown about an asset, kept when the
+project has dbt asset definitions. A library's own component type, such as Sling's, is left
+out.
 """
 
 from __future__ import annotations
@@ -23,7 +31,7 @@ import hashlib
 import os
 import posixpath
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import yaml
@@ -31,7 +39,14 @@ import yaml
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.projects import ProjectIndex
-from lineagepilot_core.readers.common.safe_io import Budget, read_capped, to_posix
+from lineagepilot_core.readers.common.safe_io import (
+    Budget,
+    is_regular_file,
+    read_capped,
+    resolve_inside,
+    to_posix,
+)
+from lineagepilot_core.readers.dagster.discovery import file_unknown, yaml_unknown
 from lineagepilot_core.readers.dagster.keys import (
     DEFAULT,
     KeyRule,
@@ -58,6 +73,19 @@ _TEMPLATE = "{{"
 
 
 @dataclass
+class Components:
+    """What the ``defs.yaml`` files hold for the dbt project, and what could not be read."""
+
+    definitions: list[dict[str, Any]] = field(default_factory=list)
+    unknowns: list[dict[str, Any]] = field(default_factory=list)
+    hashes: dict[str, str] = field(default_factory=dict)  # each file's SHA-256, for the evidence
+    unread: list[dict[str, Any]] = field(default_factory=list)  # files not read (LP-26n)
+    # Components of the workspace's own types that make no dbt assets, as unknowns about their
+    # assets: the scan keeps them when the project has dbt asset definitions (LP-3d5)
+    others: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
 class Component:
     """Where a component is: its file, relative to the workspace, the line its document starts
     on, its code location, and its name there."""
@@ -76,27 +104,41 @@ def read_components(
     projects: list[DgProject],
     index: ProjectIndex,
     budget: Budget,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, str], list[str]]:
+) -> Components:
     """The dbt components in ``files`` (``defs.yaml``, relative to ``space``) that are for the
     dbt project at ``root``: each a definition record, or an unknown record. Also each file's
-    SHA-256, for the evidence, and problems that are about no one component. Each file is read
-    from the scan's ``budget``: past it, the file is a problem, as one too large is, since
-    unread it may hold no dbt component (LP-3h5)."""
-    definitions: list[dict[str, Any]] = []
-    unknowns: list[dict[str, Any]] = []
-    hashes: dict[str, str] = {}
-    problems: list[str] = []
+    SHA-256, for the evidence, an unknown about each file that cannot be read (LP-26n), and the
+    components of the workspace's own types (LP-3d5). Each file is read from the scan's
+    ``budget``: past it, the file is a limit unknown, as one too large is, since unread it may
+    hold a dbt component (LP-3h5)."""
+    found = Components()
+    definitions, unknowns, hashes, unread = (
+        found.definitions,
+        found.unknowns,
+        found.hashes,
+        found.unread,
+    )
     for relative in files:
         full = os.path.join(space, relative)
         if not budget.allows():
-            problems.append(
-                f"{relative} was not read: the scan read over {budget.megabytes} MB before it"
+            unread.append(
+                file_unknown(
+                    UnknownCategory.LIMIT,
+                    f"the scan read over {budget.megabytes} MB before this file, so it was not "
+                    "read",
+                    relative,
+                )
             )
             continue
         data = read_capped(full, FILE_SIZE_CAP, space)
         if data is None:
-            problems.append(
-                f"{relative} is over {FILE_SIZE_CAP // 2**20} MB, or not a regular file"
+            unread.append(
+                file_unknown(
+                    UnknownCategory.LIMIT,
+                    f"the file is over {FILE_SIZE_CAP // 2**20} MB, or not a regular file, and "
+                    "was not read",
+                    relative,
+                )
             )
             continue
         budget.spend(len(data))
@@ -104,24 +146,114 @@ def read_components(
         try:
             documents = safe_yaml.load_documents(data)
         except yaml.YAMLError as exc:
-            problems.append(f"{relative} could not be read as YAML: {_first_line(exc)}")
+            unread.append(yaml_unknown(exc, relative))
             continue
         for position, (document, line) in enumerate(documents):
-            if not isinstance(document, dict) or document.get("type") != COMPONENT_TYPE:
+            if not isinstance(document, dict):
+                continue
+            kind = document.get("type")
+            own = None if kind == COMPONENT_TYPE else _own_type(kind, space, relative, budget)
+            if kind != COMPONENT_TYPE and own is None:
                 continue
             component = _where(space, relative, line, projects)
             if len(documents) > 1:
                 # Several components in one file: Dagster tells them apart by their place in it
                 component.name = f"{component.name}[{position}]"
+            if own is not None and not own.dbt:
+                found.others.append(_other(component, own))
+                continue
             record = _read(component, document.get("attributes"), space, root, index)
             if record is None:
                 continue
+            if own is not None:
+                record["api"] = own.name
+                if record["status"] == "resolved":
+                    _unknown(
+                        record,
+                        UnknownCategory.WRAPPER,
+                        f"its type, {own.name}, is a class of the workspace's own that may "
+                        "subclass DbtProjectComponent; which dbt assets it makes is not read",
+                    )
             (definitions if record["status"] == "resolved" else unknowns).append(record)
-    return definitions, unknowns, hashes, problems
+    return found
 
 
-def _first_line(exc: Exception) -> str:
-    return str(exc).splitlines()[0][:200] if str(exc) else type(exc).__name__
+@dataclass
+class _OwnType:
+    """A component type that is a class in one of the workspace's modules."""
+
+    name: str  # as the component names it
+    dbt: bool  # its module names DbtProjectComponent, which it may subclass
+
+
+def _own_type(kind: Any, space: str, relative: str, budget: Budget) -> _OwnType | None:
+    """The component's type, if it is a class in a module of the workspace's own: looked for
+    from the component's folder and each folder above it in the workspace, under ``src/`` or not,
+    as the dg project's package is found; or, with leading dots, from the component's folder, as
+    a relative import is. None for a library's type, or a name that is none."""
+    if not isinstance(kind, str) or len(kind) > MAX_NAME:
+        return None
+    module, _, name = kind.rpartition(".")
+    dots = len(module) - len(module.lstrip("."))
+    parts = module[dots:].split(".") if module[dots:] else []
+    if not parts or not name.isidentifier() or not all(p.isidentifier() for p in parts):
+        return None
+    folder = os.path.dirname(os.path.join(space, relative))
+    top = os.path.realpath(space)
+    bases: list[str] = []
+    if dots:
+        for _ in range(dots - 1):
+            folder = os.path.dirname(folder)
+        bases.append(folder)
+    else:
+        here = folder
+        while True:
+            bases += [os.path.join(here, "src"), here]
+            parent = os.path.dirname(here)
+            if os.path.realpath(here) == top or parent == here:
+                break
+            here = parent
+    for base in bases:
+        path = os.path.join(base, *parts)
+        for candidate in (path + ".py", os.path.join(path, "__init__.py")):
+            real = resolve_inside(candidate, space)
+            if real is not None and is_regular_file(real):
+                return _OwnType(kind, _names_dbt_component(real, space, budget))
+    return None
+
+
+def _names_dbt_component(path: str, space: str, budget: Budget) -> bool:
+    """Whether a module names ``DbtProjectComponent``. One that cannot be read may: it is taken
+    to, so that what it makes is an unknown, never left out."""
+    if not budget.allows():
+        return True
+    data = read_capped(path, FILE_SIZE_CAP, space)
+    if data is None:
+        return True
+    budget.spend(len(data))
+    return API.encode() in data
+
+
+def _other(component: Component, own: _OwnType) -> dict[str, Any]:
+    """A component of the workspace's own type that names no dbt component: an unknown about its
+    assets, which may depend on dbt assets."""
+    record: dict[str, Any] = {
+        "api": own.name,
+        "file": component.file,
+        "line": component.line,
+        "location": component.location,
+        "name": component.name,
+        "in_dg_project": component.dg is not None,
+        "notes": [],
+        "kind": "component",
+        "of": "asset",
+    }
+    return _unknown(
+        record,
+        UnknownCategory.WRAPPER,
+        f"its type, {own.name}, is a class of the workspace's own, which is not read; its "
+        "assets may depend on dbt assets",
+    )
 
 
 def _where(space: str, relative: str, line: int, projects: list[DgProject]) -> Component:
