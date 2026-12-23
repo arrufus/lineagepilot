@@ -38,6 +38,11 @@ from lineagepilot_core.readers.registry import READERS
 DAILY = job("tap-csv target-duckdb", "dbt-duckdb:build")
 
 
+def _slashed(path: str) -> str:
+    """A path with / between its parts, as the checks below write them, on Windows too."""
+    return path.replace(os.sep, "/")
+
+
 @pytest.fixture
 def shop(tmp_path):
     return make_shop(tmp_path / "shop")
@@ -263,11 +268,11 @@ class TestNeverRun:
         real_open, real_os_open = builtins.open, os.open
 
         def spy_open(file, *a, **k):
-            opened.append(os.fspath(file) if not isinstance(file, int) else str(file))
+            opened.append(_slashed(os.fspath(file) if not isinstance(file, int) else str(file)))
             return real_open(file, *a, **k)
 
         def spy_os_open(path, *a, **k):
-            opened.append(os.fspath(path))
+            opened.append(_slashed(os.fspath(path)))
             return real_os_open(path, *a, **k)
 
         spy = Spy()

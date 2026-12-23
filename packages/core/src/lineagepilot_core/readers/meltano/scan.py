@@ -946,7 +946,8 @@ class _Reading:
         place, conf, more = folder
         notes += more
         confidence = weakest(confidence, conf)
-        invocation = parse_dbt_argv(argv, cwd=self.home)
+        # The shared dbt-command code reads paths the POSIX way, with C:/x for C:\x (LP-lsvo)
+        invocation = parse_dbt_argv(argv, cwd=to_posix(self.home))
         if invocation.project_dir is None:
             invocation.project_dir = place
         link = command_link(
@@ -998,7 +999,7 @@ class _Reading:
         if not os.path.isabs(path):
             path = os.path.join(self.home, path)
         return (
-            os.path.normpath(path),
+            to_posix(os.path.normpath(path)),
             _declared_unless_guessed(found),
             [found.note] if found.note else [],
         )
