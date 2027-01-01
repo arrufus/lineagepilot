@@ -134,11 +134,14 @@ class TestIgnoreFiles:
 
 
 class TestLongLines:
+    # Each file is written with newline="\n", so it holds `source` exactly on Windows too: a
+    # segment keeps the file's own line endings (test_a_crlf_file_keeps_its_line_endings).
+
     def test_a_node_on_a_long_line_is_its_own_text(self, tmp_path):
         pad = "é" * evaluator.MAX_SEGMENT
         source = f"x = [{', '.join(['g(1)'] * 3)}, h('dbt run'), '{pad}']\n"
         path = tmp_path / "a.py"
-        path.write_text(source, encoding="utf-8")
+        path.write_text(source, encoding="utf-8", newline="\n")
         scanner = _scanner(tmp_path, path)
         calls = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)]
         assert [scanner._segment(c) for c in calls] == ["g(1)", "g(1)", "g(1)", "h('dbt run')"]
@@ -147,7 +150,7 @@ class TestLongLines:
         pad = "#" + "x" * evaluator.MAX_SEGMENT
         source = f"y = 1; z = f(1,  {pad}\n  2)  {pad}\n"
         path = tmp_path / "a.py"
-        path.write_text(source, encoding="utf-8")
+        path.write_text(source, encoding="utf-8", newline="\n")
         scanner = _scanner(tmp_path, path)
         call = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call))
         assert scanner._segment(call) == f"f(1,  {pad}\n  2)"
@@ -155,7 +158,14 @@ class TestLongLines:
     def test_short_lines_are_whole(self, tmp_path):
         source = "a = 1; b = f(2)  # dbt\n"
         path = tmp_path / "a.py"
-        path.write_text(source, encoding="utf-8")
+        path.write_text(source, encoding="utf-8", newline="\n")
+        call = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call))
+        assert _scanner(tmp_path, path)._segment(call) == source
+
+    def test_a_crlf_file_keeps_its_line_endings(self, tmp_path):
+        source = "a = 1; b = f(2)  # dbt\r\n"
+        path = tmp_path / "a.py"
+        path.write_bytes(source.encode("utf-8"))
         call = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call))
         assert _scanner(tmp_path, path)._segment(call) == source
 

@@ -58,10 +58,19 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
 
 3. **Copy the private tree to the public repository, and merge it there**, as in [Copying the private line](#copying-the-private-line), steps 1–4.
 
-4. **Tag the merge commit on the public `main`, and push the tag**, from the `public` clone of step 3:
+4. **Tag the merge commit on the public `main`, and push the tag**, from the `public` clone of step 3.
+
+   **First, wait for the public `main`'s own runs on that commit to pass.** A pull request there tests on Linux only, and the private line's CI runs on one platform, so `main`'s run is the first to test on macOS and Windows. The release run tests them again, and a failure there stops the release before `github-release`, as at 0.8.0's first tag (LP-6j3u):
 
    ```bash
    git switch main && git pull
+   gh run list --commit "$(git rev-parse HEAD)" --json workflowName,status,conclusion \
+     --jq '.[] | "\(.workflowName) \(.status) \(.conclusion)"'   # each: completed success
+   ```
+
+   Then tag:
+
+   ```bash
    git log -1 --format='%h %s'           # Merge pull request #… from arrufus/release/0.4.0
    git log -1 --format='%ae %ce'         # noreply addresses only
    git tag -a "v$VERSION" -m "LineagePilot $VERSION"
