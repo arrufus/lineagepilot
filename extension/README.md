@@ -16,6 +16,7 @@ LineagePilot reads the dbt artifacts and pipeline files already in your workspac
 - **Unknowns, not guesses**: what LineagePilot cannot check is listed under **Unknowns**, never shown as safe.
 - **Rules**: conformance and PII checks in the Problems panel, each linked to its documentation.
 - **Export**: the lineage graph as JSON, Mermaid, DOT, GraphML or Cypher, and a PII inventory as Markdown or CSV.
+- **In CI too**: the same review on each pull request, as one comment, with the [LineagePilot review action](https://github.com/arrufus/lineagepilot-action), or in a terminal with `pip install lineagepilot`.
 
 ![The column lineage of orders.order_total, three levels downstream](https://raw.githubusercontent.com/arrufus/lineagepilot/main/docs/media/graph.png)
 

@@ -28,7 +28,11 @@ DEFAULT_DEFS = "defs"
 # Code location and module names are short: a longer one is not a name
 MAX_NAME = 200
 
-_TABLE = re.compile(r"^\s*\[\s*([A-Za-z0-9_.\-\"' ]+?)\s*\]\s*(?:#.*)?$")
+# A table's header, matched in two steps: the brackets, then the name between them. One pattern
+# with the spaces around the name optional on both sides backtracked in cubic time on a line of
+# "[" and spaces (12.3)
+_TABLE = re.compile(r"^\s*\[([^\]\n]*)\]\s*(?:#.*)?$")
+_TABLE_NAME = re.compile(r"[A-Za-z0-9_.\-\"' ]+")
 _STRING = re.compile(
     r"""^\s*([A-Za-z0-9_\-]+)\s*=\s*(?:"((?:[^"\\\n]|\\.)*)"|'([^'\n]*)')\s*(?:#.*)?$"""
 )
@@ -40,15 +44,29 @@ _WANTED = {
 }
 
 
+def _table_name(line: str) -> str | None:
+    """The table a header line opens, with its quotes and spaces taken out; None for any other
+    line. Spaces and tabs around the name are allowed, and a header of spaces names the table
+    ``""``, which is none LineagePilot reads."""
+    header = _TABLE.match(line)
+    if header is None:
+        return None
+    inner = header.group(1)
+    name = inner.strip()
+    if not (_TABLE_NAME.fullmatch(name) if name else " " in inner):
+        return None
+    return name.replace('"', "").replace("'", "").replace(" ", "")
+
+
 def read_tables(text: str) -> dict[str, dict[str, str]]:
     """The plain string values of the keys LineagePilot needs, by table. Anything else, such as an
     array, an inline table or a multi-line string, is passed over."""
     found: dict[str, dict[str, str]] = {}
     table: str | None = None
     for line in text.splitlines():
-        header = _TABLE.match(line)
-        if header:
-            table = header.group(1).replace('"', "").replace("'", "").replace(" ", "")
+        name = _table_name(line)
+        if name is not None:
+            table = name
             if table in _WANTED:
                 found.setdefault(table, {})
             continue

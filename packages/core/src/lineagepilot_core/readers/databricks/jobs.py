@@ -121,6 +121,7 @@ DYNAMIC_VALUE = TemplateSyntax(
     re.compile(r"\{\{.*?\}\}", re.S),
     ("{{",),
     UnknownCategory.JINJA,
+    (("{{", "}}"),),
 )
 TEMPLATES = (BUNDLE_REFERENCE, DYNAMIC_VALUE)
 # A dbt command's flags that name a folder
@@ -203,10 +204,12 @@ MAX_RUN_TEXT = 8 * 2**20
 MAX_FOR_EACH_INPUTS = 100
 # Where a for_each_task's task takes its input: ``{{input}}``, or a key of it, ``{{input.name}}``
 _INPUT = re.compile(r"\{\{\s*input(?:\.(\w+))?\s*\}\}")
-# Delta's RESTORE, which sqlglot does not parse: it writes the table it restores
+# Delta's RESTORE, which sqlglot does not parse: it writes the table it restores. Its tail is
+# ``[^;]*(?:;\s*)?$``: written ``[^;]*;?\s*$``, the spaces either could take backtracked in time
+# quadratic in them (12.3)
 _RESTORE = re.compile(
     r"^\s*RESTORE\s+(?:TABLE\s+)?((?:`[^`]+`|[\w$]+)(?:\.(?:`[^`]+`|[\w$]+)){0,2})\s+TO\s+"
-    r"(?:VERSION|TIMESTAMP)\s+AS\s+OF\b[^;]*;?\s*$",
+    r"(?:VERSION|TIMESTAMP)\s+AS\s+OF\b[^;]*(?:;\s*)?$",
     re.I,
 )
 # A table's name, as a key: ``(database, schema, table)``
@@ -296,8 +299,14 @@ def read_jobs(space: str, bundles: list[Bundle], index: ProjectIndex) -> JobsRea
         reader = _Jobs(space, bundle, index, budget, out)
         jobs = bundle.config.get("resources", "jobs")
         for key, job in sorted(jobs.mapping.items()) if jobs is not None else ():
-            if isinstance(job.value, dict):
+            if not isinstance(job.value, dict):
+                continue
+            try:
                 out.jobs.append(reader.job(key, job))
+            except Exception as exc:  # a bug here must cost one job, and say so (12.3)
+                out.problems.append(
+                    f"{job.file}: the reader failed on the job {key[:200]!r}: {type(exc).__name__}"
+                )
     if budget.left_out:
         out.problems.append(
             f"{budget.left_out} task file{'s were' if budget.left_out > 1 else ' was'} not read: "
@@ -461,14 +470,16 @@ class _Jobs(ResourceReader):
         if filled.unfilled:
             return None
         found = filled.value
-        if isinstance(found, str):
-            if "{{" in found:
-                return None
-            try:
+        try:
+            if isinstance(found, str):
+                if "{{" in found:
+                    return None
                 found = json.loads(found)
-            except ValueError:
-                return None
-        return list(found) if isinstance(found, list) else None
+            # A list written in YAML holds the bundle's values: each is filled in as JSON (12.3)
+            found = _data(found)
+        except (ValueError, RecursionError):  # nested too deeply to decode (12.3)
+            return None
+        return found if isinstance(found, list) else None
 
     # What a task that was not read says of dbt
 
@@ -677,7 +688,7 @@ class _Jobs(ResourceReader):
             if written is None:
                 continue
             rest = CLI_REFERENCE.sub("", written)
-            if SHELL_VARIABLE.search(rest) or DYNAMIC_VALUE.pattern.search(rest):
+            if SHELL_VARIABLE.search(rest) or DYNAMIC_VALUE.search(rest):
                 continue  # part of it is known only when the job runs
             left = [unfilled[r.text] for r in find_references(written) if r.text in unfilled]
             found = self.deployed.find(Filled(written, left))
@@ -898,7 +909,8 @@ class _Jobs(ResourceReader):
         file = spec.get("python_file")
         if code is None or file is None or not code.lower().endswith(".py"):
             return
-        if not is_regular_file(self._on_disk(code)):
+        on_disk = resolve_inside(self._on_disk(code), self.space)  # never through a link out
+        if on_disk is None or not is_regular_file(on_disk):
             return
         text = self._code_text({"unknowns": []}, code, file)
         if text is None:
@@ -1603,6 +1615,17 @@ def _schedule(job: Value, literal: Callable[[Value | None], str | None]) -> dict
     if continuous is not None and isinstance(continuous.value, dict):
         found["trigger"] = "continuously"
     return found
+
+
+def _data(value: Any) -> Any:
+    """``value`` as plain data: a value of the bundle as what it holds, in lists and mappings."""
+    if isinstance(value, Value):
+        return _data(value.value)
+    if isinstance(value, dict):
+        return {key: _data(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_data(item) for item in value]
+    return value
 
 
 def _with_input(value: Value, item: Any) -> Value:

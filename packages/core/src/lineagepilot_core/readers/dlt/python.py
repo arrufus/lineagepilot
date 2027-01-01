@@ -49,9 +49,10 @@ from lineagepilot_core.readers.common.evaluator import (
     Evaluator,
     ModuleLoader,
     Scope,
+    safe_percent,
 )
 from lineagepilot_core.readers.common.projects import ProjectIndex
-from lineagepilot_core.readers.common.safe_io import is_absolute
+from lineagepilot_core.readers.common.safe_io import is_absolute, resolve_inside
 from lineagepilot_core.readers.common.shell import parse_dbt_argv
 from lineagepilot_core.readers.common.values import (
     MAX_REASON,
@@ -1289,7 +1290,9 @@ class DltScanner(Evaluator):
             conf = "heuristic"
             notes.append(f"its dataset is dlt's default, {text}")
         layout = as_str(pipe.layout)
-        if layout and "%s" in layout:
+        # A width or precision in the layout would allocate memory, as the evaluator's own % does
+        # not let a file's format do (LP-257.3.1)
+        if layout and "%s" in layout and safe_percent(layout):
             try:
                 text = layout % text
             except (TypeError, ValueError):
@@ -1379,7 +1382,9 @@ class DltScanner(Evaluator):
     def _folder_name(self, folder: str) -> str:
         """The runner's folder, by its own name: the workspace's root, whose name is the clone's,
         by its dbt project's name instead, or ``dbt``."""
-        if os.path.realpath(folder) != self.index.workspace:
+        # The path is the pipeline's: it is checked as a string, and each link on it before it is
+        # followed, so nothing outside the workspace is looked at (LP-257.3.1)
+        if resolve_inside(folder, self.index.workspace) != self.index.workspace:
             return os.path.basename(folder.rstrip(os.sep)) or "dbt"
         if isinstance(self.index, ProjectIndex) and self.index.is_project(folder):
             manifest = self.index.manifest_for(self.index.workspace).manifest

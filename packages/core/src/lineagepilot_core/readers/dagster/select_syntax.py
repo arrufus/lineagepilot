@@ -8,7 +8,8 @@ syntax. What is read here, and what each means, was checked against dagster itse
   not, and may hold ``*``, which matches anything. ``key:`` alone, or ``key:*``, is not accepted.
 - Traversal around them: ``+key:a`` is everything upstream, ``2+key:a`` two levels, and ``key:a+``
   and ``key:a+2`` the same downstream.
-- ``and``, ``or`` and ``not``, with ``not`` binding tightest and then ``and``, and parentheses.
+- ``and``, ``or`` and ``not``, with ``not`` binding tightest and then ``and``, and parentheses,
+  to ``MAX_NESTING`` one inside another.
 - The older syntax, for a bare name: ``a`` is exactly that key; ``+a`` one level upstream, ``++a``
   two, ``*a`` all of them, and ``a+``, ``a++`` and ``a*`` the same downstream. ``*`` alone is
   every asset.
@@ -25,6 +26,9 @@ from typing import Any
 
 MAX_SELECTION = 10_000
 MAX_DEPTH = 100
+# The most parentheses and ``not``s one inside another: each is a few frames of Python's stack,
+# which a crafted selection overflowed at 300 (12.3)
+MAX_NESTING = 50
 _TOKEN = re.compile(r'\s*(\(|\)|(?:[^\s()"]|"[^"]*")+)')
 _ATTRIBUTE = re.compile(
     r'^(?:(?P<up>\d*)\+)?(?P<attr>key|group):(?P<value>"[^"]*"|[^\s"+]+)(?:\+(?P<down>\d*))?$'
@@ -52,7 +56,7 @@ def parse(text: str) -> dict[str, Any]:
         raise NotRead("the selection string is empty")
     if tokens == ["*"]:
         return {"op": "all"}
-    tree, rest = _or(tokens)
+    tree, rest = _or(tokens, 0)
     if rest:
         raise NotRead(f"{text[:200]!r} is not a selection the reader reads")
     return tree
@@ -72,37 +76,45 @@ def _tokens(text: str) -> list[str]:
     return found
 
 
-def _or(tokens: list[str]) -> tuple[dict[str, Any], list[str]]:
-    left, rest = _and(tokens)
+def _or(tokens: list[str], nesting: int) -> tuple[dict[str, Any], list[str]]:
+    left, rest = _and(tokens, nesting)
     parts = [left]
     while rest[:1] == ["or"]:
-        right, rest = _and(rest[1:])
+        right, rest = _and(rest[1:], nesting)
         parts.append(right)
     return (parts[0] if len(parts) == 1 else {"op": "or", "of": parts}), rest
 
 
-def _and(tokens: list[str]) -> tuple[dict[str, Any], list[str]]:
-    left, rest = _not(tokens)
+def _and(tokens: list[str], nesting: int) -> tuple[dict[str, Any], list[str]]:
+    left, rest = _not(tokens, nesting)
     parts = [left]
     while rest[:1] == ["and"]:
-        right, rest = _not(rest[1:])
+        right, rest = _not(rest[1:], nesting)
         parts.append(right)
     return (parts[0] if len(parts) == 1 else {"op": "and", "of": parts}), rest
 
 
-def _not(tokens: list[str]) -> tuple[dict[str, Any], list[str]]:
+def _deeper(nesting: int) -> int:
+    if nesting >= MAX_NESTING:
+        raise NotRead(
+            f"the selection string nests over {MAX_NESTING} parentheses and nots, and is not read"
+        )
+    return nesting + 1
+
+
+def _not(tokens: list[str], nesting: int) -> tuple[dict[str, Any], list[str]]:
     if tokens[:1] == ["not"]:
-        inner, rest = _not(tokens[1:])
+        inner, rest = _not(tokens[1:], _deeper(nesting))
         return {"op": "not", "of": inner}, rest
-    return _primary(tokens)
+    return _primary(tokens, nesting)
 
 
-def _primary(tokens: list[str]) -> tuple[dict[str, Any], list[str]]:
+def _primary(tokens: list[str], nesting: int) -> tuple[dict[str, Any], list[str]]:
     if not tokens:
         raise NotRead("the selection string ends too soon")
     first, rest = tokens[0], tokens[1:]
     if first == "(":
-        inner, rest = _or(rest)
+        inner, rest = _or(rest, _deeper(nesting))
         if rest[:1] != [")"]:
             raise NotRead("a parenthesis in the selection string is not closed")
         return inner, rest[1:]

@@ -2,7 +2,7 @@
   "name": "lineagepilot",
   "displayName": "LineagePilot",
   "description": "See what a dbt change reaches before you merge: column-level lineage across models, pipelines and dashboards.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "publisher": "lineagepilot",
   "private": true,
   "preview": false,

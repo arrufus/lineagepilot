@@ -1,0 +1,91 @@
+name: LineagePilot review
+description: What a dbt change breaks, from the manifest your workflow builds, as one comment on the pull request.
+author: LineagePilot
+branding:
+  icon: git-pull-request
+  color: blue
+
+inputs:
+  project-dir:
+    description: The dbt project's folder, in the checkout.
+    default: "."
+  manifest:
+    description: >
+      The manifest.json that dbt compile or dbt parse wrote for this branch, earlier in the job.
+      Default: target/manifest.json in project-dir.
+    default: ""
+  baseline-manifest:
+    description: >
+      Optional. The base branch's manifest.json, for instance one a job on main saved as an
+      artifact. With it, the review also lists the columns and nodes that changed in the manifest
+      alone.
+    default: ""
+  base:
+    description: The branch to compare with. Default, the pull request's base branch; on another event, the repository's default branch.
+    default: ""
+  comment:
+    description: Whether to leave the review on the pull request, as one comment the action edits on each push. The job summary always has it.
+    default: "true"
+  fail-on:
+    description: >
+      never, or a comma-separated list: impact fails the job when the change affects anything
+      downstream; unknowns when the review lists anything it could not work out. The comment is
+      left either way.
+    default: never
+  github-token:
+    description: The token that leaves the comment. It needs pull-requests write.
+    default: ${{ github.token }}
+  comment-author:
+    description: The login the token comments as, so the action finds its own comment. Change it with a token of another app or user.
+    default: github-actions[bot]
+  api-url:
+    description: GitHub's REST API.
+    default: ${{ github.api_url }}
+  python:
+    description: >
+      Optional. A Python, 3.10 or later, to make the action's own environment with. Default, one
+      that actions/setup-python installs without putting it on the job's PATH.
+    default: ""
+  lineagepilot-wheel:
+    description: For the action's own tests only. A lineagepilot-core wheel to install in place of the release's.
+    default: ""
+
+outputs:
+  markdown-file:
+    description: The review, as Markdown, in a file.
+    value: ${{ steps.review.outputs.markdown-file }}
+  comment-url:
+    description: The comment's URL, or empty when there is none.
+    value: ${{ steps.review.outputs.comment-url }}
+  impacted:
+    description: How many things downstream the change affects.
+    value: ${{ steps.review.outputs.impacted }}
+  unknowns:
+    description: How many unknowns the review lists.
+    value: ${{ steps.review.outputs.unknowns }}
+
+runs:
+  using: composite
+  steps:
+    - id: setup
+      if: inputs.python == ''
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.13"
+        update-environment: false
+    - id: review
+      shell: bash
+      # Inputs reach the script in its environment, never in the command, so none is run as code
+      env:
+        LINEAGEPILOT_PYTHON: ${{ inputs.python || steps.setup.outputs.python-path }}
+        INPUT_PROJECT_DIR: ${{ inputs.project-dir }}
+        INPUT_MANIFEST: ${{ inputs.manifest }}
+        INPUT_BASELINE_MANIFEST: ${{ inputs.baseline-manifest }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_COMMENT_AUTHOR: ${{ inputs.comment-author }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_LINEAGEPILOT_WHEEL: ${{ inputs.lineagepilot-wheel }}
+      run: '"$LINEAGEPILOT_PYTHON" -I "$GITHUB_ACTION_PATH/lineagepilot_action.py"'

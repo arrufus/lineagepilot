@@ -22,7 +22,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from lineagepilot_core.readers.common.safe_io import read_small
+from lineagepilot_core.readers.common.safe_io import read_small, resolve_inside
 
 # A ``.git/config`` is a few hundred bytes; one over this is not read
 CONFIG_CAP = 64 * 1024
@@ -55,6 +55,8 @@ def find_checkout(space: str, folder: str) -> Checkout | None:
     parts = [] if folder in ("", ".") else folder.split("/")
     while True:
         dot_git = os.path.join(space, *parts, ".git")
+        if resolve_inside(dot_git, space) is None:
+            return None  # a link out, not looked at: on Windows a link to a share connects (12.3)
         if os.path.isdir(dot_git):
             data, _ = read_small(os.path.join(dot_git, "config"), CONFIG_CAP, space)
             if data is None:

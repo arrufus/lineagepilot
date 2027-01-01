@@ -16,6 +16,8 @@ import socket
 import urllib.request
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from markdown_it import MarkdownIt
 from openlineage_support import (
     POSTGRES,
@@ -389,3 +391,51 @@ class TestTheReview:
         assert problems == []
         assert any(hostile in code for code in codes)
         assert any(file in code for code in codes)
+
+
+# Any bytes at all (task 12.3, LP-257.3.1)
+
+
+_PIECES = [
+    b" ",
+    b"\n",
+    b"\r\n",
+    b"\0",
+    b"\xff",
+    b"\xc3",
+    b'"',
+    b"\\",
+    b"{",
+    b"}",
+    b"[",
+    b"]",
+    b":",
+    b",",
+    b"1",
+    b"NaN",
+    b'"eventTime"',
+    b'"eventTime": "t"',
+    b'{"eventTime": "t"}',
+    b"[" * 30,
+]
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    st.lists(st.sampled_from(_PIECES), max_size=80).map(b"".join) | st.binary(max_size=300),
+    st.booleans(),
+)
+def test_any_bytes_are_values_or_undecoded_at_one_of_their_lines(data, json_lines):
+    """A file decodes to values, or to ``Undecoded`` parts, each at a line it has: nothing is
+    raised, and a reason never quotes the file."""
+    from lineagepilot_core.readers.openlineage.events import Decoded, Undecoded
+
+    decoded = Decoded(data, json_lines, 1_000)
+    count = data.count(b"\n") + 1
+    if decoded.error is not None:
+        assert 1 <= decoded.error.line <= count
+        assert len(decoded.error.reason) <= 200
+    for line, value in decoded.items():
+        assert 1 <= line <= count
+        if isinstance(value, Undecoded):
+            assert len(value.reason) <= 200

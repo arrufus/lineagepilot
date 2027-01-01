@@ -148,12 +148,14 @@ def _entry(
 
 def read_entries(
     space: str, files: list[str], tools: list[ToolDagster]
-) -> tuple[list[Entry], list[dict[str, Any]]]:
+) -> tuple[list[Entry], list[dict[str, Any]], list[str]]:
     """The entries of the workspace files (relative to ``space``), then those of the
-    ``[tool.dagster]`` tables, in that order; and an unknown about each file that cannot be read
-    (LP-26n), since a code location it names is not known."""
+    ``[tool.dagster]`` tables, in that order; an unknown about each file that cannot be read
+    (LP-26n), since a code location it names is not known; and a problem about each file the
+    reader failed on, of which nothing is kept (12.3)."""
     entries: list[Entry] = []
     unread: list[dict[str, Any]] = []
+    problems: list[str] = []
     for relative in files:
         full = os.path.join(space, relative)
         data = read_capped(full, FILE_SIZE_CAP, space)
@@ -174,18 +176,10 @@ def read_entries(
             continue
         if not isinstance(document, dict):
             continue
-        base = os.path.dirname(os.path.realpath(full))
-        if os.path.basename(relative) == "dagster_cloud.yaml":
-            entries += _cloud_entries(document, base, space, relative)
-            continue
-        items = document.get("load_from")
-        for item in items[:MAX_ENTRIES] if isinstance(items, list) else []:
-            if isinstance(item, dict) and len(item) == 1:
-                ((kind, config),) = item.items()
-                if kind in _KEYS:
-                    found = _entry(kind, config, base, space, relative)
-                    if found is not None:
-                        entries.append(found)
+        try:
+            entries += _file_entries(document, full, space, relative)
+        except Exception as exc:  # a bug here must cost one file, and say so
+            problems.append(f"{relative}: the reader failed on this file: {type(exc).__name__}")
     for tool in tools:
         module = _name(tool.module_name)
         target = _module_file(module, [tool.folder], space) if module else None
@@ -193,7 +187,25 @@ def read_entries(
             location = _name(tool.code_location_name) or module
             source = to_posix(os.path.relpath(os.path.join(tool.folder, "pyproject.toml"), space))
             entries.append(Entry(location[:MAX_NAME], target, source))
-    return entries, unread
+    return entries, unread, problems
+
+
+def _file_entries(document: dict[str, Any], full: str, space: str, relative: str) -> list[Entry]:
+    """The entries of one workspace file: ``workspace.yaml``'s ``load_from``, or
+    ``dagster_cloud.yaml``'s ``locations``."""
+    base = os.path.dirname(os.path.realpath(full))
+    if os.path.basename(relative) == "dagster_cloud.yaml":
+        return _cloud_entries(document, base, space, relative)
+    entries: list[Entry] = []
+    items = document.get("load_from")
+    for item in items[:MAX_ENTRIES] if isinstance(items, list) else []:
+        if isinstance(item, dict) and len(item) == 1:
+            ((kind, config),) = item.items()
+            if kind in _KEYS:
+                found = _entry(kind, config, base, space, relative)
+                if found is not None:
+                    entries.append(found)
+    return entries
 
 
 def _cloud_entries(document: dict[str, Any], base: str, space: str, source: str) -> list[Entry]:

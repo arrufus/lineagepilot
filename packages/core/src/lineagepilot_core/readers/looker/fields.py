@@ -19,7 +19,9 @@ field, which its timeframes, such as ``created_date``, name (``group_of``).
 **What cannot be read** is an unknown about the field, at its line, and the field reads its
 view's tables whole (the owner's decision, 29 November 2026): SQL that sqlglot cannot parse, or
 that holds a subquery, is ``sql``; a column qualified by another table's alias is ``not_literal``.
-Liquid and constants that are not literal are unknowns already (``structure``).
+Liquid and constants that are not literal are unknowns already (``structure``). Past
+``MAX_SQL_TOTAL`` characters of fields' SQL in one read, the rest is not parsed, which is ``limit``
+(LP-257.3.2).
 
 Most fields are one reference, ``${TABLE}.x`` or ``${x}``, and are read without sqlglot.
 """
@@ -32,6 +34,7 @@ from typing import Any
 
 from lineagepilot_core.parsers.sql_lineage import short_error
 from lineagepilot_core.readers.common.categories import UnknownCategory
+from lineagepilot_core.readers.common.placeholders import REF, stands_for
 from lineagepilot_core.readers.looker.ids import field_id
 
 SQL_KEYS = ("sql", "sql_start", "sql_end", "sql_latitude", "sql_longitude", "sql_distinct_key")
@@ -81,10 +84,13 @@ _BARE = re.compile(r"\s*([A-Za-z_]\w*)\s*")
 _REFERENCE = re.compile(r"\$\{([^{}]*)\}")
 _FIELD_REF = re.compile(r"\s*(\w+)(?:\.(\w+))?\s*")
 _TABLE_ALIAS = "lp_table"
-_REF = "lp_ref_{}"
-_REF_MARK = re.compile(r"lp_ref_(\d+)", re.IGNORECASE)
+
 # Words a bare reference can be that are not a column
 _NOT_COLUMNS = frozenset({"null", "true", "false", "current_date", "current_timestamp"})
+
+# Fields' SQL parsed in one read, in characters: sqlglot reads about 0.7 MB a second, and the
+# child process has 120 seconds, which the views' tables share (``tables.MAX_SQL_TOTAL``)
+MAX_SQL_TOTAL = 8 * 1024 * 1024
 
 Unknown = Callable[[UnknownCategory, str, str, int, str | None], None]
 
@@ -95,6 +101,7 @@ class Fields:
     def __init__(self, dialect: str | None, unknown: Unknown) -> None:
         self.dialect = dialect
         self.unknown = unknown
+        self.parsed = 0
 
     def read(self, view: dict[str, Any]) -> None:
         """Add each field's ``reads``: ``columns`` of its view's table, ``fields`` it names as
@@ -155,9 +162,21 @@ class Fields:
             if inner == "TABLE":
                 return _TABLE_ALIAS
             references.append(inner)
-            return _REF.format(len(references) - 1)
+            return REF.format(len(references) - 1)
 
         subject = field_id(view, field["name"])
+        if self.parsed + len(value["text"]) > MAX_SQL_TOTAL:
+            reads.unknown = True
+            self.unknown(
+                UnknownCategory.LIMIT,
+                f"{key}: the workspace has over {MAX_SQL_TOTAL // 2**20} MB of SQL in its fields, "
+                "and this was not parsed",
+                value["file"],
+                value["line"],
+                subject,
+            )
+            return
+        self.parsed += len(value["text"])
         sql = _REFERENCE.sub(placeholder, value["text"])
         from sqlglot import exp, parse_one
 
@@ -185,9 +204,9 @@ class Fields:
             return
         for column in tree.find_all(exp.Column):
             table = column.table
-            marked = _REF_MARK.fullmatch(column.name) if not table else None
-            if marked is not None:
-                found = _FIELD_REF.fullmatch(references[int(marked.group(1))])
+            placed = stands_for(column.name, references) if not table else None
+            if placed is not None:
+                found = _FIELD_REF.fullmatch(placed)
                 if found is None:
                     reads.unknown = True
                 else:

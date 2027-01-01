@@ -230,8 +230,11 @@ def _depth(raw: str | None) -> int | None:
     if not raw:
         return None
     if len(raw) > 6:
-        raise UnsupportedSelector(f"graph depth {raw} is too large")
-    return int(raw)
+        raise UnsupportedSelector(f"graph depth {shown(raw)} is too large")
+    try:
+        return int(raw)
+    except ValueError:  # as dbt, which refuses a depth that is not an integer (12.3)
+        raise UnsupportedSelector(f"graph depth {shown(raw)} is not an integer") from None
 
 
 def _release(dbt_version: str | None) -> tuple[int, int]:
@@ -264,10 +267,10 @@ def parse_spec(raw: str) -> Criteria:
         raise UnsupportedSelector(f"a selector longer than {MAX_SELECTOR} characters")
     m = RAW_SELECTOR_PATTERN.match(raw)
     if m is None:
-        raise UnsupportedSelector(f"invalid selector spec {raw!r}")
+        raise UnsupportedSelector(f"invalid selector spec {shown(raw)}")
     d = m.groupdict()
     if d.get("childrens_parents") and d.get("parents"):
-        raise UnsupportedSelector(f"'@' cannot be combined with a '+' prefix in {raw!r}")
+        raise UnsupportedSelector(f"'@' cannot be combined with a '+' prefix in {shown(raw)}")
     value = d["value"]
     if d.get("method") is None:
         method, args = _default_method(value), []
@@ -275,13 +278,13 @@ def parse_spec(raw: str) -> Criteria:
         parts = d["method"].split(".")
         method, args = parts[0], parts[1:]
     if method not in KNOWN_DBT_METHODS:
-        raise UnsupportedSelector(f"{method!r} is not a dbt selector method ({raw!r})")
+        raise UnsupportedSelector(f"{shown(method)} is not a dbt selector method ({shown(raw)})")
     if method not in SUPPORTED_METHODS:
         raise UnsupportedSelector(
             f"selector method {method!r} is not supported by the static engine ({raw!r})"
         )
     if method == "config" and not args:
-        raise UnsupportedSelector(f"config selector without a key ({raw!r})")
+        raise UnsupportedSelector(f"config selector without a key ({shown(raw)})")
     return Criteria(
         raw=raw,
         method=method,
@@ -461,7 +464,7 @@ class SelectorEngine:
         if c.method == "path":
             sel = _norm_rel(v)
             if sel.startswith("/") or sel.startswith(".."):
-                raise UnsupportedSelector(f"path selector outside the project ({v!r})")
+                raise UnsupportedSelector(f"path selector outside the project ({shown(v)})")
             glob = _PathGlob(sel)
             paths = {p for p in self._candidates() if glob.match(p)}
             out = set()
@@ -491,7 +494,7 @@ class SelectorEngine:
             return {n.unique_id for n in self._all() if fnmatchcase(n.package_name, target)}
         if c.method == "resource_type":
             if v not in NODE_TYPES:
-                raise UnsupportedSelector(f"invalid resource_type {v!r}")
+                raise UnsupportedSelector(f"invalid resource_type {shown(v)}")
             return {n.unique_id for n in self._all() if n.resource_type == v}
         if c.method == "source":
             parts = v.split(".")
@@ -503,7 +506,7 @@ class SelectorEngine:
             elif len(parts) == 3:
                 pkg, src, tbl = parts
             else:
-                raise UnsupportedSelector(f"invalid source selector {v!r}")
+                raise UnsupportedSelector(f"invalid source selector {shown(v)}")
             return {
                 n.unique_id
                 for n in self._all()
@@ -558,7 +561,7 @@ class SelectorEngine:
             return {
                 n.unique_id for n in self._all() if n.resource_type == "model" and _version_is(n, v)
             }
-        raise UnsupportedSelector(f"method {c.method!r} not supported")  # pragma: no cover
+        raise UnsupportedSelector(f"method {shown(c.method)} not supported")  # pragma: no cover
 
     def _not_in_standin(self, c: Criteria) -> None:
         if self.m.approximate:
@@ -731,7 +734,7 @@ class SelectorEngine:
         names = [n for n in (written or self.m.selectors) if fnmatchcase(n, c.value)]
         if not names:
             where = "selectors.yml" if written is not None else "the manifest"
-            raise UnsupportedSelector(f"YAML selector {c.value!r} not found in {where}")
+            raise UnsupportedSelector(f"YAML selector {shown(c.value)} not found in {where}")
         return set().union(
             *(self.select_yaml_selector(name, depth, changes, indirect) for name in names)
         )
@@ -793,7 +796,7 @@ class SelectorEngine:
         named = changes.named if changes is not None else {}
         if name in named:
             if (found := named[name]) is None:
-                raise UnsupportedSelector(f"YAML selector {name!r} names itself")
+                raise UnsupportedSelector(f"YAML selector {shown(name)} names itself")
             return found
         if _depth > 20:
             raise UnsupportedSelector("selector recursion too deep")
@@ -801,12 +804,12 @@ class SelectorEngine:
         if (written := self._written(changes)) is not None:
             entry = self._as_written(name, entry, written)
         if entry is None:
-            raise UnsupportedSelector(f"YAML selector {name!r} not found in the manifest")
+            raise UnsupportedSelector(f"YAML selector {shown(name)} not found in the manifest")
         if isinstance(entry, dict) and isinstance(entry.get(UNRENDERED), str):
             raise UnsupportedSelector(entry[UNRENDERED])
         definition = entry.get("definition") if isinstance(entry, dict) else None
         if definition is None:
-            raise UnsupportedSelector(f"YAML selector {name!r} has no definition")
+            raise UnsupportedSelector(f"YAML selector {shown(name)} has no definition")
         named[name] = None
         found = self._definition(definition, _depth + 1, changes, indirect)
         named[name] = found
@@ -832,7 +835,7 @@ class SelectorEngine:
                     f"YAML selector {name!r} is in the manifest and not in selectors.yml, which "
                     "dbt runs by: run dbt parse --no-partial-parse"
                 )
-            raise UnsupportedSelector(f"YAML selector {name!r} not found in selectors.yml")
+            raise UnsupportedSelector(f"YAML selector {shown(name)} not found in selectors.yml")
         if own.get(UNRENDERED) is None:
             return own
         if entry is None:
@@ -877,7 +880,7 @@ class SelectorEngine:
         if isinstance(d, str):
             return self.criteria(parse_spec(d), changes, indirect, depth)[0]
         if not isinstance(d, dict):
-            raise UnsupportedSelector(f"unsupported selector definition {d!r}")
+            raise UnsupportedSelector(f"unsupported selector definition {shown(d)}")
         if "union" in d or "intersection" in d:
             key = "union" if "union" in d else "intersection"
             by = changes.by if changes is not None else DBT
@@ -901,7 +904,7 @@ class SelectorEngine:
             ((k, v),) = d.items()
             d = {"method": k, "value": v}
         if "method" not in d or "value" not in d:
-            raise UnsupportedSelector(f"selector definition needs method and value: {d!r}")
+            raise UnsupportedSelector(f"selector definition needs method and value: {shown(d)}")
         method = str(d["method"])
         value = str(d["value"])
         if len(value) > MAX_SELECTOR:
@@ -922,7 +925,7 @@ class SelectorEngine:
             "description",
         }
         if unknown_keys:
-            raise UnsupportedSelector(f"unsupported selector keys {sorted(unknown_keys)}")
+            raise UnsupportedSelector(f"unsupported selector keys {shown(sorted(unknown_keys))}")
         own = None
         if "indirect_selection" in d:  # it overrides the command's, for this part alone
             own = d["indirect_selection"]
@@ -930,7 +933,7 @@ class SelectorEngine:
                 raise UnsupportedSelector(_no_such_kind(own))
         parts = method.split(".")
         if parts[0] not in KNOWN_DBT_METHODS:
-            raise UnsupportedSelector(f"{parts[0]!r} is not a dbt selector method")
+            raise UnsupportedSelector(f"{shown(parts[0])} is not a dbt selector method")
         if parts[0] not in SUPPORTED_METHODS:
             raise UnsupportedSelector(
                 f"selector method {parts[0]!r} is not supported by the static engine"
@@ -964,7 +967,7 @@ class SelectorEngine:
             raise UnsupportedSelector(f"{self._cosmos}, and the DAG does not load")
         found = self._cosmos.get(name)
         if found is None:
-            raise UnsupportedSelector(f"YAML selector {name!r} not found in the manifest")
+            raise UnsupportedSelector(f"YAML selector {shown(name)} not found in the manifest")
         if found.errors:
             raise UnsupportedSelector(
                 f"Cosmos cannot parse the YAML selector {name!r}, and the DAG does not load: "

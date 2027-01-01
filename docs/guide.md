@@ -79,6 +79,26 @@ What goes under **Unknowns**, rather than being left out: a changed `dbt_project
 
 A changed file that a reader read, such as a DAG file, a LookML view or a Power BI table, lists what the reader found in it, and what is below that at model level: a DAG file its DAG and tasks, each with what it runs, the tasks it follows and what it loads. That works anywhere in the workspace, so DAG files at the root of the repository beside a dbt project in a folder are reviewed too, by their path from the project (`../dags/daily.py`). Files outside the workspace are only counted.
 
+## In a terminal and in CI
+
+The command line the extension bundles is also on PyPI, to review a branch in a terminal or in CI without the editor. It needs Python 3.10 or later:
+
+```bash
+pip install lineagepilot
+lineagepilot review --base main
+```
+
+`lineagepilot review` prints the review as Markdown, the same text as **Copy as Markdown** gives for the same inputs. The other commands are `lineagepilot impact`, `lineagepilot index` and `lineagepilot airflow`. `--json` gives machine-readable output, and `--help` each command's options. Like the extension, it never runs dbt or the repository's code, and makes no network connection. [lineagepilot-core on PyPI](https://pypi.org/project/lineagepilot-core/) says more.
+
+**On each pull request,** the [LineagePilot review action](https://github.com/arrufus/lineagepilot-action) runs the same review on the manifest your workflow builds. It leaves the review as one comment, which it edits on each later push, and writes it to the job summary:
+
+```yaml
+      - run: dbt deps && dbt compile
+      - uses: arrufus/lineagepilot-action@v0
+```
+
+Its README gives the whole workflow, the permissions it needs, how to compare columns with main's manifest, and what it does on a pull request from a fork.
+
 ## Workspace Trust
 
 A cloned repository can contain anything, so in **Restricted Mode** LineagePilot only reads the project's artifacts:
@@ -406,6 +426,8 @@ What cannot be read is listed as an unknown, at the line that caused it, rather 
 - a `.pbix` file, which is binary: **save it as a Power BI Project (`.pbip`)** to include it.
 
 Answer them in the [annotation file](#the-annotation-file). **Reports in the Power BI service, and models published from `.pbix` files, are not in the files**, so they are not listed; the review says so whenever it lists Power BI. Not read: relationships, roles, perspectives, bookmarks, and the measures a report in the older `report.json` defines.
+
+**The reader was never checked against files Power BI Desktop saved for it.** Its test fixtures were written by hand, from Microsoft's documentation, its published JSON schemas and its sample projects, and no one has opened and saved them in Desktop. The JSON files are valid by Microsoft's schemas, but TMDL has no schema. The corpus below is of projects in 11 public repositories, nine of them real projects and two tool examples, so it is the better guide to how the reader does. If LineagePilot reads a project of yours differently from what this section says, [open an issue](https://github.com/arrufus/lineagepilot/issues).
 
 [corpus/powerbi/README.md](https://github.com/arrufus/lineagepilot/blob/main/corpus/powerbi/README.md) says how often the reader gets it right on repositories it had never seen, and why it misses. The sample is small: 646 links in 11 repositories. 437 were right, and 4 were links where there was none. Most misses were in the three repositories on PostgreSQL, Athena and Trino; without them, 425 of 495 were right.
 

@@ -11,15 +11,16 @@ A privilege, ``GRANT`` or ``REVOKE``, reads and writes no table's data, so it gi
 
 from __future__ import annotations
 
-import re
-
 from sqlglot import exp, parse
 from sqlglot.errors import SqlglotError
 
 from lineagepilot_core.parsers.sql_parser import parse_sql
+from lineagepilot_core.readers.common import delimited
 
-_TEMPLATE_EXPRESSION = re.compile(r"\{\{.*?\}\}", re.S)
-_TEMPLATE_BLOCK = re.compile(r"\{%.*?%\}", re.S)
+# ``{{ … }}`` and ``{% … %}``, found as the lazy patterns ``\{\{.*?\}\}`` and ``\{%.*?%\}`` find
+# them, in linear time: the patterns took 3.3 s for 40 KB of ``{{`` (12.3)
+_TEMPLATE_EXPRESSION = (("{{", "}}"),)
+_TEMPLATE_BLOCK = (("{%", "%}"),)
 _PLACEHOLDER = "__lp_jinja__"
 
 # A table's name: [database, schema, table], None where the SQL leaves a part out
@@ -31,9 +32,9 @@ _NO_DATA = (exp.Grant, exp.Revoke)
 
 def tables_of(sql: str, dialect: str | None) -> tuple[list[Table], list[Table]] | str:
     """The tables a statement reads and writes, each ``[database, schema, table]``; or why not."""
-    if _TEMPLATE_BLOCK.search(sql):
+    if delimited.found(sql, _TEMPLATE_BLOCK):
         return "the SQL has a Jinja block, so its statements are only known at run time"
-    text = _TEMPLATE_EXPRESSION.sub(_PLACEHOLDER, sql)
+    text = delimited.sub(sql, _TEMPLATE_EXPRESSION, lambda _: _PLACEHOLDER)
     reads: list[Table] = []
     writes: list[Table] = []
     try:

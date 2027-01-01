@@ -11,6 +11,7 @@ from itertools import islice
 from typing import Any
 
 from lineagepilot_core.graph.model import (
+    TEXT_LIMIT,
     TOOL_KINDS,
     BundleRead,
     EdgeKind,
@@ -19,9 +20,6 @@ from lineagepilot_core.graph.model import (
     ReaderSummary,
 )
 from lineagepilot_core.parsers.dbt_semantic import SEMANTIC_TOOL
-
-# Free text from the workspace is cut to this many characters (design section 9)
-TEXT_LIMIT = 4000
 
 # The most Databricks bundles a summary names, as the protocol's schema has it
 MAX_BUNDLES = 50

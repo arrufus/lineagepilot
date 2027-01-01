@@ -20,11 +20,20 @@ const S = 'model.impact_shop';
 // runners of our own these took up to 30 s where hosted runners took 4 s, while the machine's file
 // events came late (LP-f7ry). A wait ends as soon as what it waits for holds, so a green run is no slower
 const AFTER_A_CHANGE = 60_000;
+// How long the server must go without a new index for a reindex the test asked for to be the last
+const QUIET = 10_000;
 // The longest test here waits four times
 const CHANGE_TEST_TIMEOUT = 300_000;
 
 function git(...args: string[]): void {
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root(), stdio: 'pipe' });
+}
+
+/** What a status says, for a wait that times out: which of the server's stages it is still in. */
+function describe(server: Awaited<ReturnType<typeof readyServer>>, generation: number): string {
+  const status = server.status;
+  const readers = (status.readers ?? []).map((reader) => `${reader.tool}=${reader.stage}`).join(' ');
+  return `generation ${generation} -> ${status.generation}, indexing ${status.indexing}, column lineage ${status.columnLineage}, ${readers}`;
 }
 
 function overlay(from: string, to: string): void {
@@ -45,7 +54,7 @@ suite('acceptance: rename a mart column', () => {
   const before = new Map<string, string>();
 
   suiteSetup(async function () {
-    this.timeout(240_000);
+    this.timeout(390_000);
     const server = await readyServer();
     const generation = server.status.generation;
     fs.writeFileSync(path.join(root(), '.gitignore'), 'target/\n.venv/\n.vscode/\n.lineagepilot/\nchanges/\nmake_fixture.py\nPROVENANCE.json\n');
@@ -55,10 +64,39 @@ suite('acceptance: rename a mart column', () => {
 
     // The developer renames orders.order_total and runs dbt compile: the manifest dbt wrote then
     overlay(path.join(root(), 'changes', 'rename-order-total'), root());
-    await until('the server to index the new manifest', 120_000, () => {
+    // The server learns of the new manifest only from VS Code's file watcher. On a runner of our own
+    // whose fseventsd is saturated, the event can come minutes late or not at all, while the same
+    // test elsewhere on that machine sees it in 5 s (LP-tx2z). So past AFTER_A_CHANGE with no new
+    // index, the test asks for one, as the Reindex command does, and says so. The watcher's own
+    // events are tested by the integration suite's file-change tests.
+    const indexed = () => {
       const status = server.status;
       return status.generation > generation && !status.indexing && status.columnLineage === 'done' && readerOf(status)?.stage === 'done' && readersSettled(status) ? status : undefined;
+    };
+    const event = await until('the file event of the new manifest', AFTER_A_CHANGE, () => server.status.generation > generation).catch(() => false);
+    if (!event) {
+      console.log(`[LP-tx2z] no file event for the new manifest in ${AFTER_A_CHANGE} ms: reindexing (${describe(server, generation)})`);
+      await vscode.commands.executeCommand('lineagePilot.reindex');
+    }
+    await until('the server to index the new manifest', 120_000, indexed).catch((error: Error) => {
+      throw new Error(`${error.message}; at ${describe(server, generation)}`);
     });
+    if (!event) {
+      // The late events, if they come, index or read again, and the review below would run again
+      // with them. So wait for the server to be quiet: indexed, and the index and every reader as
+      // they were, as the review panel's key of the index (readersKey) gives them, for QUIET ms
+      const key = () => [server.status.generation, ...(server.status.readers ?? []).map((r) => `${r.tool}:${r.generation}:${r.stage}`)].join(',');
+      let seen = key();
+      let since = Date.now();
+      await until('the server to be quiet after the reindex', AFTER_A_CHANGE, () => {
+        if (key() !== seen || !indexed()) {
+          seen = key();
+          since = Date.now();
+          return undefined;
+        }
+        return Date.now() - since >= QUIET;
+      });
+    }
 
     panel = (await vscode.commands.executeCommand<ReviewPanel>('lineagePilot.reviewChanges', root()))!;
     review = await until('the review of the rename', 90_000, async () => {

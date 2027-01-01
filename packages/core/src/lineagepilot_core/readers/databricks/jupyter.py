@@ -212,7 +212,10 @@ class _Scan:
     def _lines(self, parts: list[tuple[str, int]]) -> list[tuple[str, int]]:
         """A source's lines, each with the line of the string it starts in."""
         lines: list[tuple[str, int]] = []
-        current: tuple[str, int] | None = None
+        # The line being built, as its pieces: added to one string at a time, a line of many
+        # strings with no newline took time quadratic in them (12.3)
+        current: list[str] = []
+        start = 0
         for piece, offset in parts:
             line = bisect_left(self.newlines, offset) + 1
             chunks = piece.split("\n")
@@ -220,12 +223,14 @@ class _Scan:
                 last = number == len(chunks) - 1
                 if last and not chunk:
                     break  # the string ends its line, and the next one starts another
-                current = (chunk, line) if current is None else (current[0] + chunk, current[1])
+                if not current:
+                    start = line
+                current.append(chunk)
                 if not last:
-                    lines.append((current[0].removesuffix("\r"), current[1]))
-                    current = None
-        if current is not None and current[0]:
-            lines.append(current)
+                    lines.append(("".join(current).removesuffix("\r"), start))
+                    current = []
+        if current and "".join(current):
+            lines.append(("".join(current), start))
         return lines
 
     # JSON

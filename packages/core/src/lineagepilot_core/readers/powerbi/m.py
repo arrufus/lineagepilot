@@ -17,7 +17,9 @@ unary operators) is parsed for its extent and kept as ``Other``. An implicit fie
 
 The parser recurses once per level of nesting, and nesting is capped at ``MAX_DEPTH``; text is
 capped at ``MAX_CHARS`` and tokens at ``MAX_TOKENS``. A cap reached is an ``MError`` with
-``limit`` set. Any other fault is an ``MError`` at the line, from 1, that causes it.
+``limit`` set. A level can take more than one frame, as a type's ``function as`` does, so the
+stack running out is an ``MError`` with ``limit`` set too. Any other fault is an ``MError`` at the
+line, from 1, that causes it.
 """
 
 from __future__ import annotations
@@ -207,7 +209,12 @@ def parse(text: str) -> Node:
     """One M expression, such as a partition's query. Raises ``MError``."""
     if len(text) > MAX_CHARS:
         raise MError(f"the M is over {MAX_CHARS:,} characters", 1, limit=True)
-    return _Parser(text, _tokens(text)).document()
+    try:
+        return _Parser(text, _tokens(text)).document()
+    except RecursionError:
+        # MAX_DEPTH counts expressions, and a level of one can take many frames: a type's
+        # ``function as`` or a chain of operators (LP-257.3.2)
+        raise MError("the M nests too deeply to read", 1, limit=True) from None
 
 
 def decode_text(raw: str) -> str:

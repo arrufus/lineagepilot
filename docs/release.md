@@ -7,7 +7,8 @@ How a version of the extension reaches users (task 6.2, LP-7er.2). Releases are 
 - [`arrufus/lineagepilot`](https://github.com/arrufus/lineagepilot) is public. A release reaches it as one commit that carries the private tree, never its history, and is tagged there ([Copying the private line](#copying-the-private-line)).
 
 **Releases.** Since Gate G1, which passed on 13 November 2026, a release goes to the VS Code Marketplace and Open VSX as well as to GitHub releases.
-- **0.6.0**, released on 16 December 2026, is the latest. It added Databricks jobs and pipelines, GitHub Actions workflows, and what loads a dbt source.
+- **0.7.0**, released on 23 December 2026, is the latest. It added what loads dbt's sources from above: dlt pipelines, Meltano jobs, OpenLineage files and Airflow 3 assets.
+- **0.6.0**, released on 16 December 2026, added Databricks jobs and pipelines, GitHub Actions workflows, and what loads a dbt source.
 - **0.5.1**, released on 3 December 2026, fixed ten bugs 0.5.0 shipped, among them a way a repository could hang the language server.
 - **0.5.0**, released on 30 November 2026, added consumers in Looker, Lightdash and Power BI.
 - **0.4.0**, released on 22 November 2026, added Dagster, and was the first not marked Preview.
@@ -21,6 +22,8 @@ How a version of the extension reaches users (task 6.2, LP-7er.2). Releases are 
 
 Allow about an hour. CI takes about 10 minutes on each pull request, and the release run about 11 before it waits for your approval. The Marketplace then checks the new version before it lists it.
 
+**Before the first release after 0.7.0**, two one-time setups must be done: [Publishing to PyPI](#publishing-to-pypi), which is two pending publishers on PyPI, and [Before the first release of the action](#before-the-first-release-of-the-action), which is done but for listing the action on the Marketplace after the release.
+
 **Never push a `v*` tag to the private repository.** It has the release workflow too, but none of the public repository's protections: no rulesets (they need GitHub Pro on a private repository), no `registries` environment and no `LP_PUBLISH_REGISTRIES`. A tag there would make a GitHub release in it, as 0.1.1 was made.
 
 1. **Bump the version and write the changelog**, in the private repository, on a branch from `main`:
@@ -31,9 +34,11 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
    cd .. && for f in packages/core/src/lineagepilot_core/__init__.py packages/lsp/src/lineagepilot_lsp/__init__.py; do
      sed -i.bak "s/^__version__ = .*/__version__ = \"$VERSION\"/" "$f" && rm "$f.bak"
    done
+   f=packages/lineagepilot/pyproject.toml
+   sed -i.bak -e "s/^version = .*/version = \"$VERSION\"/" -e "s/\"lineagepilot-core==[^\"]*\"/\"lineagepilot-core==$VERSION\"/" "$f" && rm "$f.bak"
    ```
 
-   The Python packages the VSIX bundles say the same version: the CLI's `--version`, the server's status report and its snapshots report it. A test fails on any pull request where they differ from `package.json`, and so does the release check.
+   The Python packages the VSIX bundles say the same version: the CLI's `--version`, the server's status report and its snapshots report it. So does the `lineagepilot` package that PyPI gets, and it requires `lineagepilot-core` at exactly that version (design.md §15, D-15). A test fails on any pull request where they differ from `package.json`, and so does the release check.
 
    Versions are `major.minor.patch`, as both registries require: no `-beta.1` suffix. No release is a GitHub pre-release, even at `0.x`: GitHub never makes a pre-release the latest release, and the latest release's link is the one the READMEs give.
 
@@ -42,7 +47,7 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
 2. **Merge it to the private `main`, with CI green**, through a pull request:
 
    ```bash
-   git add extension/package.json extension/package-lock.json extension/CHANGELOG.md packages/*/src/*/__init__.py
+   git add extension/package.json extension/package-lock.json extension/CHANGELOG.md packages/*/src/*/__init__.py packages/lineagepilot/pyproject.toml
    git commit -m "Release $VERSION"
    git push -u origin HEAD
    gh pr create --base main --fill
@@ -73,7 +78,7 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
 
    If it says `failed to get run: HTTP 404: Not Found`, the run has not registered yet: wait a few seconds and run it again.
 
-   After about 11 minutes, `verify`, the tests, the secret scan and `github-release` have passed, and the GitHub release exists. The run then waits at `marketplace` and `open-vsx`, and `gh run watch` waits with it. GitHub notifies you that a deployment needs your review. The run waits for you, for up to 30 days.
+   After about 11 minutes, `verify`, the tests, the secret scan and `github-release` have passed, and the GitHub release exists. The run then waits at `marketplace`, `open-vsx` and `pypi`, and `gh run watch` waits with it. `action-repository` starts after `pypi`, so it waits for an approval of its own. GitHub notifies you that a deployment needs your review. The run waits for you, for up to 30 days.
 
    Before you approve, read what is about to be published. From a second terminal, in `public`:
 
@@ -86,7 +91,7 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
    2. Tick `registries`.
    3. Click **Approve and deploy**.
 
-   `marketplace` and `open-vsx` publish the VSIX that was released, after checking its SHA-256. When both pass, `gh run watch` ends and exits 0.
+   `marketplace` and `open-vsx` publish the VSIX that was released, after checking its SHA-256, and `pypi` publishes the Python packages the release holds. Then `action-repository` waits at `registries` again: approve it the same way. It gives the action's repository this version, which installs the `lineagepilot-core` just published. When all four pass, `gh run watch` ends and exits 0.
 
 6. **Check the release:**
 
@@ -102,6 +107,8 @@ Allow about an hour. CI takes about 10 minutes on each pull request, and the rel
      - <https://open-vsx.org/extension/lineagepilot/lineagepilot>
    - **VS Code:** LineagePilot updates by itself, or at once with **Extensions: Check for Extension Updates**.
    - **GitHub:** the VSIX is always at <https://github.com/arrufus/lineagepilot/releases/latest>.
+   - **PyPI:** <https://pypi.org/project/lineagepilot-core/> and <https://pypi.org/project/lineagepilot/> show the version, and `pip install lineagepilot==$VERSION` in a new virtual environment gives a `lineagepilot --version` of it.
+   - **The GitHub Action:** <https://github.com/arrufus/lineagepilot-action> has the tag `v$VERSION`, and the major version's tag (`v0`, then `v1`) is at the same commit. To list this version on the GitHub Marketplace, draft a release there from that tag and tick **Publish this Action to the GitHub Marketplace** ([Before the first release of the action](#before-the-first-release-of-the-action)). Without it, the action works from its tag as before, and the Marketplace page keeps the version it last listed.
    - **The sample project,** as a last look, in a new window: run **LineagePilot: Open Sample Project**, follow its steps, and check that the review shows what the CHANGELOG's section says is new.
 
 8. **Record it**, in the private repository, through a pull request:
@@ -115,13 +122,16 @@ The tag starts [`lineagepilot-release`](../.github/workflows/lineagepilot-releas
 | Job | What it does |
 |---|---|
 | `verify` | The tagged commit is on `main`. The tag, `package.json` and `CHANGELOG.md` agree, and the release notes are the changelog's section (`extension/scripts/release_check.py`). |
-| `core`, `lsp`, `extension` | The three CI workflows, on the tagged commit. `extension` builds the one universal VSIX, without npm install scripts, and normalises it so its bytes depend only on its files and the commit's time. Then it tests it on Linux, macOS and Windows with Python 3.10 and 3.13, trusted and in Restricted Mode. |
+| `core`, `lsp`, `extension`, `action` | The four CI workflows, on the tagged commit. `action` tests the GitHub Action and runs it on a pull request of the acceptance scenario, as a workflow uses it, the folder a release gives its repository included. `extension` builds the one universal VSIX, without npm install scripts, and normalises it so its bytes depend only on its files and the commit's time. Then it tests it on Linux, macOS and Windows with Python 3.10 and 3.13, trusted and in Restricted Mode. |
+| `python-dists` | Builds the sdist and wheel of `lineagepilot-core` and of `lineagepilot` (D-15), with the hatchling of the hash-pinned `extension/build-requirements.lock` and the tagged commit's time, and checks them (`extension/scripts/python_dists.py`): named and versioned for the release, MIT with the licence's text, metadata version 2.4, `lineagepilot` requiring exactly this `lineagepilot-core`, and no tests in either sdist. |
 | `secret-scan` | gitleaks over the whole git history ([`lineagepilot-secrets`](../.github/workflows/lineagepilot-secrets.yml), allowlist in [`.gitleaks.toml`](../.gitleaks.toml)). |
-| `github-release` | Checks that VSIX against both registries' rules, licence included (`check_vsix.py --release`), and that it is normalised for the tagged commit. Attests its build provenance and that of `SHA256SUMS` (public repository only, see below). Attaches it as `lineagepilot-<version>.vsix`, with `SHA256SUMS`, to a GitHub release, which becomes the latest release. Its notes are the changelog's, ending with the VSIX's SHA-256 and a link to the run. |
+| `github-release` | Checks that VSIX against both registries' rules, licence included (`check_vsix.py --release`), and that it is normalised for the tagged commit. Checks the Python packages again. Attests the build provenance of each file (public repository only, see below). Attaches the VSIX as `lineagepilot-<version>.vsix`, with the Python packages and `SHA256SUMS`, which lists all five, to a GitHub release, which becomes the latest release. Its notes are the changelog's, ending with the VSIX's SHA-256 and a link to the run. |
 | `marketplace`, `open-vsx` | Publish the same file, after checking its SHA-256. These run only when the repository variable `LP_PUBLISH_REGISTRIES` is `true`, and only after a reviewer approves the `registries` environment. `marketplace` signs in with Trusted Publishing, so no Marketplace token is stored (checklist item 5). `open-vsx` uses the environment's `OVSX_PAT` secret. |
+| `pypi` | Publishes the Python packages the GitHub release holds, `lineagepilot-core` first, as `lineagepilot` requires it. Like the others, it runs only when `LP_PUBLISH_REGISTRIES` is `true` and a reviewer approves `registries`. It signs in with PyPI's trusted publishing, so no PyPI token is stored ([Publishing to PyPI](#publishing-to-pypi)). `uv publish --check-url` skips a file PyPI already has with the same SHA-256, so a re-run publishes only what is left. |
+| `action-repository` | Gives the GitHub Action's own repository, `arrufus/lineagepilot-action`, this version (D-19), after `pypi`. It copies what `action/` runs and the licence, and writes `core.txt`, which pins this `lineagepilot-core` by the SHA-256 of the files just published (`extension/scripts/action_release.py`). It commits that to `main`, tags it `v<version>`, and moves the major version's tag (`v0`, `v1`) to it. Like the publish jobs, it runs only when `LP_PUBLISH_REGISTRIES` is `true` and a reviewer approves `registries`. It pushes with the environment's `LP_ACTION_DEPLOY_KEY`, which can write to that repository alone ([Before the first release of the action](#before-the-first-release-of-the-action)). Run again for a version already there with the same files, it moves the major's tag only. |
 | `marketplace-sign-in` | Runs only when the workflow is started by hand from `main`, so a release run always skips it. It checks the Marketplace sign-in and publishes nothing (checklist item 5). |
 
-Nothing is published unless every test passes. The VSIX that is released is the one that was tested: it is built once, in the `extension` job, and never rebuilt.
+Nothing is published unless every test passes. The VSIX that is released is the one that was tested: it is built once, in the `extension` job, and never rebuilt. The Python packages are built once too, in `python-dists`. The core workflow's `pypi-packages` job builds them the same way on every pull request that touches them, installs them into a clean environment and runs the command they install.
 
 ### If a release fails
 
@@ -129,7 +139,7 @@ A fix always starts in the private repository: merge it there, then copy it agai
 
 - **`verify` fails, or a test fails**: no release was made. Fix the cause, copy it, then move the tag to the new merge commit on the public `main`. Delete it with `git push origin ":v$VERSION" && git tag -d "v$VERSION"`, then tag again as in step 4. Only you can delete it, through the admin role's bypass of the `Release tags` ruleset.
 - **Move the tag only if the run failed before `github-release`**, that is, before a GitHub release exists. Once one exists, never move the tag: re-run a failed publish job, or release the next patch version.
-- **A publish job fails** after the GitHub release: re-run that job from the Actions page. It publishes the VSIX already released. Never publish a different file under the same version. If `marketplace` fails at the OIDC token exchange, the Trusted Publishing policy does not match this run: compare it with checklist item 5, correct it on the Marketplace and re-run the job. The tag does not change.
+- **A publish job fails** after the GitHub release: re-run that job from the Actions page. It publishes the VSIX already released. Never publish a different file under the same version. If `marketplace` fails at the OIDC token exchange, the Trusted Publishing policy does not match this run: compare it with checklist item 5, correct it on the Marketplace and re-run the job. If `pypi` fails at its token exchange, a publisher on PyPI does not match: compare it with [Publishing to PyPI](#publishing-to-pypi). If `action-repository` fails at the push, the deploy key is missing or cannot write: compare it with [Before the first release of the action](#before-the-first-release-of-the-action). The tag does not change.
 - **`verify_release.py` fails** on a release the workflow made: it says which check failed. A pre-release is fixed by the command it prints. For anything else, do not hand the release out: fix the cause and release a new version. Never replace a released file.
 
 ### Copying the private line
@@ -274,11 +284,13 @@ It downloads the release into a temporary directory, so files from an earlier do
 - the release workflow made it: its author is `github-actions[bot]`, rather than someone who uploaded a file;
 - it holds `lineagepilot-<version>.vsix` and `SHA256SUMS`, fully uploaded;
 - the VSIX downloaded whole: its SHA-256 is the one in `SHA256SUMS` and the one GitHub recorded on upload, and its `package.json` says the tag's version;
+- after 0.7.0, the release also holds the sdist and wheel of `lineagepilot-core` and of `lineagepilot`, each downloaded whole as `SHA256SUMS` gives it, and PyPI has both projects at the version with exactly those files and SHA-256. Only the public repository publishes to PyPI, so for a private repository's release that is noted, not checked;
+- after 0.7.0, `arrufus/lineagepilot-action` has the tag `v<version>`, whose `core.txt` pins this `lineagepilot-core` by the SHA-256 of the release's wheel and sdist, and, for the latest release, the major version's tag is at the same commit. Only the public repository's release run pushes there, so for a private repository's release that is noted, not checked;
 - the release run for the tag succeeded on the tagged commit;
-- every job in that run passed or was not due, and the release job logged the same SHA-256 as it named the file. A job is not due when the run skips it by design: `marketplace` and `open-vsx` when `LP_PUBLISH_REGISTRIES` is not `true`, which it notes, and `marketplace-sign-in`, which only a run started by hand runs (LP-dai);
+- every job in that run passed or was not due, and the release job logged the same SHA-256 as it named the file. A job is not due when the run skips it by design: `marketplace`, `open-vsx`, `pypi` and `action-repository` when `LP_PUBLISH_REGISTRIES` is not `true`, which it notes, and `marketplace-sign-in`, which only a run started by hand runs (LP-dai);
 - each file has a build provenance attestation, when the repository is public.
 
-It ends by saying who can download the release. It exits 0 if the release is complete, 1 if a check failed, and 2 if it could not ask GitHub, for example because `gh` is not signed in.
+It ends by saying who can download the release. It exits 0 if the release is complete, 1 if a check failed, and 2 if it could not ask GitHub or PyPI, for example because `gh` is not signed in.
 
 **What this shows.** `SHA256SUMS` and GitHub's recorded digest show that a download is complete, but they come from the same release, so they cannot show who made the file.
 
@@ -297,6 +309,8 @@ gh attestation verify lineagepilot-0.3.0.vsix --repo arrufus/lineagepilot \
 **A release from a private repository has no attestation**, such as 0.1.1, the closed beta's. On this account's plan GitHub makes attestations only in public repositories (private ones need GitHub Enterprise Cloud). So the release workflow skips that step there, and `gh attestation verify` fails with `HTTP 404: Not Found`. What ties such a file to the workflow is the release's author and the hash in the release run's log. Nothing there is signed: it rests on GitHub's records and on who has write access to the repository, so it is weaker than an attestation.
 
 **Rebuilding a release.** The VSIX's bytes depend only on its files and the tagged commit's time. `scripts/bundle_libs.py` leaves out the paths pip records on the build machine, and `scripts/normalise_vsix.py` sorts the entries, sets every timestamp to `SOURCE_DATE_EPOCH` and fixes the file modes, copying each file's compressed bytes unchanged. Two builds on one platform with the same Node and Python versions give the same SHA-256 (checked on macOS arm64, with different directories, umasks and time zones). To rebuild a release, use a clone of the public repository, where the tag is. Use Linux x64, as the release job does, with the Node 22 and Python 3.10 patch versions in the `extension` job's log. The Python one is also in `bundled/libs/BUNDLE.json`.
+
+The Python packages are rebuilt from the tagged commit with `python extension/scripts/python_dists.py build --out DIR`, with Python 3.13 as in the `python-dists` job. Their timestamps are the commit's time, and hatchling is the hash-pinned one, so two builds on one machine give the same SHA-256 (checked on macOS arm64). Compare them with `SHA256SUMS`.
 
 ```bash
 git switch --detach v0.3.0
@@ -399,6 +413,77 @@ Then **cut 0.2.0** in the new repository and approve the `registries` deployment
 **Not a Preview from 0.4.0** (decided 21 November 2026, LP-7ah). `"preview"` became `false` on 16 November 2026, in `bd290b7` ("Implementation plan for the next phase"), whose message does not mention it. So 0.3.0 was not marked Preview on the Marketplace either, though its CHANGELOG entry says "It is still a **Preview**". That entry is left as it was published. The READMEs no longer call LineagePilot a Preview, and 0.4.0's release notes say that it no longer is.
 
 **Long-lived tokens** (security audit H4). The Marketplace job holds none (item 5). Open VSX still uses `OVSX_PAT`, which does not expire and can publish to the namespace from anywhere until it is deleted. Keep it only in the `registries` environment, and replace it at once if it may have leaked. ovsx 1.3.0, the version in `extension/package-lock.json`, also has `--oidc`, for Open VSX's own trusted publishing: check Open VSX's documentation before switching to it.
+
+### Publishing to PyPI
+
+**What is published.** Two packages, at the extension's version:
+- `lineagepilot-core`, LineagePilot's engine and its `lineagepilot` command;
+- `lineagepilot`, which has no code of its own and requires exactly that `lineagepilot-core`, so that `pip install lineagepilot` works and nobody else can take the name (D-15).
+
+**Who publishes them.** You never upload anything to PyPI yourself. The release run builds both packages once, in `python-dists`, and attaches them to the GitHub release. After you approve the `registries` environment, its `pypi` job uploads those same files. It signs in with PyPI's trusted publishing: PyPI accepts an upload from this workflow, in this environment of the public repository, and from nothing else. So there is no PyPI token or password to store or to leak. The private repository never publishes, because it has no `registries` environment and no `LP_PUBLISH_REGISTRIES`.
+
+#### Once, before the first release after 0.7.0
+
+PyPI must be told to trust the release workflow before the two projects exist. That is a *pending publisher*, one for each project.
+
+1. [ ] **Sign in to PyPI** as the account that is to own both projects: <https://pypi.org/account/login/>. PyPI requires two-factor authentication of every account that publishes.
+2. [ ] **Open the publishing page:** <https://pypi.org/manage/account/publishing/>.
+3. [ ] **Add the first pending publisher**, for `lineagepilot-core`. Under **Add a new pending publisher**, choose the **GitHub** tab, fill in the fields from the first column below, and click **Add**.
+4. [ ] **Add the second pending publisher**, for `lineagepilot`, on the same page and in the same way, from the second column. It is a publisher of its own, because PyPI trusts a publisher for one project only. Without it, the `pypi` job publishes `lineagepilot-core` and then fails on `lineagepilot` with `invalid-publisher`: add it then, and re-run the job.
+
+   | Field | First: `lineagepilot-core` | Second: `lineagepilot` |
+   |---|---|---|
+   | PyPI Project Name | `lineagepilot-core` | `lineagepilot` |
+   | Owner | `arrufus` | `arrufus` |
+   | Repository name | `lineagepilot` | `lineagepilot` |
+   | Workflow name | `lineagepilot-release.yml` | `lineagepilot-release.yml` |
+   | Environment name | `registries` | `registries` |
+
+   **Repository name** is the public repository, `lineagepilot`, never `lineagepilot-private`: only the public one publishes. Only **PyPI Project Name** differs between the two.
+5. [ ] **Check the list** under **Pending publishers**, on the same page: it shows both projects, each with `arrufus/lineagepilot`, `lineagepilot-release.yml` and `registries`.
+
+Nothing changes on GitHub. The `pypi` job uses the `registries` environment, its reviewer and its `v*` tag rule, as the other publish jobs do, and it needs no secret.
+
+**A pending publisher does not reserve the name.** Until the first upload, anyone can still register `lineagepilot-core` or `lineagepilot`, and then the pending publisher cannot be used. Both names were free on 1 January 2027. Cut the first release soon after these steps, and just before you push its tag (step 4 of [Cutting a release](#cutting-a-release)), check that both names are still free:
+
+```bash
+for p in lineagepilot-core lineagepilot; do curl -s -o /dev/null -w "$p %{http_code}\n" "https://pypi.org/pypi/$p/json"; done
+```
+
+Each should say `404`: PyPI has no such project yet. If either says `200`, someone has taken the name. Do not tag: the packages need another name first.
+
+#### At each release
+
+There is nothing extra to do:
+- **Step 5 of [Cutting a release](#cutting-a-release):** `pypi` waits with `marketplace` and `open-vsx`, and the one approval of `registries` lets all three run. It uploads `lineagepilot-core`'s sdist and wheel first, then `lineagepilot`'s. Then `action-repository`, which installs the `lineagepilot-core` just published, waits for a second approval.
+- **Step 6:** `verify_release.py` checks that PyPI has both projects at the version, with exactly the release's files.
+- **Step 7:** check both project pages, and `pip install lineagepilot==$VERSION` in a new virtual environment.
+
+At the first release, PyPI creates both projects, owned by the account that added the pending publishers. It turns each pending publisher into that project's trusted publisher, which the project's **Publishing** settings then list. Later releases use them as they are.
+
+#### If `pypi` fails
+
+- **`invalid-publisher`:** a field of a pending publisher does not match the run. Compare it with the table in step 4 above. A pending publisher cannot be edited, so remove it, add it again correctly, and re-run the `pypi` job from the run's page.
+- **It stopped partway,** on a network failure for instance: re-run the job. `uv publish --check-url` skips each file PyPI already has with the same SHA-256, so it uploads only what is left.
+- **Never upload other files under the same version.** PyPI never accepts a file name twice, even after the file is deleted. A wrong file is fixed by the next patch release.
+
+### Before the first release of the action
+
+The release run gives the GitHub Action its own public repository, `arrufus/lineagepilot-action`, because the GitHub Marketplace lists an action only from a repository of its own (D-19). The action's source and tests stay here, under `action/`. The run pushes to that repository over SSH, with a deploy key that can write to it and to no other repository.
+
+1. [x] **Create the repository** `arrufus/lineagepilot-action`: public, empty (no README, licence or `.gitignore`; the first release writes them), with the description "What a dbt change breaks, on the pull request." Under **Settings › General**, turn off **Wikis**, **Issues** and **Projects**: the action's README sends issues to `arrufus/lineagepilot`. Done on 31 December 2026.
+2. [x] **Make the deploy key**, on your own machine, with no passphrase, in a folder of its own:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "lineagepilot-release" -f lineagepilot-action-deploy
+   ```
+
+   Done on 31 December 2026: its fingerprint is `SHA256:FzRs/TlPpC51Ze4f8t0VTU+Y+nR53zS97jnq/dKrHeA`.
+3. [x] **Give the public half to the action's repository**: **Settings › Deploy keys › Add deploy key**, titled `lineagepilot-release`, with the contents of `lineagepilot-action-deploy.pub`, and **Allow write access** ticked. Done on 31 December 2026.
+4. [x] **Give the private half to the release run**: in `arrufus/lineagepilot`, **Settings › Environments › registries › Add environment secret**, named `LP_ACTION_DEPLOY_KEY`, with the contents of `lineagepilot-action-deploy`. Then delete both files. Done on 31 December 2026: the key signed in to the repository over SSH, and both files were deleted.
+5. [ ] **After the first release**, list the action on the Marketplace: in `arrufus/lineagepilot-action`, **Releases › Draft a new release**, choose the tag the run made, tick **Publish this Action to the GitHub Marketplace**, and accept the Marketplace's terms when GitHub asks. Pick the categories that fit, such as code review and continuous integration. Do the same for each later version you want the Marketplace to show.
+
+If the first `action-repository` job fails with `Permission denied (publickey)`, the secret or the deploy key is missing, or the key cannot write: correct it and re-run the job.
 
 ### Publishing the source
 

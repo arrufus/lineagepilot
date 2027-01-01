@@ -1,0 +1,148 @@
+# The GitHub Action (task 12.1, D-15 to D-19): its tests, and three runs of the action itself, as
+# a workflow uses it, on a pull request of the acceptance scenario, against a stand-in for
+# GitHub's API, with the lineagepilot-core wheel this commit builds. The third runs the folder a
+# release gives the action's own repository.
+name: lineagepilot-action
+
+on:
+  workflow_dispatch:
+  # The release workflow can run this on the tagged commit
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "action/**"
+      - "packages/core/src/**"
+      - "packages/core/pyproject.toml"
+      - "packages/core/uv.lock"
+      - "packages/core/tests/support.py"
+      - "packages/core/tests/fixtures/review/**"
+      - "fixtures/impact-shop/**"
+      - "extension/scripts/python_dists.py"
+      - "extension/scripts/action_release.py"
+      - "extension/build-requirements.lock"
+      - ".github/workflows/lineagepilot-action.yml"
+  pull_request:
+    paths:
+      - "action/**"
+      - "packages/core/src/**"
+      - "packages/core/pyproject.toml"
+      - "packages/core/uv.lock"
+      - "packages/core/tests/support.py"
+      - "packages/core/tests/fixtures/review/**"
+      - "fixtures/impact-shop/**"
+      - "extension/scripts/python_dists.py"
+      - "extension/scripts/action_release.py"
+      - "extension/build-requirements.lock"
+      - ".github/workflows/lineagepilot-action.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lineagepilot-action-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.7.6"
+
+jobs:
+  test:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: ./.github/actions/own-runner
+        if: vars.RUNNER
+      - name: requirements.txt matches packages/core/uv.lock
+        run: |
+          mkdir -p "$RUNNER_TEMP/export"
+          (cd packages/core && uv export --frozen --no-dev --no-group audit --no-emit-project \
+            --format requirements-txt --no-header -o "$RUNNER_TEMP/export/requirements.txt")
+          diff -u action/requirements.txt "$RUNNER_TEMP/export/requirements.txt"
+      - run: uv run --project packages/core --locked ruff check action
+      - run: uv run --project packages/core --locked ruff format --check action
+      - run: uv run --project packages/core --locked pytest -p no:cacheprovider action/tests
+
+  run:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      # On a runner of our own, the action is given a Python: setup-python needs sudo there.
+      # On GitHub's runners it uses setup-python, as a user's workflow does.
+      - uses: ./.github/actions/own-runner
+        id: own
+        if: vars.RUNNER
+        with:
+          python-version: "3.13"
+      - name: The wheel this commit builds
+        id: wheel
+        run: |
+          uv run --no-project --python 3.13 python extension/scripts/python_dists.py build --out "$RUNNER_TEMP/dists"
+          echo "path=$(ls "$RUNNER_TEMP"/dists/lineagepilot_core-*.whl)" >> "$GITHUB_OUTPUT"
+      - name: The pull request to review, one commit deep
+        id: shop
+        run: echo "path=$(uv run --no-project --python 3.13 python action/tests/shop.py "$RUNNER_TEMP/shop")" >> "$GITHUB_OUTPUT"
+      - name: A stand-in for GitHub's API
+        id: api
+        run: |
+          uv run --no-project --python 3.13 python action/tests/fake_github.py \
+            --port-file "$RUNNER_TEMP/port" --log "$RUNNER_TEMP/calls.jsonl" &
+          for _ in $(seq 100); do test -s "$RUNNER_TEMP/port" && break; sleep 0.2; done
+          echo "url=http://127.0.0.1:$(cat "$RUNNER_TEMP/port")" >> "$GITHUB_OUTPUT"
+      # The stand-in gets a token that is not one: the job's own never leaves the runner
+      - name: The action
+        id: first
+        uses: ./action
+        with:
+          project-dir: ${{ steps.shop.outputs.path }}
+          base: main
+          api-url: ${{ steps.api.outputs.url }}
+          github-token: not-a-token
+          lineagepilot-wheel: ${{ steps.wheel.outputs.path }}
+          python: ${{ steps.own.outputs.python-path }}
+      - name: The action again, as on a later push
+        id: second
+        uses: ./action
+        with:
+          project-dir: ${{ steps.shop.outputs.path }}
+          base: main
+          api-url: ${{ steps.api.outputs.url }}
+          github-token: not-a-token
+          lineagepilot-wheel: ${{ steps.wheel.outputs.path }}
+          python: ${{ steps.own.outputs.python-path }}
+      # What a release gives the action's repository (D-19), which installs core by core.txt:
+      # here pip finds the wheel this commit built, by its SHA-256, in the folder it names
+      - name: The action as a release has it
+        run: |
+          version="$(uv run --no-project --python 3.13 python -c 'import json; print(json.load(open("extension/package.json"))["version"])')"
+          uv run --no-project --python 3.13 python extension/scripts/action_release.py assemble \
+            --dists "$RUNNER_TEMP/dists" --version "$version" --out work/released-action
+      - name: The released action, as on a third push
+        id: third
+        uses: ./work/released-action
+        env:
+          PIP_FIND_LINKS: ${{ runner.temp }}/dists
+        with:
+          project-dir: ${{ steps.shop.outputs.path }}
+          base: main
+          api-url: ${{ steps.api.outputs.url }}
+          github-token: not-a-token
+          python: ${{ steps.own.outputs.python-path }}
+      - name: What the three runs did
+        env:
+          CHECKOUT: ${{ steps.shop.outputs.path }}
+          MARKDOWN: ${{ steps.third.outputs.markdown-file }}
+          FIRST_URL: ${{ steps.first.outputs.comment-url }}
+          SECOND_URL: ${{ steps.second.outputs.comment-url }}
+          THIRD_URL: ${{ steps.third.outputs.comment-url }}
+        run: >
+          uv run --no-project --python 3.13 python action/tests/check_run.py
+          "$RUNNER_TEMP/calls.jsonl" "$CHECKOUT" "$MARKDOWN" "$FIRST_URL" "$SECOND_URL" "$THIRD_URL"

@@ -57,6 +57,9 @@ MAX_LOOKUPS = 100_000
 # that hold references would otherwise be a "billion laughs", as YAML's aliases are (safe_yaml)
 MAX_WORK = 10_000_000
 MAX_NODES = 1_000_000
+# Lists and mappings one inside another as references are filled in, across the references: 64
+# references to lists nested 20 deep each overflowed Python's stack (12.3)
+MAX_NESTING = 100
 
 # One name of a path: Python's \w is Unicode's letters and numbers, as Go's \p{L} and \p{N} are.
 # Written so that the regular expression cannot backtrack: a name's middle may hold - and _, but
@@ -147,6 +150,7 @@ class BundleReferences:
         self._found: dict[str, tuple[Any, int, list[Unfilled], list[str]]] = {}
         self._lookups = 0
         self._built = 0
+        self._nesting = 0
 
     def fill(self, value: Any) -> Filled:
         """``value``, a string, list or mapping, with its references filled in."""
@@ -167,6 +171,18 @@ class BundleReferences:
             items = list(enumerate(value))
         else:
             return value, 1
+        if self._nesting >= MAX_NESTING:
+            _past_limit(value, f"filled in, the value would nest over {MAX_NESTING} deep", out)
+            return value, 1
+        self._nesting += 1
+        try:
+            return self._items(value, items, seen, out)
+        finally:
+            self._nesting -= 1
+
+    def _items(
+        self, value: Any, items: list[tuple[Any, Any]], seen: tuple[str, ...], out: Filled
+    ) -> tuple[Any, int]:
         size, filled = 1, []
         for key, item in items:
             new, n = self._value(item, seen, out)

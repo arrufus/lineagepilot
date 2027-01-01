@@ -6,6 +6,7 @@ GitHub is replaced by a fake that answers as the real API does. Run with the oth
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -132,7 +133,7 @@ def test_a_complete_release_from_the_private_repository_passes(tmp_path):
                      "logged the same SHA-256"):
         assert expected in passed, expected
     assert notes(report) == [
-        "not published to the Marketplace or Open VSX: marketplace and open-vsx run only when the repository "
+        "not published to the registries: marketplace and open-vsx run only when the repository "
         "variable LP_PUBLISH_REGISTRIES is true",
         "no attestation to check: GitHub makes them only in public repositories on this plan",
     ]
@@ -501,3 +502,215 @@ def test_the_marketplace_job_uses_trusted_publishing():
     lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
     vsce = lock["packages"]["node_modules/@vscode/vsce"]["version"]
     assert tuple(int(part) for part in vsce.split(".")) >= (4, 1, 0)
+
+
+# After 0.7.0 a release holds the Python packages PyPI gets, and PyPI has them (D-15, LP-257.1.1)
+
+TAG_1 = "v1.0.0"
+VSIX_1 = "lineagepilot-1.0.0.vsix"
+PYTHON_1 = vr.python_files("1.0.0")
+
+
+class FakeGitHub1(FakeGitHub):
+    """A complete release of v1.0.0, from the public repository, with its Python packages."""
+
+    def __init__(self):
+        super().__init__(vsix_bytes({"name": "lineagepilot", "version": "1.0.0"}))
+        vsix = self.files.pop(VSIX)
+        self.files = {VSIX_1: vsix, **{name: f"the bytes of {name}".encode() for name in PYTHON_1}}
+        self.hashes = {name: hashlib.sha256(data).hexdigest() for name, data in self.files.items()}
+        self.files["SHA256SUMS"] = "".join(f"{sha}  {name}\n" for name, sha in self.hashes.items()).encode()
+        self.repo_info["private"] = False
+        self.release_info.update(tag_name=TAG_1, html_url=f"https://github.com/{REPO}/releases/tag/{TAG_1}")
+        self.release_info["assets"] = [
+            {"name": name, "state": "uploaded", "digest": f"sha256:{sha}"} for name, sha in self.hashes.items()
+        ] + [{"name": "SHA256SUMS", "state": "uploaded", "digest": "sha256:" + "0" * 64}]
+        self.latest_info = {"tag_name": TAG_1}
+        for job in self.job_list:
+            if job["name"] in vr.REGISTRY_JOBS:
+                job["conclusion"] = "success"
+        self.job_list.append({"id": 92, "name": "pypi", "status": "completed", "conclusion": "success"})
+        self.job_list.append({"id": 93, "name": "action-repository", "status": "completed", "conclusion": "success"})
+        self.log = "##[group]Run mkdir -p release\r\n" + log_line(self.hashes[VSIX_1], VSIX_1)
+
+
+class FakePyPI(vr.PyPI):
+    def __init__(self, github: FakeGitHub1):
+        self.projects: dict[str, dict[str, str] | None] = {
+            project: {name: github.hashes[name] for name in PYTHON_1 if name.startswith(project.replace("-", "_") + "-")}
+            for project in vr.PYPI_PROJECTS
+        }
+        self.asked: list[tuple[str, str]] = []
+
+    def release(self, project, version):
+        self.asked.append((project, version))
+        return self.projects[project]
+
+
+class FakeAction(vr.GitHub):
+    """The action's repository, arrufus/lineagepilot-action, after the release of v1.0.0 (D-19)."""
+
+    def __init__(self, github: FakeGitHub1):
+        super().__init__(vr.ACTION_REPO)
+        core = vr.core_requirement("1.0.0", github.hashes[PYTHON_1[1]], github.hashes[PYTHON_1[0]])
+        self.answers: dict[str, dict] = {
+            f"repos/{vr.ACTION_REPO}/commits/v1.0.0": {"sha": "c" * 40},
+            f"repos/{vr.ACTION_REPO}/commits/v1": {"sha": "c" * 40},
+            f"repos/{vr.ACTION_REPO}/contents/core.txt?ref=v1.0.0": {
+                "content": base64.b64encode(core.encode()).decode()},
+        }
+        self.asked: list[str] = []
+
+    def api_or_none(self, path):
+        self.asked.append(path)
+        return self.answers.get(path)
+
+
+def run_1(github: FakeGitHub1, pypi: FakePyPI, tmp_path: Path, action: FakeAction | None = None) -> vr.Report:
+    return vr.assess(github, TAG_1, tmp_path, pypi, action or FakeAction(github))
+
+
+def test_a_release_after_0_7_0_holds_the_python_packages_and_pypi_has_them(tmp_path):
+    github = FakeGitHub1()
+    pypi = FakePyPI(github)
+    report = run_1(github, pypi, tmp_path)
+    assert failures(report) == []
+    passed = " | ".join(c.text for c in report.checks if c.ok)
+    for expected in (f"it holds {VSIX_1}, SHA256SUMS and the Python packages, fully uploaded",
+                     "the 4 Python packages downloaded whole, as SHA256SUMS gives them",
+                     "PyPI has lineagepilot-core 1.0.0, with the release's files: "
+                     "https://pypi.org/project/lineagepilot-core/1.0.0/",
+                     "PyPI has lineagepilot 1.0.0, with the release's files",
+                     "arrufus/lineagepilot-action has v1.0.0, which installs the release's lineagepilot-core: "
+                     "https://github.com/arrufus/lineagepilot-action/tree/v1.0.0",
+                     "arrufus/lineagepilot-action's v1 is at v1.0.0"):
+        assert expected in passed, expected
+    assert github.attested == [VSIX_1, "SHA256SUMS", *PYTHON_1]
+    assert pypi.asked == [("lineagepilot-core", "1.0.0"), ("lineagepilot", "1.0.0")]
+
+
+def test_pypi_without_the_version_or_with_other_files_fails(tmp_path):
+    github = FakeGitHub1()
+    pypi = FakePyPI(github)
+    pypi.projects["lineagepilot-core"] = None
+    wheel = "lineagepilot-1.0.0-py3-none-any.whl"
+    pypi.projects["lineagepilot"] = {wheel: "f" * 64, "lineagepilot-1.0.0-py2-none-any.whl": "e" * 64}
+    assert failures(run_1(github, pypi, tmp_path)) == [
+        "PyPI has no lineagepilot-core 1.0.0: re-run the release run's pypi job, which publishes the files "
+        "already released (docs/release.md, 'If a release fails')",
+        "PyPI's lineagepilot 1.0.0 is not the release's: it lacks lineagepilot-1.0.0.tar.gz; its "
+        f"{wheel} has SHA-256 {'f' * 64}, not the release's {github.hashes[wheel]}; it has "
+        "lineagepilot-1.0.0-py2-none-any.whl, which the release does not",
+    ]
+
+
+def test_a_python_package_missing_or_not_as_sha256sums_gives_it_fails(tmp_path):
+    github = FakeGitHub1()
+    core_wheel, core_sdist = PYTHON_1[1], PYTHON_1[0]
+    github.release_info["assets"] = [a for a in github.release_info["assets"] if a["name"] != core_sdist]
+    del github.files[core_sdist]
+    github.files[core_wheel] = b"other bytes"
+    report = run_1(github, FakePyPI(github), tmp_path)
+    other = hashlib.sha256(b"other bytes").hexdigest()
+    assert failures(report)[:2] == [
+        f"its files are wrong: missing {core_sdist}",
+        f"{core_wheel} has SHA-256 {other}, but SHA256SUMS gives {github.hashes[core_wheel]}",
+    ]
+
+
+def test_a_private_release_after_0_7_0_is_not_checked_on_pypi(tmp_path):
+    github = FakeGitHub1()
+    github.repo_info["private"] = True
+    pypi = FakePyPI(github)
+    report = run_1(github, pypi, tmp_path)
+    assert failures(report) == [] and pypi.asked == []
+    assert "not checked on PyPI: only the public repository's release run publishes to it" in notes(report)
+
+
+def test_the_action_s_repository_without_the_tag_fails(tmp_path):
+    github = FakeGitHub1()
+    action = FakeAction(github)
+    action.answers.clear()
+    assert failures(run_1(github, FakePyPI(github), tmp_path, action)) == [
+        "arrufus/lineagepilot-action has no v1.0.0: re-run the release run's action-repository job, which "
+        "pushes the files already released (docs/release.md, 'If a release fails')"]
+
+
+def test_the_action_s_core_txt_must_pin_the_release_s_files(tmp_path):
+    github = FakeGitHub1()
+    action = FakeAction(github)
+    other = vr.core_requirement("1.0.0", "a" * 64, "b" * 64)
+    action.answers[f"repos/{vr.ACTION_REPO}/contents/core.txt?ref=v1.0.0"] = {
+        "content": base64.b64encode(other.encode()).decode()}
+    assert failures(run_1(github, FakePyPI(github), tmp_path, action)) == [
+        "arrufus/lineagepilot-action v1.0.0's core.txt does not pin lineagepilot-core 1.0.0 by the release's SHA-256"]
+
+
+def test_the_major_s_tag_must_be_at_the_latest_release_only(tmp_path):
+    github = FakeGitHub1()
+    action = FakeAction(github)
+    action.answers[f"repos/{vr.ACTION_REPO}/commits/v1"] = {"sha": "d" * 40}
+    assert failures(run_1(github, FakePyPI(github), tmp_path, action)) == [
+        "arrufus/lineagepilot-action's v1 is not at v1.0.0, so @v1 does not use this release"]
+    # After a later release, v1 has moved on
+    github.latest_info = {"tag_name": "v1.1.0"}
+    action = FakeAction(github)
+    action.answers[f"repos/{vr.ACTION_REPO}/commits/v1"] = {"sha": "d" * 40}
+    (tmp_path / "later").mkdir()
+    report = run_1(github, FakePyPI(github), tmp_path / "later", action)
+    assert not [f for f in failures(report) if "lineagepilot-action" in f]
+    assert f"repos/{vr.ACTION_REPO}/commits/v1" not in action.asked
+
+
+def test_a_private_release_is_not_checked_in_the_action_s_repository(tmp_path):
+    github = FakeGitHub1()
+    github.repo_info["private"] = True
+    action = FakeAction(github)
+    report = run_1(github, FakePyPI(github), tmp_path, action)
+    assert action.asked == []
+    assert ("not checked in arrufus/lineagepilot-action: only the public repository's release run pushes to it"
+            in notes(report))
+
+
+def test_releases_up_to_0_7_0_hold_no_python_packages():
+    assert not vr.has_python_files("0.7.0") and not vr.has_python_files("0.1.1")
+    assert vr.has_python_files("0.7.1") and vr.has_python_files("1.0.0")
+
+
+def test_pypi_answers_are_read_and_a_missing_version_is_none(monkeypatch):
+    answers = {
+        "https://pypi.org/pypi/lineagepilot/1.0.0/json": json.dumps(
+            {"urls": [{"filename": "lineagepilot-1.0.0.tar.gz", "digests": {"sha256": "a" * 64}}]}),
+    }
+
+    def urlopen(url, timeout):
+        assert timeout == 30
+        if url in answers:
+            return io.BytesIO(answers[url].encode())
+        code = 500 if "broken" in url else 404
+        raise vr.urllib.error.HTTPError(url, code, "x", {}, None)
+
+    monkeypatch.setattr(vr.urllib.request, "urlopen", urlopen)
+    assert vr.PyPI().release("lineagepilot", "1.0.0") == {"lineagepilot-1.0.0.tar.gz": "a" * 64}
+    assert vr.PyPI().release("lineagepilot", "9.9.9") is None
+    with pytest.raises(vr.PyPIError, match="HTTP 500"):
+        vr.PyPI().release("broken", "1.0.0")
+
+
+def test_main_exits_2_when_it_cannot_ask_pypi(monkeypatch, capsys):
+    def fake_assess(github, tag, workdir):
+        raise vr.PyPIError("https://pypi.org/pypi/lineagepilot-core/1.0.0/json: timed out")
+
+    monkeypatch.setattr(vr, "assess", fake_assess)
+    assert vr.main([TAG_1]) == 2
+    assert "could not ask PyPI: https://pypi.org/pypi/lineagepilot-core/1.0.0/json: timed out" in capsys.readouterr().err
+
+
+def test_the_pypi_job_publishes_the_released_files_with_trusted_publishing():
+    workflow = (ROOT.parent / ".github" / "workflows" / "lineagepilot-release.yml").read_text(encoding="utf-8")
+    job = workflow.split("\n  pypi:\n", 1)[1].split("\n  action-repository:\n", 1)[0]
+    assert "environment: registries" in job and "id-token: write" in job
+    assert "name: release-vsix" in job  # the files the GitHub release holds, not a new build
+    assert "uv publish --trusted-publishing always --check-url https://pypi.org/simple/" in job
+    assert job.index("lineagepilot_core lineagepilot") > 0
+    assert "PYPI_TOKEN" not in workflow and "password" not in job

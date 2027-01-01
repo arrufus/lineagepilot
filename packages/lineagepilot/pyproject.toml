@@ -1,0 +1,39 @@
+# `pip install lineagepilot` installs the command line: this package requires lineagepilot-core,
+# which holds it, at the same version, and holds no code of its own (design.md section 15, D-15).
+# Its version and the version it requires are bumped with the core's (docs/release.md), and a
+# test of the core holds all three equal.
+[project]
+name = "lineagepilot"
+version = "0.8.0"
+description = "What a dbt change breaks, as Markdown for a pull request: installs lineagepilot-core and its command line, lineagepilot."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["dbt", "lineage", "impact analysis", "code review"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+]
+dependencies = ["lineagepilot-core==0.8.0"]
+
+[project.urls]
+Homepage = "https://github.com/arrufus/lineagepilot"
+Changelog = "https://github.com/arrufus/lineagepilot/blob/main/extension/CHANGELOG.md"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+# A wheel with metadata alone
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+# The newest metadata version PyPI is known to take: hatchling 1.32 writes 2.5 by default
+core-metadata-version = "2.4"
+
+[tool.hatch.build.targets.sdist]
+include = ["/README.md", "/LICENSE"]
+core-metadata-version = "2.4"

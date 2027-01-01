@@ -83,6 +83,18 @@ class Components:
     # Components of the workspace's own types that make no dbt assets, as unknowns about their
     # assets: the scan keeps them when the project has dbt asset definitions (LP-3d5)
     others: list[dict[str, Any]] = field(default_factory=list)
+    # A file the reader failed on, for the scan's problems
+    problems: list[str] = field(default_factory=list)
+
+    def counts(self) -> tuple[int, int, int]:
+        return len(self.definitions), len(self.unknowns), len(self.others)
+
+    def back_to(self, counts: tuple[int, int, int]) -> None:
+        """What was found before, as ``counts`` gave it: nothing of a file the reader failed on
+        is kept."""
+        del self.definitions[counts[0] :]
+        del self.unknowns[counts[1] :]
+        del self.others[counts[2] :]
 
 
 @dataclass
@@ -112,12 +124,7 @@ def read_components(
     ``budget``: past it, the file is a limit unknown, as one too large is, since unread it may
     hold a dbt component (LP-3h5)."""
     found = Components()
-    definitions, unknowns, hashes, unread = (
-        found.definitions,
-        found.unknowns,
-        found.hashes,
-        found.unread,
-    )
+    hashes, unread = found.hashes, found.unread
     for relative in files:
         full = os.path.join(space, relative)
         if not budget.allows():
@@ -148,34 +155,56 @@ def read_components(
         except yaml.YAMLError as exc:
             unread.append(yaml_unknown(exc, relative))
             continue
-        for position, (document, line) in enumerate(documents):
-            if not isinstance(document, dict):
-                continue
-            kind = document.get("type")
-            own = None if kind == COMPONENT_TYPE else _own_type(kind, space, relative, budget)
-            if kind != COMPONENT_TYPE and own is None:
-                continue
-            component = _where(space, relative, line, projects)
-            if len(documents) > 1:
-                # Several components in one file: Dagster tells them apart by their place in it
-                component.name = f"{component.name}[{position}]"
-            if own is not None and not own.dbt:
-                found.others.append(_other(component, own))
-                continue
-            record = _read(component, document.get("attributes"), space, root, index)
-            if record is None:
-                continue
-            if own is not None:
-                record["api"] = own.name
-                if record["status"] == "resolved":
-                    _unknown(
-                        record,
-                        UnknownCategory.WRAPPER,
-                        f"its type, {own.name}, is a class of the workspace's own that may "
-                        "subclass DbtProjectComponent; which dbt assets it makes is not read",
-                    )
-            (definitions if record["status"] == "resolved" else unknowns).append(record)
+        kept = found.counts()
+        try:
+            _read_documents(found, documents, space, root, relative, projects, index, budget)
+        except Exception as exc:  # a bug here must cost one file, and say so (12.3)
+            found.back_to(kept)
+            found.problems.append(
+                f"{relative}: the reader failed on this file: {type(exc).__name__}"
+            )
     return found
+
+
+def _read_documents(
+    found: Components,
+    documents: list[tuple[Any, int]],
+    space: str,
+    root: str,
+    relative: str,
+    projects: list[DgProject],
+    index: ProjectIndex,
+    budget: Budget,
+) -> None:
+    """The components of one file's documents, into ``found``."""
+    definitions, unknowns = found.definitions, found.unknowns
+    for position, (document, line) in enumerate(documents):
+        if not isinstance(document, dict):
+            continue
+        kind = document.get("type")
+        own = None if kind == COMPONENT_TYPE else _own_type(kind, space, relative, budget)
+        if kind != COMPONENT_TYPE and own is None:
+            continue
+        component = _where(space, relative, line, projects)
+        if len(documents) > 1:
+            # Several components in one file: Dagster tells them apart by their place in it
+            component.name = f"{component.name}[{position}]"
+        if own is not None and not own.dbt:
+            found.others.append(_other(component, own))
+            continue
+        record = _read(component, document.get("attributes"), space, root, index)
+        if record is None:
+            continue
+        if own is not None:
+            record["api"] = own.name
+            if record["status"] == "resolved":
+                _unknown(
+                    record,
+                    UnknownCategory.WRAPPER,
+                    f"its type, {own.name}, is a class of the workspace's own that may "
+                    "subclass DbtProjectComponent; which dbt assets it makes is not read",
+                )
+        (definitions if record["status"] == "resolved" else unknowns).append(record)
 
 
 @dataclass

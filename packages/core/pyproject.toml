@@ -1,11 +1,26 @@
 [project]
 name = "lineagepilot-core"
 dynamic = ["version"]
-description = "LineagePilot core: dbt and Airflow parsers, the metadata graph, analysis and exporters. Editor-agnostic and headless."
-readme = "README.md"
+description = "What a dbt change breaks, from the dbt artifacts and the repository's files: LineagePilot's engine and its command line, lineagepilot."
+# The page on PyPI. README.md is the guide to the modules, for this repository
+readme = "PYPI.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
+keywords = ["dbt", "lineage", "impact analysis", "code review", "airflow", "dagster"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = [
     # S2 finding 9: the lineage API changed between majors, so stay on one.
     # 30.23 is the floor the S1 bundle shipped; S2 measured 30.27.
@@ -15,6 +30,11 @@ dependencies = [
 
 [project.scripts]
 lineagepilot = "lineagepilot_core.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/arrufus/lineagepilot"
+Changelog = "https://github.com/arrufus/lineagepilot/blob/main/extension/CHANGELOG.md"
+Security = "https://github.com/arrufus/lineagepilot/blob/main/SECURITY.md"
 
 [dependency-groups]
 dev = [
@@ -44,6 +64,13 @@ path = "src/lineagepilot_core/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lineagepilot_core"]
+# The newest metadata version PyPI is known to take: hatchling 1.32 writes 2.5 by default
+core-metadata-version = "2.4"
+
+# What PyPI's source distribution holds: the package alone, not its tests or their fixtures
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/PYPI.md", "/LICENSE"]
+core-metadata-version = "2.4"
 
 [tool.uv]
 # The Homebrew Pythons on the development machine are x86_64 builds under Rosetta.

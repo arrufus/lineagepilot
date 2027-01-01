@@ -49,7 +49,8 @@ from __future__ import annotations
 
 import posixpath
 import re
-from collections.abc import Callable
+from collections import ChainMap
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -67,7 +68,10 @@ PINS = {
     "definitionProperties": (2, 0),
     "reportExtension": (1, 0),
 }
-_SCHEMA = re.compile(r"/item/report/(?:definition/)?([A-Za-z]+)/(\d+)\.(\d+)\.(\d+)/schema\.json$")
+# A version's parts are at most nine digits: int() refuses one of more than 4,300 (LP-257.3.2)
+_SCHEMA = re.compile(
+    r"/item/report/(?:definition/)?([A-Za-z]+)/(\d{1,9})\.(\d{1,9})\.(\d{1,9})/schema\.json$"
+)
 # The keys that name a field, a level or a hierarchy in a PBIR file
 _NAMED = ("Property", "Level", "Hierarchy")
 # A measure defined in the report, not in the model
@@ -123,7 +127,10 @@ def fields_of(document: Any) -> _Found:
     """Every field expression in a JSON document, by shape, at any depth. It walks the document
     with a stack, never recursing, and each ``From`` names aliases for what is inside it."""
     found = _Found()
-    stack: list[tuple[Any, dict[str, tuple[str, str | None] | None]]] = [(document, {})]
+    # Each From's aliases over those outside it, without copying them: a copy at each From was
+    # quadratic in a document of many (LP-257.3.2). JSON nests at most 512 deep, so a lookup is
+    # short
+    stack: list[tuple[Any, ChainMap[str, tuple[str, str | None] | None]]] = [(document, ChainMap())]
     while stack:
         value, aliases = stack.pop()
         if isinstance(value, list):
@@ -133,7 +140,7 @@ def fields_of(document: Any) -> _Found:
             continue
         sources = value.get("From")
         if isinstance(sources, list):
-            aliases = {**aliases, **_aliases(sources)}
+            aliases = aliases.new_child(_aliases(sources))
         skip: set[str] = {"Literal"}
         for key in ("Column", "Measure", "GroupRef"):
             node = value.get(key)
@@ -177,7 +184,7 @@ def _aliases(sources: list[Any]) -> dict[str, tuple[str, str | None] | None]:
 
 
 def _table(
-    expression: Any, aliases: dict[str, tuple[str, str | None] | None], found: _Found
+    expression: Any, aliases: Mapping[str, tuple[str, str | None] | None], found: _Found
 ) -> tuple[str, str | None] | None:
     """The table a ``SourceRef`` names, and its schema; None for what is not a table of the
     model, such as a subquery or a visual's own table."""
@@ -199,7 +206,7 @@ def _table(
 
 
 def _field(
-    node: dict[str, Any], aliases: dict[str, tuple[str, str | None] | None], found: _Found
+    node: dict[str, Any], aliases: Mapping[str, tuple[str, str | None] | None], found: _Found
 ) -> None:
     expression = node.get("Expression")
     if isinstance(expression, dict) and isinstance(expression.get("PropertyVariationSource"), dict):
@@ -214,7 +221,7 @@ def _field(
 def _hierarchy(
     node: Any,
     level: str | None,
-    aliases: dict[str, tuple[str, str | None] | None],
+    aliases: Mapping[str, tuple[str, str | None] | None],
     found: _Found,
 ) -> None:
     """A level of a hierarchy, or, with no level, the whole hierarchy."""
@@ -239,7 +246,7 @@ def _hierarchy(
 
 
 def _variation(
-    node: dict[str, Any], aliases: dict[str, tuple[str, str | None] | None], found: _Found
+    node: dict[str, Any], aliases: Mapping[str, tuple[str, str | None] | None], found: _Found
 ) -> None:
     table = _table(node.get("Expression"), aliases, found)
     if table is not None and isinstance(node.get("Property"), str):
@@ -257,6 +264,17 @@ class Page:
     line: int
     reads: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
     unknowns: list[dict[str, Any]] = field(default_factory=list)
+    # Each unknown's items, so one is found in the list at once: a visual can name thousands of
+    # fields the model does not have, and a search of the list for each was quadratic (LP-257.3.2)
+    _held: set[tuple[Any, ...]] = field(default_factory=set, repr=False, compare=False)
+
+    def add_unknown(self, record: dict[str, Any], once: bool = True) -> None:
+        """``record``, once unless ``once`` is False."""
+        key = tuple(record.items())
+        if once and key in self._held:
+            return
+        self._held.add(key)
+        self.unknowns.append(record)
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {"name": self.name, "file": self.file, "line": self.line}
@@ -501,7 +519,8 @@ class Reports:
             page = pages[folder]
             for key, read in shared.reads.items():
                 page.reads.setdefault(key, read)
-            page.unknowns += [u for u in shared.unknowns if u not in page.unknowns]
+            for record in shared.unknowns:
+                page.add_unknown(record)
             out.append(page)
         return out
 
@@ -533,7 +552,8 @@ class Reports:
                     self._strings(page, container, ("config", "filters"), file, line, index)
             for key, read in shared.reads.items():
                 page.reads.setdefault(key, read)
-            page.unknowns += [u for u in shared.unknowns if u not in page.unknowns]
+            for record in shared.unknowns:
+                page.add_unknown(record)
             pages.append(page)
         return pages
 
@@ -554,14 +574,15 @@ class Reports:
             try:
                 document = safe_json.loads(value)
             except ValueError as error:
-                page.unknowns.append(
+                page.add_unknown(
                     _unknown(
                         UnknownCategory.SYNTAX_ERROR,
                         f"a visual's {key} is not JSON: {_short(error)}",
                         file,
                         line,
                         key,
-                    )
+                    ),
+                    once=False,
                 )
                 continue
             self._reads(page, document, file, line, index)
@@ -584,8 +605,7 @@ class Reports:
                 record = _unknown(
                     UnknownCategory.NOT_LITERAL, reason, file, at, f"{ref.table}[{ref.name}]"
                 )
-                if record not in page.unknowns:
-                    page.unknowns.append(record)
+                page.add_unknown(record)
                 continue
             for table, name in resolved:
                 page.reads.setdefault(
@@ -593,8 +613,7 @@ class Reports:
                 )
         for reference, reason in found.problems:
             record = _unknown(UnknownCategory.NOT_LITERAL, reason, file, line or 1, reference)
-            if record not in page.unknowns:
-                page.unknowns.append(record)
+            page.add_unknown(record)
 
 
 class _Index:

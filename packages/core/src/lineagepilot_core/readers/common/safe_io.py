@@ -274,21 +274,52 @@ def read_small(path: str, cap: int, root: str) -> tuple[bytes | None, str | None
 
 
 def walk_inside(top: str, root: str) -> Iterator[tuple[str, list[str], list[str]]]:
-    """``os.walk(top)``, never going into a folder that leads out of ``root``. On POSIX os.walk
-    does not follow a link to a folder, but on Windows it goes into a directory junction. A
-    caller may prune ``dirnames`` further, as with os.walk."""
+    """``os.walk(top)``, top down, never going into a folder that leads out of ``root``, and never
+    following a link that does. os.walk sorts a link into ``dirnames`` or ``filenames`` by what
+    it leads to, which on Windows connects to a share a link names, with the user's credentials
+    (12.3). Here an entry is looked at without following it: a link that leads out is listed in
+    ``filenames``, unfollowed, for the caller to say it was not read, and a link inside is
+    sorted by what it leads to. As with os.walk, a link to a folder is listed but not gone into,
+    a junction inside is gone into, a folder that cannot be listed is passed over, and a caller
+    may prune ``dirnames`` further."""
     base = os.path.realpath(root)
-    for dirpath, dirnames, filenames in os.walk(top):
-        dirnames[:] = [d for d in dirnames if _stays_inside(os.path.join(dirpath, d), base)]
+    waiting = [top]
+    while waiting:
+        dirpath = waiting.pop()
+        listed = _listed(dirpath, base)
+        if listed is None:
+            continue
+        dirnames, filenames, links = listed
         yield dirpath, dirnames, filenames
+        waiting.extend(os.path.join(dirpath, d) for d in reversed(dirnames) if d not in links)
 
 
-def _stays_inside(path: str, base: str) -> bool:
+def _listed(dirpath: str, base: str) -> tuple[list[str], list[str], set[str]] | None:
+    """The folders and files in ``dirpath``, as ``walk_inside`` sorts them, and which are links
+    not to be gone into."""
+    dirnames: list[str] = []
+    filenames: list[str] = []
+    links: set[str] = set()
     try:
-        st = os.lstat(path)
+        with os.scandir(dirpath) as entries:
+            found = list(entries)
     except (OSError, ValueError):
-        return False
-    return not _is_link(st) or resolve_inside(path, base) is not None
+        return None
+    for entry in found:
+        try:
+            st = entry.stat(follow_symlinks=False)
+            if not _is_link(st):
+                folder = stat.S_ISDIR(st.st_mode)
+            elif resolve_inside(entry.path, base) is None:
+                folder = False  # it leads out: listed, never followed
+            else:
+                if entry.is_symlink():
+                    links.add(entry.name)
+                folder = entry.is_dir()
+        except (OSError, ValueError):
+            folder = False
+        (dirnames if folder else filenames).append(entry.name)
+    return dirnames, filenames, links
 
 
 def regular_file_inside(path: str, root: str) -> str | None:

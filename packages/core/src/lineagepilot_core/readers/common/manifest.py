@@ -71,7 +71,8 @@ class Node:
 
     @property
     def materialized(self) -> str | None:
-        return self.config.get("materialized")
+        found = self.config.get("materialized")
+        return found if isinstance(found, str) else None
 
 
 @dataclass
@@ -147,14 +148,15 @@ def _node_from_json(uid: str, raw: dict[str, Any]) -> Node:
     depends_on = raw.get("depends_on") if isinstance(raw.get("depends_on"), dict) else {}
     ofp = raw.get("original_file_path")
     ofp = ofp if isinstance(ofp, str) else ""
-    resource_type = raw.get("resource_type") or uid.split(".", 1)[0]
+    # A field of another type than dbt writes is read as missing (12.3)
+    resource_type = _text(raw.get("resource_type")) or uid.split(".", 1)[0]
     # dbt-loom and other plugins inject nodes from other projects with no file of their own.
     external = resource_type in ("model", "seed", "snapshot") and not ofp
     return Node(
         unique_id=uid,
         resource_type=resource_type,
-        name=raw.get("name") or uid.split(".")[-1],
-        package_name=raw.get("package_name") or (uid.split(".") + [""])[1],
+        name=_text(raw.get("name")) or uid.split(".")[-1],
+        package_name=_text(raw.get("package_name")) or (uid.split(".") + [""])[1],
         fqn=strings(raw.get("fqn")),
         original_file_path=ofp,
         patch_path=raw.get("patch_path") if isinstance(raw.get("patch_path"), str) else None,
@@ -162,7 +164,7 @@ def _node_from_json(uid: str, raw: dict[str, Any]) -> Node:
         config=config,
         depends_on=strings(depends_on.get("nodes")),
         version=raw.get("version"),
-        source_name=raw.get("source_name"),
+        source_name=_text(raw.get("source_name")),
         external=external,
         alias=_text(raw.get("alias")),
         schema=_text(raw.get("schema")),
@@ -200,11 +202,14 @@ def manifest_from_dict(data: dict[str, Any], path: str | None = None) -> Manifes
         "saved_queries",
         "unit_tests",
     ):
-        for uid, raw in (data.get(section) or {}).items():
+        found = data.get(section)
+        if not isinstance(found, dict):
+            continue  # a section of another type than dbt writes is read as empty (12.3)
+        for uid, raw in found.items():
             if isinstance(raw, dict):
                 nodes[uid] = _node_from_json(uid, raw)
     metadata = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
-    project_name = metadata.get("project_name")
+    project_name = _text(metadata.get("project_name"))
     if not project_name:
         # dbt < 1.3 manifests do not record the project name; use the most common root package
         counts: dict[str, int] = {}
@@ -348,7 +353,8 @@ def load_dbt_ls_file(
     path: str, root: str, size_cap: int = DEFAULT_MANIFEST_CAP
 ) -> list[dict[str, Any]]:
     """Read a ``dbt ls --output json`` file inside ``root`` (one JSON object per line; log lines
-    are skipped)."""
+    are skipped, and so is a line nested too deeply to decode or whose ``unique_id`` is not a
+    string, 12.3)."""
     data = read_capped(path, size_cap, root)
     if data is None:
         raise ManifestError("the dbt ls file is not a regular file under the size limit")
@@ -359,8 +365,8 @@ def load_dbt_ls_file(
             continue
         try:
             obj = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
-        if isinstance(obj, dict) and "unique_id" in obj:
+        if isinstance(obj, dict) and isinstance(obj.get("unique_id"), str):
             out.append(obj)
     return out

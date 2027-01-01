@@ -94,6 +94,6 @@ def _convert(node: yaml.Node, file: str, loader: safe_yaml.CoreLoader) -> Value:
         return Value(out, file, line)
     if isinstance(node, yaml.SequenceNode):
         return Value([_convert(item, file, loader) for item in node.value], file, line)
-    scalar = loader.construct_object(node)
+    scalar = safe_yaml.construct(loader, loader.construct_object, node)
     # A tag such as !!binary gives what the CLI could not use as a setting: its text, as written
     return Value(scalar if isinstance(scalar, _SCALARS) else node.value, file, line)

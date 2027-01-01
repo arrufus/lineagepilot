@@ -2,8 +2,9 @@
 
 **Unconfirmed.** These files were written by hand from Microsoft's documentation, its published
 JSON schemas and two Microsoft sample projects, as decided on 26 November 2026 (LP-253.6). Nobody
-has yet opened and saved them in Power BI Desktop, which runs only on Windows. That is LP-253.17,
-before 0.5.0: commit what Desktop saves over these files, and treat any difference as a finding for
+has opened and saved them in Power BI Desktop, which runs only on Windows, and on 1 January 2027
+it was decided to leave them so (LP-253.17). The README and the guide say so. If they are ever
+opened in Desktop, commit what it saves over these files, and treat any difference as a finding for
 task 9.6 (the model) or 9.7 (the report).
 
 What can be checked without Desktop is (LP-40d): each JSON file here, and in

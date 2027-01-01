@@ -14,25 +14,36 @@ and checks that:
   upload, and its package.json is the version the tag names;
 - the release workflow's run for the tag succeeded on the tagged commit, every job in it passed
   or was not due, and its release job logged the same SHA-256 as it named the file;
-- each file has a build provenance attestation, once the repository is public.
+- each file has a build provenance attestation, once the repository is public;
+- after 0.7.0, the release also holds the sdist and wheel of lineagepilot-core and of lineagepilot,
+  each as SHA256SUMS gives it, and PyPI has both at the version, with the same files and SHA-256
+  (D-15). The GitHub Action's repository, arrufus/lineagepilot-action, has the version's tag, whose
+  core.txt pins that lineagepilot-core by the release's SHA-256, and for the latest release the
+  major version's tag is at it too (D-19). Only the public repository publishes to PyPI and to the
+  action's repository, so a private release is noted, not failed.
 
 It ends by saying who can download the release. It exits 1 if a check failed, and 2 if it could not
-ask GitHub.
+ask GitHub or PyPI.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from action_release import core_requirement, major_tag
+from python_dists import expected_files as python_files
 from release_check import TAG
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,11 +54,20 @@ SUMS = "SHA256SUMS"
 # Jobs that must be in the release run: the tests of every part, the secret scan and the release
 REQUIRED_JOBS = ("verify", "core", "lsp", "extension", "secret-scan", "github-release")
 # Jobs that run only when LP_PUBLISH_REGISTRIES is 'true', so may be skipped
-REGISTRY_JOBS = ("marketplace", "open-vsx")
+REGISTRY_JOBS = ("marketplace", "open-vsx", "pypi", "action-repository")
 # Jobs that run only when the workflow is started by hand from main, so a release run, which a tag
 # starts, always skips them (LP-dai)
 MANUAL_JOBS = ("marketplace-sign-in",)
 DOCS = "docs/release.md"
+PYPI = "https://pypi.org/pypi"
+PYPI_PROJECTS = ("lineagepilot-core", "lineagepilot")
+ACTION_REPO = "arrufus/lineagepilot-action"
+# Releases after this one hold the Python packages PyPI gets, and PyPI has them (D-15)
+LAST_WITHOUT_PYTHON = (0, 7, 0)
+
+
+def has_python_files(version: str) -> bool:
+    return tuple(int(part) for part in version.split(".")) > LAST_WITHOUT_PYTHON
 
 
 class GhError(Exception):
@@ -56,6 +76,29 @@ class GhError(Exception):
     def __init__(self, args: tuple[str, ...], stderr: str):
         super().__init__(f"gh {' '.join(args)}: {stderr.strip()}")
         self.missing = "HTTP 404" in stderr or "HTTP 410" in stderr
+
+
+class PyPIError(Exception):
+    """PyPI could not be asked."""
+
+
+class PyPI:
+    """What the check reads from PyPI's JSON API, which needs no sign-in."""
+
+    def release(self, project: str, version: str) -> dict[str, str] | None:
+        """The files PyPI has for `project` at `version`, by name, with their SHA-256; None if it
+        has no such version."""
+        url = f"{PYPI}/{project}/{version}/json"
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 (a fixed https URL)
+                data = json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            raise PyPIError(f"{url}: HTTP {error.code}") from None
+        except (OSError, ValueError) as error:
+            raise PyPIError(f"{url}: {error}") from None
+        return {file["filename"]: file["digests"]["sha256"] for file in data.get("urls", [])}
 
 
 class GitHub:
@@ -209,7 +252,9 @@ def audience(repository: dict, url: str) -> str:
     return f"Who can download it: anyone, from {url}"
 
 
-def assess(github: GitHub, tag: str, workdir: Path) -> Report:
+def assess(
+    github: GitHub, tag: str, workdir: Path, pypi: PyPI | None = None, action: GitHub | None = None
+) -> Report:
     """Check the release of `tag`, downloading its files into `workdir`."""
     report = Report(f"LineagePilot {tag}, in {github.repo}")
     match = TAG.match(tag)
@@ -226,18 +271,26 @@ def assess(github: GitHub, tag: str, workdir: Path) -> Report:
     report.title += f": {release['html_url']}"
     report.audience = audience(repository, release["html_url"])
     check_release(report, github, tag, release)
-    sha256 = check_files(report, github, tag, release, match.group(1), workdir)
+    version = match.group(1)
+    sha256 = check_files(report, github, tag, release, version, workdir)
+    python = check_python_files(report, release, version, workdir) if sha256 else {}
     check_run(report, github, tag, vsix, sha256)
     if repository.get("private"):
         report.add(None, "no attestation to check: GitHub makes them only in public repositories on this plan")
     elif sha256:
-        for name in (vsix, SUMS):
+        for name in (vsix, SUMS, *python):
             problem = github.attestation(workdir / name, tag)
             if problem is None:
                 report.add(True, f"{name} has a build provenance attestation from the release workflow for {tag}")
             else:
                 report.add(False, f"{name} has no valid attestation (a release made while the repository was "
                                   f"private has none): {problem}")
+    if has_python_files(version):
+        private = bool(repository.get("private"))
+        check_pypi(report, pypi or PyPI(), version, python, private=private)
+        latest = github.latest()
+        is_latest = bool(latest) and latest.get("tag_name") == tag
+        check_action(report, action or GitHub(ACTION_REPO), version, python, private, is_latest)
     return report
 
 
@@ -269,19 +322,21 @@ def check_files(report: Report, github: GitHub, tag: str, release: dict, version
     """The release holds the VSIX and SHA256SUMS, and they download whole. The VSIX's SHA-256, if
     it could be downloaded."""
     vsix = f"lineagepilot-{version}.vsix"
+    wanted = {vsix, SUMS, *(python_files(version) if has_python_files(version) else ())}
     assets = {asset["name"]: asset for asset in release.get("assets", [])}
     problems = []
-    if missing := sorted({vsix, SUMS} - set(assets)):
+    if missing := sorted(wanted - set(assets)):
         problems.append(f"missing {', '.join(missing)}")
-    if extra := sorted(set(assets) - {vsix, SUMS}):
+    if extra := sorted(set(assets) - wanted):
         problems.append(f"unexpected {', '.join(extra)}")
-    if partial := sorted(n for n in {vsix, SUMS} & set(assets) if assets[n].get("state") != "uploaded"):
+    if partial := sorted(n for n in wanted & set(assets) if assets[n].get("state") != "uploaded"):
         problems.append(f"not fully uploaded: {', '.join(partial)}")
+    held = f"{vsix}, {SUMS} and the Python packages" if len(wanted) > 2 else f"{vsix} and {SUMS}"
     if problems:
         report.add(False, "its files are wrong: " + "; ".join(problems))
     else:
-        report.add(True, f"it holds {vsix} and {SUMS}, fully uploaded")
-    if missing:
+        report.add(True, f"it holds {held}, fully uploaded")
+    if {vsix, SUMS} - set(assets):
         return None
 
     github.download(tag, workdir)
@@ -306,6 +361,90 @@ def check_files(report: Report, github: GitHub, tag: str, release: dict, version
     return sha256
 
 
+def check_python_files(report: Report, release: dict, version: str, workdir: Path) -> dict[str, str]:
+    """Each Python package the release holds downloaded whole, as SHA256SUMS gives it. Their SHA-256
+    by name, for those that did."""
+    if not has_python_files(version):
+        return {}
+    sums = (workdir / SUMS).read_text(encoding="utf-8", errors="replace")
+    recorded = {asset["name"]: (asset.get("digest") or "").removeprefix("sha256:") for asset in release.get("assets", [])}
+    good: dict[str, str] = {}
+    problems = []
+    for name in python_files(version):
+        if not (workdir / name).is_file():
+            continue  # check_files said it is missing
+        sha256 = hashlib.sha256((workdir / name).read_bytes()).hexdigest()
+        listed = listed_hash(sums, name)
+        if listed != sha256:
+            problems.append(f"{name} has SHA-256 {sha256}, but {SUMS} gives {listed or 'no single SHA-256'}")
+        elif recorded.get(name) and recorded[name] != sha256:
+            problems.append(f"{name} has SHA-256 {sha256}, but GitHub recorded {recorded[name]} on upload")
+        else:
+            good[name] = sha256
+    for problem in problems:
+        report.add(False, problem)
+    if good and not problems:
+        report.add(True, f"the {len(good)} Python packages downloaded whole, as {SUMS} gives them")
+    return good
+
+
+def check_pypi(report: Report, pypi: PyPI, version: str, released: dict[str, str], private: bool) -> None:
+    """PyPI has lineagepilot-core and lineagepilot at `version`, with the release's files alone."""
+    if private:
+        report.add(None, "not checked on PyPI: only the public repository's release run publishes to it")
+        return
+    for project in PYPI_PROJECTS:
+        dist = project.replace("-", "_")
+        names = [n for n in python_files(version) if n.startswith(f"{dist}-")]
+        files = pypi.release(project, version)
+        if files is None:
+            report.add(False, f"PyPI has no {project} {version}: re-run the release run's pypi job, "
+                              f"which publishes the files already released ({DOCS}, 'If a release fails')")
+            continue
+        problems = [f"it lacks {name}" for name in names if name not in files]
+        problems += [f"its {name} has SHA-256 {files[name]}, not the release's {released[name]}"
+                     for name in names if name in files and name in released and files[name] != released[name]]
+        problems += [f"it has {name}, which the release does not" for name in sorted(set(files) - set(names))]
+        if problems:
+            report.add(False, f"PyPI's {project} {version} is not the release's: " + "; ".join(problems))
+        else:
+            report.add(True, f"PyPI has {project} {version}, with the release's files: https://pypi.org/project/{project}/{version}/")
+
+
+def check_action(
+    report: Report, action: GitHub, version: str, released: dict[str, str], private: bool, is_latest: bool
+) -> None:
+    """The action's repository has v<version>, whose core.txt pins lineagepilot-core <version> by the
+    SHA-256 of the release's wheel and sdist, and, for the latest release, its major's tag there too."""
+    if private:
+        report.add(None, f"not checked in {ACTION_REPO}: only the public repository's release run pushes to it")
+        return
+    tag, major = f"v{version}", major_tag(version)
+    commit = action.api_or_none(f"repos/{action.repo}/commits/{tag}")
+    if commit is None:
+        report.add(False, f"{action.repo} has no {tag}: re-run the release run's action-repository job, which "
+                          f"pushes the files already released ({DOCS}, 'If a release fails')")
+        return
+    wheel, sdist = (f"lineagepilot_core-{version}{end}" for end in ("-py3-none-any.whl", ".tar.gz"))
+    core = action.api_or_none(f"repos/{action.repo}/contents/core.txt?ref={tag}")
+    text = base64.b64decode(core["content"]).decode("utf-8", errors="replace") if core else None
+    if wheel not in released or sdist not in released:
+        report.add(None, f"{action.repo}'s core.txt is not checked: the release's lineagepilot-core is not whole")
+    elif text != core_requirement(version, released[wheel], released[sdist]):
+        report.add(False, f"{action.repo} {tag}'s core.txt does not pin lineagepilot-core {version} by the "
+                          "release's SHA-256")
+    else:
+        report.add(True, f"{action.repo} has {tag}, which installs the release's lineagepilot-core: "
+                         f"https://github.com/{action.repo}/tree/{tag}")
+    if not is_latest:
+        return
+    moved = action.api_or_none(f"repos/{action.repo}/commits/{major}")
+    if moved is None or moved["sha"] != commit["sha"]:
+        report.add(False, f"{action.repo}'s {major} is not at {tag}, so @{major} does not use this release")
+    else:
+        report.add(True, f"{action.repo}'s {major} is at {tag}")
+
+
 def check_run(report: Report, github: GitHub, tag: str, vsix: str, sha256: str | None) -> None:
     """The release workflow's run for the tagged commit passed, and logged the VSIX's SHA-256."""
     commit = github.commit(tag)
@@ -328,7 +467,8 @@ def check_run(report: Report, github: GitHub, tag: str, vsix: str, sha256: str |
         report.add(True, f"all {len(jobs)} of its jobs passed or were not due: the core, server and extension "
                          "tests on every platform, the secret scan and the release")
     if skipped := [job["name"] for job in jobs if job["name"] in REGISTRY_JOBS and job["conclusion"] == "skipped"]:
-        report.add(None, f"not published to the Marketplace or Open VSX: {' and '.join(skipped)} run only when "
+        listed = skipped[0] if len(skipped) == 1 else f"{', '.join(skipped[:-1])} and {skipped[-1]}"
+        report.add(None, f"not published to the registries: {listed} run only when "
                          "the repository variable LP_PUBLISH_REGISTRIES is true")
     release_job = next((job for job in jobs if job["name"] == "github-release"), None)
     if release_job is None or sha256 is None:
@@ -354,6 +494,9 @@ def main(argv: list[str] | None = None) -> int:
             report = assess(GitHub(args.repo), tag, Path(directory))
         except GhError as error:
             print(f"verify_release: could not ask GitHub: {error}", file=sys.stderr)
+            return 2
+        except PyPIError as error:
+            print(f"verify_release: could not ask PyPI: {error}", file=sys.stderr)
             return 2
     print(report.render())
     return 1 if report.failed else 0

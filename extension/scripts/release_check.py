@@ -8,7 +8,8 @@ registries require, and CHANGELOG.md must have a "## <version>" section: its tex
 release notes. No release is a GitHub pre-release: GitHub never makes a pre-release the latest
 release, so the newest release would have no stable link (LP-fzx). The Python packages the VSIX
 bundles, lineagepilot_core and lineagepilot_lsp, must say the same version in their `__version__`:
-the CLI, the server and its snapshots report it (LP-16z).
+the CLI, the server and its snapshots report it (LP-16z). So must the lineagepilot package PyPI gets,
+and the lineagepilot-core it requires (D-15).
 """
 
 from __future__ import annotations
@@ -27,6 +28,12 @@ PYTHON_PACKAGES = (
     "packages/lsp/src/lineagepilot_lsp/__init__.py",
 )
 PYTHON_VERSION = re.compile(r'^__version__ = "([^"]*)"$', re.MULTILINE)
+# The package that makes `pip install lineagepilot` install lineagepilot-core (D-15)
+PYPI_PACKAGE = "packages/lineagepilot/pyproject.toml"
+PYPI_VERSIONS = {
+    f"{PYPI_PACKAGE}'s version": re.compile(r'^version = "([^"]*)"$', re.MULTILINE),
+    f"{PYPI_PACKAGE}'s lineagepilot-core": re.compile(r'"lineagepilot-core==([^"]*)"'),
+}
 
 
 def python_versions(repo: Path = ROOT.parent) -> dict[str, str | None]:
@@ -37,6 +44,14 @@ def python_versions(repo: Path = ROOT.parent) -> dict[str, str | None]:
         found = PYTHON_VERSION.search(path.read_text(encoding="utf-8")) if path.is_file() else None
         out[relative] = found.group(1) if found else None
     return out
+
+
+def pypi_versions(repo: Path = ROOT.parent) -> dict[str, str | None]:
+    """The lineagepilot package's version, and the lineagepilot-core version it requires."""
+    path = repo / PYPI_PACKAGE
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return {label: (found.group(1) if (found := pattern.search(text)) else None)
+            for label, pattern in PYPI_VERSIONS.items()}
 
 
 def notes_for(changelog: str, version: str) -> str | None:
@@ -81,7 +96,7 @@ def main() -> None:
     args = parser.parse_args()
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    problems, facts = check(args.tag, package, changelog, python_versions())
+    problems, facts = check(args.tag, package, changelog, {**python_versions(), **pypi_versions()})
     if problems:
         sys.exit("release check failed:\n  " + "\n  ".join(problems))
     if args.notes_out:

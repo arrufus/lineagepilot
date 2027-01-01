@@ -36,6 +36,7 @@ from lineagepilot_core.readers.common.dbt_commands import (
 )
 from lineagepilot_core.readers.common.evaluator import (
     FILE_SIZE_CAP,
+    MAX_SEGMENT,
     MAX_STEPS,
     Evaluator,
     Return,
@@ -289,6 +290,8 @@ class FileScanner(Evaluator):
         inherited: dict[tuple[Any, ...], DagInfo] | None = None,
     ):
         super().__init__(path, index, loader, emit, import_depth)
+        # The operators each imported function calls, by the function (``_operators_in``)
+        self._called_operators: dict[int, tuple[ast.AST, list[str]]] = {}
         # The DAG each operator with no DAG takes from a task it is joined to, by where it is
         # made: found in one read of the file (adopted) and used in the next (LP-4aw)
         self.inherited = inherited or {}
@@ -952,6 +955,16 @@ class FileScanner(Evaluator):
                 mentions_dbt=True,
             )
 
+    def _operators_in(self, function: ast.AST) -> list[str]:
+        """The operators an imported function's body calls, walked once for all its calls: each
+        call walked the whole body again (12.3)."""
+        found = self._called_operators.get(id(function))
+        if found is None or found[0] is not function:
+            names = (call_name(c) for c in ast.walk(function) if isinstance(c, ast.Call))
+            ops = sorted({n for n in names if _classify(n) not in (None, "generic", "chain")})
+            found = self._called_operators[id(function)] = (function, ops)
+        return found[1]
+
     def _no_dbt_command(self, handle: TaskHandle, node: ast.AST, ctx: Ctx, seen_in: str) -> None:
         """A task that mentions dbt in which no dbt command could be read: never nothing."""
         if not DBT_NAME.search(seen_in):
@@ -987,13 +1000,7 @@ class FileScanner(Evaluator):
         if fv.kind == "dag":
             return DagV(as_str(fv.decorator_kwargs.get("dag_id")) or fv.name)
         if fv.imported_from:
-            ops = sorted(
-                {
-                    n
-                    for n in (call_name(c) for c in ast.walk(fv.node) if isinstance(c, ast.Call))
-                    if _classify(n) not in (None, "generic", "chain")
-                }
-            )
+            ops = self._operators_in(fv.node)
             self._unresolved(
                 node.lineno,
                 node.col_offset,
@@ -1300,6 +1307,10 @@ class FileScanner(Evaluator):
         found, why = assets_in(schedule, schedule=True)
         if not found and isinstance(schedule, Unknown):
             text = "".join(self.lines[max(line - 1, 0) : line + 2])
+            if len(text) > 3 * MAX_SEGMENT:
+                # A long line: around the DAG only, as each DAG on it would search it all (12.3)
+                own = self.lines[line - 1] if 0 < line <= len(self.lines) else ""
+                text = own[max(col - MAX_SEGMENT, 0) : col + MAX_SEGMENT]
             if re.search(r"\b(asset|dataset)", text, re.I):
                 why = [schedule.reason]
         self._asset_records("schedule", found, why, dag_id, None, line, col, ctx)
@@ -2400,11 +2411,11 @@ class FileScanner(Evaluator):
                 return None, project_dir
             try:
                 rows = load_dbt_ls_file(real, self.index.workspace)
+                nodes = {r["unique_id"]: r for r in rows}
+                m = manifest_from_dict({"metadata": {"project_name": None}, "nodes": nodes}, real)
             except (OSError, ManifestError) as exc:
                 self._why(rec, UnknownCategory.NO_PROJECT, f"dbt ls file unreadable: {exc}")
                 return None, project_dir
-            data = {"metadata": {"project_name": None}, "nodes": {r["unique_id"]: r for r in rows}}
-            m = manifest_from_dict(data, path=real)
             rec["manifest"] = {"kind": "dbt_ls_file", "path": self.index.relative(real)}
             rec["notes"].append(
                 "LoadMode.DBT_LS_FILE: Cosmos renders exactly the nodes listed in the dbt ls file"
@@ -2908,6 +2919,19 @@ WHOLE_WORKSPACE = (
     "only the folders that hold them"
 )
 MAX_IGNORE_FILE = 100_000
+# The most .airflowignore patterns read in one scan, and the most times a path is checked against
+# one: every folder may hold a file, and each path is checked against all the patterns above it,
+# so a crafted repository could make the walk as slow as it liked (12.3)
+MAX_IGNORE_PATTERNS = 2_000
+MAX_IGNORE_CHECKS = 1_000_000
+IGNORE_PATTERNS_CUT = (
+    f"the .airflowignore files hold over {MAX_IGNORE_PATTERNS:,} patterns, and the rest were not "
+    "read, so files they would skip may be read"
+)
+IGNORE_CHECKS_CUT = (
+    f"over {MAX_IGNORE_CHECKS:,} checks of paths against .airflowignore patterns were made, and "
+    "the rest of the paths were not checked, so files the patterns would skip may be read"
+)
 
 
 @dataclass
@@ -2933,8 +2957,43 @@ class _Ignore:
         return any(fnmatch.fnmatchcase(part, glob) for part in relative.split("/"))
 
 
-def _airflowignore(folder: str, workspace: str, problems: list[str]) -> list[_Ignore]:
-    """The patterns of the folder's ``.airflowignore``, if it is a file inside the workspace. A
+class _Ignores:
+    """The ``.airflowignore`` patterns read so far in a walk, to ``MAX_IGNORE_PATTERNS``, and the
+    checks of paths against them, to ``MAX_IGNORE_CHECKS``. Past either, the problem is said
+    once."""
+
+    def __init__(self, problems: list[str]) -> None:
+        self.patterns: list[_Ignore] = []
+        self.checks = 0
+        self.problems = problems
+        self.full = False
+
+    def read(self, folder: str, workspace: str) -> None:
+        if self.full:
+            return
+        room = MAX_IGNORE_PATTERNS - len(self.patterns)
+        found = _airflowignore(folder, workspace, self.problems, room + 1)
+        if len(found) > room:
+            found = found[:room]
+            self.full = True
+            self.problems.append(IGNORE_PATTERNS_CUT)
+        self.patterns.extend(found)
+
+    def matches(self, path: str) -> bool:
+        if self.checks > MAX_IGNORE_CHECKS:
+            return False
+        self.checks += len(self.patterns)
+        if self.checks > MAX_IGNORE_CHECKS:
+            self.problems.append(IGNORE_CHECKS_CUT)
+            return False
+        return any(i.matches(path) for i in self.patterns)
+
+
+def _airflowignore(
+    folder: str, workspace: str, problems: list[str], most: int = MAX_IGNORE_PATTERNS
+) -> list[_Ignore]:
+    """The patterns of the folder's ``.airflowignore``, if it is a file inside the workspace, to
+    ``most`` of them. A
     pattern is never echoed into ``problems``: the file may be a link to something private, and
     what is reported reaches logs and pasted output (audit LP-SEC-01)."""
     path = os.path.join(folder, ".airflowignore")
@@ -2947,6 +3006,8 @@ def _airflowignore(folder: str, workspace: str, problems: list[str]) -> list[_Ig
         line = line.split("#", 1)[0].strip()
         if not line or line.startswith("!"):
             continue
+        if len(found) >= most:
+            break
         try:
             regex: SafeRegex | None = SafeRegex(line)
         except UnsafePattern:
@@ -2976,15 +3037,16 @@ def discover_dag_files(
     space = os.path.realpath(workspace) if workspace else root
     if os.path.isfile(root):
         return [root], [], []
-    ignore: list[_Ignore] = []
+    ignore = _Ignores(problems)
     for dirpath, dirnames, filenames in walk_inside(root, space):
-        ignore.extend(_airflowignore(dirpath, space, problems))
+        ignore.read(dirpath, space)
         keep = []
         for d in sorted(dirnames):
             full = os.path.join(dirpath, d)
             if d in SKIP_SCAN_DIRS or d.startswith("."):
                 continue
-            if d == "site-packages" or os.path.isfile(os.path.join(full, "pyvenv.cfg")):
+            # lexists: a pyvenv.cfg that is a link marks an environment too, and is not followed
+            if d == "site-packages" or os.path.lexists(os.path.join(full, "pyvenv.cfg")):
                 skipped.append(
                     {
                         "path": to_posix(os.path.relpath(full, root)),
@@ -2997,7 +3059,7 @@ def discover_dag_files(
                     {"path": to_posix(os.path.relpath(full, root)), "why": "dbt project directory"}
                 )
                 continue
-            if any(i.matches(full) for i in ignore):
+            if ignore.matches(full):
                 skipped.append(
                     {"path": to_posix(os.path.relpath(full, root)), "why": ".airflowignore"}
                 )
@@ -3009,7 +3071,7 @@ def discover_dag_files(
                 continue
             full = os.path.join(dirpath, fn)
             relative = to_posix(os.path.relpath(full, root))
-            if any(i.matches(full) for i in ignore):
+            if ignore.matches(full):
                 skipped.append({"path": relative, "why": ".airflowignore"})
                 continue
             if safe_mode:

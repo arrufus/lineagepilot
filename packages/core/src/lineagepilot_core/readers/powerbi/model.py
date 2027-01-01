@@ -122,7 +122,9 @@ def from_tmdl(name: str, folder: str, files: list[tuple[str, TmdlObject]]) -> Mo
                 model.file, model.line = path, item.line
             elif item.type == "database":
                 level = item.property("compatibilityLevel")
-                if level is not None and level.isdigit():
+                # isdigit() takes ² and other digits int() does not, and int() refuses one of
+                # more than 4,300 digits (LP-257.3.2)
+                if level is not None and level.isascii() and level.isdigit() and len(level) <= 9:
                     model.compatibility = int(level)
             elif item.type == "table" and item.name:
                 table = tables.get(item.name.lower())

@@ -195,7 +195,10 @@ def _latest(nodes: list[Node]) -> list[Node]:
 
 def _version(value: Any) -> tuple[int, str]:
     text = str(value) if value is not None else ""
-    return (int(text), text) if text.isdigit() else (-1, text)
+    # A manifest's version may be any text: isdigit() takes ², which int() refuses, and int()
+    # refuses more than 4,300 digits. This runs in the server (LP-257.3.2)
+    numeric = text.isascii() and text.isdigit() and len(text) <= 9
+    return (int(text), text) if numeric else (-1, text)
 
 
 def _table(graph: MetadataGraph, name: str, node: Node) -> Table:

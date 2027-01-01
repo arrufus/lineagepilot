@@ -17,6 +17,11 @@ on:
       # The extension's tables the core's tests hold in step (LP-m5a)
       - "extension/src/kinds.ts"
       - "extension/src/settings.ts"
+      # What PyPI gets, and how it is built (D-15)
+      - "packages/lineagepilot/**"
+      - "extension/scripts/python_dists.py"
+      - "extension/build-requirements.lock"
+      - "extension/requirements.lock"
       - ".github/workflows/lineagepilot-core.yml"
   pull_request:
     paths:
@@ -25,6 +30,11 @@ on:
       # The extension's tables the core's tests hold in step (LP-m5a)
       - "extension/src/kinds.ts"
       - "extension/src/settings.ts"
+      # What PyPI gets, and how it is built (D-15)
+      - "packages/lineagepilot/**"
+      - "extension/scripts/python_dists.py"
+      - "extension/build-requirements.lock"
+      - "extension/requirements.lock"
       - ".github/workflows/lineagepilot-core.yml"
 
 permissions:
@@ -116,6 +126,34 @@ jobs:
           uv run --no-config --no-project --python 3.13
           --with "dagster==1.13.29" --with "dagster-dbt==0.29.29" --with "dbt-core==1.12.6"
           --with-editable . python scripts/dagster_key_conformance.py
+
+  # What PyPI gets (D-15): lineagepilot-core and lineagepilot, built as the release builds them and
+  # checked, then installed into a clean environment with the server's locked dependencies alone.
+  # The command they install must run there, on the fixture project.
+  pypi-packages:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: ./.github/actions/own-runner
+        if: vars.RUNNER
+      - name: Build and check both packages
+        run: uv run --no-project --python 3.13 python extension/scripts/python_dists.py build --out "$RUNNER_TEMP/dists"
+      - name: Install them into a clean environment, and run the command
+        run: |
+          uv venv --python 3.13 "$RUNNER_TEMP/clean"
+          uv pip install --python "$RUNNER_TEMP/clean" --require-hashes -r extension/requirements.lock
+          uv pip install --python "$RUNNER_TEMP/clean" --no-deps "$RUNNER_TEMP"/dists/*.whl
+          uv pip check --python "$RUNNER_TEMP/clean"
+          version="$(python3 -c 'import json; print(json.load(open("extension/package.json"))["version"])')"
+          test "$("$RUNNER_TEMP/clean/bin/lineagepilot" --version)" = "lineagepilot $version"
+          cd fixtures/impact-shop && "$RUNNER_TEMP/clean/bin/lineagepilot" index --no-cache
 
   # The LookML parser against lkml, its reference, which is not shipped (task 9.1)
   lookml-conformance:
