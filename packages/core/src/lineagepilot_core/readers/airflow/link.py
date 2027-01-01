@@ -65,7 +65,7 @@ from lineagepilot_core.readers.common.folders import WORKSPACE
 from lineagepilot_core.readers.common.guests import attach_guests, detach_guests
 from lineagepilot_core.readers.common.references import References, link_annotated, written
 from lineagepilot_core.readers.common.scan_file import strings
-from lineagepilot_core.readers.common.summary import links_to_dbt
+from lineagepilot_core.readers.common.summary import clip, links_to_dbt
 from lineagepilot_core.readers.common.unlink import remove_nodes_in_steps
 from lineagepilot_core.readers.common.values import weakest
 from lineagepilot_core.steps import Steps, finish
@@ -517,7 +517,8 @@ class _Linker:
             Unresolved(
                 subject=subject,
                 reference=label(category),
-                reason=f"{where}: {record['reason']}. {explanation(category)}",
+                # A reason may quote the file: a selection, a URI, a remote manifest's URL (12.3)
+                reason=f"{where}: {clip(record['reason'])}. {explanation(category)}",
                 evidence=self._evidence(location, Confidence.HEURISTIC.value),
             )
         )

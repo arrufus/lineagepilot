@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import fnmatch
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -126,13 +126,21 @@ def metadata_rules(metadata: Mapping[str, Any]) -> list[Rule]:
 
 
 def _flatten(value: Mapping[str, Any], prefix: str = "") -> list[tuple[str, Any]]:
-    found = []
-    for key, item in value.items():
-        name = f"{prefix}{key}"
-        if isinstance(item, Mapping) and item:
-            found += _flatten(item, f"{name}.")
+    """The leaves of nested mappings, by their dotted keys, in order: with a stack, since the
+    nesting is the project's (LP-257.3.1)."""
+    found: list[tuple[str, Any]] = []
+    stack: list[tuple[str, Iterator[tuple[Any, Any]]]] = [(prefix, iter(value.items()))]
+    while stack:
+        above, items = stack[-1]
+        entry = next(items, None)
+        if entry is None:
+            stack.pop()
+            continue
+        name = f"{above}{entry[0]}"
+        if isinstance(entry[1], Mapping) and entry[1]:
+            stack.append((f"{name}.", iter(entry[1].items())))
         else:
-            found.append((name, item))
+            found.append((name, entry[1]))
     return found
 
 
@@ -150,6 +158,21 @@ def filter_rules(patterns: Iterable[str]) -> list[Rule]:
     if excluding:
         rules.append(Rule(tuple(excluding), False))
     return rules
+
+
+# How many matches of a stream against a rule one selection may take: each stream is matched against
+# every rule, so the extractor's lists could make it quadratic (LP-257.3.1)
+MAX_RULE_WORK = 1_000_000
+
+
+class TooManyRules(Exception):
+    """The extractor's patterns and the streams they pick are too many to match one against the
+    other."""
+
+
+def _within(streams: int, rules: list[Rule]) -> None:
+    if streams * max(len(rules), 1) > MAX_RULE_WORK:
+        raise TooManyRules(f"{streams} streams against {len(rules)} rules")
 
 
 def is_selected(stream: str, rules: Iterable[Rule]) -> bool:
@@ -189,7 +212,9 @@ def among(
 ) -> list[str]:
     """Of the streams a tap is known to send, the ones the extractor's extras select."""
     rules = _rules(list(select), metadata, list(select_filter))
-    return [name for name in dict.fromkeys(names) if is_selected(name, rules)]
+    unique = list(dict.fromkeys(names))
+    _within(len(unique), rules)
+    return [name for name in unique if is_selected(name, rules)]
 
 
 def selection(
@@ -222,6 +247,7 @@ def selection(
     mentioned += [p.stream for p in kept if p.negated]
     # A filter that includes only names closes the selection to them
     closed = bool(including) and not any(has_wildcard(s) for s in including)
+    _within(len(named) + len(mentioned), rules)
     streams = [s for s in dict.fromkeys(named) if is_selected(s, rules)]
     excluded = [
         s
@@ -237,6 +263,7 @@ def catalog_streams(catalog: Any, select_filter: Iterable[str]) -> list[str] | N
     if not isinstance(catalog, Mapping) or not isinstance(catalog.get("streams"), list):
         return None
     rules = filter_rules(select_filter)
+    _within(len(catalog["streams"]), rules)
     found = []
     for entry in catalog["streams"]:
         if not isinstance(entry, Mapping):

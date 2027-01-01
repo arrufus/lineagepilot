@@ -54,6 +54,10 @@ class WorkflowsRead:
     problems: list[str] = field(default_factory=list)
 
 
+def _failed(file: str, exc: Exception) -> str:
+    return f"{file}: the reader failed on this file: {type(exc).__name__}"
+
+
 def read_workflows(
     space: str, files: dict[str, str], index: ProjectIndex, documents: Documents
 ) -> WorkflowsRead:
@@ -87,13 +91,21 @@ class _Reader:
             if triggers == [CALLED]:
                 for_others.append((file, root, workflow))
                 continue
-            record = self._workflow(workflow, root, triggers)
+            try:
+                record = self._workflow(workflow, root, triggers)
+            except Exception as exc:  # a bug here must cost one file, and say so (12.3)
+                self.out.problems.append(_failed(file, exc))
+                continue
             record["id_name"] = names[file]
             record["named_by_path"] = names[file] == file
             self.out.workflows.append(record)
         for file, root, workflow in for_others:
             if file not in self.called:
-                record = self._workflow(workflow, root, [CALLED])
+                try:
+                    record = self._workflow(workflow, root, [CALLED])
+                except Exception as exc:  # as above
+                    self.out.problems.append(_failed(file, exc))
+                    continue
                 if any(job["dbt"] for job in record["jobs"]):
                     self.out.problems.append(
                         f"{file} runs dbt and only runs when another workflow calls it, and no "

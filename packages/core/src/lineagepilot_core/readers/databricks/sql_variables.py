@@ -30,12 +30,14 @@ from itertools import product
 
 import sqlglot
 from sqlglot import exp
-from sqlglot.errors import SqlglotError
 from sqlglot.tokens import Token, TokenType
 
 # The texts an EXECUTE IMMEDIATE may run, past which it is not read; and the ways of giving the
 # variables an expression names their values, past which it is not worked out
 MAX_CHOICES = 16
+# The most characters a text built with ``||`` or ``concat`` may hold: past it, not known.
+# ``SET VAR x = x || x`` doubled it each time it ran (12.3)
+MAX_TEXT = 1_000_000
 _MAX_TRIES = 256
 # A part of a text known only when the job runs, where a name may go, and where one may not
 HOLE = "lp_known_when_it_runs"
@@ -83,7 +85,7 @@ class Session:
                 continue
             try:
                 tree = sqlglot.parse_one(statement, dialect=self.dialect)
-            except (SqlglotError, ValueError, RecursionError):
+            except Exception:  # sqlglot can raise others than its own, as pipeline_sql says (12.3)
                 continue
             if isinstance(tree, exp.Declare):
                 self._declare(tree)
@@ -120,7 +122,7 @@ class Session:
         written = _before_clauses(rest, self.dialect)
         try:
             tree = sqlglot.parse_one(f"SELECT {written}", dialect=self.dialect)
-        except (SqlglotError, ValueError, RecursionError):
+        except Exception:  # sqlglot can raise others than its own, as pipeline_sql says (12.3)
             tree = None
         expressions = tree.expressions if isinstance(tree, exp.Select) else []
         if len(expressions) != 1:
@@ -184,10 +186,15 @@ class Session:
             tries *= len(value)
             if tries > _MAX_TRIES:
                 return None
-        return frozenset(
-            None if None in chosen else "".join(c for c in chosen if c is not None)
-            for chosen in product(*each)
-        )
+        joined: set[str | None] = set()
+        for chosen in product(*each):
+            if None in chosen:
+                joined.add(None)
+                continue
+            if sum(len(c) for c in chosen if c is not None) > MAX_TEXT:
+                return None
+            joined.add("".join(c for c in chosen if c is not None))
+        return frozenset(joined)
 
     def _case(self, node: exp.Case, env: dict[str, str | None]) -> Choices | None:
         """Each branch a ``CASE`` may take: when its subject is known, the one whose ``WHEN`` it
@@ -225,7 +232,7 @@ def _statements(text: str, dialect: str) -> list[tuple[str, int]]:
     """Each statement of the text, split on semicolons, and the line it starts on."""
     try:
         tokens = sqlglot.Dialect.get_or_raise(dialect).tokenize(text)
-    except (SqlglotError, ValueError, RecursionError):
+    except Exception:  # sqlglot can raise others than its own, as pipeline_sql says (12.3)
         return []
     found: list[tuple[str, int]] = []
     statement: list[Token] = []
@@ -242,7 +249,7 @@ def _before_clauses(text: str, dialect: str) -> str:
     """What ``EXECUTE IMMEDIATE`` runs, without the ``INTO`` and ``USING`` that may follow."""
     try:
         tokens = sqlglot.Dialect.get_or_raise(dialect).tokenize(text)
-    except (SqlglotError, ValueError, RecursionError):
+    except Exception:  # sqlglot can raise others than its own, as pipeline_sql says (12.3)
         return text.strip()
     for token in tokens:
         if token.token_type is TokenType.INTO or token.text.upper() == "USING":

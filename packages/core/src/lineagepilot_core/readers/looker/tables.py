@@ -49,6 +49,7 @@ from typing import Any
 
 from lineagepilot_core.parsers.sql_lineage import short_error
 from lineagepilot_core.readers.common.categories import UnknownCategory
+from lineagepilot_core.readers.common.placeholders import REF, REF_MARK, as_written, stands_for
 from lineagepilot_core.readers.common.sql_columns import trace_columns
 from lineagepilot_core.readers.looker import liquid
 from lineagepilot_core.readers.looker.ids import explore_id, view_id
@@ -60,9 +61,8 @@ MAX_SQL_TOTAL = 16 * 1024 * 1024
 # parsing. Past it, fields that read a derived table's columns read the table whole
 MAX_TRACED_TOTAL = 8 * 1024 * 1024
 # Placeholders for what sqlglot cannot read: a ${…} reference, and a Liquid tag
-_REF = "lp_ref_{}"
 _LIQUID = "lp_liquid_{}"
-_REF_MARK = re.compile(r"lp_ref_(\d+)", re.IGNORECASE)
+
 _LIQUID_MARK = re.compile(r"lp_liquid_\d+", re.IGNORECASE)
 _REFERENCE = re.compile(r"\$\{([^{}]*)\}")
 _SQL_TABLE_NAME = re.compile(r"\s*([A-Za-z_]\w*)\.SQL_TABLE_NAME\s*")
@@ -236,6 +236,8 @@ class Tables:
             return None
         from sqlglot import exp, parse_one
 
+        if not self._within(sql["text"]):
+            return None
         try:
             tree = parse_one(sql["text"], read=self.dialect)
         except Exception:  # an untraced column: the fields that read it read the table whole
@@ -271,7 +273,7 @@ class Tables:
 
         def placeholder(found: re.Match[str]) -> str:
             references.append(found.group(1))
-            return _REF.format(len(references) - 1)
+            return REF.format(len(references) - 1)
 
         sql = _REFERENCE.sub(placeholder, _marked(text) if liquid else text)
         from sqlglot import exp, parse
@@ -354,10 +356,10 @@ class Tables:
     def _of_view(self, parts: list[str | None], references: list[str]) -> Any:
         """A traced table: its parts, the view whose table a placeholder names, or None for
         another reference."""
-        marked = _REF_MARK.fullmatch(parts[2] or "") if parts[:2] == [None, None] else None
-        if marked is None:
-            return None if any(_REF_MARK.search(p or "") for p in parts) else parts
-        other = _SQL_TABLE_NAME.fullmatch(references[int(marked.group(1))])
+        placed = stands_for(parts[2] or "", references) if parts[:2] == [None, None] else None
+        if placed is None:
+            return None if any(REF_MARK.search(p or "") for p in parts) else parts
+        other = _SQL_TABLE_NAME.fullmatch(placed)
         if other is None or other.group(1) not in self.names:
             return None
         return other.group(1)
@@ -371,16 +373,14 @@ class Tables:
         how: str,
         prefix: bool = False,
     ) -> None:
-        marked = _REF_MARK.fullmatch(parts[0]) if len(parts) == 1 else None
-        if marked is not None:
-            other = _SQL_TABLE_NAME.fullmatch(references[int(marked.group(1))])
+        placed = stands_for(parts[0], references) if len(parts) == 1 else None
+        if placed is not None:
+            other = _SQL_TABLE_NAME.fullmatch(placed)
             if other is not None:
                 self._view(other.group(1), file, line, how)
                 return
-        if any(_REF_MARK.search(p) for p in parts):
-            shown = ".".join(
-                _REF_MARK.sub(lambda m: "${" + references[int(m.group(1))] + "}", p) for p in parts
-            )
+        if any(REF_MARK.search(p) for p in parts):
+            shown = ".".join(REF_MARK.sub(lambda m: as_written(m, references), p) for p in parts)
             self._not_known(
                 UnknownCategory.NOT_LITERAL, f"{how}: a table is named by {shown}", file, line
             )
@@ -407,12 +407,23 @@ class Tables:
             return
         self.out["views"].append({"name": name, "file": file, "line": line, "how": how})
 
+    def _within(self, text: str) -> bool:
+        """Whether ``text`` may be parsed too, within ``MAX_SQL_TOTAL``: past it, a derived
+        column and a name with Liquid are not known, which needs no unknown of its own
+        (LP-257.3.2)."""
+        if self.parsed + len(text) > MAX_SQL_TOTAL:
+            return False
+        self.parsed += len(text)
+        return True
+
     def _liquid_prefix(self, text: str) -> list[str] | None:
         """The parts of a table name after the leading parts with Liquid in them: ``orders`` in
         ``{{ x }}.orders`` or ``{{ x }}_raw.orders``. None if the Liquid is anywhere else, or is
         in the table's own name."""
         from sqlglot import exp, parse
 
+        if not self._within(text):
+            return None
         try:
             trees = [t for t in parse(f"SELECT * FROM {_marked(text)}", read=self.dialect) if t]
         except Exception:  # Liquid anywhere else: the unknown says so already

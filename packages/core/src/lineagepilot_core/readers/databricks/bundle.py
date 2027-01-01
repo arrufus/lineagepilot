@@ -300,7 +300,10 @@ class _Loader:
                 self._limit(why, entry.file, entry.line)
                 return out
             if not matches and not set("*?[").intersection(pattern):
-                if os.path.lexists(os.path.join(base, *posixpath.normpath(pattern).split("/"))):
+                named = os.path.join(base, *posixpath.normpath(pattern).split("/"))
+                # Whether a link on the way leads out, before anything there is looked at: on
+                # Windows a link to a share connects to it (12.3)
+                if resolve_inside(named, self.space) is None or os.path.lexists(named):
                     why = f"the include {pattern} leads out of the workspace, and is not read"
                     self._unknown(UnknownCategory.NOT_LITERAL, why, entry.file, entry.line)
                     continue

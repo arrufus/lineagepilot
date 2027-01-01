@@ -15,14 +15,16 @@ their pins, never run:
 - a name of two or three parts joined by dots, and a URI of a table's scheme that is not in its
   provider's form, are read as a table's name, ``heuristic`` (D-x). A single word, an ``x-``
   scheme and a file or object store name no table;
-- two assets are one when their URIs are, as Airflow normalises them (D-y).
+- two assets are one when their URIs are, as Airflow normalises them (D-y);
+- a URI that cannot be split, such as one with an unclosed ``[`` or a port that is not a number,
+  is one Airflow refuses when it makes the asset: it is a reason, and names no table (12.3).
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
+from urllib.parse import SplitResult, parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 
 from lineagepilot_core.readers.common.values import (
     CallV,
@@ -65,6 +67,8 @@ _PART = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
 # How a table was found in an asset: in its provider's form, as a dotted name, or in a URI that
 # is not in its provider's form
 PROVIDER, NAME, FORM = "provider", "name", "form"
+# The most characters of a URI a reason shows
+_SHOWN = 200
 
 
 @dataclass(frozen=True)
@@ -180,6 +184,10 @@ def _asset(call: CallV, found: list[Named], why: list[str]) -> None:
         return
     name = as_str(name_v) if name_v is not None else None
     uri = as_str(uri_v) if uri_v is not None else None
+    broken = unreadable(uri or name)
+    if broken:
+        why.append(broken)
+        return
     conf, notes = _meta(*given)
     found.append(Named("asset", name or uri, uri or name, conf, notes, call.line))
 
@@ -191,6 +199,10 @@ def _reference(call: CallV, found: list[Named], why: list[str]) -> None:
     text = as_str(value)
     if text is None:
         why.append("Asset.ref() of a value that is not literal")
+        return
+    broken = unreadable(text) if name_v is None else None
+    if broken:
+        why.append(broken)
         return
     conf, notes = _meta(value)
     name, uri = (text, None) if name_v is not None else (None, text)
@@ -208,13 +220,35 @@ def condition(op: str, left: Val, right: Val) -> Val | None:
 # What an asset names
 
 
+def _split(uri: str) -> SplitResult | None:
+    """``uri`` split as Airflow splits it, or None when it cannot be: an unclosed ``[``, or a
+    port that is not a number from 0 to 65535, which Python raises ValueError for."""
+    try:
+        split = urlsplit(uri)
+        split.port  # noqa: B018 - read here, so that a port that is not a number raises here
+    except ValueError:
+        return None
+    return split
+
+
+def unreadable(uri: str | None) -> str | None:
+    """Why Airflow cannot read ``uri`` as an asset's URI, or None when it can."""
+    if uri is None or _split(uri) is not None:
+        return None
+    shown = uri if len(uri) <= _SHOWN else uri[: _SHOWN - 1] + "…"
+    return f"an asset whose URI {shown!r} Airflow cannot read, so it names no table"
+
+
 def table_of(uri: str | None) -> Table | None:
     """The table an asset's URI names, or None: its path's parts in its provider's form (D-w), or
-    a name of two or three dotted parts, read as a table's name (D-x)."""
+    a name of two or three dotted parts, read as a table's name (D-x). A URI that cannot be split
+    names none."""
     if not uri:
         return None
     text = uri.strip()
-    split = urlsplit(text)
+    split = _split(text)
+    if split is None:
+        return None
     if not split.scheme and not split.netloc:
         parts = _dotted(text)
         return Table(parts, NAME) if parts else None
@@ -247,8 +281,11 @@ def _dotted(text: str) -> tuple[str, ...] | None:
 def identity(uri: str) -> str:
     """An asset's URI as Airflow normalises it, so that two that are one compare equal (D-y):
     its scheme lowercased, a password dropped with the user before it, the query sorted, the
-    fragment and any trailing ``/`` dropped, and a provider's default port added."""
-    split = urlsplit(uri)
+    fragment and any trailing ``/`` dropped, and a provider's default port added. A URI that
+    cannot be split is compared as it is written."""
+    split = _split(uri)
+    if split is None:
+        return uri
     if not split.scheme and not split.netloc:
         return uri
     scheme = split.scheme.lower()

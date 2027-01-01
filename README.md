@@ -23,7 +23,9 @@ A VS Code extension that shows, inside the editor, what a dbt change will break:
 spikes/           Phase 0 spikes (S1–S3): throwaway code that answers Gate G0
 packages/core/    lineagepilot_core (Phase 1)
 packages/lsp/     lineagepilot_lsp, the pygls language server (Phase 2)
+packages/lineagepilot/  the lineagepilot package on PyPI, which installs lineagepilot-core (12.1)
 extension/        the VS Code extension (Phase 2)
+action/           the GitHub Action (12.1), which each release copies to arrufus/lineagepilot-action
 protocol/         the lineage/* JSON Schema, its generator and contract examples
 fixtures/         dbt project workspaces for the core, server and extension tests
 corpus/           held-out corpora, a folder per tool with its labels and results, and one scorer
@@ -133,7 +135,7 @@ Prepared during Phase 8 for Phase 9 was less than the plan asked: Q2, how G2 is 
 - a mapping note, approved before any code, pins Lightdash 3.240.3 and Microsoft's PBIR schemas, and decides D-f to D-m ([design_next_phase.md §7.1](docs/design_next_phase.md#mapping-note-looker-lightdash-and-power-bi-phase-9)). The three corpora were labelled blind before any reader code;
 - **Looker**: a bounded LookML parser of our own, checked against `lkml` in CI; includes, `extends`, refinements and constants; views' tables, derived and native derived tables, fields, explores and LookML dashboards;
 - **Lightdash**: tables, dimensions, metrics and joins from the dbt manifest's `meta`, and charts and dashboards as code;
-- **Power BI**: Power BI Projects' semantic models, as TMDL or `model.bim`, with M followed step by step and never run, and their reports, as PBIR or `report.json`;
+- **Power BI**: Power BI Projects' semantic models, as TMDL or `model.bim`, with M followed step by step and never run, and their reports, as PBIR or `report.json`. **Its test fixtures were never confirmed:** they were written by hand from Microsoft's documentation and schemas, and no one has opened and saved them in Power BI Desktop, which runs only on Windows. It was decided on 1 January 2027 to leave them so (LP-253.17). The Power BI corpus, of projects in public repositories, is the better measure of the reader;
 - a dbt exposure and the dashboard its URL names are one row in the review, and each tool's part of the review says what its files cannot show;
 - the acceptance scenario passes with a LookML view and explore, a Lightdash chart and a Power BI Project on the mart, in the golden file, through the CLI and in a real VS Code, with a Liquid-templated view and a parameterised M query as unknowns;
 - G2's issue form, "A review that changed a decision", ships with 0.5.0.
@@ -162,3 +164,9 @@ Prepared during Phase 8 for Phase 9 was less than the plan asked: Q2, how G2 is 
 - a changed dlt pipeline or Meltano project is reviewed through the sources it loads to the models below them, in the core, CLI, server and acceptance tests, and the review's **Upstream** lists the pipeline that changed.
 
 **The held-out results** ([corpus/README.md](corpus/README.md)). Airflow 3 assets: 42 of 64 links right in 12 repositories (34.4% missed), with no false positive, and 20 of the 40 links to dbt found. dlt: 253 of 753 in 12 (66.4%), none, and 17 of 512 found; one repository holds 567 of the links, and without it 37.6% are missed. Meltano: 10 of 56 in 12 (82.1%), with 4 false positives (7.1%), over G2's 2%, and 4 of 50 found. OpenLineage files: 128 of 165 in 6 (22.4%), none, but 3 of 40 found. Before the release, Meltano's false links, the commonest causes of dlt's silent misses, and the 23 OpenLineage files never found were fixed (LP-8c3m, LP-jd7k, LP-o1sl, LP-bbm1). On the same corpora, now in-sample, Meltano makes no false link, dlt finds 42 of the 512 with 6 misses silent where 67 were, and every OpenLineage file is read, with the same outcomes. The follow-ups are filed.
+
+**Phase 12, 1.0 (LP-257), began on 29 December 2026.** Release 0.8.0 brings two of its tasks, ahead of 1.0.0 ([extension/CHANGELOG.md](extension/CHANGELOG.md)):
+- **12.1, the CLI and a GitHub Action in CI:** `pip install lineagepilot`, and the action in its own repository, [arrufus/lineagepilot-action](https://github.com/arrufus/lineagepilot-action), as decided in D-15 to D-19. Its source and tests are in `action/`;
+- **12.3, a security review of every reader:** each parser has a Hypothesis test that any input either parses or raises a bounded error, and what the review found is fixed.
+
+0.8.0 is the first release to publish to PyPI and to the action's repository. Before 1.0.0: what 1.0 promises (12.4), protocol 4 (12.2) and the Looker export route (12.5).

@@ -30,7 +30,12 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from lineagepilot_core.readers.common.safe_io import Budget, read_capped, to_posix
+from lineagepilot_core.readers.common.safe_io import (
+    Budget,
+    read_capped,
+    resolve_inside,
+    to_posix,
+)
 
 FOLDER = ".dlt"
 FILE = "config.toml"
@@ -123,6 +128,9 @@ class Configs:
             return self.found[folder]
         self.found[folder] = None
         path = os.path.join(folder, FOLDER, FILE)
+        # .dlt may be a link out of the workspace, which lexists would follow (LP-257.3.1)
+        if resolve_inside(path, self.space) is None:
+            return None
         if not os.path.lexists(path) or not self.budget.allows():
             return None
         data = read_capped(path, FILE_SIZE_CAP, self.space)

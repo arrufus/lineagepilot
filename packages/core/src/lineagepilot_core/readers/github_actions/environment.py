@@ -82,6 +82,9 @@ class Environment:
         self._layers = layers
         self._workspace = workspace
         self._container = container
+        # Each variable filled in once, by its name and the layers it sees: a value that names
+        # many, each of which names many, was filled in again for each mention (12.3)
+        self._found: dict[tuple[str, int], str | None | TooLong] = {}
 
     def within(self, env: Value | None) -> Environment:
         """With what an ``env:`` inside this one sets."""
@@ -135,6 +138,18 @@ class Environment:
         return self._value(name, len(self._layers))
 
     def _value(self, name: str, layers: int) -> str | None:
+        key = (name, layers)
+        if key not in self._found:
+            try:
+                self._found[key] = self._looked_up(name, layers)
+            except TooLong as long:
+                self._found[key] = long
+        found = self._found[key]
+        if isinstance(found, TooLong):
+            raise found
+        return found
+
+    def _looked_up(self, name: str, layers: int) -> str | None:
         for at in range(layers - 1, -1, -1):
             if name in self._layers[at]:
                 value = self._layers[at][name]

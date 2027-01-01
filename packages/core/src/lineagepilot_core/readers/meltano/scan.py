@@ -631,18 +631,28 @@ class _Reading:
         metadata = extractor.extra("metadata")
         meta = plain(metadata.value) if metadata is not None else {}
         meta = meta if isinstance(meta, dict) else {}
-        chosen = streams.selection(patterns, meta, select_filter or [])
+        try:
+            chosen = streams.selection(patterns, meta, select_filter or [])
+        except streams.TooManyRules:
+            reason = (
+                f"the extractor {extractor.name}'s select names more streams and patterns than "
+                "are read"
+            )
+            task["unknowns"].append(_unknown(UnknownCategory.LIMIT, reason, at))
+            return [], None, []
+        # Where each stream is first named: found once, not item by item for each stream
+        first: dict[str, Value] = {}
+        for item in items:
+            if isinstance(item.value, str):
+                first.setdefault(streams.parse(item.value).stream, item)
         found = []
         note = select.note
         for name in chosen.streams:
             named_at = (file, line)
-            for item in items:
-                if isinstance(item.value, str) and streams.parse(item.value).stream == name:
-                    named_at = (item.file, item.line)
-                    break
-            else:
-                if metadata is not None and name in metadata.value.mapping:
-                    named_at = (metadata.value.file, metadata.value.mapping[name].line)
+            if name in first:
+                named_at = (first[name].file, first[name].line)
+            elif metadata is not None and name in metadata.value.mapping:
+                named_at = (metadata.value.file, metadata.value.mapping[name].line)
             notes = [note] if note else []
             found.append(_Stream(name, select.confidence, *named_at, notes))
         if not chosen.open:
@@ -659,7 +669,15 @@ class _Reading:
         if configured is not None:
             # The tap sends only the streams its config names: the rules pick among them
             names = (s.name for s in configured)
-            picked = streams.among(names, patterns, meta, select_filter or [])
+            try:
+                picked = streams.among(names, patterns, meta, select_filter or [])
+            except streams.TooManyRules:
+                reason = (
+                    f"the extractor {extractor.name}'s config names more streams than are read "
+                    "against its select"
+                )
+                task["unknowns"].append(_unknown(UnknownCategory.LIMIT, reason, at))
+                picked = []
             have = {s.name for s in found}
             for stream in configured:
                 if stream.name in picked and stream.name not in have:
@@ -757,7 +775,14 @@ class _Reading:
             return None
         if inside not in self.project.read:
             self.project.read.append(inside)
-        names = streams.catalog_streams(value, select_filter)
+        try:
+            names = streams.catalog_streams(value, select_filter)
+        except streams.TooManyRules:
+            task["notes"].append(
+                f"the catalog, {inside[:200]}, has more streams than are read against the "
+                "extractor's select_filter"
+            )
+            return None
         if names is None:
             task["notes"].append(f"the catalog, {inside[:200]}, is not a Singer catalog")
             return None

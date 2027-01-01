@@ -22,16 +22,26 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Iterator
 from typing import Any
 
 import yaml
 
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.parsers.safe_yaml import shown
+from lineagepilot_core.readers.common import delimited
 from lineagepilot_core.readers.common.manifest import UNRENDERED, Manifest, manifest_from_dict
-from lineagepilot_core.readers.common.safe_io import read_capped, resolve_inside, walk_inside
+from lineagepilot_core.readers.common.safe_io import (
+    Budget,
+    read_capped,
+    resolve_inside,
+    walk_inside,
+)
 
 FILE_CAP = 2 * 1024 * 1024
+# What the stand-in reads of the project's model, test and YAML files in all: each was capped, and
+# their total was not (12.3). As much as the Python readers read of a workspace
+MAX_TOTAL = 64 * 1024 * 1024
 REF_RE = re.compile(
     r"""\bref\(\s*(['"])([^'"]+)\1\s*(?:,\s*(['"])([^'"]+)\3\s*)?(?:,\s*v(?:ersion)?\s*=\s*['"]?(\w+)['"]?\s*)?\)"""
 )
@@ -42,7 +52,9 @@ MAT_RE = re.compile(r"""materialized\s*=\s*['"](\w+)['"]""")
 TAGS_RE = re.compile(r"""tags\s*=\s*(\[[^\]]*\]|['"][^'"]+['"])""")
 ENABLED_RE = re.compile(r"""enabled\s*=\s*(False|false)""")
 SNAPSHOT_RE = re.compile(r"""\{%-?\s*snapshot\s+(\w+)\s*-?%\}""")
-JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
+# ``{# … #}``, found as ``\{#.*?#\}`` finds it, in linear time: the pattern took 1.9 s for 40 KB
+# of ``{#`` (12.3)
+JINJA_COMMENT = (("{#", "#}"),)
 CONFIG_KEYS = {
     "materialized",
     "tags",
@@ -84,14 +96,21 @@ SKIP_DIRS = {
 }
 
 
-def _read(path: str, space: str) -> str:
+def _read(path: str, space: str, budget: Budget | None = None) -> str:
+    """The file's text, or nothing for one that cannot be read, or once ``budget`` is spent."""
+    if budget is not None and not budget.allows():
+        return ""
     data = read_capped(path, FILE_CAP, space)
+    if budget is not None and data is not None:
+        budget.spend(len(data))
     return data.decode("utf-8", errors="replace") if data is not None else ""
 
 
-def _load_yaml(path: str, notes: list[str], project_dir: str, space: str) -> Any:
+def _load_yaml(
+    path: str, notes: list[str], project_dir: str, space: str, budget: Budget | None = None
+) -> Any:
     try:
-        return safe_yaml.load(_read(path, space))
+        return safe_yaml.load(_read(path, space, budget))
     except yaml.YAMLError as exc:
         where = os.path.relpath(path, project_dir).replace(os.sep, "/")
         notes.append(f"YAML not parsed ({where}): {type(exc).__name__}")
@@ -187,6 +206,7 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
     pending_sources: dict[str, list[tuple[str, str]]] = {}
     yml_files: list[tuple[str, list[str]]] = []  # each with its folders, for its tests' fqn
     dynamic_refs = 0
+    budget = Budget(MAX_TOTAL)
 
     def add_node(
         uid: str, rtype: str, nm: str, rel: str, fqn: list[str], cfg: dict[str, Any]
@@ -211,7 +231,7 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
             if path.endswith((".yml", ".yaml")):
                 yml_files.append((path, dir_parts))
                 continue
-            text = JINJA_COMMENT_RE.sub("", _read(path, space))
+            text = delimited.sub(_read(path, space, budget), JINJA_COMMENT, lambda _: "")
             stem = os.path.splitext(os.path.basename(path))[0]
             cfg = _folder_config(models_tree, [name] + dir_parts)
             cfg.setdefault("materialized", "view")
@@ -243,7 +263,7 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
         if not os.path.isdir(base):
             continue
         for path in _walk(base, (".sql",), space):
-            text = _read(path, space)
+            text = _read(path, space, budget)
             rel = os.path.relpath(path, project_dir).replace(os.sep, "/")
             for m in SNAPSHOT_RE.finditer(text):
                 uid = f"snapshot.{name}.{m.group(1)}"
@@ -286,7 +306,7 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
             continue
         for path in _walk(base, (".sql",), space):
             dir_parts = _folders(path, base)
-            text = JINJA_COMMENT_RE.sub("", _read(path, space))
+            text = delimited.sub(_read(path, space, budget), JINJA_COMMENT, lambda _: "")
             if (dir_parts and dir_parts[0] in NOT_SINGULAR) or not text.strip():
                 continue
             cfg = _file_config(_folder_config(tests_tree, [name] + dir_parts), text)
@@ -317,7 +337,7 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
     ] = []  # (test name, depends on model names, ref targets)
     unit_tests: list[tuple[dict[str, Any], list[str], str]] = []  # (as written, folders, file)
     for path, dir_parts in yml_files:
-        doc = _load_yaml(path, notes, project_dir, space)
+        doc = _load_yaml(path, notes, project_dir, space, budget)
         if not isinstance(doc, dict):
             continue
         rel = os.path.relpath(path, project_dir).replace(os.sep, "/")
@@ -462,6 +482,11 @@ def build_standin(project_dir: str, workspace: str | None = None) -> Manifest:
         "sources": {k: v for k, v in nodes.items() if v["resource_type"] == "source"},
         "selectors": _selectors(project_dir, notes, space),
     }
+    if budget.left_out:
+        notes.append(
+            f"{budget.left_out} file{'s were' if budget.left_out > 1 else ' was'} not read: the "
+            f"stand-in reads at most {budget.megabytes} MB of the project's files"
+        )
     manifest = manifest_from_dict(data, path=None)
     manifest.approximate = True
     manifest.notes = notes
@@ -524,16 +549,60 @@ def _has_jinja(value: Any) -> bool:
     return False
 
 
+_WORD = re.compile(r"\w")
+_TAGS_AT = re.compile(r"""tags\s*=\s*""")
+_QUOTED = re.compile(r"""['"][^'"]+['"]""")
+
+
+def configs(text: str) -> Iterator[str]:
+    """The body of each ``config(…)`` call, as ``CONFIG_RE.finditer`` finds it, in linear time:
+    the pattern looked from each ``config(`` to the end for a ``)``, 5 s for 140 KB of them (12.3).
+    Once a ``config(`` has no ``)`` after it, no later one has."""
+    at = 0
+    while True:
+        start = text.find("config(", at)
+        if start < 0:
+            return
+        if start > 0 and _WORD.match(text, start - 1):  # \bconfig
+            at = start + 1
+            continue
+        end = text.find(")", start + len("config("))
+        if end < 0:
+            return
+        yield text[start + len("config(") : end]
+        at = end + 1
+
+
+def tags_in(body: str) -> str | None:
+    """What the first ``tags=`` of a ``config()`` body gives, as ``TAGS_RE.search`` finds it, in
+    linear time: its ``\\[[^\\]]*\\]`` looked from each ``tags=[`` to the end for a ``]`` (12.3).
+    Once a ``[`` has no ``]`` after it, no later one has."""
+    unclosed = False
+    for found in _TAGS_AT.finditer(body):
+        at = found.end()
+        if body.startswith("[", at):
+            if unclosed:
+                continue
+            end = body.find("]", at + 1)
+            if end < 0:
+                unclosed = True
+                continue
+            return body[at : end + 1]
+        quoted = _QUOTED.match(body, at)
+        if quoted:
+            return quoted.group()
+    return None
+
+
 def _file_config(cfg: dict[str, Any], text: str) -> dict[str, Any]:
     """``cfg`` with what the file's literal ``config()`` calls set."""
-    for m in CONFIG_RE.finditer(text):
-        body = m.group("body")
+    for body in configs(text):
         mm = MAT_RE.search(body)
         if mm:
             cfg["materialized"] = mm.group(1)
-        tm = TAGS_RE.search(body)
-        if tm:
-            cfg["tags"] = cfg["tags"] + _literal_tags(tm.group(1))
+        written = tags_in(body)
+        if written is not None:
+            cfg["tags"] = cfg["tags"] + _literal_tags(written)
         if ENABLED_RE.search(body):
             cfg["enabled"] = False
     return cfg

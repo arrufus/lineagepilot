@@ -20,6 +20,7 @@ finds the line of each ``"name": "<value>"``, in order, and ``key_line`` the fir
 
 from __future__ import annotations
 
+import bisect
 import json
 import re
 from collections.abc import Iterable
@@ -65,7 +66,7 @@ def loads(data: bytes | str, max_bytes: int = MAX_BYTES, max_depth: int = MAX_DE
         raise JSONTooLarge(f"the JSON is over {max_bytes} bytes")
     try:
         value = _json.loads(data)
-    except RecursionError:
+    except (_json.TooDeep, RecursionError):
         raise JSONTooDeep(_too_deep(max_depth), _deep_line(data, max_depth)) from None
     if _deeper_than(value, max_depth):
         raise JSONTooDeep(_too_deep(max_depth), _deep_line(data, max_depth))
@@ -138,11 +139,14 @@ class ValueLines:
             self.found.setdefault(value, []).append(line)
 
     def find(self, value: str, after: int = 0) -> int:
-        """The first line at or after ``after`` that gives ``value``; else ``after``, or 1."""
-        for line in self.found.get(value, ()):
-            if line >= after:
-                return line
-        return max(after, 1)
+        """The first line at or after ``after`` that gives ``value``; else ``after``, or 1.
+
+        A value's lines are found in order, so this is a binary search: a caller that finds each
+        of many repeats of one value in turn would otherwise take time quadratic in them
+        (LP-257.3.1)."""
+        lines = self.found.get(value, ())
+        at = bisect.bisect_left(lines, after)
+        return lines[at] if at < len(lines) else max(after, 1)
 
 
 def key_line(text: str, key: str) -> int:

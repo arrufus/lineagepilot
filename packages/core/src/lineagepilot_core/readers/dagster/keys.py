@@ -33,7 +33,9 @@ lost.
 
 from __future__ import annotations
 
+import functools
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -144,8 +146,49 @@ def _field(node: Node, path: list[str]) -> str | None:
 
 
 # A block tag of a template's ``{% if %}`` (LP-8yt), with Jinja's ``-`` that strips the space
-# beside it
-_TAG = re.compile(r"\{%(-?)\s*(if|elif|else|endif)\b(.*?)\s*(-?)%\}", re.S)
+# beside it: its word, after ``{%``, ``-`` and spaces
+_WORD = re.compile(r"(if|elif|else|endif)\b")
+
+
+@dataclass(frozen=True)
+class _Tag:
+    """A block tag, from ``{%`` to the first ``%}`` after it, as ``_tags`` finds it."""
+
+    start: int
+    end: int
+    strip_before: bool  # ``{%-``
+    word: str
+    rest: str  # what follows the word, but the spaces and ``-`` before ``%}``
+    strip_after: bool  # ``-%}``
+
+
+def _tags(template: str) -> Iterator[_Tag]:
+    """The block tags of ``template``, left to right. Each ``{%`` is closed by the first ``%}``
+    after it; one that is not a tag the reader reads is passed over. One regular expression of
+    a tag, with a lazy ``.*?`` up to ``%}``, took time quadratic in a template of ``{% if``
+    repeated with no ``%}`` (12.3)."""
+    at = 0
+    while True:
+        start = template.find("{%", at)
+        if start < 0:
+            return
+        end = template.find("%}", start + 2)
+        if end < 0:
+            return  # nor is any later {% closed
+        inside = template[start + 2 : end]
+        strip_before = inside.startswith("-")
+        body = (inside[1:] if strip_before else inside).lstrip()
+        word = _WORD.match(body)
+        if word is None:
+            at = start + 1
+            continue
+        rest = body[word.end() :]
+        strip_after = rest.endswith("-")
+        rest = (rest[:-1] if strip_after else rest).rstrip()
+        yield _Tag(start, end + 2, strip_before, word.group(1), rest, strip_after)
+        at = end + 2
+
+
 # A test of an ``{% if %}`` or ``{% elif %}``: one field of the node, written as Jinja reads it,
 # against a string
 _TEST = re.compile(
@@ -185,18 +228,20 @@ def _test(text: str) -> _Test | None:
     return _Test(path, found.group(6) == "==", found.group(8))
 
 
+@functools.lru_cache(maxsize=16)
 def _parse(template: str) -> list[_Part] | None:
     """A template's parts, or None when it is more than the reader reads: an ``{% if %}`` inside
-    another, a test it cannot read, or a tag out of place."""
+    another, a test it cannot read, or a tag out of place. Kept for the next node: a template is
+    rendered once a node, and was parsed again each time (12.3). What it gives is not changed."""
     parts: list[_Part] = []
     branches: _Branches | None = None
     at, strip_next = 0, False
-    for tag in _TAG.finditer(template):
-        text = template[at : tag.start()]
+    for tag in _tags(template):
+        text = template[at : tag.start]
         text = text.lstrip() if strip_next else text
-        text = text.rstrip() if tag.group(1) else text
-        at, strip_next = tag.end(), bool(tag.group(4))
-        word, rest = tag.group(2), tag.group(3)
+        text = text.rstrip() if tag.strip_before else text
+        at, strip_next = tag.end, tag.strip_after
+        word, rest = tag.word, tag.rest
         if branches is None:
             parts.append(text)
         else:

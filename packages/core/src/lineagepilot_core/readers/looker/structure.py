@@ -20,7 +20,8 @@ over the ones before it:
 4. its refinements, in scope order.
 
 What is extended is the object as resolved in the same scope, refinements and all, without its
-``extension``, ``final`` or ``extends``. A chain of extends is followed up to ``MAX_EXTENDS``.
+``extension``, ``final`` or ``extends``. A chain of extends is followed up to ``MAX_EXTENDS``,
+and an object named twice in one ``extends`` is extended once.
 
 **Merging** is by name, parameter by parameter: a field, a join or any other named block merges
 with the one of the same name, and ``derived_table: { … }`` with ``derived_table``. A later value
@@ -30,6 +31,11 @@ replaces an earlier one, except that:
   ``join``;
 - a list with ``EXTENDED*`` in it has the earlier list put in its place;
 - a ``sql:`` with ``${EXTENDED}`` in it has the earlier ``sql:`` put in its place.
+
+Each of these can double what it merges, and a chain of extends doubles it again at each step, so
+what merging builds is counted against ``MAX_MERGED`` before it is built, and a ``sql:`` filled
+in past ``MAX_VALUE`` characters, which is as long as a value written can be, is not built
+(LP-257.3.2). Either ends the read with ``TooMuchWork``.
 
 **What it gives** is each view, as each model sees it, and each model's explores, with the
 parameters later tasks read (``to_json``): a view's table, its derived table and its fields
@@ -46,14 +52,14 @@ two scopes is the same, and is resolved once.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.looker import liquid
 from lineagepilot_core.readers.looker.ids import explore_id, field_id, model_name, view_id
-from lineagepilot_core.readers.looker.lookml import Block, Item, ListValue, Pair, Value
+from lineagepilot_core.readers.looker.lookml import MAX_VALUE, Block, Item, ListValue, Pair, Value
 from lineagepilot_core.readers.looker.projects import Constants, Project
 
 VIEW, EXPLORE = "view", "explore"
@@ -82,6 +88,9 @@ EXTENDED_SQL = "${EXTENDED}"
 MAX_EXTENDS = 50
 # Files and includes walked, and objects resolved, across every scope of one read
 MAX_SCOPE_WORK = 2_000_000
+# What merging builds, across one read: the characters of each SQL text with ${EXTENDED} filled in,
+# and the items of each list and parameter it joins or copies
+MAX_MERGED = 32 * 1024 * 1024
 FIELD_KEYS = ("dimension", "dimension_group", "measure", "filter", "parameter")
 # The SQL a field's value is computed from (task 9.4 reads what each names)
 _FIELD_VALUES = ("sql", "sql_start", "sql_end", "sql_latitude", "sql_longitude", "sql_distinct_key")
@@ -151,53 +160,73 @@ class Many:
 Entry = Leaf | Seq | Obj | Many
 
 
-def build(block: Block, file: str) -> Obj:
+Spend = Callable[[int], None]
+
+
+def _free(n: int) -> None:
+    """Merging outside a read, as the tests merge, is not counted."""
+
+
+def build(block: Block, file: str, spend: Spend = _free) -> Obj:
     """A block as merged LookML: a parameter written twice is merged as a refinement would be,
     but for a case:'s when:, of which each is kept."""
     slots: dict[tuple[str, str | None], Entry] = {}
+    repeated: dict[tuple[str, str | None], list[Entry]] = {}
     for item in block.items:
-        entry = _entry(item, file)
+        entry = _entry(item, file, spend)
         slot = (item.key, entry.name if isinstance(entry, Obj) else None)
-        if slot not in slots:
+        if (block.key, item.key) in _REPEATED and slot in slots:
+            repeated.setdefault(slot, list(_all(slots[slot]))).append(entry)
+            slots[slot] = entry  # in order; made a Many once every one is known
+        elif slot not in slots:
             slots[slot] = entry
-        elif (block.key, item.key) in _REPEATED:
-            slots[slot] = Many(item.key, (*_all(slots[slot]), entry))
         else:
-            slots[slot] = _combine(slots[slot], entry)
+            slots[slot] = _combine(slots[slot], entry, spend)
+    for slot, entries in repeated.items():
+        slots[slot] = Many(slot[0], tuple(entries))
     return Obj(block.key, block.line, block.name, file, slots)
 
 
-def _entry(item: Item, file: str) -> Entry:
+def _entry(item: Item, file: str, spend: Spend) -> Entry:
     if isinstance(item, Block):
-        return build(item, file)
+        return build(item, file, spend)
     if isinstance(item, ListValue):
         return Seq(item.key, item.line, tuple((v, file) for v in item.items), file)
     return Leaf(item.key, item.line, item.value, file)
 
 
-def merge(base: Obj, over: Obj) -> Obj:
+def merge(base: Obj, over: Obj, spend: Spend = _free) -> Obj:
     """``over`` merged onto ``base``: what ``over`` writes wins, as described above."""
+    spend(len(base.slots) + len(over.slots))
     slots = dict(base.slots)
     for slot, entry in over.slots.items():
-        slots[slot] = _combine(slots[slot], entry) if slot in slots else entry
+        slots[slot] = _combine(slots[slot], entry, spend) if slot in slots else entry
     return Obj(base.key, base.line, base.name, base.file, slots)
 
 
-def _combine(base: Entry, over: Entry) -> Entry:
+def _combine(base: Entry, over: Entry, spend: Spend = _free) -> Entry:
     key = _key(over)
     if key in ADDITIVE and not (isinstance(over, Obj) and over.name is not None):
         if isinstance(base, Seq) and isinstance(over, Seq):
+            spend(len(base.items) + len(over.items))
             return Seq(key, over.line, base.items + over.items, over.file)
         earlier = base.entries if isinstance(base, Many) else (base,)
         later = over.entries if isinstance(over, Many) else (over,)
+        spend(len(earlier) + len(later))
         return Many(key, earlier + later)
     if isinstance(base, Obj) and isinstance(over, Obj):
-        return merge(base, over)
+        return merge(base, over, spend)
     if isinstance(base, Seq) and isinstance(over, Seq):
+        extended = sum(isinstance(i, Value) and i.text == EXTENDED_LIST for i, _ in over.items)
+        spend(len(over.items) + extended * len(base.items))
         return _extended_list(base, over)
     if isinstance(base, Leaf) and isinstance(over, Leaf) and key == "sql":
         text = over.value.text
         if EXTENDED_SQL in text:
+            size = len(text) + text.count(EXTENDED_SQL) * len(base.value.text)
+            if size > MAX_VALUE:
+                raise TooMuchWork
+            spend(size)
             value = Value(
                 text.replace(EXTENDED_SQL, base.value.text), over.value.line, over.value.kind
             )
@@ -287,6 +316,7 @@ class Structure:
         self.constants = constants
         self.unknowns = unknowns
         self.work = 0
+        self.merged = 0
         self._ids: dict[tuple[Any, ...], int] = {}
         self._variants: list[_Variant] = []
         # How long each variant's longest chain of extends is
@@ -340,6 +370,12 @@ class Structure:
     def _count(self, n: int = 1) -> None:
         self.work += n
         if self.work > MAX_SCOPE_WORK:
+            raise TooMuchWork
+
+    def _spend(self, n: int) -> None:
+        """What merging is about to build, counted before it is built."""
+        self.merged += n
+        if self.merged > MAX_MERGED:
             raise TooMuchWork
 
     def _read_scope(self, root: str, order: list[str]) -> None:
@@ -428,7 +464,7 @@ class Structure:
                         line,
                         subject,
                     )
-                else:
+                elif extended not in extends:  # named twice, it adds nothing the second time
                     extends.append(extended)
         key = (kind, path, block.line, tuple(extends), tuple((p, b.line) for b, p in refinements))
         if key not in self._ids:
@@ -446,11 +482,11 @@ class Structure:
         result: Obj | None = None
         for extended in found.extends:
             base = without(self.resolved(extended), NOT_INHERITED)
-            result = base if result is None else merge(result, base)
+            result = base if result is None else merge(result, base, self._spend)
         own = self._block(found.block, found.file)
-        result = own if result is None else merge(result, own)
+        result = own if result is None else merge(result, own, self._spend)
         for block, path in found.refinements:
-            result = merge(result, self._block(block, path))
+            result = merge(result, self._block(block, path), self._spend)
         # It is the object itself, where it is defined, whatever it extends
         result = Obj(own.key, own.line, own.name, own.file, result.slots)
         self._count(len(result.slots))
@@ -459,7 +495,7 @@ class Structure:
 
     def _block(self, block: Block, path: str) -> Obj:
         if id(block) not in self._blocks:
-            self._blocks[id(block)] = build(block, path)
+            self._blocks[id(block)] = build(block, path, self._spend)
         return self._blocks[id(block)]
 
     def _files(self, variant: int) -> frozenset[str]:

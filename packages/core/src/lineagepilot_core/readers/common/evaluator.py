@@ -76,6 +76,10 @@ MAX_CALL_DEPTH = 4
 MAX_IMPORT_DEPTH = 3
 # What one file can make the evaluator do. Real DAG files stay in the thousands of steps.
 MAX_STEPS = 500_000
+# A node's whole lines are its text, to what it mentions, up to this many characters; past it,
+# only the node's own text is: each of many calls on one long line copied and searched the whole
+# line, in time quadratic in its length (12.3)
+MAX_SEGMENT = 4_096
 MAX_STRING = 100_000
 MAX_ITEMS = 10_000
 # The most items of a literal list a for-loop is run for, pass by pass (``unrolls_loops``)
@@ -290,6 +294,9 @@ class Evaluator:
         self.import_depth = import_depth
         self.sha256: str | None = None
         self.steps = 0
+        # Long lines encoded, by the list of lines they are in and their index: a node's columns
+        # count UTF-8 bytes (``_segment``)
+        self._encoded: dict[tuple[int, int], tuple[str, bytes]] = {}
         self.unresolved: list[dict[str, Any]] = []
         self.imports: dict[
             str, tuple[str, str | None, int]
@@ -413,9 +420,30 @@ class Evaluator:
             raise OverBudget
 
     def _segment(self, node: ast.AST) -> str:
-        """The whole lines a node spans: enough to see what it mentions, and cheap to get."""
+        """The whole lines a node spans: enough to see what it mentions, and cheap to get. Past
+        ``MAX_SEGMENT`` characters, the node's own text, from its first column to its last."""
         start = getattr(node, "lineno", 1) - 1
-        return "".join(self.lines[start : getattr(node, "end_lineno", start + 1)])
+        end = getattr(node, "end_lineno", None) or start + 1
+        lines = self.lines[start:end]
+        if sum(len(line) for line in lines) <= MAX_SEGMENT:
+            return "".join(lines)
+        first, last = getattr(node, "col_offset", None), getattr(node, "end_col_offset", None)
+        if first is None or last is None or not lines:
+            return "".join(lines)
+        if len(lines) == 1:
+            return self._bytes(start)[first:last].decode("utf-8", "replace")
+        head = self._bytes(start)[first:].decode("utf-8", "replace")
+        tail = self._bytes(start + len(lines) - 1)[:last].decode("utf-8", "replace")
+        return head + "".join(lines[1:-1]) + tail
+
+    def _bytes(self, index: int) -> bytes:
+        """A line of ``self.lines``, encoded once, as a node's columns count it."""
+        line = self.lines[index]
+        key = (id(self.lines), index)
+        found = self._encoded.get(key)
+        if found is None or found[0] is not line:  # an id may be another list's, once it is freed
+            found = self._encoded[key] = (line, line.encode("utf-8", "replace"))
+        return found[1]
 
     def _scan_uncalled(self) -> None:
         for fv in list(self.functions.values()):
@@ -1010,6 +1038,8 @@ class Evaluator:
         return meth(node, scope, ctx)
 
     def _e_Constant(self, node: ast.Constant, scope: Scope, ctx: Ctx) -> Val:
+        if isinstance(node.value, (str, bytes)) and len(node.value) > MAX_STRING:
+            return too_long(node.lineno)  # as a string the file builds would be (12.3)
         return Const(node.value)
 
     def _e_JoinedStr(self, node: ast.JoinedStr, scope: Scope, ctx: Ctx) -> Val:
@@ -1017,9 +1047,15 @@ class Evaluator:
         confs: list[str] = ["inferred"]
         notes: list[str] = []
         env: list[EnvPath] = []
+        # What the parts add up to, checked as they come: joined first, ``f"{a}{a}…"`` of a long
+        # ``a`` built 100 MB from a 100 KB line (12.3)
+        size = 0
         for part in node.values:
+            if size > MAX_STRING:
+                return too_long(node.lineno)
             if isinstance(part, ast.Constant):
                 out.append(str(part.value))
+                size += len(out[-1])
                 continue
             if isinstance(part, ast.FormattedValue):
                 if part.format_spec is not None:
@@ -1040,6 +1076,7 @@ class Evaluator:
                 if isinstance(v, EnvPath) and part.conversion in (-1, ord("s")):
                     env.append(v)
                     out.append(v.text)
+                    size += len(v.text)
                     continue
                 s = to_str(v)
                 if s is None:
@@ -1051,8 +1088,11 @@ class Evaluator:
                 if part.conversion == ord("r"):
                     s = repr(s)
                 out.append(s)
+                size += len(s)
                 confs.append(v.conf)
                 notes.extend(v.notes)
+        if size > MAX_STRING:
+            return too_long(node.lineno)
         if env:
             reason = f"an f-string part is not resolvable ({env[0].reason})"
             return env_value(env, "".join(out), reason, node.lineno)
@@ -1592,6 +1632,12 @@ class Evaluator:
                     return Unknown("%-format with a non-literal argument", line=line)
             if not safe_percent(left.value):
                 return Unknown("%-format with a very large width", line=line)
+            # At most each % fills in the longest argument, written as repr would: checked before
+            # it is made (12.3). Each argument once, as one may be given many times
+            given = {id(a): a for a in (args if isinstance(args, tuple) else (args,))}
+            longest = max((len(repr(a)) for a in given.values()), default=0)
+            if len(left.value) + left.value.count("%") * longest > MAX_STRING:
+                return too_long(line)
             if env and re.search(r"%[^s%]", left.value.replace("%%", "")):
                 return Unknown(f"%-format of {env[0].reason}, not with %s", line=line)
             try:
@@ -1752,6 +1798,8 @@ class Evaluator:
                         return Unknown(
                             ".format() with attribute access or a format spec", line=line
                         )
+                    if formatted_size(s, sargs, skw) > MAX_STRING:  # type: ignore[arg-type]
+                        return too_long(line)
                     return bounded_str(
                         s.format(*sargs, **skw), weakest(conf, "inferred"), notes, line
                     )
@@ -1788,10 +1836,16 @@ class Evaluator:
                     parts = [to_str(i) for i in args[0].items]
                     if any(p is None for p in parts):
                         return Unknown("str.join over non-literal items", line=line)
+                    joined = len(s) * max(len(parts) - 1, 0) + sum(len(p) for p in parts)  # type: ignore[arg-type]
+                    if joined > MAX_STRING:  # checked before it is made (12.3)
+                        return too_long(line)
                     return bounded_str(s.join(parts), weakest(conf, "inferred"), notes, line)  # type: ignore[arg-type]
                 if meth == "split":
                     sep = to_str(args[0]) if args else None
-                    split = [Const(x, conf=conf, notes=notes) for x in s.split(sep)]
+                    pieces = s.split(sep)
+                    if len(pieces) > MAX_ITEMS:  # as a list the file writes out would be (12.3)
+                        return Unknown(f"a list of more than {MAX_ITEMS} items", line=line)
+                    split = [Const(x, conf=conf, notes=notes) for x in pieces]
                     return ListV(split, conf=conf, notes=notes)
             except (IndexError, KeyError, ValueError, AttributeError, TypeError, MemoryError):
                 return Unknown(f"str.{meth}() failed on literal arguments", line=line)
@@ -1832,6 +1886,8 @@ class Evaluator:
         if not safe_format(template):
             return Unknown(".format() with attribute access or a format spec", line=line)
         try:
+            if formatted_size(template, sargs, skw) > MAX_STRING:  # type: ignore[arg-type]
+                return too_long(line)
             text = template.format(*sargs, **skw)
         except (IndexError, KeyError, ValueError):
             return Unknown("str.format() failed on literal arguments", line=line)
@@ -2363,8 +2419,32 @@ def clone(v: Val) -> Val:
 
 def bounded_str(text: str, conf: str, notes: tuple[str, ...], line: int) -> Val:
     if len(text) > MAX_STRING:
-        return Unknown(f"a string of more than {MAX_STRING} characters", line=line)
+        return too_long(line)
     return Const(text, conf=conf, notes=notes)
+
+
+def too_long(line: int) -> Unknown:
+    return Unknown(f"a string of more than {MAX_STRING} characters", line=line)
+
+
+def formatted_size(template: str, args: list[str], kwargs: dict[str, str]) -> int:
+    """How long ``template.format(*args, **kwargs)`` is, without making it, for a template
+    ``safe_format`` passes: plain fields only. Raises what ``format`` would for a field with no
+    argument."""
+    size = auto = 0
+    for literal, name, _, _ in string.Formatter().parse(template):
+        size += len(literal)
+        if name is None:
+            continue
+        if name == "":
+            value = args[auto]
+            auto += 1
+        elif name.isdigit():
+            value = args[int(name)]
+        else:
+            value = kwargs[name]
+        size += len(value)
+    return size
 
 
 def safe_percent(template: str) -> bool:

@@ -21,7 +21,7 @@ import yaml
 from lineagepilot_core.parsers import safe_yaml
 from lineagepilot_core.readers.common import dbt_coves
 from lineagepilot_core.readers.common.categories import UnknownCategory
-from lineagepilot_core.readers.common.safe_io import is_absolute, to_posix
+from lineagepilot_core.readers.common.safe_io import is_absolute, resolve_inside, to_posix
 from lineagepilot_core.readers.github_actions.documents import Documents
 from lineagepilot_core.readers.github_actions.environment import Environment, TooLong
 
@@ -152,7 +152,9 @@ def _config(files: list[str], documents: Documents) -> tuple[dict[str, Any], str
     for file in files:
         data = documents.code(file)
         if data is None:
-            if os.path.lexists(os.path.join(documents.space, *file.split("/"))):
+            named = os.path.join(documents.space, *file.split("/"))
+            # A link out is not looked at: on Windows a link to a share connects to it (12.3)
+            if resolve_inside(named, documents.space) is None or os.path.lexists(named):
                 raise _Unknown(UnknownCategory.NOT_FOLLOWED, f"{file} could not be read")
             continue
         try:

@@ -287,6 +287,12 @@ class _ModelReader:
             t.name.lower(): {f.name.lower(): f for f in t.fields if f.kind != MEASURE}
             for t in model.tables
         }
+        # The tables with a column of each name, in the model's order: searched for each bare name
+        # that is not found, tables times names was a stall (LP-257.3.2)
+        self.owners: dict[str, list[str]] = {}
+        for t in model.tables:
+            for column in self.columns[t.name.lower()]:
+                self.owners.setdefault(column, []).append(t.name)
         self.measures: dict[str, tuple[Table, Field]] = {}
         for table in model.tables:
             for item in table.fields:
@@ -709,7 +715,7 @@ class _ModelReader:
         candidates = [home.name, *named]
         found = [t for t in dict.fromkeys(candidates) if key in self.columns.get(t.lower(), {})]
         if not found:
-            found = [t.name for t in self.model.tables if key in self.columns[t.name.lower()]]
+            found = self.owners.get(key, [])
             if len(found) != 1:
                 missing.append(
                     (

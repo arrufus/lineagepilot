@@ -33,7 +33,6 @@ source's table as ``database.schema.name``, and a seed's or model's as ``databas
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -153,9 +152,23 @@ def _locations(
     return found
 
 
-def _pattern(text: str) -> re.Pattern[str]:
-    """A ``key:`` value with ``*``, which matches anything, ``/`` included."""
-    return re.compile(".*".join(re.escape(part) for part in text.split("*")))
+def glob_matches(pattern: str, text: str) -> bool:
+    """Whether ``text`` is a ``key:`` value with ``*``, which matches anything, ``/`` included.
+    The pieces between the stars are found in order, each as early as it can be: one regular
+    expression of them backtracked in time exponential in the stars (12.3)."""
+    pieces = pattern.split("*")
+    if len(pieces) == 1:
+        return text == pattern
+    first, *middle, last = pieces
+    if len(text) < len(first) + len(last) or not (text.startswith(first) and text.endswith(last)):
+        return False
+    at, end = len(first), len(text) - len(last)
+    for piece in middle:
+        found = text.find(piece, at, end)
+        if found < 0:
+            return False
+        at = found + len(piece)
+    return True
 
 
 def _walk(
@@ -180,11 +193,11 @@ def _resolve(tree: dict[str, Any], assets: Assets, manifest: Manifest) -> set[st
         found = {assets.by_key.get(tuple(k)) for k in tree["keys"]}
         return {uid for uid in found if uid in assets.nodes}
     if op == "key_pattern":
-        pattern = _pattern(tree["pattern"])
+        pattern = tree["pattern"]
         return {
             uid
             for key, uid in assets.by_key.items()
-            if uid in assets.nodes and pattern.fullmatch("/".join(key))
+            if uid in assets.nodes and glob_matches(pattern, "/".join(key))
         }
     if op == "groups":
         names = set(tree["names"])
@@ -275,7 +288,14 @@ def resolve(
         if assets is None or not assets.any():
             continue  # no dbt asset for it to select
         if job.get("status") != "unknown":
-            _resolve_job(job, assets, manifest)
+            try:
+                _resolve_job(job, assets, manifest)
+            except Exception as exc:  # a bug here must cost one job, and say so (12.3)
+                unknown(
+                    job,
+                    UnknownCategory.UNSUPPORTED_SELECTOR,
+                    f"the reader failed on this job's selection: {type(exc).__name__}",
+                )
         if job.get("status") in ("resolved", "unknown"):
             kept_jobs.append(job)
     by_key = {job["key"]: job for job in kept_jobs}
@@ -388,8 +408,8 @@ def _runs_dbt_itself(tree: dict[str, Any], assets: Assets) -> set[str]:
         wanted = {tuple(k) for k in tree.get("keys") or ()}
         return {k for k, r in assets.runs_dbt.items() if tuple(r["name"].split("/")) in wanted}
     if op == "key_pattern":
-        pattern = _pattern(tree["pattern"])
-        return {k for k, r in assets.runs_dbt.items() if pattern.fullmatch(r["name"])}
+        pattern = tree["pattern"]
+        return {k for k, r in assets.runs_dbt.items() if glob_matches(pattern, r["name"])}
     if op in ("up", "down"):
         # Its edges are not known: only the asset itself, when the walk keeps where it starts
         return _runs_dbt_itself(tree["of"], assets) if tree.get("self", True) else set()

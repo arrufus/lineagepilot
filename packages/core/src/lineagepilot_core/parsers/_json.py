@@ -7,6 +7,8 @@ orjson is never a dependency (design section 4.4). Spike S2 found stdlib ``json`
 from __future__ import annotations
 
 import json
+import os
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +16,10 @@ try:
     import orjson
 except ImportError:  # pragma: no cover - depends on the environment
     orjson = None  # type: ignore[assignment]
+
+
+class TooDeep(ValueError):
+    """JSON nested deeper than the decoder can follow."""
 
 
 def loads(data: bytes | str) -> Any:
@@ -27,12 +33,23 @@ def loads(data: bytes | str) -> Any:
             return orjson.loads(data)
         except ValueError:
             pass
-    return json.loads(data)
+    try:
+        return json.loads(data)
+    except RecursionError:
+        # orjson refuses JSON nested past 1,024 levels, and the standard library then recurses
+        # once a level: past its stack, a ValueError like any other bad JSON (12.3)
+        raise TooDeep("the JSON is nested too deeply") from None
 
 
 def load_file(path: str | Path) -> Any:
-    """Read and decode a JSON file. Raises ``OSError`` or ``ValueError``."""
-    with open(path, "rb") as f:
+    """Read and decode a JSON file. Raises ``OSError`` or ``ValueError``.
+
+    Opened without blocking, and read only if it is a regular file then: a FIFO put where a caller
+    checked the file would block a plain ``open`` for ever (12.3)."""
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise OSError(f"not a regular file: {path}")
         return loads(f.read())
 
 

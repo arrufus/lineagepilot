@@ -306,14 +306,30 @@ class Edge:
         return strongest(*(e.confidence for e in evidence))
 
 
+# Free text from the workspace is cut to this many characters (design section 9)
+TEXT_LIMIT = 4000
+
+
+def _cut(text: str) -> str:
+    return text if len(text) <= TEXT_LIMIT else text[: TEXT_LIMIT - 1] + "…"
+
+
 @dataclass(frozen=True, slots=True)
 class Unresolved:
-    """A reference that could not be resolved, at ``subject``."""
+    """A reference that could not be resolved, at ``subject``. Each text is cut to ``TEXT_LIMIT``
+    characters, as the views cut it: a reason may quote the workspace's text, and a snapshot keeps
+    every one (12.3)."""
 
     subject: str  # the node or column where the reference appears
     reference: str  # what it points at
     reason: str
     evidence: Evidence
+
+    def __post_init__(self) -> None:
+        for name in ("subject", "reference", "reason"):
+            text = getattr(self, name)
+            if isinstance(text, str) and len(text) > TEXT_LIMIT:
+                object.__setattr__(self, name, _cut(text))
 
 
 class LineageState(str, Enum):

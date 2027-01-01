@@ -60,7 +60,7 @@ def trace_columns(
         return None
     if not isinstance(nodes, dict):  # pragma: no cover - a dict for column=None
         return None
-    memo: dict[int, set[tuple[Parts, str]]] = {}
+    memo: dict[tuple[int, str | None], set[tuple[Parts, str]]] = {}
     out: dict[str, Any] = {}
     for name, node in nodes.items():
         if name == "*":
@@ -230,13 +230,17 @@ class _Untraced(Exception):
 
 
 def _sources(
-    node: Any, wanted: str | None, memo: dict[int, set[tuple[Parts, str]]], placeholders: bool
+    node: Any,
+    wanted: str | None,
+    memo: dict[tuple[int, str | None], set[tuple[Parts, str]]],
+    placeholders: bool,
 ) -> set[tuple[Parts, str]]:
     """The table columns under a lineage node. ``wanted`` is the column a ``*`` below passes
     on. A column sqlglot cannot place, as an unqualified one over two tables, is untraced."""
     from sqlglot import exp
 
-    key = id(node) if wanted is None else hash((id(node), wanted))
+    # The pair itself: a hash of it could be another node's id, or another pair's hash (12.3)
+    key = (id(node), wanted)
     if key in memo:
         return memo[key]
     name = _last_part(node.name)

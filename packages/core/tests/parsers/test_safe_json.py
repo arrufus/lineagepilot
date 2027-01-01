@@ -9,8 +9,11 @@ it could not walk depended on the environment.
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from lineagepilot_core.parsers import _json, safe_json
 from lineagepilot_core.parsers.safe_json import (
@@ -167,3 +170,56 @@ class TestTheLines:
     def test_key_line(self):
         assert key_line(self.TEXT, "measures") == 4
         assert key_line(self.TEXT, "missing") == 1
+
+
+class TestHostile:
+    """What a crafted text cannot make these do (task 12.3, LP-257.3.1)."""
+
+    def test_finding_each_of_many_repeats_in_turn_is_not_quadratic(self):
+        """OpenLineage finds each event's ``eventTime`` in order, and Meltano each lock setting's
+        ``name``: a text of one value 200,000 times took minutes when each find went through
+        every line from the start."""
+        repeats = 200_000
+        lines = ValueLines('{"name": "x"}\n' * repeats)
+        start, after = time.perf_counter(), 0
+        for _ in range(repeats):
+            after = lines.find("x", after) + 1
+        assert after == repeats + 1
+        assert time.perf_counter() - start < 5
+
+    @pytest.mark.parametrize(("after", "line"), [(0, 2), (2, 2), (3, 5), (5, 5), (6, 6), (-4, 2)])
+    def test_the_first_line_at_or_after(self, after, line):
+        assert ValueLines('{\n"name": "x",\n"a": 1,\n\n"name": "x"}').find("x", after) == line
+
+    def test_a_value_not_found_is_at_after_or_line_one(self):
+        lines = ValueLines('{"name": "x"}')
+        assert (lines.find("y"), lines.find("y", 7)) == (1, 7)
+
+
+_PIECES = list(' \t\n\r\0"\\:,[]{}-.0123456789eE') + [
+    '"name"',
+    '"name": "a"',
+    "true",
+    "null",
+    "NaN",
+    "\\u0000",
+    "\\ud800",
+    "[" * 40,
+    "]" * 40,
+]
+
+
+@settings(max_examples=400, deadline=None)
+@given(st.lists(st.sampled_from(_PIECES), max_size=120).map("".join) | st.text(max_size=200))
+def test_any_text_is_a_value_or_a_value_error(text):
+    """``loads`` raises nothing but ``ValueError`` (``JSONError`` among them), and ``ValueLines``
+    nothing at all, whatever the text."""
+    try:
+        safe_json.loads(text, max_depth=16)
+    except ValueError:
+        pass
+    lines = ValueLines(text)
+    count = text.count("\n") + 1
+    for found in lines.found.values():
+        assert all(1 <= line <= count for line in found)
+        assert found == sorted(found)

@@ -8,6 +8,9 @@ LP-SEC-05):
   value was put in a message. Here a document whose aliases would expand past a budget is refused.
 - The composer recurses once per level of nesting, so a deeply nested document raises
   ``RecursionError``, which callers did not expect. Here it is a ``YAMLError``, which they do.
+- PyYAML builds a date, a number or a boolean from a scalar without checking it can be one, so
+  ``2020-99-99``, ``!!bool maybe`` or an empty ``!!int`` raised ``ValueError``, ``KeyError`` or
+  ``IndexError``. Here it is a ``YAMLError`` too (12.3).
 
 ``shown`` is for putting a value from such a file in a message: never more than a short line.
 
@@ -29,6 +32,10 @@ import yaml
 
 # Nodes, counting every use of an alias in full. A 2 MB file with no aliases has fewer.
 MAX_EXPANDED_NODES = 1_000_000
+# Characters of the scalars, counting every use of an alias in full, for the whole stream. A file
+# with no aliases has no more than its own size, which every reader caps far below this: a long
+# string aliased in many places was copied into a reader's record at each (12.3)
+MAX_EXPANDED_TEXT = 32 * 2**20
 MAX_SHOWN = 120
 
 _INT = "tag:yaml.org,2002:int"
@@ -98,6 +105,31 @@ class YAMLTooDeep(yaml.YAMLError):
     """The document is nested deeper than the parser can follow."""
 
 
+class YAMLBadValue(yaml.YAMLError):
+    """A scalar its tag, or how it looks, makes a type it cannot be, such as the date
+    ``2020-99-99`` or ``!!bool maybe``."""
+
+
+# What PyYAML's constructors raise on such a scalar: they build a date, a number or a boolean from
+# what the resolver's pattern matched, or from any text an explicit tag is given, and do not check
+# it first. Callers catch ``yaml.YAMLError`` alone (12.3)
+_BAD_VALUE = (ValueError, TypeError, LookupError, AttributeError, OverflowError)
+
+
+def construct(loader: yaml.SafeLoader, build: Any, node: yaml.Node) -> Any:
+    """``build(node)``, a loader's ``construct_document`` or ``construct_object``, with a scalar
+    it cannot build as ``YAMLBadValue`` and nesting too deep as ``YAMLTooDeep``."""
+    try:
+        return build(node)
+    except RecursionError:
+        raise YAMLTooDeep("the YAML is nested too deeply") from None
+    except _BAD_VALUE as error:
+        raise YAMLBadValue(
+            f"the YAML has a value that its tag or its form cannot be ({type(error).__name__}),"
+            f" in what starts at line {node.start_mark.line + 1}"
+        ) from None
+
+
 def _loader(text: str | bytes, core: bool) -> yaml.SafeLoader:
     return CoreLoader(text) if core else yaml.SafeLoader(text)
 
@@ -126,9 +158,7 @@ def load(text: str | bytes, max_nodes: int = MAX_EXPANDED_NODES, core: bool = Fa
         return None
     loader = _loader("", core)
     try:
-        return loader.construct_document(node)
-    except RecursionError:
-        raise YAMLTooDeep("the YAML is nested too deeply") from None
+        return construct(loader, loader.construct_document, node)
     finally:
         loader.dispose()
 
@@ -145,7 +175,7 @@ def load_documents(
     what one large one may not. With YAML 1.2's core schema if ``core``."""
     loader = _loader(text, core)
     documents: list[tuple[Any, int]] = []
-    spent = 0
+    spent = written = 0
     try:
         while loader.check_node():
             if len(documents) >= MAX_DOCUMENTS:
@@ -153,8 +183,11 @@ def load_documents(
             node = loader.get_node()
             if node is None:
                 continue
-            spent += _check_expansion(node, max_nodes - spent)
-            documents.append((loader.construct_document(node), node.start_mark.line + 1))
+            nodes, text = _check_expansion(node, max_nodes - spent, MAX_EXPANDED_TEXT - written)
+            spent += nodes
+            written += text
+            built = construct(loader, loader.construct_document, node)
+            documents.append((built, node.start_mark.line + 1))
     except RecursionError:
         raise YAMLTooDeep("the YAML is nested too deeply") from None
     finally:
@@ -170,11 +203,17 @@ def _children(node: yaml.Node) -> list[yaml.Node]:
     return []
 
 
-def _check_expansion(root: yaml.Node, max_nodes: int) -> int:
-    """Count the nodes a full walk of the document would visit, without making that walk: an
-    alias is the same node object each time it is used, so each node's size is computed once.
-    Returns that count."""
+def _check_expansion(
+    root: yaml.Node, max_nodes: int, max_text: int | None = None
+) -> tuple[int, int]:
+    """Count the nodes a full walk of the document would visit, and the characters of its
+    scalars, without making that walk: an alias is the same node object each time it is used, so
+    each node's size is computed once. Returns the two counts. ``max_text`` is
+    ``MAX_EXPANDED_TEXT`` when not given, read when called."""
+    if max_text is None:
+        max_text = MAX_EXPANDED_TEXT
     size: dict[int, int] = {}
+    text: dict[int, int] = {}
     open_: set[int] = set()  # being counted: met again below itself, it is a cycle
     stack: list[tuple[yaml.Node, bool]] = [(root, False)]
     while stack:
@@ -182,10 +221,15 @@ def _check_expansion(root: yaml.Node, max_nodes: int) -> int:
         key = id(node)
         if finished:
             open_.discard(key)
-            total = 1 + sum(size[id(c)] for c in _children(node))
+            children = _children(node)
+            total = 1 + sum(size[id(c)] for c in children)
             if total > max_nodes:
                 raise YAMLTooLarge(f"the YAML's aliases expand past {max_nodes} values")
-            size[key] = total
+            own = len(node.value) if isinstance(node, yaml.ScalarNode) else 0
+            characters = own + sum(text[id(c)] for c in children)
+            if characters > max_text:
+                raise YAMLTooLarge(f"the YAML's aliases expand past {max_text:,} characters")
+            size[key], text[key] = total, characters
             continue
         if key in size:
             continue
@@ -194,7 +238,7 @@ def _check_expansion(root: yaml.Node, max_nodes: int) -> int:
         open_.add(key)
         stack.append((node, True))
         stack.extend((c, False) for c in _children(node) if id(c) not in size)
-    return size[id(root)]
+    return size[id(root)], text[id(root)]
 
 
 _REPR = reprlib.Repr()

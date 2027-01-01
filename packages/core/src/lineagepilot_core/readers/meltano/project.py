@@ -53,11 +53,18 @@ FILE_SIZE_CAP = 2 * 1024 * 1024
 CATALOG_SIZE_CAP = 16 * 1024 * 1024
 # Values in one file, each use of an alias counted: a 2 MB file with no aliases has fewer
 MAX_VALUES = 200_000
+# The values of every YAML file of the projects, with what aliases repeat: a file's own cap allows
+# 200,000, and up to 500 files are included and merged (LP-257.3.1)
+MAX_TOTAL_VALUES = 1_000_000
 # What one read may take from every file
 MAX_TOTAL = 64 * 1024 * 1024
 # The files one project's include_paths may name, and the files looked at to match them
 MAX_INCLUDES = 500
 MAX_WALKED = 50_000
+# include_paths: how many patterns are read, and how much matching they may take in all, as a part
+# of a pattern tried against a part of a path (LP-257.3.1)
+MAX_PATTERNS = 100
+MAX_MATCH_WORK = 5_000_000
 # Meltano's plugin types, in the order ``find_plugin`` looks through them
 PLUGIN_TYPES = (
     "extractors",
@@ -76,6 +83,9 @@ HUB = "hub"
 DEFAULT = "default"
 _HUB_SHORT = hub.HUB_COMMIT[:7]
 
+# What expand may put into one setting: a variable's value can hold another's, so without a cap a
+# small project could expand to gigabytes (LP-257.3.1). Meltano's own values are names and paths.
+MAX_EXPANDED = 10_000
 _VARIABLE = re.compile(r"(?P<escape>\\)?\$(?:{(?P<curly>\w+)}|(?P<normal>[A-Z][A-Z0-9_]*))")
 
 
@@ -95,6 +105,7 @@ class Files:
     def __init__(self, space: str) -> None:
         self.space = space
         self.budget = Budget(MAX_TOTAL)
+        self.values_left = MAX_TOTAL_VALUES
         self.hashes: dict[str, str] = {}
         self._yaml: dict[str, tuple[Value | None, Problem | None]] = {}
         self._json: dict[str, tuple[Any, str, Problem | None]] = {}
@@ -129,10 +140,19 @@ class Files:
         data, problem, _ = self._bytes(file, FILE_SIZE_CAP)
         if data is None:
             return None, problem
+        over_all = (
+            f"the Meltano projects' YAML holds over {MAX_TOTAL_VALUES} values, so this was not read"
+        )
+        if self.values_left <= 0:
+            return None, Problem(UnknownCategory.LIMIT, over_all)
         try:
-            node = safe_yaml.compose(data, MAX_VALUES, core=True)
+            node = safe_yaml.compose(data, min(MAX_VALUES, self.values_left), core=True)
             value = from_yaml(node, file) if node is not None else Value({}, file, 1)
-        except (safe_yaml.YAMLTooLarge, safe_yaml.YAMLTooDeep) as error:
+        except safe_yaml.YAMLTooLarge as error:
+            # The file's own cap, or what the files read before it left of the budget for all
+            why = str(error) if self.values_left >= MAX_VALUES else over_all
+            return None, Problem(UnknownCategory.LIMIT, why)
+        except safe_yaml.YAMLTooDeep as error:
             return None, Problem(UnknownCategory.LIMIT, str(error))
         except yaml.YAMLError as error:
             mark = getattr(error, "problem_mark", None) or getattr(error, "context_mark", None)
@@ -140,6 +160,7 @@ class Files:
             line = mark.line + 1 if mark is not None else 1
             why = f"the YAML cannot be parsed: {text}"
             return None, Problem(UnknownCategory.SYNTAX_ERROR, why, line)
+        self.values_left -= _count(value)
         if value.value is None:  # nothing in it but comments
             return Value({}, file, 1), None
         if not isinstance(value.value, dict):
@@ -189,14 +210,38 @@ class Found:
 
 
 def plain(value: Any) -> Any:
-    """A ``Value``, with what is in it, as plain data."""
-    if isinstance(value, Value):
-        value = value.value
-    if isinstance(value, dict):
-        return {k: plain(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [plain(v) for v in value]
-    return value
+    """A ``Value``, with what is in it, as plain data. With a stack: a lock file's JSON may nest
+    as deep as ``safe_json`` lets it, deeper than recursion goes (LP-257.3.1)."""
+    root: list[Any] = [None]
+    stack: list[tuple[Any, Any, Any]] = [(value, root, 0)]
+    while stack:
+        item, into, at = stack.pop()
+        if isinstance(item, Value):
+            item = item.value
+        if isinstance(item, dict):
+            made: Any = dict.fromkeys(item)
+            stack.extend((v, made, k) for k, v in item.items())
+        elif isinstance(item, list):
+            made = [None] * len(item)
+            stack.extend((v, made, i) for i, v in enumerate(item))
+        else:
+            made = item
+        into[at] = made
+    return root[0]
+
+
+def _count(value: Value) -> int:
+    """How many values a file's ``Value`` holds, with a stack."""
+    count, stack = 0, [value]
+    while stack:
+        item = stack.pop()
+        count += 1
+        inner = item.value if isinstance(item, Value) else item
+        if isinstance(inner, dict):
+            stack.extend(inner.values())
+        elif isinstance(inner, list):
+            stack.extend(inner)
+    return count
 
 
 def merge(a: Value, b: Value) -> Value:
@@ -222,17 +267,21 @@ class Expanded:
 
 
 def expand(text: str, known: dict[str, str]) -> Expanded:
-    """``expand_env_vars``, with only the variables ``known``."""
+    """``expand_env_vars``, with only the variables ``known``. Past ``MAX_EXPANDED`` characters
+    put in, a variable is left as written and is the one ``missing``."""
     missing: list[str] = []
     used: list[str] = []
+    added = 0
 
     def put(match: re.Match[str]) -> str:
+        nonlocal added
         name = match["curly"] or match["normal"]
         written = f"${{{name}}}" if match["curly"] else f"${name}"
         if match["escape"]:
             return written
-        if name in known:
+        if name in known and added + len(known[name]) <= MAX_EXPANDED:
             used.append(name)
+            added += len(known[name])
             return known[name]
         missing.append(name)
         return written
@@ -450,7 +499,12 @@ class Project:
         if patterns is None:
             return []
         wanted = []
-        for item in patterns.items:
+        if len(patterns.items) > MAX_PATTERNS:
+            self.problems.append(
+                f"{self.file}: include_paths has more than {MAX_PATTERNS} patterns; "
+                "the rest were not read"
+            )
+        for item in patterns.items[:MAX_PATTERNS]:
             text = item.text
             clean = _clean_pattern(text) if text is not None else None
             if clean is None:
@@ -463,10 +517,18 @@ class Project:
         if not wanted:
             return []
         found: list[str] = []
-        files = self._project_files()
+        files = [PurePosixPath(f).parts for f in self._project_files()]
+        work = 0
         for pattern in wanted:
             parts = PurePosixPath(pattern).parts
-            found += sorted(f for f in files if _glob(PurePosixPath(f).parts, parts))
+            work += len(parts) * sum(len(f) + 1 for f in files)
+            if work > MAX_MATCH_WORK:
+                self.problems.append(
+                    f"{self.file}: include_paths takes too long to match; from "
+                    f"{str(pattern)[:80]!r} on they were not read"
+                )
+                break
+            found += sorted("/".join(f) for f in files if _glob(f, parts))
         included = [self.relative(f) for f in dict.fromkeys(found) if f != PROJECT_FILE]
         if len(included) > MAX_INCLUDES:
             self.problems.append(
@@ -703,10 +765,22 @@ def _clean_pattern(text: str) -> str | None:
 
 def _glob(path: tuple[str, ...], pattern: tuple[str, ...]) -> bool:
     """``Path.glob``'s match of a relative path: ``*``, ``?`` and ``[…]`` within a part, and
-    ``**`` for any number of folders."""
-    if not pattern:
-        return not path
-    head, rest = pattern[0], pattern[1:]
-    if head == "**":
-        return any(_glob(path[i:], rest) for i in range(len(path) + 1))
-    return bool(path) and fnmatch.fnmatchcase(path[0], head) and _glob(path[1:], rest)
+    ``**`` for any number of folders.
+
+    Matched from the pattern's end, one part at a time, in time proportional to the parts of the
+    path times those of the pattern: tried split by split, as it was, a pattern of many ``**``
+    took time exponential in them, and recursed once a part (LP-257.3.1)."""
+    n = len(path)
+    rest = [False] * n + [True]  # rest[i]: path[i:] matches the pattern's parts after this one
+    for head in reversed(pattern):
+        here = [False] * (n + 1)
+        if head == "**":
+            seen = False
+            for i in range(n, -1, -1):
+                seen = seen or rest[i]
+                here[i] = seen
+        else:
+            for i in range(n):
+                here[i] = rest[i + 1] and fnmatch.fnmatchcase(path[i], head)
+        rest = here
+    return rest[0]

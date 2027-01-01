@@ -26,10 +26,10 @@ import posixpath
 import re
 import shlex
 from bisect import bisect_left
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from lineagepilot_core.readers.common import dbt_coves
+from lineagepilot_core.readers.common import dbt_coves, delimited
 from lineagepilot_core.readers.common.bundle_references import CLI_REFERENCE, FILLED_IN
 from lineagepilot_core.readers.common.categories import UnknownCategory
 from lineagepilot_core.readers.common.safe_io import env_tail, is_absolute
@@ -45,6 +45,30 @@ class TemplateSyntax:
     pattern: re.Pattern[str]
     opens: tuple[str, ...]
     category: UnknownCategory
+    # What opens and closes each kind of template, when ``pattern`` is no more than an open, the
+    # least text, and its close. Then each is found with ``str.find`` (``delimited``): the lazy
+    # pattern took time quadratic in a text of opens with no close, 4.6 s at 40 KB (12.3)
+    pairs: tuple[tuple[str, str], ...] = ()
+
+    def spans(self, text: str) -> Iterator[tuple[int, int]]:
+        """Where each template is in ``text``, left to right, as ``pattern.finditer`` finds it."""
+        if not self.pairs:
+            for found in self.pattern.finditer(text):
+                yield found.span()
+            return
+        yield from delimited.spans(text, self.pairs)
+
+    def search(self, text: str) -> bool:
+        """Whether ``text`` holds a template."""
+        return next(self.spans(text), None) is not None
+
+    def sub(self, swap: Callable[[str], str], text: str) -> str:
+        """``text`` with each template swapped for what ``swap`` gives for it."""
+        pieces, at = [], 0
+        for start, end in self.spans(text):
+            pieces += [text[at:start], swap(text[start:end])]
+            at = end
+        return "".join(pieces) + text[at:] if pieces else text
 
 
 JINJA = TemplateSyntax(
@@ -52,6 +76,7 @@ JINJA = TemplateSyntax(
     re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S),
     ("{{", "{%"),
     UnknownCategory.JINJA,
+    (("{{", "}}"), ("{%", "%}")),
 )
 # ``${{ }}``: the runner fills it in before the step's shell starts. It is an unknown as Jinja is
 # (task 10.8), and a ``{{ }}`` without the ``$`` is the shell's own text
@@ -60,6 +85,7 @@ GITHUB_EXPRESSION = TemplateSyntax(
     re.compile(r"\$\{\{.*?\}\}", re.S),
     ("${{",),
     UnknownCategory.JINJA,
+    (("${{", "}}"),),
 )
 # ``${var.x}`` and a bundle's other references, which the Databricks CLI fills in before it deploys
 # a job (``bundle_references``): one left unfilled is not literal. Any other ``${X}`` is the
@@ -487,11 +513,11 @@ class _Templates:
     def protect(self, text: str) -> str:
         for syntax in self.syntaxes:
 
-            def swap(m: re.Match[str], syntax: TemplateSyntax = syntax) -> str:
-                self.found.append((syntax, m.group(0)))
+            def swap(template: str, syntax: TemplateSyntax = syntax) -> str:
+                self.found.append((syntax, template))
                 return PLACEHOLDER.format(len(self.found) - 1)
 
-            text = syntax.pattern.sub(swap, text)
+            text = syntax.sub(swap, text)
         return text
 
     def restore(self, token: str) -> str:
@@ -708,14 +734,15 @@ _OWN_SHELL = frozenset({"|", "|&", "&"})
 
 @dataclass
 class _Statement:
-    """A simple command as ``_segments`` gives it, with the operators around it and the
-    constructs it is in, outermost first: "if", "case", "loop", or "group" for braces, a
-    function's body and a subshell."""
+    """A simple command as ``_segments`` gives it, with the operators around it and the kinds
+    of construct it is in: "if", "case", "loop", or "group" for braces, a function's body and a
+    subshell. The kinds, not the constructs: a copy of all those open for each statement took
+    memory quadratic in a text of unclosed braces, 403 MB for 10,000 (12.3)."""
 
     words: list[str]
     before: str | None = None
     after: str | None = None
-    within: tuple[str, ...] = ()
+    within: frozenset[str] = frozenset()
 
     @property
     def in_order(self) -> bool:
@@ -724,15 +751,36 @@ class _Statement:
         return "loop" not in self.within and "group" not in self.within
 
 
-def _close(stack: list[str], kind: str) -> None:
-    if kind in stack:
-        del stack[len(stack) - 1 - stack[::-1].index(kind) :]
+class _Open:
+    """The constructs open, innermost last, and how many of each kind, so that the kinds are
+    known without a look through them all."""
+
+    def __init__(self) -> None:
+        self.stack: list[str] = []
+        self.counts: dict[str, int] = {}
+
+    def push(self, kind: str) -> None:
+        self.stack.append(kind)
+        self.counts[kind] = self.counts.get(kind, 0) + 1
+
+    def pop(self) -> None:
+        self.counts[self.stack.pop()] -= 1
+
+    def close(self, kind: str) -> None:
+        """Close the innermost ``kind``, and every construct inside it."""
+        if self.counts.get(kind):
+            while self.stack[-1] != kind:
+                self.pop()
+            self.pop()
+
+    def kinds(self) -> frozenset[str]:
+        return frozenset(kind for kind, count in self.counts.items() if count)
 
 
 def _statements(tokens: list[str]) -> list[_Statement]:
     """``_segments``, each with where it is."""
     out: list[_Statement] = []
-    stack: list[str] = []
+    open_ = _Open()
     words: list[str] = []
     since: list[str] = []  # the operators since the last statement: `a &&` and a newline, say
 
@@ -742,13 +790,13 @@ def _statements(tokens: list[str]) -> list[_Statement]:
             return
         for word in words:
             if word in _OPENS:
-                stack.append(_OPENS[word])
+                open_.push(_OPENS[word])
             if word not in BEFORE_COMMAND:
                 break
         before = next((op for op in since if op in _MAY_NOT_RUN), since[-1] if since else None)
-        out.append(_Statement(words, before, after, tuple(stack)))
+        out.append(_Statement(words, before, after, open_.kinds()))
         if words[0] in _CLOSES:
-            _close(stack, _CLOSES[words[0]])
+            open_.close(_CLOSES[words[0]])
         words = []
         since.clear()
 
@@ -756,9 +804,9 @@ def _statements(tokens: list[str]) -> list[_Statement]:
         if tok in SHELL_OPERATORS or set(tok) <= set(";&|()"):
             end(tok)
             if tok == "(":
-                stack.append("group")
-            elif tok == ")" and stack and stack[-1] == "group":
-                stack.pop()
+                open_.push("group")
+            elif tok == ")" and open_.stack and open_.stack[-1] == "group":
+                open_.pop()
             since.append(tok)
         else:
             words.append(tok)

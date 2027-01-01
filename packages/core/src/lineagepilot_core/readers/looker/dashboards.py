@@ -203,8 +203,16 @@ class Dashboards:
         dashboard = self.dashboards[name]
         if dashboard.get("done"):
             return dashboard["reads"]
-        reads = list(dashboard["own"])
+        # Each read once, where it is first named, as it comes: a dashboard that extends one
+        # many times, each extending another as often, multiplied them (LP-257.3.2)
+        first: dict[tuple[str, str], dict[str, Any]] = {}
+        for read in dashboard["own"]:
+            first.setdefault(_key(read), read)
+        followed: set[str] = set()
         for other, line in dashboard["extends"]:
+            if other in followed:
+                continue
+            followed.add(other)
             if other in using or other == name:
                 reason = f"extends {other!r}, which comes back to {name!r}"
             elif other not in self.dashboards:
@@ -212,16 +220,17 @@ class Dashboards:
             elif len(using) >= MAX_EXTENDS:
                 reason = f"its extends are over {MAX_EXTENDS} deep, and were not followed"
             else:
-                reads += self._extends(other, (*using, name))
+                for read in self._extends(other, (*using, name)):
+                    first.setdefault(_key(read), read)
                 dashboard["unknown"] = dashboard["unknown"] or self.dashboards[other]["unknown"]
                 continue
             dashboard["unknown"] = True
             self.unknown(
                 UnknownCategory.NOT_LITERAL, reason, dashboard["file"], line, dashboard_id(name)
             )
-        dashboard["reads"] = reads
+        dashboard["reads"] = list(first.values())
         dashboard["done"] = True
-        return reads
+        return dashboard["reads"]
 
 
 def _key(read: dict[str, Any]) -> tuple[str, str]:

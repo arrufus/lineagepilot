@@ -74,6 +74,8 @@ from lineagepilot_core.readers.powerbi.tmdl import Expression
 MAX_TOTAL = 32 * 1024 * 1024
 # Steps, queries and expressions followed inside each other
 MAX_NESTING = 120
+# A text the M builds with &: each step can double one (LP-257.3.2)
+MAX_TEXT = 1_000_000
 
 # The connectors read, with their SQL dialect for sqlglot (the mapping note, design section 7.1)
 CONNECTORS = {
@@ -379,7 +381,11 @@ class Interpreter:
         """Why a partition on an entity of a shared expression, as Direct Lake and DirectQuery to
         another model write it, is not read."""
         if name in self.shared:
-            value = self._shared(name)
+            try:
+                value = self._shared(name)
+            except RecursionError:  # pragma: no cover - as in partition
+                self.nesting = 0
+                value = _OPAQUE
             if isinstance(value, Unknown) and value.category is UnknownCategory.SERVICE_OBJECT:
                 return value
         return Unknown(
@@ -460,6 +466,13 @@ class Interpreter:
         if isinstance(node, Binary) and node.op == "&":
             left, right = self._value(node.left, scope), self._value(node.right, scope)
             if isinstance(left, _Text) and isinstance(right, _Text):
+                if len(left.value) + len(right.value) > MAX_TEXT:
+                    return self._unknown(
+                        UnknownCategory.LIMIT,
+                        f"a text the M builds with & is over {MAX_TEXT:,} characters",
+                        scope,
+                        node,
+                    )
                 return _Text(left.value + right.value, left.heuristic or right.heuristic)
             if isinstance(left, Unknown):
                 return left

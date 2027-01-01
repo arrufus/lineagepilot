@@ -12,7 +12,8 @@ expression names, in order, and the linker finds each name in the graph (``link`
   follows only when the alias is the table's own name.
 
 SQL that cannot be read is ``{"category": ..., "reason": ...}`` instead: one that does not parse,
-or has a subquery.
+or has a subquery. Past ``MAX_SQL_TOTAL`` characters in one read, the rest is not parsed, which is
+``limit`` (LP-257.3.2): each expression is short, but a manifest can hold any number of them.
 
 Lightdash's own values, ``${ld.parameters.<name>}`` or a user's ``${lightdash.attributes.<name>}``,
 are values, not reads: Lightdash puts each in the SQL as a quoted string (``replaceLightdashValues``
@@ -32,9 +33,13 @@ from typing import Any
 
 from lineagepilot_core.parsers.sql_lineage import short_error
 from lineagepilot_core.readers.common.categories import UnknownCategory
+from lineagepilot_core.readers.common.placeholders import REF, stands_for
 
 # A field's SQL longer than this is not parsed, as for the semantic layer's expressions
 MAX_SQL_CHARS = 10_000
+# SQL parsed in one read, in characters: sqlglot reads about 0.7 MB a second, and the child process
+# has 120 seconds
+MAX_SQL_TOTAL = 16 * 1024 * 1024
 # The keys of a dbt model's ``meta`` whose values are Lightdash SQL (tables.py)
 MANIFEST_KEYS = ("sql", "sql_on")
 TABLE_PREFIX = "${TABLE}."
@@ -48,7 +53,6 @@ REFERENCE = re.compile(r"\$\{((?!(?:lightdash|ld)\.)[a-zA-Z0-9_.-]+)\}")
 _VALUE = re.compile(r"\$\{(?:lightdash|ld)\.[a-zA-Z0-9_.-]+\}")
 _VALUE_TEXT = "'lp_value'"
 _TABLE_ALIAS = "lp_table"
-_REF_MARK = re.compile(r"lp_ref_(\d+)", re.IGNORECASE)
 
 
 def needs_reading(sql: str) -> bool:
@@ -59,7 +63,20 @@ def needs_reading(sql: str) -> bool:
 
 def read_all(texts: Iterable[str], dialect: str | None) -> list[dict[str, Any]]:
     """What each expression reads, in ``dialect``, once each, in the order of their text."""
-    return [read_sql(text, dialect) for text in sorted(set(texts)) if needs_reading(text)]
+    out: list[dict[str, Any]] = []
+    parsed = 0
+    for text in sorted(set(texts)):
+        if not needs_reading(text):
+            continue
+        parsed += len(text)
+        if parsed > MAX_SQL_TOTAL:
+            reason = (
+                f"the workspace has over {MAX_SQL_TOTAL // 2**20} MB of SQL, and this was not read"
+            )
+            out.append({"sql": text, "category": UnknownCategory.LIMIT.value, "reason": reason})
+        else:
+            out.append(read_sql(text, dialect))
+    return out
 
 
 def read_sql(sql: str, dialect: str | None) -> dict[str, Any]:
@@ -68,7 +85,7 @@ def read_sql(sql: str, dialect: str | None) -> dict[str, Any]:
 
     def placeholder(found: re.Match[str]) -> str:
         references.append(found.group(1))
-        return f"lp_ref_{len(references) - 1}"
+        return REF.format(len(references) - 1)
 
     text = _VALUE.sub(_VALUE_TEXT, sql.replace("${TABLE}", _TABLE_ALIAS))
     text = REFERENCE.sub(placeholder, text)
@@ -84,9 +101,9 @@ def read_sql(sql: str, dialect: str | None) -> dict[str, Any]:
         return _unreadable(sql, "the SQL has a subquery, so what it reads is not known")
     reads: list[dict[str, str]] = []
     for column in tree.find_all(exp.Column):
-        marked = _REF_MARK.fullmatch(column.name) if not column.table else None
-        if marked is not None and int(marked.group(1)) < len(references):
-            reads.append({"field": references[int(marked.group(1))]})
+        placed = stands_for(column.name, references) if not column.table else None
+        if placed is not None:
+            reads.append({"field": placed})
         elif not column.table or column.table.lower() == _TABLE_ALIAS:
             if column.name:
                 reads.append({"column": column.name})

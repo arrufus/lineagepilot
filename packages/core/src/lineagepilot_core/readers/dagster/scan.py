@@ -92,12 +92,14 @@ def scan_dagster(
             hashes.update(read_yaml.hashes)
             unread += read_yaml.unread
             others = read_yaml.others
+            problems += read_yaml.problems
         for record in records:
             # A component is named in no Python selection, but jobs select its assets by key
             record.setdefault("key", f"{record['file']}:{record['line']}:component")
         if found.python:
             python = read_python(space, root, found.python, index, budget)
-            entries, not_read = read_entries(space, found.workspaces, tools)
+            entries, not_read, failed = read_entries(space, found.workspaces, tools)
+            problems += failed
             unread += not_read + python.unread
             assign(
                 python.definitions + python.jobs + python.schedules + python.assets,
